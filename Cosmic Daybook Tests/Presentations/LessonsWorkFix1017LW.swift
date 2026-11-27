@@ -65,7 +65,7 @@ struct LessonsWorkFix1017LW {
 
     @Test("#46: the Progress dashboard reloads on mastery marks and lesson edits too")
     func progressDashboardWatchesMasteryAndLessons() throws {
-        let watched = ProgressDashboardView.reloadEntityNames
+        let watched = ClassGridChildrenView.reloadEntityNames
         #expect(watched == [
             "LessonAssignment", "WorkModel", "LessonPresentation", "Lesson", "YearPlanEntry", "WorkParticipantEntity"
         ])

@@ -113,11 +113,6 @@ final class ClassGridScope {
         view.searchTarget(isRegular: isRegular) == nil ? "" : searchText
     }
 
-    /// Whether the children filter keeps `studentID`.
-    func showsChild(_ studentID: UUID) -> Bool {
-        childFilterIDs.isEmpty || childFilterIDs.contains(studentID)
-    }
-
     // MARK: - Loading
 
     /// The areas and the roster, read once when the grid opens: one distinct

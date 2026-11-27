@@ -30,36 +30,6 @@ enum SettingsStyle {
 
 // MARK: - Shared Settings UI Components
 
-struct StatCard: View {
-    let title: String
-    let value: String
-    let subtitle: String?
-    let systemImage: String
-
-    var body: some View {
-        VStack(alignment: .center, spacing: AppTheme.Spacing.verySmall) {
-            Image(systemName: systemImage)
-                .font(.title2)
-                .foregroundStyle(Color.accentColor)
-            Text(title)
-                .font(.headline)
-                .multilineTextAlignment(.center)
-            Text(value)
-                .font(.title)
-                .fontWeight(.bold)
-                .multilineTextAlignment(.center)
-            Text(subtitle ?? " ")
-                .font(.subheadline)
-                .foregroundStyle(subtitle?.isEmpty == false ? Color.secondary : Color.clear)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity, alignment: .center)
-        .frame(maxWidth: .infinity, minHeight: 120)
-        .cardStyle()
-        .accessibilityElement(children: .combine)
-    }
-}
-
 struct SectionHeader: View {
     let title: String
     let systemImage: String

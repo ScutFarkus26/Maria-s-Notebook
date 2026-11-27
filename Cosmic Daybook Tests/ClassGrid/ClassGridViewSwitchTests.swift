@@ -31,9 +31,6 @@ struct ClassGridViewSwitchTests {
         #expect(ClassGridViewKind.opening(.today) == nil)
 
         #expect(ClassAreaChecklistView().initialView == .checklist)
-        #expect(ClassCurriculumMapView().initialView == .threeYears)
-        #expect(ProgressDashboardView().initialView == .children)
-        #expect(ProgressDashboardView.reloadEntityNames == ClassGridChildrenView.reloadEntityNames)
         #expect(ClassGridView(initialView: .children).initialView == .children)
         #expect(ClassGridView().initialView == .checklist)
     }
@@ -86,16 +83,5 @@ struct ClassGridViewSwitchTests {
         scope.checklistDidShow(area: "Geometry")
         #expect(scope.area == "Geometry")
         #expect(defaults.string(forKey: UserDefaultsKeys.checklistSelectedArea) == "Geometry")
-    }
-
-    @Test("The children filter keeps only the children picked, or everyone")
-    func childrenFilter() throws {
-        let scope = ClassGridScope(defaults: try isolatedDefaults())
-        let maya = UUID()
-        let eli = UUID()
-        #expect(scope.showsChild(maya))
-        scope.childFilterIDs = [maya]
-        #expect(scope.showsChild(maya))
-        #expect(!scope.showsChild(eli))
     }
 }
