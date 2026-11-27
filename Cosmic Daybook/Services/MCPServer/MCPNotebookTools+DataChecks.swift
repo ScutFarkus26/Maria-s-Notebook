@@ -13,7 +13,9 @@
 //  details don't fit the mark, which a restore or an import writes field by
 //  field; `CDAttendanceRecord.normalize` puts each right at its next change.
 //  This tool only lists them, with citations, so they can be checked and
-//  fixed by hand. It writes nothing.
+//  fixed by hand. It writes nothing. A fourth (2026-11-27): what the last
+//  weekly sweep of lesson files no lesson uses found and moved to the Trash
+//  (`LessonFileOrphanSweep`), read from this Mac's record of it.
 //
 
 import CoreData
@@ -33,7 +35,9 @@ extension MCPNotebookTools {
                 + "spreadsheet import stored by reading a two-digit year as a year like 0015. "
                 + "attendance_pairs: attendance marks whose details don't fit the mark (a reason on a "
                 + "present mark, a return time on an absence), which a restore or an import can write; "
-                + "the next change to the mark puts it right. Without check, runs all three.",
+                + "the next change to the mark puts it right. lesson_files: what the last weekly sweep "
+                + "found of lesson files no lesson uses, and how many it moved to the Trash. Without "
+                + "check, runs all four.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -41,7 +45,7 @@ extension MCPNotebookTools {
                         "type": "string",
                         "enum": [
                             .string(DataChecks.historyLessons), .string(DataChecks.earlyBirthdays),
-                            .string(DataChecks.attendancePairs)
+                            .string(DataChecks.attendancePairs), .string(DataChecks.lessonFiles)
                         ],
                         "description": "Run only this check"
                     ]
@@ -55,13 +59,15 @@ extension MCPNotebookTools {
     }
 
     static func describeDataChecks(
-        arguments: [String: JSONValue], in modelContext: NSManagedObjectContext
+        arguments: [String: JSONValue], in modelContext: NSManagedObjectContext, defaults: UserDefaults = .standard
     ) throws -> String {
         let check = nonEmpty(arguments["check"]?.stringValue)
-        let known = [DataChecks.historyLessons, DataChecks.earlyBirthdays, DataChecks.attendancePairs]
+        let known = [
+            DataChecks.historyLessons, DataChecks.earlyBirthdays, DataChecks.attendancePairs, DataChecks.lessonFiles
+        ]
         if let check, !known.contains(check) {
             throw MCPToolError(
-                "Unknown check \"\(check)\". Use \(known.joined(separator: ", ")), or leave it out for all three."
+                "Unknown check \"\(check)\". Use \(known.joined(separator: ", ")), or leave it out for all four."
             )
         }
         var sections = ["Data checks (read-only; nothing was changed)."]
@@ -73,6 +79,9 @@ extension MCPNotebookTools {
         }
         if check == nil || check == DataChecks.attendancePairs {
             sections.append(describeMismatchedAttendance(in: modelContext))
+        }
+        if check == nil || check == DataChecks.lessonFiles {
+            sections.append(describeLessonFileSweep(LessonFileOrphanSweep.lastReport(in: defaults)))
         }
         return sections.joined(separator: "\n\n")
     }
@@ -140,6 +149,35 @@ extension MCPNotebookTools {
         return lines.joined(separator: "\n")
     }
 
+    /// The last weekly sweep of lesson files no lesson uses, in plain words.
+    static func describeLessonFileSweep(_ report: LessonFileOrphanSweep.Report?) -> String {
+        guard let report else {
+            return "Lesson files no lesson uses: not checked yet. The Mac's copy of the app looks once a week."
+        }
+        let heading = "Lesson files no lesson uses (checked \(dayString(report.ranAt)))"
+        if report.heldBack {
+            return heading + ": no lesson pointed at any file, so nothing was moved, to be safe."
+        }
+        guard report.unreferencedFiles > 0 else { return heading + ": none." }
+        func files(_ count: Int) -> String { count == 1 ? "1 file" : "\(count) files" }
+        func size(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
+        var lines = [heading + ": \(files(report.unreferencedFiles)), \(size(report.unreferencedBytes))."]
+        if report.trashedFiles > 0 {
+            lines.append("Moved to the Trash: \(files(report.trashedFiles)), \(size(report.trashedBytes)).")
+        }
+        let waiting = report.unreferencedFiles - report.trashedFiles - report.notDownloaded
+        if waiting > 0 {
+            lines.append(
+                "Waiting: \(files(waiting)). A file goes once no lesson has used it for a week and the notebook "
+                    + "has caught up with iCloud, in case its lesson is still on its way."
+            )
+        }
+        if report.notDownloaded > 0 {
+            lines.append("Left alone: \(files(report.notDownloaded)) not downloaded to this Mac.")
+        }
+        return lines.joined(separator: "\n")
+    }
+
     private static func describeEarlyBirthdays(in modelContext: NSManagedObjectContext) -> String {
         let students = DataChecks.earlyBirthdays(in: modelContext)
         guard !students.isEmpty else { return "Birthdays before 1900: none." }
@@ -162,6 +200,7 @@ enum DataChecks {
     static let historyLessons = "history_lessons"
     static let earlyBirthdays = "early_birthdays"
     static let attendancePairs = "attendance_pairs"
+    static let lessonFiles = "lesson_files"
 
     /// Attendance records whose details don't fit their mark
     /// (`CDAttendanceRecord.hasMismatchedFields`), oldest day first.

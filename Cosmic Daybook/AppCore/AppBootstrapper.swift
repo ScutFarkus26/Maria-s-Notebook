@@ -97,6 +97,10 @@ final class AppBootstrapper {
             if let processor = await MainActor.run(body: { coreDataStack.historyProcessor }) {
                 await processor.purgeOldHistory()
             }
+
+            // Lesson files no record uses any more go to the Trash, at most
+            // weekly, on the Mac (LessonFileOrphanSweep has the safety rules).
+            await LessonFileOrphanSweep.runIfDue(coreDataStack: coreDataStack)
         }
     }
 
