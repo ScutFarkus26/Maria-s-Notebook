@@ -177,13 +177,14 @@ struct ProjectWorkContextRepairTests {
 
     @Test("On a background context, as the launch pass runs it, the view context sees the type")
     func backgroundContextRun() async throws {
-        let defaults = try isolatedDefaults()
+        let suiteName = "ProjectWorkContextRepairTests.\(UUID().uuidString)"
         let stack = try CoreDataTestHelpers.makeInMemoryStack()
         let seeded = seed(stack.viewContext)
         #expect(CoreDataTestHelpers.save(stack.viewContext))
         let background = stack.newBackgroundContext()
         let changed: Int? = await background.perform {
-            DataCleanupService.repairProjectWorkContextTypeIfDue(
+            guard let defaults = UserDefaults(suiteName: suiteName) else { return nil }
+            return DataCleanupService.repairProjectWorkContextTypeIfDue(
                 using: background, firstDownloadPending: false, defaults: defaults
             )
         }
