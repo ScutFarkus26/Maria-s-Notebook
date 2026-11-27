@@ -16,6 +16,12 @@ enum BlockingAlgorithmEngine {
         let prereqOpenCount: Int
         /// Per-student readiness breakdown. Empty when no preceding lesson exists.
         let perStudentReadiness: [UUID: StudentReadiness]
+        /// What to check first for each child the lesson before doesn't hold
+        /// back: prerequisites from other sequences she hasn't been given
+        /// (`InboxPlacement.addingCheckFirst`, domain logic review A6). A
+        /// reason to look, never a lock: it never changes `isBlocked`. Empty
+        /// unless the Inbox asked.
+        var checkFirstReasons: [UUID: [String]] = [:]
 
         /// Students who are ready to proceed.
         var readyStudentIDs: [UUID] {

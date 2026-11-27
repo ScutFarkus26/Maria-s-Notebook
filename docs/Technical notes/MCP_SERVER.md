@@ -205,7 +205,11 @@ A retired name still answers (see **Retired** below).
 
 Read tools share one set of conventions — entities are cited `[kind id=<uuid>]`, dates
 are ISO 8601, student names resolve diacritic-insensitively with explicit
-ambiguity errors:
+ambiguity errors. Days, times and weekdays are on the classroom's clock
+(`AppCalendar.shared`, the zone set in Settings), both read from arguments
+(`dayArgument`, `time`) and printed (`dayString`, `timeString`, `weekdayName`),
+so a Mac set to another zone reads and answers what the class sees; until a
+zone is set it is the device's own (domain logic review A4, 2026-11-27):
 
 | Tool | Backing path |
 |---|---|

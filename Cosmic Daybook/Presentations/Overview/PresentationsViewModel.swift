@@ -191,6 +191,8 @@ final class PresentationsViewModel {
         let preceding = InboxPlacement.PrecedingRecord(
             inboxRows: inboxRows, lessons: lessons, allLessonAssignments: lessonAssignments, in: viewContext
         )
+        // Prerequisites from other sequences to check first (A6): never a lock.
+        let checkFirst = InboxPlacement.checkFirst(inboxRows: inboxRows, lessons: lessons, in: viewContext)
         await Task.yield()
         if Task.isCancelled { return }
 
@@ -198,9 +200,12 @@ final class PresentationsViewModel {
         let sHash = computeStudentsHash(students)
         let wHash = computeWorkModelHash(workModels + preceding.closedWork)
         let settingsHash = Self.settingsHash(inboxOrderRaw, showTestStudents, testStudentNamesRaw)
-        let readinessHash = Self.readinessInputsHash(
-            sequenceSettings: viewContext.safeFetch(CDFetchRequest(CDLessonSequenceSettings.self)),
-            masteryMarks: preceding.masteryMarks
+        let readinessHash = InboxPlacement.readinessHash(
+            Self.readinessInputsHash(
+                sequenceSettings: viewContext.safeFetch(CDFetchRequest(CDLessonSequenceSettings.self)),
+                masteryMarks: preceding.masteryMarks
+            ),
+            checkFirst: checkFirst
         )
         // Overdue and Missed also move with the day, the school calendar and
         // attendance, none of which the readiness engine reads.
@@ -267,15 +272,20 @@ final class PresentationsViewModel {
         await Task.yield()
         if Task.isCancelled { return }
 
+        let judged = Set(visibleStudents.compactMap(\.id))
         let partition = partitionIntoReadyAndBlocked(
             inboxRows: inboxRows,
-            blockingResults: InboxPlacement.results(
-                inboxRows: inboxRows,
-                lessons: lessons,
-                allLessonAssignments: lessonAssignments,
-                openWork: workModels,
-                preceding: preceding,
-                judgedStudentIDs: Set(visibleStudents.compactMap(\.id))
+            blockingResults: InboxPlacement.addingCheckFirst(
+                checkFirst,
+                to: InboxPlacement.results(
+                    inboxRows: inboxRows,
+                    lessons: lessons,
+                    allLessonAssignments: lessonAssignments,
+                    openWork: workModels,
+                    preceding: preceding,
+                    judgedStudentIDs: judged
+                ),
+                judgedStudentIDs: judged
             ),
             inboxOrderRaw: inboxOrderRaw
         )

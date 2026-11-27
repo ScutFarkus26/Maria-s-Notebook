@@ -262,7 +262,7 @@ struct StudentsRosterSignalsTests {
         try context.save()
 
         #expect(StudentsViewModel.directNoteRows(in: context) != nil)
-        #expect(StudentsViewModel.linkRows(in: context) != nil)
+        #expect(StudentsViewModel.groupNotes(in: context).compactMap(\.id) == [group.id].compactMap { $0 })
         let wanted: Set<UUID> = [adaID, benID]
         let dictionaryPath = StudentsViewModel.latestObservationDates(for: wanted, in: context)
 

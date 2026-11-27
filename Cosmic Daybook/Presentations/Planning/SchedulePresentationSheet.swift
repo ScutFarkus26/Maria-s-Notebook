@@ -253,7 +253,7 @@ struct SchedulePresentationSheet: View {
         records = StudentPickerModel.records(from: index, lesson: lessonID)
         practicing = StudentPickerModel.practicing(
             for: lessonID,
-            among: Set(allStudents.filter { $0.enrollmentStatus == .enrolled }.compactMap(\.id)),
+            among: Set(allStudents.filterEnrolled().compactMap(\.id)),
             lessons: dependencies.lessonCatalog.all,
             in: viewContext
         )

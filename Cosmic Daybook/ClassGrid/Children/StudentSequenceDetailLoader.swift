@@ -171,12 +171,11 @@ enum StudentSequenceDetailLoader {
         ])
         request.sortDescriptors = [NSSortDescriptor(keyPath: \CDNote.createdAt, ascending: false)]
         request.relationshipKeyPathsForPrefetching = ["lessonAssignment", "work", "workCheckIn.work"]
+        // A scoped note is hers by the one "about her" rule (`isAbout`, domain
+        // logic review R9); a whole-class one by the record it hangs on.
         let scoped = context.safeFetch(request).filter { note in
-            switch note.scope {
-            case .all:                  return isOnRecord(of: note, studentID)
-            case .student(let id):      return id == studentID
-            case .students(let ids):    return ids.contains(studentID)
-            }
+            if case .all = note.scope { return isOnRecord(of: note, studentID) }
+            return note.isAbout(studentID, .herOwn)
         }
         return scoped.map { note in
             // The lesson the note reaches the sequence through: its own, or its record's.

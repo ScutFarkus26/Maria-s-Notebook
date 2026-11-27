@@ -30,17 +30,19 @@ extension CalendarForwardShiftService {
         return open.filter { WorkGrouping.owner(of: $0.work).map { !left.contains($0) } ?? true }.map(\.checkIn)
     }
 
-    /// Of `owners`, the children on file who are no longer enrolled. A
-    /// duplicate row that is still enrolled counts her as here.
+    /// Of `owners`, the children on file who have left the class by today
+    /// (`hasLeft(by:)`): one whose last day is still to come is here through
+    /// it. A duplicate row that hasn't left counts her as here.
     private static func ownersWhoHaveLeft(_ owners: Set<UUID>, in context: NSManagedObjectContext) -> Set<UUID> {
         guard !owners.isEmpty else { return [] }
         let request = CDFetchRequest(CDStudent.self)
         request.predicate = NSPredicate(format: "id IN %@", owners as NSSet)
         var left = Set<UUID>()
         var here = Set<UUID>()
+        let today = Date()
         for student in context.safeFetch(request) {
             guard let id = student.id else { continue }
-            if student.isEnrolled { here.insert(id) } else { left.insert(id) }
+            if student.hasLeft(by: today) { left.insert(id) } else { here.insert(id) }
         }
         return left.subtracting(here)
     }

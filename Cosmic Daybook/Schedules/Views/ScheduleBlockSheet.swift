@@ -158,6 +158,7 @@ struct ScheduleBlockSheet: View {
     private var timeSection: some View {
         Section("Time") {
             DatePicker("Starts", selection: $start, displayedComponents: .hourAndMinute)
+                .classroomClock()
             ScheduleLengthRow(length: $length, startMinute: TimetableDay.minute(of: start, calendar: model.calendar))
         }
     }

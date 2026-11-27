@@ -159,9 +159,9 @@ Checked 2026-11-21 against main 4d5eb1c9c: the iPhone, Mac and Assistant builds 
 | R4 | Phase 5 (778d586cc), fix C (b96b2ceea) | Fixed | The due date stands apart from the next check. |
 | R5 | Phase 2 (2adf0ebd2) | Fixed |  |
 | R6 | Phase 4 (ee5314e55) | Fixed |  |
-| R7 | Phase 3 (208cd6aa3), Phase 7 (feddeb717), fix A (b5e057e89) | Mostly | One in-class rule; a departure now finishes after her last day. A few screens still read the raw status. |
+| R7 | Phase 3 (208cd6aa3), Phase 7 (feddeb717), fix A (b5e057e89), Lighter and finished item 6 | Fixed 2026-11-27 | One in-class rule; a departure now finishes after her last day. The picker, scheduling sheet, Today's follow-ups, lesson journey, Three Years and classmates read it too; wording, Spotlight, tallies and Claude's guards keep the status on purpose. |
 | R8 | Phase 7 (feddeb717) | Fixed | Older meeting drafts are still carried out at Complete. |
-| R9 | Phase 8 (2379fb21d) | Mostly | One "about her" rule on five readers; "last observed" and two loaders aren't on it yet. |
+| R9 | Phase 8 (2379fb21d), Lighter and finished item 6 | Fixed 2026-11-27 | One "about her" rule; "last observed", the Children view's sequence notes and the traits view read it too. |
 | R10 | Phase 4 (ee5314e55) | Fixed |  |
 | R11 | Phase 5 (778d586cc) | Fixed |  |
 | R12 | Phase 4 (ee5314e55) | Fixed |  |
@@ -181,14 +181,14 @@ Checked 2026-11-21 against main 4d5eb1c9c: the iPhone, Mac and Assistant builds 
 | A1 | Phase 9 (96a376623) | Readers only | Decision 9: the writer comes in the release after schema 25 (Tide row). |
 | A2 | Phase 3 (208cd6aa3) | Fixed |  |
 | A3 | Phase 5 (778d586cc) | Fixed |  |
-| A4 | Phase 9 (96a376623), fix B (a8926521f) | Mostly | Attendance, locks, sends and reminders follow the class's zone, set only from the picker. Time pickers and Claude's date parsing still use the device's. |
-| A5 | Phase 9 (96a376623) | Mostly | The email reads the shared row; Settings still shows this device's copy. |
-| A6 | Phase 6 (1be26969b) | Mostly | "Check first" shows in the ready queue, Today, Groups, Claude and the Checklist, not the Inbox planner. |
+| A4 | Phase 9 (96a376623), fix B (a8926521f), Lighter and finished item 6 | Fixed 2026-11-27 | Attendance, locks, sends and reminders follow the class's zone, set only from the picker. Date and time pickers show the class's clock, and Claude's times and weekdays print on it (its days already did). |
+| A5 | Phase 9 (96a376623), Lighter and finished item 6 | Fixed 2026-11-27 | The email and Settings both read the shared row; this device's preferences only before there is one. |
+| A6 | Phase 6 (1be26969b), Lighter and finished item 6 | Fixed 2026-11-27 | "Check first" shows in the ready queue, Today, Groups, Claude, the Checklist and the Inbox planner, never as a lock. |
 | A7 | Phase 3 (208cd6aa3) | Fixed |  |
 | A8 | Phase 8 (2379fb21d) | Fixed |  |
 | A9 | Phase 8 (2379fb21d) | Fixed | Matched by email and name; guardians have no phone field. |
 | A10 | Phase 8 (2379fb21d) | Fixed |  |
-| A11 | Phase 8 (2379fb21d) | Mostly | Reads the creation date and skips app-written notes; still reads student links. |
+| A11 | Phase 8 (2379fb21d), Lighter and finished item 6 | Fixed 2026-11-27 | Reads the creation date, skips app-written notes, and follows the note's scope rather than its student links. |
 | A12 | Phase 8 (2379fb21d) | Fixed |  |
 | A13 | Phase 2 (2adf0ebd2) | Fixed |  |
 | A14 | Phase 3 (208cd6aa3) | Fixed |  |

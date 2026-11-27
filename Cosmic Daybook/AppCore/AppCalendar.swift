@@ -41,6 +41,17 @@ nonisolated enum AppCalendar {
         return cal
     }
 
+    /// `base` (a screen's own calendar, which keeps its locale and first
+    /// weekday) on the classroom's clock: `shared`'s zone. A date or time
+    /// picker given it, with its zone, in its environment shows the day and
+    /// hour the app reads back through `shared`; left on the device's zone, a
+    /// device elsewhere showed 9:00 in class as 6:00 (domain logic review A4).
+    static func onClassroomClock(_ base: Calendar) -> Calendar {
+        var calendar = base
+        calendar.timeZone = shared.timeZone
+        return calendar
+    }
+
     // MARK: - Canonical helpers
 
     /// Returns the start of day in the app's time zone for the given date.

@@ -24,6 +24,10 @@ public struct OptionalDatePicker: View {
         self.defaultHour = defaultHour
     }
 
+    /// The screen's calendar on the classroom's clock, as the picker shows it
+    /// (`classroomClock()`, domain logic review A4).
+    private var clock: Calendar { AppCalendar.onClassroomClock(calendar) }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle(toggleLabel, isOn: Binding(
@@ -31,7 +35,7 @@ public struct OptionalDatePicker: View {
                 set: { newValue in
                     if newValue {
                         if date == nil {
-                            date = Self.defaultDate(on: Date(), hour: defaultHour, calendar: calendar)
+                            date = Self.defaultDate(on: Date(), hour: defaultHour, calendar: clock)
                         }
                     } else {
                         date = nil
@@ -42,7 +46,7 @@ public struct OptionalDatePicker: View {
                 DatePicker(
                     dateLabel,
                     selection: Binding(
-                        get: { date ?? DateCalculations.startOfDay(Date(), calendar: calendar) },
+                        get: { date ?? DateCalculations.startOfDay(Date(), calendar: clock) },
                         set: { date = $0 }
                     ),
                     displayedComponents: displayedComponents
@@ -52,6 +56,7 @@ public struct OptionalDatePicker: View {
                 #else
                 .datePickerStyle(.compact)
                 #endif
+                .classroomClock()
             }
         }
     }

@@ -111,7 +111,8 @@ extension WorkToShowFirst {
     ) -> CheckTodayOutcome {
         let work = item.work
         guard !work.isDeleted, work.managedObjectContext != nil, work.status.isOpen else { return .noLongerOpen }
-        if let child = StudentRepository(context: context).fetchStudent(id: item.studentID), !child.isEnrolled {
+        if let child = StudentRepository(context: context).fetchStudent(id: item.studentID),
+           child.hasLeft(by: today) {
             return .childHasLeft
         }
         guard WorkLogService.studentsLogged(on: work, in: context) == [item.studentID] else {

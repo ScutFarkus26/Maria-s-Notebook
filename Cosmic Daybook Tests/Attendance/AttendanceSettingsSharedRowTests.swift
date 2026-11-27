@@ -89,7 +89,7 @@ struct AttendanceSettingsSharedRowTests {
         #expect(shown.sendMethod == .parentLocker)
         #expect(shown.parentLockerSite == "school.parentlocker.com")
         #expect(shown.deadlineMinutes == 8 * 60 + 45)
-        #expect(shown.toAddresses == "office@school.org", "the email's own fields stay this device's")
+        #expect(shown.toAddresses == "office@school.org", "the row's recipients (A5)")
     }
 
     @Test("A new due time on a device that's behind changes only the due time")

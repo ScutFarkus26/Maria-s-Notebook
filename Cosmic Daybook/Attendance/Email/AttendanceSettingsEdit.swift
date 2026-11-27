@@ -166,6 +166,24 @@ struct AttendanceSettingsDrafts: Equatable {
     /// The email's addresses and the due time, waiting for typing to pause:
     /// each write is a CloudKit upload.
     var paused = AttendanceSettingsEdit()
+    /// The email's addresses as typed here, kept on screen once written. The
+    /// row holds them tidied ("a, b"), and swapping that in after a pause
+    /// moved the text under the cursor. Dropped once the row holds other
+    /// addresses (`settle`): a change synced in from another device shows.
+    var addressesAsTyped: String?
+
+    /// The addresses field's text: what is waiting to be written, what was
+    /// typed here, or else the row's (`shown`).
+    func addresses(shown: String) -> String {
+        paused.toAddresses ?? addressesAsTyped ?? shown
+    }
+
+    /// After the row is read again: the typed addresses stay only while the
+    /// row holds them, or while they still wait to be written.
+    mutating func settle(rowAddresses: String) {
+        guard paused.toAddresses == nil, let typed = addressesAsTyped else { return }
+        if AttendanceEmail.sharedAddressLine(typed) != rowAddresses { addressesAsTyped = nil }
+    }
 
     /// The typed address as an edit, unless it reads as the address `shown`;
     /// clears it.

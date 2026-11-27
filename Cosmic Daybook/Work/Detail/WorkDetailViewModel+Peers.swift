@@ -140,13 +140,14 @@ extension WorkDetailViewModel {
 
     /// The children among `ids` still in the room and not hidden as test
     /// students. A child who has left keeps her rows, but isn't a classmate
-    /// to work with, compare with or book a meeting with.
+    /// to work with, compare with or book a meeting with; one leaving Friday
+    /// still is until then (`filterEnrolled`, domain logic review R7).
     private func classmatesByID(_ ids: Set<UUID>, in context: NSManagedObjectContext) -> [UUID: CDStudent] {
         guard !ids.isEmpty else { return [:] }
         let request = CDFetchRequest(CDStudent.self)
         request.predicate = NSPredicate(format: "id IN %@", Array(ids))
         let visible = TestStudentsFilter.filterVisible(
-            context.safeFetch(request).filter(\.isEnrolled),
+            context.safeFetch(request).filterEnrolled(),
             show: testStudentSettings?.show,
             namesRaw: testStudentSettings?.names
         )

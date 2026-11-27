@@ -102,8 +102,12 @@ nonisolated struct StudentPickerCandidate: Identifiable, Equatable, Sendable {
         StudentFormatter.displayName(firstName: firstName, lastName: lastName)
     }
 
-    var enrollmentBlock: StudentEnrollmentBlock? {
-        StudentEnrollmentBlock.forStatus(status, departedOn: departedOn)
+    var enrollmentBlock: StudentEnrollmentBlock? { enrollmentBlock(on: Date()) }
+
+    /// None until she has left by `day` (`CDStudent.hasLeft`, review R7): one leaving Friday is pickable then.
+    func enrollmentBlock(on day: Date) -> StudentEnrollmentBlock? {
+        guard CDStudent.hasLeft(status: status, lastDay: departedOn, by: day) else { return nil }
+        return StudentEnrollmentBlock.forStatus(status, departedOn: departedOn)
     }
 }
 

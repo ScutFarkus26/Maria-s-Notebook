@@ -65,7 +65,9 @@ nonisolated enum CurriculumMapLoader {
                 nickname: student.nickname.flatMap { $0.trimmed().isEmpty ? nil : $0 },
                 levelRaw: student.levelRaw,
                 dateStarted: student.dateStarted,
-                isEnrolled: student.isEnrolled
+                // In the class today (`hasLeft(by:)`): one leaving Friday
+                // keeps her column until then (domain logic review R7).
+                isEnrolled: !student.hasLeft(by: Date())
             )
         }
     }

@@ -19,10 +19,14 @@ struct AttendancePickupSheet: View {
     let onSave: (Date?) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.calendar) private var calendar
     @State private var time = Date()
 
     var body: some View {
-        NavigationStack {
+        // The picker shows the class's clock: the time is set and read back
+        // through `AppCalendar` (`AttendanceRules.pickup`, domain logic review A4).
+        let clock = AppCalendar.onClassroomClock(calendar)
+        return NavigationStack {
             Form {
                 Section {
                     DatePicker("Leaves at", selection: $time, displayedComponents: .hourAndMinute)
@@ -31,6 +35,8 @@ struct AttendancePickupSheet: View {
                         .labelsHidden()
                         .frame(maxWidth: .infinity)
                         #endif
+                        .environment(\.calendar, clock)
+                        .environment(\.timeZone, clock.timeZone)
                 } footer: {
                     Text(sharedWith)
                 }

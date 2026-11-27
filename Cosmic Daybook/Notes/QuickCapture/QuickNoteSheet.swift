@@ -150,6 +150,7 @@ struct QuickNoteSheet: View {
                             .font(.caption).foregroundStyle(.secondary)
                         DatePicker("", selection: $viewModel.noteDate, displayedComponents: [.date, .hourAndMinute])
                             .labelsHidden().datePickerStyle(.compact)
+                            .classroomClock()
                     }
                     
                     // Montessori Quick Tags
@@ -487,6 +488,7 @@ struct QuickNoteSheet: View {
             ZStack {
                 DatePicker("", selection: $viewModel.noteDate, displayedComponents: [.date, .hourAndMinute])
                     .labelsHidden()
+                    .classroomClock()
                     .colorMultiply(.clear)
                     .background(
                         Image(systemName: "calendar")

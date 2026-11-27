@@ -69,7 +69,7 @@ struct StudentPickerRowView: View {
                     if row.isReady {
                         readyTag
                     } else if row.isCheckFirst {
-                        checkFirstTag
+                        CheckFirstTag()
                     }
                 }
                 if let given = row.record {
@@ -114,18 +114,6 @@ struct StudentPickerRowView: View {
             .padding(.vertical, 1)
             .background(Capsule().fill(AppColors.success.opacity(0.15)))
             .accessibilityLabel("Ready for this lesson")
-    }
-
-    /// "Check first" in the Groups page's orange: ready by the record, with
-    /// something to look at before the lesson (the caption says what).
-    private var checkFirstTag: some View {
-        Text("Check first")
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(.orange)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 1)
-            .background(Capsule().fill(Color.orange.opacity(0.15)))
-            .accessibilityLabel("Ready, check first")
     }
 
     /// The tick keeps its slot when a row is unselected, so the ages stay in a column.

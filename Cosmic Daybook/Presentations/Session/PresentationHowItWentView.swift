@@ -310,6 +310,7 @@ private extension PresentationHowItWentView {
                         displayedComponents: .date
                     )
                     .datePickerStyle(.graphical)
+                    .classroomClock()
                     .labelsHidden()
                     Button("Check on This Day") {
                         session.pickCheckIn(.on(pickedDay))

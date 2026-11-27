@@ -186,8 +186,14 @@ extension ReadyToPresentSection {
     private func lineTrailing(_ la: CDLessonAssignment, context: BacklogRenderContext) -> some View {
         let readiness = partialReadiness(of: la, context: context)
         let flags = flagBadges(for: la, context: context)
-        if readiness != nil || !flags.isEmpty {
+        let checkFirst = checkFirstDetail(of: la)
+        if readiness != nil || !flags.isEmpty || checkFirst != nil {
             HStack(spacing: AppTheme.Spacing.xsmall) {
+                if let checkFirst {
+                    CheckFirstTag()
+                        .help(checkFirst)
+                        .accessibilityValue(checkFirst)
+                }
                 if let readiness {
                     Text("\(readiness.ready) of \(readiness.total) ready")
                         .font(.caption2.weight(.semibold))
@@ -247,6 +253,19 @@ extension ReadyToPresentSection {
         let total = result.perStudentReadiness.count
         guard ready > 0, ready < total else { return nil }
         return BacklogReadiness(ready: ready, total: total, result: result)
+    }
+
+    /// What the line's Check first tag is about, a child to a line: "Maya S:
+    /// Equivalent Figures not yet presented" (the ready queue's rule, A6). Nil
+    /// when nobody shown has anything to check first.
+    func checkFirstDetail(of la: CDLessonAssignment) -> String? {
+        guard let reasons = la.id.flatMap({ blockingResults[$0] })?.checkFirstReasons,
+              !reasons.isEmpty else { return nil }
+        let lines = la.resolvedStudentIDs.compactMap { id -> String? in
+            guard let hers = reasons[id], let student = viewModel.studentsByID[id] else { return nil }
+            return "\(student.shortName): " + hers.joined(separator: "; ")
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 
     /// The flags this line carries, minus the one the list is already

@@ -253,13 +253,14 @@ struct LessonJourneyTimeline: View {
         .surface(UIConstants.CornerRadius.small, fill: Color.purple.opacity(UIConstants.OpacityConstants.subtle))
     }
     
-    /// The children a presentation card names and counts: enrolled ones not
-    /// hidden as test students. The two settings default to the stored ones.
+    /// The children a presentation card names and counts: those still in the
+    /// class (`filterEnrolled`: one leaving Friday is until then) not hidden
+    /// as test students. The two settings default to the stored ones.
     static func shownStudents(
-        _ students: [CDStudent], showTestStudents: Bool? = nil, testStudentNames: String? = nil
+        _ students: [CDStudent], showTestStudents: Bool? = nil, testStudentNames: String? = nil, now: Date = Date()
     ) -> [CDStudent] {
         TestStudentsFilter.filterVisible(
-            students.filter(\.isEnrolled), show: showTestStudents, namesRaw: testStudentNames
+            students.filterEnrolled(now: now), show: showTestStudents, namesRaw: testStudentNames
         )
     }
 

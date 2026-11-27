@@ -62,6 +62,7 @@ nonisolated struct CurriculumStudentRef: Sendable, Hashable, Identifiable {
     let nickname: String?
     let levelRaw: String
     let dateStarted: Date?
+    /// In the class today: not yet past her last day (`CDStudent.hasLeft(by:)`).
     let isEnrolled: Bool
 
     var fullName: String { "\(firstName) \(lastName)" }

@@ -88,48 +88,44 @@ extension StudentsViewModel {
 
     // MARK: - Latest observations
 
-    /// Each student's latest observation: a note indexed to her
-    /// (`searchIndexStudentID`) or linked to her through a scoped (not
-    /// whole-class) note, dated when it was written (`createdAt`). An edit
-    /// isn't a new observation, so a typo fix no longer moves "last
-    /// observed", and a note the app wrote itself (`CDNote.isAppWritten`,
-    /// the rollover's) isn't one at all (domain logic review A11).
+    /// Each student's latest observation: a note about her by the one "about
+    /// her" rule (`CDNote.studentsAbout(among:_:)` with `NoteAudience.herOwn`:
+    /// her own notes and the group notes whose scope names her), dated when it
+    /// was written (`createdAt`). The scope decides, not the student links: a
+    /// group note whose links are missing still counts, and a link left behind
+    /// by an older re-scope doesn't (domain logic review R9). An edit isn't a
+    /// new observation, so a typo fix doesn't move "last observed", and a note
+    /// the app wrote itself (`CDNote.isAppWritten`, the rollover's) isn't one
+    /// at all (A11).
     ///
-    /// Reads three columns per row as dictionaries when the context has no
-    /// unsaved changes (a dictionary fetch cannot see them); the object path
-    /// otherwise, so the answer is the same either way.
+    /// With no unsaved changes, her own notes are read as two columns per row
+    /// (a dictionary fetch cannot see unsaved changes) and only the group
+    /// notes as objects; otherwise every scoped note is read as an object, so
+    /// the answer is the same either way.
     static func latestObservationDates(
         for studentIDs: Set<UUID>, in context: NSManagedObjectContext
     ) -> [UUID: Date] {
         var latest: [UUID: Date] = [:]
-        func note(_ studentID: UUID?, _ date: Date?) {
+        func credit(_ studentID: UUID?, _ date: Date?) {
             guard let studentID, studentIDs.contains(studentID), let date else { return }
             latest[studentID] = max(latest[studentID] ?? .distantPast, date)
         }
+        func credit(_ note: CDNote) {
+            guard !note.isAppWritten else { return }
+            for id in note.studentsAbout(among: studentIDs, .herOwn) { credit(id, note.createdAt) }
+        }
 
-        if !context.hasChanges,
-           let noteRows = directNoteRows(in: context),
-           let linkRows = linkRows(in: context) {
+        if !context.hasChanges, let noteRows = directNoteRows(in: context) {
             for row in noteRows {
-                note(row["student"] as? UUID, row["createdAt"] as? Date)
+                credit(row["student"] as? UUID, row["createdAt"] as? Date)
             }
-            for row in linkRows {
-                note((row["student"] as? String).flatMap(UUID.init(uuidString:)), row["createdAt"] as? Date)
-            }
+            for group in groupNotes(in: context) { credit(group) }
             return latest
         }
 
         let noteRequest = CDFetchRequest(CDNote.self)
-        noteRequest.predicate = NSPredicate(format: "searchIndexStudentID != nil")
-        for row in context.safeFetch(noteRequest) where !row.isAppWritten {
-            note(row.searchIndexStudentID, row.createdAt)
-        }
-        let linkRequest: NSFetchRequest<CDNoteStudentLink> = NSFetchRequest(entityName: "NoteStudentLink")
-        linkRequest.relationshipKeyPathsForPrefetching = ["note"]
-        for link in context.safeFetch(linkRequest) {
-            guard let linked = link.note, !linked.scopeIsAll, !linked.isAppWritten else { continue }
-            note(link.studentIDUUID, linked.createdAt)
-        }
+        noteRequest.predicate = CDNote.aboutSomeChildPredicate
+        for row in context.safeFetch(noteRequest) { credit(row) }
         return latest
     }
 
@@ -157,18 +153,15 @@ extension StudentsViewModel {
         return try? context.fetch(request)
     }
 
-    static func linkRows(in context: NSManagedObjectContext) -> [NSDictionary]? {
-        let request = NSFetchRequest<NSDictionary>(entityName: "NoteStudentLink")
-        request.resultType = .dictionaryResultType
+    /// The notes about two or more children, not the app's own: their
+    /// children are in the scope blob, which only the object can read.
+    static func groupNotes(in context: NSManagedObjectContext) -> [CDNote] {
+        let request = CDFetchRequest(CDNote.self)
         request.predicate = NSPredicate(
-            format: "note != nil AND note.scopeIsAll == NO AND (note.reportedBy == nil OR note.reportedBy != %@)",
+            format: "scopeIsAll == NO AND searchIndexStudentID == nil AND (reportedBy == nil OR reportedBy != %@)",
             CDNote.appReporter
         )
-        request.propertiesToFetch = [
-            column("studentID", as: "student", type: .stringAttributeType),
-            column("note.createdAt", as: "createdAt", type: .dateAttributeType)
-        ]
-        return try? context.fetch(request)
+        return context.safeFetch(request)
     }
 }
 

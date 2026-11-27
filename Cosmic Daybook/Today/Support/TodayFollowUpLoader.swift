@@ -44,7 +44,8 @@ struct WorkCheckInFollowUp: Identifiable {
     /// Whose row it is: the owner alone on a linked copy (each classmate has
     /// a copy of her own), everyone on a genuinely shared row.
     let countedStudentIDs: [UUID]
-    /// The subset of `countedStudentIDs` whose enrollment is not `.enrolled`.
+    /// The subset of `countedStudentIDs` who had left the class by the
+    /// selected day (`hasLeft(by:)`): one leaving Friday isn't one before then.
     let departedStudentIDs: Set<UUID>
 
     init(
@@ -141,7 +142,7 @@ enum TodayFollowUpLoader {
                 continue
             }
 
-            let departed = Set(named.filter { !$0.student.isEnrolled }.map(\.id))
+            let departed = Set(named.filter { $0.student.hasLeft(by: selectedDay) }.map(\.id))
             let dueDay = AppCalendar.startOfDay(entry.date)
             rows.append(WorkCheckInFollowUp(
                 id: entry.checkIn.id ?? entry.workID,

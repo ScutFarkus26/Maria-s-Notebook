@@ -102,21 +102,20 @@ extension AttendanceEmail {
         return AttendanceEmailLog.settings(in: context)
     }
 
-    /// What Settings shows. The method, the ParentLocker address and the due
-    /// time as the shared row holds them, which is what the roll, the sync,
-    /// the reminder, MCP and the assistants read; this device's preferences
-    /// only before there is a row. The email's own fields as this device's
-    /// preferences hold them, where Settings types them (the email itself is
-    /// written from the row: `emailSettings`); in the Sample Class as its row
-    /// holds them, since nothing there writes the preferences.
+    /// What Settings shows: the shared row, the one source the email itself
+    /// (`emailSettings`), the roll, the sync, the reminder, MCP and the
+    /// assistants read, recipients and format included (domain logic review
+    /// A5). This device's preferences only before there is a row. The row
+    /// holds the email off while ParentLocker is picked (`Settings.shared`),
+    /// so there the switch shows the guide's own, which picking the email
+    /// again turns it on as (`AttendanceSettingsEdit.applied`). The sending
+    /// address isn't on the row; it stays this device's.
     static func shownSettings(
         row: AttendanceEmailLog.Settings?, preferences: AttendanceEmailLog.Settings, isSampleClass: Bool
     ) -> AttendanceEmailLog.Settings {
         guard let row else { return preferences }
-        var shown = isSampleClass ? row : preferences
-        shown.sendMethod = row.sendMethod
-        shown.parentLockerSite = row.parentLockerSite
-        shown.deadlineMinutes = row.deadlineMinutes
+        var shown = row
+        if row.sendMethod != .email, !isSampleClass { shown.isEnabled = preferences.isEnabled }
         return shown
     }
 

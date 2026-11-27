@@ -19,6 +19,7 @@ struct MeetingDatePickerSheet: View {
                     displayedComponents: .date
                 )
                 .datePickerStyle(.graphical)
+                .classroomClock()
                 .padding(.horizontal)
 
                 Button {

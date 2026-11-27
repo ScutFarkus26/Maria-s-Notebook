@@ -8,12 +8,12 @@ import SwiftUI
 /// goes (ParentLocker, or the front-desk email), that method's settings, and
 /// the due time with this device's reminder.
 ///
-/// The method, the ParentLocker address and the due time show as the shared
-/// settings row holds them, which is what everything else reads; the email's
-/// own fields as this device's preferences hold them, where they are typed
-/// (`AttendanceEmail.shownSettings`). Each edit also goes onto the shared row,
-/// which the email itself is written from (`AttendanceEmail.emailSettings`,
-/// domain-logic review A5). Only the
+/// Everything shows as the shared settings row holds it, the email's
+/// recipients and format included: the row is what the email itself is
+/// written from (`AttendanceEmail.emailSettings`) and what everything else
+/// reads (`AttendanceEmail.shownSettings`, domain-logic review A5). This
+/// device's preferences show only before the share has a row, and keep a copy
+/// of each edit for then; the sending address is this device's own. Only the
 /// person's own actions write, each only the field it changed
 /// (`AttendanceEmail.shareEdit`), so a device whose preferences are behind
 /// the share, or a change synced in while Settings is open, never switches
@@ -88,8 +88,11 @@ public struct AttendanceEmailSettingsView: View {
 
     private var recipients: Binding<String> {
         Binding(
-            get: { drafts.paused.toAddresses ?? shown.toAddresses },
-            set: { typed(AttendanceSettingsEdit(toAddresses: $0)) }
+            get: { drafts.addresses(shown: shown.toAddresses) },
+            set: { text in
+                drafts.addressesAsTyped = text
+                typed(AttendanceSettingsEdit(toAddresses: text))
+            }
         )
     }
 
@@ -179,7 +182,7 @@ public struct AttendanceEmailSettingsView: View {
             // A change synced in (or made in another window) only shows
             // here: it is never taken for an edit.
             .onPresentationDataChange(of: ["AttendanceEmailSettings"], in: viewContext) { _ in
-                sharedRow = AttendanceEmail.shownRow(in: viewContext, isSampleClass: isSampleClassroom)
+                readRow()
             }
             .onChange(of: reminderOn) { reminderChanged() }
             .onChange(of: reminderLead) { reminderChanged() }
@@ -314,14 +317,21 @@ extension AttendanceEmailSettingsView {
         if AttendanceEmail.writePendingEdit(in: viewContext, isSampleClass: isSampleClassroom) {
             Self.followShare(in: viewContext)
         }
+        readRow()
+    }
+
+    /// The shared row read again, and the typed addresses kept only while it
+    /// holds them (`AttendanceSettingsDrafts.settle`).
+    private func readRow() {
         sharedRow = AttendanceEmail.shownRow(in: viewContext, isSampleClass: isSampleClassroom)
+        if let sharedRow { drafts.settle(rowAddresses: sharedRow.toAddresses) }
     }
 
     /// An edit made here goes into the share now (`AttendanceEmail.shareEdit`).
     private func share(_ edit: AttendanceSettingsEdit) {
         guard !edit.isEmpty else { return }
         AttendanceEmail.shareEdit(edit, in: viewContext, isSampleClass: isSampleClassroom)
-        sharedRow = AttendanceEmail.shownRow(in: viewContext, isSampleClass: isSampleClassroom)
+        readRow()
         // The Sample Class has no ParentLocker, and its row is no reason to
         // rebuild the guide's reminder.
         guard !isSampleClassroom else { return }

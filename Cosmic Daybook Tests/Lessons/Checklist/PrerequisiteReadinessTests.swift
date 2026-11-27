@@ -103,4 +103,38 @@ struct PrerequisiteReadinessTests {
         #expect(try fixture.cell(fixture.f1).checkFirstReasons.isEmpty)
         #expect(try fixture.queueItem(for: fixture.f1)?.tier == .ready)
     }
+
+    @Test("the Inbox line carries check first for her, with the same reason, and stays Ready")
+    func inboxLineNamesThePrerequisite() throws {
+        let fixture = try makeFixture()
+        let context = fixture.context
+        fixture.f0.prerequisiteLessonUUIDs = [try #require(fixture.prerequisite.id)]
+        let leo = CoreDataTestHelpers.seedStudent(in: context, firstName: "Leo", lastName: "Katz")
+        let leoGiven = CDLessonAssignment(context: context)
+        leoGiven.lessonID = try #require(fixture.prerequisite.id).uuidString
+        leoGiven.studentIDs = [leo.cloudKitKey]
+        leoGiven.markPresented(at: try CoreDataTestHelpers.day("2026-09-08"), snapshotLesson: false)
+        let planned = CDLessonAssignment(context: context)
+        planned.lessonID = try #require(fixture.f0.id).uuidString
+        planned.studentIDs = [fixture.maya.cloudKitKey, leo.cloudKitKey]
+        try context.save()
+        let mayaID = try #require(fixture.maya.id)
+        let rowID = try #require(planned.id)
+
+        func line(judged: Set<UUID>) -> BlockingAlgorithmEngine.BlockingCheckResult? {
+            let base = InboxPlacement.results(
+                inboxRows: [planned], lessons: fixture.lessons, judgedStudentIDs: judged, in: context
+            )
+            let checkFirst = InboxPlacement.checkFirst(inboxRows: [planned], lessons: fixture.lessons, in: context)
+            return InboxPlacement.addingCheckFirst(checkFirst, to: base, judgedStudentIDs: judged)[rowID]
+        }
+
+        let leoID = try #require(leo.id)
+        let both = try #require(line(judged: [mayaID, leoID]))
+        #expect(!both.isBlocked, "a reason to look, never a lock")
+        #expect(both.checkFirstReasons == [mayaID: ["Equivalent Figures not yet presented"]])
+
+        let leoOnly = try #require(line(judged: [leoID]))
+        #expect(leoOnly.checkFirstReasons.isEmpty, "a child the Inbox doesn't show has nothing to check")
+    }
 }

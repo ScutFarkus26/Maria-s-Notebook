@@ -140,6 +140,7 @@ extension PresentationDetailContentView {
                     displayedComponents: .date
                 )
                 .datePickerStyle(.graphical)
+                .classroomClock()
                 .labelsHidden()
                 Button("Use This Day") {
                     session.presentedDay = AppCalendar.startOfDay(recordPickedDay)

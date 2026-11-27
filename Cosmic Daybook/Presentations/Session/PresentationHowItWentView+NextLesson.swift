@@ -154,6 +154,7 @@ private extension PresentationNextLessonRow {
                 displayedComponents: .date
             )
             .datePickerStyle(.graphical)
+            .classroomClock()
             .labelsHidden()
             Button("Schedule on This Day") {
                 session.nextLessonPlace = place.moved(to: pickedDay)

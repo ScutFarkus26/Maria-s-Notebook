@@ -299,10 +299,13 @@ extension MCPNotebookTools {
         return trimmed
     }
 
-    static let isoTime: DateFormatter = DateFormatters.time24Hour
-
+    /// "09:30", 24-hour, on the classroom's clock (`AppCalendar`), the clock
+    /// the `time` arguments are set on, so a time Claude passed reads back the
+    /// same on a Mac set to another zone (domain logic review A4).
     static func timeString(_ date: Date?) -> String {
-        date.map { isoTime.string(from: $0) } ?? "—"
+        guard let date else { return "—" }
+        let parts = AppCalendar.shared.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
     }
 
     /// How a presentation's `scheduledFor` should be spoken.
@@ -324,10 +327,12 @@ extension MCPNotebookTools {
         }
     }
 
-    static let weekdayFormatter: DateFormatter = DateFormatters.weekdayFullPOSIX
-
+    /// "Monday": the weekday on the classroom's clock, as `dayString` dates it.
     static func weekdayName(_ date: Date) -> String {
-        weekdayFormatter.string(from: date)
+        let formatter = DateFormatters.weekdayFullPOSIX
+        let symbols = formatter.weekdaySymbols ?? []
+        let weekday = AppCalendar.shared.component(.weekday, from: date)
+        return symbols.indices.contains(weekday - 1) ? symbols[weekday - 1] : formatter.string(from: date)
     }
 
     /// Resolves student ids to names for output, quietly skipping ids whose

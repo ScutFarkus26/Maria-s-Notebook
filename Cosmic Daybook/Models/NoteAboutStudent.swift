@@ -80,4 +80,27 @@ nonisolated extension CDNote {
             return audience.includesWholeClass && (audience.includesContext || !isContextNote)
         }
     }
+
+    /// The scoped notes, as a fetch predicate: the ones that may be about some
+    /// child for `NoteAudience.herOwn`, whoever she is. Narrow each with
+    /// `studentsAbout(among:_:)`. ("Last observed" reads every child at once.)
+    static var aboutSomeChildPredicate: NSPredicate {
+        NSPredicate(format: "searchIndexStudentID != nil OR scopeIsAll == NO")
+    }
+
+    /// The children among `candidates` the note is about for `audience`:
+    /// `isAbout(_:_:)` for many children, reading the scope once.
+    func studentsAbout(among candidates: Set<UUID>, _ audience: NoteAudience) -> Set<UUID> {
+        var about = Set<UUID>()
+        if let indexed = searchIndexStudentID, candidates.contains(indexed) { about.insert(indexed) }
+        switch scope {
+        case .student(let id):
+            if candidates.contains(id) { about.insert(id) }
+        case .students(let ids):
+            about.formUnion(ids.filter(candidates.contains))
+        case .all:
+            if audience.includesWholeClass && (audience.includesContext || !isContextNote) { return candidates }
+        }
+        return about
+    }
 }

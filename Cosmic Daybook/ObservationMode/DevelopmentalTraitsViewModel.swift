@@ -57,15 +57,9 @@ final class DevelopmentalTraitsViewModel {
         allNotes.filter { note in
             guard let createdAt = note.createdAt else { return false }
             let inRange = createdAt >= range.start && createdAt <= range.end
-            guard inRange else { return false }
-            switch note.scope {
-            case .all:
-                return false
-            case .student(let id):
-                return id == studentID
-            case .students(let ids):
-                return ids.contains(studentID)
-            }
+            // Her own notes and the group notes naming her: the one "about
+            // her" rule (domain logic review R9).
+            return inRange && note.isAbout(studentID, .herOwn)
         }.filter { note in
             let tags = (note.tags as? [String]) ?? []
             return tags.contains { DevelopmentalCharacteristic.isCharacteristicTag($0) }
