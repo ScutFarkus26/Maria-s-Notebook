@@ -98,6 +98,31 @@ extension BackupService {
         return true
     }
 
+    // MARK: - Launch Repairs Checked Again
+
+    /// The done flags of the one-time launch repairs whose rows a backup can
+    /// bring back as they were, which every restore clears so the next launch
+    /// looks again:
+    /// - the project check-in work repair (`repairProjectWorkContextTypeIfDue`):
+    ///   a backup from before 2026-10-11 brings that work back untyped (bug
+    ///   hunt 2026-11-02, #24).
+    ///
+    /// The other one-time repairs aren't here: the importer itself files each
+    /// session under its project, `Reminder` rows aren't restored, and a note
+    /// is restored with its scope index set.
+    nonisolated static var launchRepairFlagsClearedByRestore: [String] {
+        [UserDefaultsKeys.projectWorkContextTypeDone]
+    }
+
+    /// Clears `launchRepairFlagsClearedByRestore`. Every restore calls it as
+    /// soon as its records are saved (`importRows`), whether or not its fills
+    /// then run.
+    nonisolated static func forgetLaunchRepairsDone(in defaults: UserDefaults = .standard) {
+        for key in launchRepairFlagsClearedByRestore {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
     // MARK: - Album Reattachment
 
     /// Album bookmarks, notes, highlights, and ink key on the album PDF's

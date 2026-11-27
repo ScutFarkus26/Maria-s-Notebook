@@ -158,6 +158,8 @@ extension BackupService {
         }
 
         applyPreferencesDTO(source.preferences)
+        // One-time launch repairs whose rows an older backup brings back look again next launch.
+        Self.forgetLaunchRepairsDone()
         AttendanceDayLocks.carryOverRestoredLocks(
             source.preferences, formatVersion: source.envelope.formatVersion, into: viewContext
         )

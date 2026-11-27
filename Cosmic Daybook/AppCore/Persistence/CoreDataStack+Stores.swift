@@ -416,9 +416,16 @@ extension CoreDataStack {
         defaults.removeObject(forKey: UserDefaultsKeys.noteScopeIndexRepairDone)
         // ...and for multi-child notes missing their student links.
         defaults.removeObject(forKey: UserDefaultsKeys.noteStudentLinkRepairDone)
-        // The project check-in work repair's done flag, retired 2026-11-02
-        // (it runs every launch now), so an old one isn't left behind.
+        // The project check-in work repair's old done flag, retired 2026-11-02
+        // (its new one is below), so an old one isn't left behind.
         defaults.removeObject(forKey: UserDefaultsKeys.projectWorkContextRepairDone)
+        // The one-time repairs of 2026-11-27 (project work, project sessions,
+        // retired reminder links) check the fresh download again, and the
+        // integrity repairs run at its first launch.
+        defaults.removeObject(forKey: UserDefaultsKeys.projectWorkContextTypeDone)
+        defaults.removeObject(forKey: UserDefaultsKeys.projectSessionRelinkDone)
+        defaults.removeObject(forKey: UserDefaultsKeys.retiredReminderLinksCleared)
+        defaults.removeObject(forKey: UserDefaultsKeys.integrityRepairsLastRun)
         #endif
         clearLocalCacheResetRequest(in: defaults)
     }

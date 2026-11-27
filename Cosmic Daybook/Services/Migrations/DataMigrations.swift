@@ -30,9 +30,13 @@ nonisolated enum DataMigrations {
         DataCleanupService.repairScheduledForDayMirror(using: context)
     }
 
-    /// Cleans orphaned student IDs from CDLessonAssignment records.
+    /// Cleans orphaned student IDs from CDLessonAssignment records; returns whether it
+    /// finished (it found students to judge by, and saved what it changed).
     /// On `context`'s queue (the launch pass: a background context's `perform`).
-    static func cleanOrphanedStudentIDs(using context: NSManagedObjectContext, grace: OrphanStudentGrace? = nil) {
+    @discardableResult
+    static func cleanOrphanedStudentIDs(
+        using context: NSManagedObjectContext, grace: OrphanStudentGrace? = nil
+    ) -> Bool {
         DataCleanupService.cleanOrphanedStudentIDs(using: context, grace: grace)
     }
 

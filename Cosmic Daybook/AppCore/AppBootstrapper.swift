@@ -151,10 +151,14 @@ final class AppBootstrapper {
         // backfills, the March note-scope repair) were removed on 2026-09-26
         // once every device had long since run them.
 
-        // 3.9. Data Integrity Repairs (Run on ~10% of launches to reduce startup impact).
-        // They run first in MigrationRunner's background pass — the same place in
-        // this sequence as before, but no longer on the view context.
-        let includeIntegrityRepairs = Int.random(in: 1...10) == 1
+        // 3.9. Data integrity repairs (orphaned students on lessons, a pass over the
+        // whole table), once a week: when the last run that finished is seven or
+        // more days old, or there is none (`MigrationRunner.integrityRepairsDue`;
+        // until 2026-11-27, one launch in ten at random). They run first in
+        // MigrationRunner's background pass, which records a run once it finishes.
+        let includeIntegrityRepairs = MigrationRunner.integrityRepairsDue(
+            lastRun: MigrationRunner.integrityRepairsLastRun(), now: Date()
+        )
 
         // The orphan graces act on a missing student or work row only once an
         // import from iCloud that began after it went missing has finished

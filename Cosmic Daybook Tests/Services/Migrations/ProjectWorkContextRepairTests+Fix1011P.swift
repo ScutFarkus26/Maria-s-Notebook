@@ -10,7 +10,9 @@ import Testing
 // download, saves its own change, and only fills an empty field, so two
 // devices running it converge. It ran once per device until 2026-11-02; a
 // Replace from an older backup then brought the rows back untyped for good,
-// so it runs every launch now (bug hunt 2026-11-02, #24).
+// so it ran every launch (bug hunt 2026-11-02, #24). From 2026-11-27 it runs
+// once per device again, and every restore clears its done flag, so the
+// launch after a Replace types what the backup brought back.
 
 @Suite("Project check-in work repair (Fix1011P)")
 @MainActor
@@ -84,70 +86,106 @@ struct ProjectWorkContextRepairTests {
         #expect(!context.hasChanges)
     }
 
-    @Test("Runs every launch and saves: rows a Replace brings back untyped are typed again")
-    func runsEveryLaunch() throws {
+    @Test("Runs once and saves; after a restore, rows a Replace brought back untyped are typed again")
+    func runsOnceAndAgainAfterRestore() throws {
+        let defaults = try isolatedDefaults()
         let context = try CoreDataTestHelpers.makeContext()
         let seeded = seed(context)
         #expect(CoreDataTestHelpers.save(context))
+        let repair = {
+            DataCleanupService.repairProjectWorkContextTypeIfDue(
+                using: context, firstDownloadPending: false, defaults: defaults
+            )
+        }
 
-        let first = DataCleanupService.repairProjectWorkContextTypeIfDue(using: context, firstDownloadPending: false)
-        #expect(first == 2)
+        #expect(repair() == 2)
         #expect(!context.hasChanges, "it saves its own changes")
+        #expect(defaults.bool(forKey: UserDefaultsKeys.projectWorkContextTypeDone))
 
         // A Replace from a backup older than 2026-10-11 writes the row back as it was.
         seeded.untyped[0].sourceContextTypeRaw = nil
         #expect(CoreDataTestHelpers.save(context))
-        let again = DataCleanupService.repairProjectWorkContextTypeIfDue(using: context, firstDownloadPending: false)
-        #expect(again == 1)
+        #expect(repair() == nil, "the next launch doesn't run it again")
+        #expect(seeded.untyped[0].sourceContextTypeRaw == nil)
+
+        // The restore clears its done flag, so the launch after it looks again.
+        BackupService.forgetLaunchRepairsDone(in: defaults)
+        #expect(repair() == 1)
         #expect(seeded.untyped[0].sourceContextType == .projectSession)
         #expect(!context.hasChanges)
-
-        let quiet = DataCleanupService.repairProjectWorkContextTypeIfDue(using: context, firstDownloadPending: false)
-        #expect(quiet == 0, "a launch with nothing untyped changes nothing")
+        #expect(repair() == nil, "and then not again")
     }
 
-    @Test("While the first download is pending it waits")
+    @Test("While the first download is pending it waits, and isn't counted done")
     func waitsForFirstDownload() throws {
+        let defaults = try isolatedDefaults()
         let context = try CoreDataTestHelpers.makeContext()
         let seeded = seed(context)
         #expect(CoreDataTestHelpers.save(context))
 
-        let pending = DataCleanupService.repairProjectWorkContextTypeIfDue(using: context, firstDownloadPending: true)
+        let pending = DataCleanupService.repairProjectWorkContextTypeIfDue(
+            using: context, firstDownloadPending: true, defaults: defaults
+        )
         #expect(pending == nil)
         #expect(seeded.untyped[0].sourceContextTypeRaw == nil)
+        #expect(!defaults.bool(forKey: UserDefaultsKeys.projectWorkContextTypeDone))
 
-        let later = DataCleanupService.repairProjectWorkContextTypeIfDue(using: context, firstDownloadPending: false)
+        let later = DataCleanupService.repairProjectWorkContextTypeIfDue(
+            using: context, firstDownloadPending: false, defaults: defaults
+        )
         #expect(later == 2)
     }
 
-    @Test("A pass whose earlier steps left unsaved changes doesn't run it")
+    @Test("A pass whose earlier steps left unsaved changes doesn't run it, or count it done")
     func skipsWithLeftoverChanges() throws {
+        let defaults = try isolatedDefaults()
         let context = try CoreDataTestHelpers.makeContext()
         let seeded = seed(context)
         #expect(CoreDataTestHelpers.save(context))
         CoreDataTestHelpers.seedNote(in: context, body: "Left unsaved by an earlier step.")
 
-        let result = DataCleanupService.repairProjectWorkContextTypeIfDue(using: context, firstDownloadPending: false)
+        let result = DataCleanupService.repairProjectWorkContextTypeIfDue(
+            using: context, firstDownloadPending: false, defaults: defaults
+        )
         #expect(result == nil)
         #expect(seeded.untyped[0].sourceContextTypeRaw == nil)
+        #expect(!defaults.bool(forKey: UserDefaultsKeys.projectWorkContextTypeDone))
     }
 
-    @Test("Reset Local Cache clears the retired done flag")
+    @Test("A done flag from the old one-time repair doesn't count: the new key decides")
+    func oldFlagDoesNotCount() throws {
+        let defaults = try isolatedDefaults()
+        defaults.set(true, forKey: UserDefaultsKeys.projectWorkContextRepairDone)
+        let context = try CoreDataTestHelpers.makeContext()
+        _ = seed(context)
+        #expect(CoreDataTestHelpers.save(context))
+        let changed = DataCleanupService.repairProjectWorkContextTypeIfDue(
+            using: context, firstDownloadPending: false, defaults: defaults
+        )
+        #expect(changed == 2)
+    }
+
+    @Test("Reset Local Cache clears the retired done flag and the new one")
     func resetLocalCacheClearsFlag() throws {
         let defaults = try isolatedDefaults()
         defaults.set(true, forKey: UserDefaultsKeys.projectWorkContextRepairDone)
+        defaults.set(true, forKey: UserDefaultsKeys.projectWorkContextTypeDone)
         CoreDataStack.clearLocalCacheResetFlags(in: defaults)
         #expect(!defaults.bool(forKey: UserDefaultsKeys.projectWorkContextRepairDone))
+        #expect(!defaults.bool(forKey: UserDefaultsKeys.projectWorkContextTypeDone))
     }
 
     @Test("On a background context, as the launch pass runs it, the view context sees the type")
     func backgroundContextRun() async throws {
+        let defaults = try isolatedDefaults()
         let stack = try CoreDataTestHelpers.makeInMemoryStack()
         let seeded = seed(stack.viewContext)
         #expect(CoreDataTestHelpers.save(stack.viewContext))
         let background = stack.newBackgroundContext()
         let changed: Int? = await background.perform {
-            DataCleanupService.repairProjectWorkContextTypeIfDue(using: background, firstDownloadPending: false)
+            DataCleanupService.repairProjectWorkContextTypeIfDue(
+                using: background, firstDownloadPending: false, defaults: defaults
+            )
         }
         #expect(changed == 2)
         stack.viewContext.refreshAllObjects()

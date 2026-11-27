@@ -23,11 +23,16 @@ nonisolated extension DataCleanupService {
     /// Safe to call repeatedly - it's idempotent and only removes non-existent IDs.
     /// - Parameter grace: when given, an id is only removed once it has been missing long
     ///   enough (`OrphanStudentGrace`); nil removes every missing id at once.
-    static func cleanOrphanedStudentIDs(using context: NSManagedObjectContext, grace: OrphanStudentGrace? = nil) {
+    /// - Returns: Whether it finished: false when it found no students to judge by, or
+    ///   couldn't save what it changed (the launch pass then tries again next launch).
+    @discardableResult
+    static func cleanOrphanedStudentIDs(
+        using context: NSManagedObjectContext, grace: OrphanStudentGrace? = nil
+    ) -> Bool {
         // Guard against an empty student list - if fetch failed, bail out to prevent mass deletion
         guard let validStudentIDs = studentIDStrings(using: context) else {
             logger.info("cleanOrphanedStudentIDs: No students found - skipping cleanup to prevent data loss")
-            return
+            return false
         }
 
         let laFetch = CDFetchRequest(CDLessonAssignment.self)
@@ -48,9 +53,8 @@ nonisolated extension DataCleanupService {
             }
         }
 
-        if cleaned > 0 {
-            context.safeSave()
-        }
+        guard cleaned > 0 else { return true }
+        return context.safeSave()
     }
 
     /// Cleans orphaned student IDs from CDWorkModel records.

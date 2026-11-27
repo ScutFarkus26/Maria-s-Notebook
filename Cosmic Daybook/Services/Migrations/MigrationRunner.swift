@@ -5,24 +5,12 @@ import OSLog
 enum MigrationRunner {
     nonisolated private static let logger = Logger.migration
 
-    /// What one launch pass did, for the log.
-    nonisolated struct PassOutcome: Sendable {
-        /// Duplicates removed, per model type (what `sweep` returned).
-        var duplicatesRemoved: [String: Int] = [:]
-        /// How long the integrity repairs took, on launches that ran them.
-        var integrityRepairSeconds: TimeInterval?
-        /// Work rows whose orphaned student references were cleared.
-        var workRowsCleaned = 0
-        /// The orphan-grace ledger after the pass, when one was passed in.
-        var orphanGraceLedger: [String: Date]?
-    }
-
     /// Runs the launch repairs on a background context.
     ///
     /// - Parameters:
     ///   - includeIntegrityRepairs: also run the whole-table `CDLessonAssignment`
-    ///     repair (orphaned student IDs). The bootstrapper passes true on about
-    ///     one launch in ten.
+    ///     repair (orphaned student IDs). The bootstrapper passes true once a
+    ///     week (`integrityRepairsDue`); a run that finishes is recorded here.
     ///   - lastImport: when a store last finished an import from iCloud, or nil
     ///     when none is known. The orphan graces (students, check-ins' missing
     ///     work) only act on an id once an import has finished since it went
@@ -76,6 +64,7 @@ enum MigrationRunner {
         if let seconds = outcome.integrityRepairSeconds {
             logger.info("Post-launch: integrity repairs completed in \(seconds.formattedAsDuration)")
         }
+        recordIntegrityRepairs(outcome)
         for (modelType, count) in outcome.duplicatesRemoved.sorted(by: { $0.key < $1.key }) {
             logger.info("Removed \(count, privacy: .public) duplicate \(modelType, privacy: .public) record(s)")
         }
@@ -262,8 +251,6 @@ enum MigrationRunner {
         AttendanceNoteMove.run(using: context)
         // Rows still carrying the retired completion outcome (see +WorkStatusMerge).
         DataMigrations.mergeWorkCompletionOutcomes(using: context)
-        // Reminder rows forget the Apple Reminders items they mirrored.
-        clearRetiredReminderLinks(using: context)
         // Notes that hung on a track enrollment join its child (schema 23);
         // the list was read before the store migrated (`EnrollmentNoteOwners`).
         let enrollmentNotesDue = EnrollmentNoteOwners.isPending()
@@ -277,14 +264,14 @@ enum MigrationRunner {
         // Multi-child notes get the student links their scope names, once per
         // device after the first download; it saves on its own (see +NoteScopeIndex).
         DataCleanupService.repairNoteStudentLinksIfDue(using: context, firstDownloadPending: firstDownloadArmed)
-        // Project sessions an older restore left off their project, every
-        // launch outside the first download; it saves on its own (see +ProjectSessionLinks).
-        DataCleanupService.relinkUnlinkedProjectSessionsIfDue(
-            using: context, firstDownloadPending: firstDownloadPending
-        )
-        // Uniform check-in work saved without its project type, every launch
-        // outside the first download; it saves on its own (see +ProjectWorkContext).
-        DataCleanupService.repairProjectWorkContextTypeIfDue(using: context, firstDownloadPending: firstDownloadPending)
+        // Reminder rows forget the Apple Reminders items they mirrored, once per device.
+        clearRetiredReminderLinksIfDue(using: context, firstDownloadPending: firstDownloadArmed)
+        // Project sessions an older restore left off their project, once per device
+        // after the first download; it saves on its own (see +ProjectSessionLinks).
+        DataCleanupService.relinkUnlinkedProjectSessionsIfDue(using: context, firstDownloadPending: firstDownloadArmed)
+        // Uniform check-in work saved without its project type, once per device and after
+        // each restore; it saves on its own (see +ProjectWorkContext).
+        DataCleanupService.repairProjectWorkContextTypeIfDue(using: context, firstDownloadPending: firstDownloadArmed)
         // Every launch outside the first download, each saving on its own: work rows with no
         // assignment get one (WorkAssignmentFill, after the repair above, which it reads), retired
         // practice sessions become practice check-ins, and lesson-order ties and year plans are put right.
@@ -298,10 +285,9 @@ enum MigrationRunner {
     /// `eventKitCalendarID`) on `Reminder` rows, retired with Reminders sync
     /// (Simplify round two, Phase 1). Only `Reminder`: `CalendarEvent` has an
     /// `eventKitCalendarID` too and still mirrors Apple Calendar. The rows
-    /// themselves stay. Runs every launch, since rows can still arrive from
-    /// iCloud; once none carries a link, it is one empty fetch. Never saves;
-    /// the sweep's save covers it. This is the one place the retired type is
-    /// fetched by name (`Phase8PreTests` allows it).
+    /// themselves stay. The launch runs it once per device
+    /// (`clearRetiredReminderLinksIfDue`). Never saves. This is the one place
+    /// the retired type is fetched by name (`Phase8PreTests` allows it).
     @discardableResult
     nonisolated static func clearRetiredReminderLinks(using context: NSManagedObjectContext) -> Int {
         let request = NSFetchRequest<NSManagedObject>(entityName: "Reminder")
@@ -367,7 +353,9 @@ enum MigrationRunner {
             if includeIntegrityRepairs {
                 let start = Date()
                 if !firstDownloadPending {
-                    DataMigrations.cleanOrphanedStudentIDs(using: context, grace: grace)
+                    outcome.integrityRepairsFinished = DataMigrations.cleanOrphanedStudentIDs(
+                        using: context, grace: grace
+                    )
                     discardUnsavedChanges(in: context)
                 }
                 outcome.integrityRepairSeconds = Date().timeIntervalSince(start)

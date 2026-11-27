@@ -8,7 +8,7 @@ import Testing
 //
 // #7: restore set a project session's `projectID` but never its project, so
 // restored sessions vanished from their book club or project; the launch now
-// links those an older restore left.
+// links those an older restore left, once per device (2026-11-27).
 // #57: a safe-mode launch (the stores didn't open; an empty store in memory)
 // ran the one-time launch steps and marked them done for good.
 
@@ -25,6 +25,8 @@ struct LaunchRepairsHunt1102Tests {
 
     @Test("A session naming its project but not linked to it is linked; one naming no project here is left")
     func unlinkedSessionsAreRelinked() throws {
+        let (defaults, suiteName) = try isolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
         let context = try CoreDataTestHelpers.makeContext()
         let project = CDProject(context: context)
         project.title = "Book club"
@@ -38,18 +40,25 @@ struct LaunchRepairsHunt1102Tests {
         #expect(CoreDataTestHelpers.save(context))
         #expect(restored.project == nil)
 
-        let linked = DataCleanupService.relinkUnlinkedProjectSessionsIfDue(using: context, firstDownloadPending: false)
+        let linked = DataCleanupService.relinkUnlinkedProjectSessionsIfDue(
+            using: context, firstDownloadPending: false, defaults: defaults
+        )
 
         #expect(linked == 1)
         #expect(restored.project == project)
         #expect(elsewhere.project == nil)
         #expect(loose.project == nil)
         #expect(!context.hasChanges, "it saves what it linked")
-        #expect(DataCleanupService.relinkUnlinkedProjectSessionsIfDue(using: context, firstDownloadPending: false) == 0)
+        #expect(defaults.bool(forKey: UserDefaultsKeys.projectSessionRelinkDone))
+        #expect(DataCleanupService.relinkUnlinkedProjectSessionsIfDue(
+            using: context, firstDownloadPending: false, defaults: defaults
+        ) == nil, "it runs once per device (2026-11-27)")
     }
 
     @Test("Nothing is linked while the first download runs, or over changes not yet saved")
     func relinkWaitsForTheDownloadAndUnsavedChanges() throws {
+        let (defaults, suiteName) = try isolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
         let context = try CoreDataTestHelpers.makeContext()
         let project = CDProject(context: context)
         let session = CDProjectSession(context: context)
@@ -57,12 +66,15 @@ struct LaunchRepairsHunt1102Tests {
         #expect(CoreDataTestHelpers.save(context))
 
         let relink = { (pending: Bool) in
-            DataCleanupService.relinkUnlinkedProjectSessionsIfDue(using: context, firstDownloadPending: pending)
+            DataCleanupService.relinkUnlinkedProjectSessionsIfDue(
+                using: context, firstDownloadPending: pending, defaults: defaults
+            )
         }
         #expect(relink(true) == nil)
         project.title = "Being typed"
         #expect(relink(false) == nil)
         #expect(session.project == nil)
+        #expect(!defaults.bool(forKey: UserDefaultsKeys.projectSessionRelinkDone), "a skipped run isn't done")
     }
 
     // MARK: - #57

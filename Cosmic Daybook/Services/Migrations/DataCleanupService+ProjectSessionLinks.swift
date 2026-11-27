@@ -18,8 +18,8 @@ nonisolated extension DataCleanupService {
     /// ones earlier restores left. Only a session with no project whose id
     /// names a project in the same store is touched (sessions and projects
     /// are the guide's own, in the private store); one naming no project here
-    /// yet is left for a later run. It only fills an empty link, with the
-    /// same project everywhere, so two devices converge.
+    /// is left alone. It only fills an empty link, with the same project
+    /// everywhere, so two devices converge.
     ///
     /// Returns how many sessions it linked. Synchronous, on `context`'s
     /// queue; it doesn't save.
@@ -51,25 +51,35 @@ nonisolated extension DataCleanupService {
         return linked
     }
 
-    /// Runs `relinkUnlinkedProjectSessions` from the launch pass, every launch
-    /// (after the first run its fetch finds nothing): never while the first
-    /// download from iCloud is under way (`FirstDownloadGate`), since a
-    /// session can land before its project, and never on a pass whose earlier
-    /// steps left changes they couldn't save. No done flag, so nothing can
-    /// mark it done on a store that isn't all there. It saves its own changes.
+    /// Runs `relinkUnlinkedProjectSessions` once on this device, from the
+    /// launch pass: never while the first download from iCloud is under way
+    /// (`FirstDownloadGate`; the launch pass passes whether the gate is armed),
+    /// since a session can land before its project, and never on a pass whose
+    /// earlier steps left changes they couldn't save. It saves its own
+    /// changes, and counts as done only once they're saved.
+    ///
+    /// Once, not every launch (2026-11-27): nothing makes such a session any
+    /// more. Projects lost its screens on 2026-11-22, and a restore files each
+    /// session under its project itself (bug hunt 2026-11-02, #7), so only
+    /// sessions an older restore left need it. Until then it ran every launch
+    /// with no done flag, so nothing could mark it done on a store that wasn't
+    /// all there; the first-download wait covers that.
     ///
     /// Returns how many sessions it linked, or nil when it didn't run or couldn't save.
     @discardableResult
     static func relinkUnlinkedProjectSessionsIfDue(
         using context: NSManagedObjectContext,
-        firstDownloadPending: Bool
+        firstDownloadPending: Bool,
+        defaults: UserDefaults = .standard
     ) -> Int? {
-        guard !firstDownloadPending, !context.hasChanges else { return nil }
+        let flag = UserDefaultsKeys.projectSessionRelinkDone
+        guard !firstDownloadPending, !defaults.bool(forKey: flag), !context.hasChanges else { return nil }
         let linked = relinkUnlinkedProjectSessions(using: context)
         guard !context.hasChanges || context.safeSave() else {
             context.rollback()
             return nil
         }
+        defaults.set(true, forKey: flag)
         return linked
     }
 }

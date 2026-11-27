@@ -13,14 +13,54 @@ nonisolated extension UserDefaultsKeys {
     /// Set once the one-time repair of notes saved with no scope blob has run and saved
     /// on this device (`DataCleanupService.repairMissingNoteScopeIndex`). Per store
     /// environment; Reset Local Cache clears it, so a fresh download is checked again.
-    static var noteScopeIndexRepairDone: String { CloudKitEnvironment.scoped("DataMigrations.noteScopeIndexRepairDone") }
+    static var noteScopeIndexRepairDone: String {
+        CloudKitEnvironment.scoped("DataMigrations.noteScopeIndexRepairDone")
+    }
 
     /// Retired: set by the old one-time repair of project check-in work saved
-    /// with no context type. That repair now runs every launch, since a Replace
-    /// from an older backup can bring the bad rows back (bug hunt 2026-11-02,
-    /// #24); nothing sets the flag, and Reset Local Cache still clears an old one.
+    /// with no context type. That repair ran every launch from 2026-11-02, since
+    /// a Replace from an older backup can bring the bad rows back (bug hunt
+    /// 2026-11-02, #24), and is once per device again under
+    /// `projectWorkContextTypeDone`, which every restore clears. Nothing sets this
+    /// flag, and Reset Local Cache still clears an old one.
     static var projectWorkContextRepairDone: String {
         CloudKitEnvironment.scoped("DataMigrations.projectWorkContextRepairDone")
+    }
+
+    /// Set once the project check-in work repair has run and saved on this device
+    /// outside the first download (`DataCleanupService.repairProjectWorkContextTypeIfDue`,
+    /// once per device again from 2026-11-27: nothing writes such rows any more). A new
+    /// key, not `projectWorkContextRepairDone`, which devices that ran the old one-time
+    /// repair still hold. Per store environment; every restore clears it, since an older
+    /// backup brings its untyped rows back (`BackupService.forgetLaunchRepairsDone`), and
+    /// so does Reset Local Cache.
+    static var projectWorkContextTypeDone: String {
+        CloudKitEnvironment.scoped("DataMigrations.projectWorkContextTypeDone")
+    }
+
+    /// Set once the relink of project sessions an older restore left off their project
+    /// has run and saved on this device outside the first download
+    /// (`DataCleanupService.relinkUnlinkedProjectSessionsIfDue`). A restore leaves it:
+    /// the importer files each session under its project. Per store environment; Reset
+    /// Local Cache clears it.
+    static var projectSessionRelinkDone: String {
+        CloudKitEnvironment.scoped("DataMigrations.projectSessionRelinkDone")
+    }
+
+    /// Set once the retired Apple Reminders links on `Reminder` rows have been cleared
+    /// and saved on this device outside the first download
+    /// (`MigrationRunner.clearRetiredReminderLinksIfDue`). A restore leaves it:
+    /// `Reminder` isn't backed up. Per store environment; Reset Local Cache clears it.
+    static var retiredReminderLinksCleared: String {
+        CloudKitEnvironment.scoped("DataMigrations.retiredReminderLinksCleared")
+    }
+
+    /// When the launch pass's integrity repairs (orphaned students on lessons, a pass
+    /// over the whole table) last finished on this device; they run again once it is
+    /// seven days old (`MigrationRunner.integrityRepairsDue`). Per store environment;
+    /// Reset Local Cache clears it, so a fresh download is checked at once.
+    static var integrityRepairsLastRun: String {
+        CloudKitEnvironment.scoped("DataMigrations.integrityRepairsLastRun")
     }
 
     /// How many launches the Keychain refused the retired-keys cleanup
