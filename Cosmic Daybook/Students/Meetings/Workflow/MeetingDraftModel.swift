@@ -118,12 +118,19 @@ final class MeetingDraftModel {
 
     // MARK: - Load & save
 
-    func load(context: NSManagedObjectContext) {
+    /// `lessons` is the workspace's lesson catalog (`LessonCatalog.all`), so
+    /// opening a child's meeting doesn't fetch the whole lesson table again;
+    /// without it the lessons are fetched from `context`.
+    func load(context: NSManagedObjectContext, lessons: [CDLesson]? = nil) {
         changes = Changes()
         takeUp(readStored())
         savedAt = data.isEmpty ? nil : Date()
         activeFocusItems = FocusItemService.fetchActive(studentID: studentID, context: context)
-        nextLessonNames = Self.nextLessonNames(in: context)
+        if let lessons {
+            nextLessonNames = Self.nextLessonNames(among: lessons)
+        } else {
+            nextLessonNames = Self.nextLessonNames(in: context)
+        }
     }
 
     var data: MeetingPersistenceService.CurrentMeetingData {

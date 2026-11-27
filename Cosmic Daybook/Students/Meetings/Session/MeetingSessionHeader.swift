@@ -157,6 +157,27 @@ struct MeetingSummaryChips: View {
 
 // MARK: - More menu
 
+/// The meeting screen's ⋯ menu. Reads whether the draft is empty here rather
+/// than in the meeting screen, which would redraw whole on every keystroke
+/// (state layer review 2026-11-22, item 12).
+struct MeetingSessionMoreMenu: View {
+    let draft: MeetingDraftModel
+    let scheduledDate: Date?
+    let onSchedule: ((Date?) -> Void)?
+    let onPickDay: () -> Void
+    let onClear: () -> Void
+
+    var body: some View {
+        MeetingMoreMenuItems(
+            scheduledDate: scheduledDate,
+            onSchedule: onSchedule,
+            canClear: !draft.isEmpty,
+            onPickDay: onPickDay,
+            onClear: onClear
+        )
+    }
+}
+
 /// The ⋯ menu: book the next meeting, or clear this one (behind a confirmation).
 struct MeetingMoreMenuItems: View {
     let scheduledDate: Date?

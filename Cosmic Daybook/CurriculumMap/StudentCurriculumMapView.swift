@@ -38,8 +38,10 @@ struct StudentCurriculumMapView: View {
             content
         }
         .task(id: student.id) {
+            // Every finished load moves `loadedAt`, whose `onChange` below
+            // rebuilds; a rebuild here too drew the grid twice on each load
+            // (state layer review 2026-11-22, item 16).
             await store.load(from: viewContext)
-            rebuild()
         }
         .task { await watchForChanges() }
         .onChange(of: store.loadedAt) { _, _ in rebuild() }

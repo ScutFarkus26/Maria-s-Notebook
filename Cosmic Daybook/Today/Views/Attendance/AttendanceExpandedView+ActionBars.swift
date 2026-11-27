@@ -13,7 +13,7 @@ extension AttendanceExpandedView {
     var compactActionBar: some View {
         HStack(spacing: AppTheme.Spacing.small) {
             // Sort picker
-            Picker("Sort", selection: $localSortKey) {
+            Picker("Sort", selection: sortKey) {
                 Text("First").tag(AttendanceViewModel.SortKey.firstName)
                 Text("Last").tag(AttendanceViewModel.SortKey.lastName)
             }

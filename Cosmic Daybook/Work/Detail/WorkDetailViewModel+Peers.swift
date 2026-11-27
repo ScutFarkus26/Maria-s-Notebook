@@ -21,9 +21,13 @@ extension WorkDetailViewModel {
         // All work items for the same lesson by other students, each child's
         // open row first and then her newest, so the cohort row and the tap
         // target show the work she is on, not whichever row came back first.
-        let allWork = modelContext.safeFetch(CDFetchRequest(CDWorkModel.self))
-        let peerWorks = Self.preferredFirst(allWork
-            .filter { $0.lessonID == workModel.lessonID && $0.studentID != primaryStudentID })
+        // Fetched by lesson, not the whole work table (state layer review
+        // 2026-11-22, item 14).
+        let peerRequest = CDFetchRequest(CDWorkModel.self)
+        peerRequest.predicate = NSPredicate(
+            format: "lessonID == %@ AND studentID != %@", workModel.lessonID, primaryStudentID
+        )
+        let peerWorks = Self.preferredFirst(modelContext.safeFetch(peerRequest))
         let peerWorkStudentIDs = Set(peerWorks.compactMap { UUID(uuidString: $0.studentID) })
 
         // Lesson recipients who don't have work yet (awaiting follow-up)
@@ -57,7 +61,9 @@ extension WorkDetailViewModel {
         // A child already shown with this work isn't listed again in the cohort.
         let shown = projectMemberIDs.union(workParticipants.compactMap(\.student.id))
         lessonCohort = Self.cohort(
-            of: peerWorks, allWork: allWork, classmates: classmates, skipping: shown, lessons: relatedLessons
+            of: peerWorks,
+            classmatesWork: Self.work(of: Set(peerWorks.map(\.studentID)), in: modelContext),
+            classmates: classmates, skipping: shown, lessons: relatedLessons
         )
 
         awaitingFollowUp = awaitingFollowUpIDs
@@ -152,10 +158,20 @@ extension WorkDetailViewModel {
 
     // MARK: - Lesson Cohort
 
+    /// Every work row of these children, for what each is on now. Status is
+    /// left to `isOpen` in memory: a status this build doesn't know reads as
+    /// open there, and a predicate on the raw values would leave it out.
+    private static func work(of studentIDs: Set<String>, in context: NSManagedObjectContext) -> [CDWorkModel] {
+        guard !studentIDs.isEmpty else { return [] }
+        let request = CDFetchRequest(CDWorkModel.self)
+        request.predicate = NSPredicate(format: "studentID IN %@", Array(studentIDs))
+        return context.safeFetch(request)
+    }
+
     /// Classmates with work on the same lesson, with what each is on now.
     private static func cohort(
         of peerWorks: [CDWorkModel],
-        allWork: [CDWorkModel],
+        classmatesWork: [CDWorkModel],
         classmates: [UUID: CDStudent],
         skipping shown: Set<UUID>,
         lessons: [CDLesson]
@@ -174,7 +190,7 @@ extension WorkDetailViewModel {
                 student: student,
                 status: w.status,
                 currentWorkTitle: w.status.isClosed
-                    ? currentWorkTitle(of: w.studentID, among: allWork, lessons: lessonsByIDString)
+                    ? currentWorkTitle(of: w.studentID, among: classmatesWork, lessons: lessonsByIDString)
                     : nil
             ))
         }
@@ -187,9 +203,9 @@ extension WorkDetailViewModel {
     /// For a classmate who finished this lesson: the lesson of her open work
     /// earliest in this sequence, the one she is on now.
     private static func currentWorkTitle(
-        of studentID: String, among allWork: [CDWorkModel], lessons: [String: CDLesson]
+        of studentID: String, among work: [CDWorkModel], lessons: [String: CDLesson]
     ) -> String? {
-        allWork
+        work
             .filter { $0.studentID == studentID && $0.status.isOpen }
             .compactMap { lessons[$0.lessonID] }
             .min { $0.orderInSequence < $1.orderInSequence }?

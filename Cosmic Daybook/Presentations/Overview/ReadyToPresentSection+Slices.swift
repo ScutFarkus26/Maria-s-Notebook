@@ -111,7 +111,7 @@ extension ReadyToPresentSection {
 
     var overdueSlice: [CDLessonAssignment] {
         viewModel.applyStudentAndTextFilters(
-            to: viewModel.overdueReady(thresholdSchoolDays: 14),
+            to: viewModel.overdueReadyLessons,
             studentFilter: coordinator.selectedStudentFilter,
             debouncedSearch: filterState.debouncedSearchText
         )
@@ -119,7 +119,7 @@ extension ReadyToPresentSection {
 
     var recentlyMissedSlice: [CDLessonAssignment] {
         viewModel.applyStudentAndTextFilters(
-            to: viewModel.recentlyMissed(within: 14),
+            to: viewModel.recentlyMissedLessons,
             studentFilter: coordinator.selectedStudentFilter,
             debouncedSearch: filterState.debouncedSearchText
         )

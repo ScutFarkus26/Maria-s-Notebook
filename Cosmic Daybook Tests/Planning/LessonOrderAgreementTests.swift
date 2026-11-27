@@ -83,6 +83,19 @@ struct LessonOrderAgreementTests {
         #expect(names[try #require(fixture.last.id)] == nil)
     }
 
+    /// State layer review 2026-11-22, item 14: the meeting screen hands the
+    /// draft the lesson catalog instead of a fetch of the lesson table.
+    @Test("the meeting's Ready for Next reads the same names from the lesson catalog")
+    func meetingCatalogAgrees() throws {
+        let fixture = try makeFixture()
+        let catalog = LessonCatalog(context: fixture.context)
+        #expect(catalog.all.count == 4)
+        let fromCatalog = MeetingDraftModel.nextLessonNames(among: catalog.all)
+        #expect(fromCatalog == MeetingDraftModel.nextLessonNames(in: fixture.context))
+        #expect(fromCatalog[try #require(fixture.first.id)] == "Zebra step")
+        #expect(MeetingDraftModel.nextLessonNames(among: fixture.shuffled) == fromCatalog)
+    }
+
     @Test("Claude's curriculum tools and the Lessons screens list the sub-area in the same order")
     func listingsAgree() throws {
         let fixture = try makeFixture()

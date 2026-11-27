@@ -37,7 +37,7 @@ extension AttendanceExpandedView {
 
     private var viewMenu: some View {
         Menu {
-            Picker("Sort By", selection: $localSortKey) {
+            Picker("Sort By", selection: sortKey) {
                 Text("First Name").tag(AttendanceViewModel.SortKey.firstName)
                 Text("Last Name").tag(AttendanceViewModel.SortKey.lastName)
             }

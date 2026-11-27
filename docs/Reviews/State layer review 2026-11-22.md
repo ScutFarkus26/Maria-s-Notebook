@@ -114,6 +114,22 @@ On main f02251add, with all three fix phases merged: the iOS app and its tests, 
 
 Nothing was run in the Mac app or on a device, so what a test can't show is still to be checked by hand: [a lesson in its own Mac window, the Sample Class's viewing year and Back Up Now](tide://box/Areas/App%20Development/Cosmic%20Daybook/To%20do.md?text=State%20layer%20fixes%20Phase%203%3A%20on%20the%20next%20Mac%20build%2C%20open%20a%20lesson%20in%20its%20own%20window%2C%20change%20the%20viewing%20year%20in%20the%20Sample%20Class%2C%20and%20press%20Back%20Up%20Now), and [the Notes tab, a rename on the roster and the Class Grid checklist's filter](tide://box/Areas/App%20Development/Cosmic%20Daybook/To%20do.md?text=State%20layer%20fixes%20Phase%202%3A%20on%20the%20next%20build%2C%20edit%20a%20note%20on%20a%20child%27s%20Notes%20tab%2C%20rename%20a%20child%2C%20and%20filter%20the%20Class%20Grid%20checklist).
 
+## Items 11–23 (2026-11-27)
+
+Done for the daily screens by item 7 of the [Lighter and finished plan](<../Plans/Plan - Lighter and finished 2026-11.md>).
+- **11. Done.** The speech recognizer and the name tagger are made on first use. The group-note organizer is created in the section's `.task`, not rebuilt on each keystroke. `AlbumIntelligence` no longer probes when created; the Albums section and the album window probe from their `.task`. The command bar sheet keeps its own `@State` model, which is now cheap.
+- **12. Done.** The meeting footer and ⋯ menu take the draft and read `isEmpty` and `savedAt` themselves (`MeetingSessionMoreMenu`), so typing redraws the footer, not the meeting screen.
+- **13. Done.** Overdue and Missed are worked out in `updateAsync` and stored. The day, the school calendar's version and the attendance Missed reads are hashed, so an attendance mark refreshes the two slices without rerunning Ready and Brewing. A school-calendar change now also triggers a reload. `PresentationsReadySlicesTests`.
+- **14. Done.** Work peers fetch by lesson and by the classmates' ids. The Notes tab fetches only notes on presentations that may be about her, plus their lessons (the force-unwrap is gone). The meeting draft reads `lessonCatalog.all`. Developmental traits fetch only the time range. `WorkPeersStateLayerTests`, `StudentNotesStateLayerTests`, `DevelopmentalTraitsStateLayerTests`, and a test in `LessonOrderAgreementTests`.
+- **15. Done.** The year plan's pace numbers are counted at load. `YearPlanPaceCountsTests`.
+- **16. Done.** Both Three-Year Views rebuild only from `onChange(of: loadedAt)`. `CurriculumMapLoadStampTests` pins that every load moves it.
+- **17. Skipped.** The planning assistant and Settings aren't daily screens.
+- **18, 19. Skipped.** API hygiene; no redraw saved.
+- **20. Attendance band done:** both sort pickers bind to the view model's sort key; the second copy and its `onChange` are gone. **Checklist half skipped:** mirrored state sized M–L, so it needs its own run.
+- **21. Done.** Each trait card's id is its characteristic. A meeting's note rows get ids derived from the meeting and the line, the same on every load. They can't use the bare meeting id, because one meeting gives up to four rows.
+- **22. Skipped.** Nothing passes arguments yet, so no redraw is lost.
+- **23. Skipped.** Needs an Instruments measurement first.
+
 ## What wasn't checked
 
 No app build, test or run; line numbers are from reading. Items marked "reported" rest on a reviewer's reading. Apple claims were checked against the installed Xcode 27.2 SDK (Swift 6.4.2) and developer.apple.com on 2026-11-22. Still open: `isolated deinit` under default main-actor isolation (item 18), and whether a dropped `ObservationToken` removes its observer (Apple's page and the SDK disagree).

@@ -50,7 +50,10 @@ final class SpeechRecognitionService {
     private var finishTimeout: Task<Void, Never>?
     /// How long a stop waits for Speech's final words before giving up on them.
     private static let finishGrace: Duration = .seconds(2)
-    private let speechRecognizer = SFSpeechRecognizer(locale: Locale.current)
+    /// Made on the first dictation, not with the service: every command bar
+    /// and every presentation sheet's group note builds a service, and most
+    /// never dictate (state layer review 2026-11-22, item 11).
+    @ObservationIgnored private lazy var speechRecognizer = SFSpeechRecognizer(locale: Locale.current)
     /// Identifies the dictation in progress, so a late callback from one that
     /// was already stopped can't change the text or stop the next one.
     private var currentSession: UUID?

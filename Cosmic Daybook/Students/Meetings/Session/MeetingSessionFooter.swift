@@ -3,14 +3,20 @@ import CoreData
 
 /// Pinned under the form so Complete is always in reach (⌘↩). Drafts save on
 /// their own, so the footer says so instead of offering Save Draft.
+///
+/// Takes the draft and reads it here: `isEmpty` builds the whole draft, so
+/// read by the meeting screen it redrew the screen on every keystroke (state
+/// layer review 2026-11-22, item 12). Only the footer redraws now.
 struct MeetingSessionFooter: View {
-    let isEmpty: Bool
-    let savedAt: Date?
+    let draft: MeetingDraftModel
     let decided: Int
     let decisionsTotal: Int
     let completeLabel: String
     var onSkip: (() -> Void)?
     let onComplete: () -> Void
+
+    private var isEmpty: Bool { draft.isEmpty }
+    private var savedAt: Date? { draft.savedAt }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {

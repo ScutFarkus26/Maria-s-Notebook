@@ -57,6 +57,7 @@ struct AlbumWindowHost: View {
         .environment(intelligence)
         .task {
             library.bootstrapIfNeeded()
+            intelligence.refreshAvailability()
             library.repairAlbumIdentities(in: context)
         }
         // A renamed or moved PDF keeps its annotations here too, as in the

@@ -2,6 +2,7 @@
 // Aggregates all notes for a specific CDStudent
 
 import CoreData
+import CryptoKit
 import SwiftUI
 
 // MARK: - View Model
@@ -161,25 +162,29 @@ extension StudentNotesViewModel {
         }
     }
 
-    /// 3) Presentation-related notes (from CDLessonAssignment).
+    /// 3) Presentation-related notes (from CDLessonAssignment). Fetched as
+    /// the notes on a presentation that may be about her, and only their
+    /// lessons, rather than every such note and every lesson (state layer
+    /// review 2026-11-22, item 14); the presentation's children are a blob a
+    /// fetch can't read, so that check stays below.
     func fetchPresentationNotes(
         noteSort: [NSSortDescriptor], studentIDString: String
     ) -> [UnifiedNoteItem] {
+        guard let studentID = student.id else { return [] }
         let presentationNoteFetch = CDFetchRequest(CDNote.self)
-        presentationNoteFetch.predicate = NSPredicate(format: "lessonAssignment != nil")
+        presentationNoteFetch.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "lessonAssignment != nil"),
+            CDNote.aboutPredicate(studentID, .everything)
+        ])
         presentationNoteFetch.sortDescriptors = noteSort
         let presentationNotes: [CDNote] = viewContext.safeFetch(presentationNoteFetch)
-        let allLessons: [CDLesson] = viewContext.safeFetch(CDFetchRequest(CDLesson.self))
-        var lessonsByID: [UUID: CDLesson] = [:]
-        for lesson in allLessons {
-            if let lessonID = lesson.id { lessonsByID[lessonID] = lesson }
-        }
+        let lessonsByID = lessons(withIDs: presentationNotes.compactMap { $0.lessonAssignment?.lessonID })
 
         return presentationNotes.compactMap { note in
             guard let noteID = note.id,
                   let pres = note.lessonAssignment,
                   pres.studentIDs.contains(studentIDString) else { return nil }
-            guard let studentID = student.id, note.isAbout(studentID, .everything) else { return nil }
+            guard note.isAbout(studentID, .everything) else { return nil }
 
             let context: String = {
                 if let lessonID = UUID(uuidString: pres.lessonID),
@@ -253,9 +258,25 @@ extension StudentNotesViewModel {
         }
     }
 
+    /// The same id for the same meeting's same line on every load, so the
+    /// timeline keeps its rows rather than rebuilding them all (state layer
+    /// review 2026-11-22, item 21). Not the meeting's own id: one meeting
+    /// gives up to four rows, and the tab keeps one row per id. A meeting
+    /// with no id gets one from its row in the store.
+    static func meetingRowID(_ meeting: CDStudentMeeting, line: String) -> UUID {
+        let meetingKey = meeting.id?.uuidString ?? meeting.objectID.uriRepresentation().absoluteString
+        var bytes = Array(SHA256.hash(data: Data("MeetingNoteRow|\(meetingKey)|\(line)".utf8)).prefix(16))
+        bytes[6] = (bytes[6] & 0x0F) | 0x80
+        bytes[8] = (bytes[8] & 0x3F) | 0x80
+        return UUID(uuid: (
+            bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+            bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]
+        ))
+    }
+
     func makeMeetingNote(_ meeting: CDStudentMeeting, body: String, context: String) -> UnifiedNoteItem {
         UnifiedNoteItem(
-            id: UUID(),
+            id: Self.meetingRowID(meeting, line: context),
             date: meeting.date ?? Date(),
             body: body,
             source: .meeting,
@@ -272,16 +293,21 @@ extension StudentNotesViewModel {
         )
     }
 
-    func buildLessonNameLookup(forWorkModels workModels: [CDWorkModel]) -> [String: String] {
-        let lessonIDs = Set(workModels.compactMap { UUID(uuidString: $0.lessonID) })
+    /// The lessons with these ids, by id: one fetch of just those rows.
+    func lessons(withIDs ids: [String]) -> [UUID: CDLesson] {
+        let lessonIDs = Set(ids.compactMap(UUID.init(uuidString:)))
         guard !lessonIDs.isEmpty else { return [:] }
-
-        let allLessons: [CDLesson] = viewContext.safeFetch(CDFetchRequest(CDLesson.self))
-        let lessons = allLessons.filter { $0.id != nil && lessonIDs.contains($0.id!) }
+        let request = CDFetchRequest(CDLesson.self)
+        request.predicate = NSPredicate(format: "id IN %@", Array(lessonIDs))
         var byID: [UUID: CDLesson] = [:]
-        for lesson in lessons {
+        for lesson in viewContext.safeFetch(request) {
             if let lessonID = lesson.id { byID[lessonID] = lesson }
         }
+        return byID
+    }
+
+    func buildLessonNameLookup(forWorkModels workModels: [CDWorkModel]) -> [String: String] {
+        let byID = lessons(withIDs: workModels.map(\.lessonID))
 
         var map: [String: String] = [:]
         for work in workModels {

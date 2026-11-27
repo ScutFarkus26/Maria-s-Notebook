@@ -129,7 +129,7 @@ private struct MeetingSessionContent: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .onAppear { draft.load(context: viewContext) }
+        .onAppear { draft.load(context: viewContext, lessons: dependencies.lessonCatalog.all) }
         .onDisappear { draft.flush() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { draft.flush() }
@@ -271,8 +271,7 @@ private struct MeetingSessionContent: View {
 
     private func footer(decided: Int, of total: Int) -> some View {
         MeetingSessionFooter(
-            isEmpty: draft.isEmpty,
-            savedAt: draft.savedAt,
+            draft: draft,
             decided: decided,
             decisionsTotal: total,
             completeLabel: actions.completeLabel,
@@ -282,10 +281,10 @@ private struct MeetingSessionContent: View {
     }
 
     private var moreMenuItems: some View {
-        MeetingMoreMenuItems(
+        MeetingSessionMoreMenu(
+            draft: draft,
             scheduledDate: actions.scheduledDate,
             onSchedule: actions.onSchedule,
-            canClear: !draft.isEmpty,
             onPickDay: { isPickingScheduleDate = true },
             onClear: confirmClear
         )

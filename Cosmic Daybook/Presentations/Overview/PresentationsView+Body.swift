@@ -35,6 +35,10 @@ extension PresentationsView {
                 pendingAssignmentChangeToken &+= 1
             }
         }
+        // A day closed or opened: Overdue counts school days.
+        .onReceive(NotificationCenter.default.publisher(for: .schoolDayDataDidChange)) { _ in
+            pendingChangeToken &+= 1
+        }
         // Hidden (a TabView keeps this tab alive) the tokens hold still; the
         // `.task` above reloads the view model and resyncs on reappear.
         .onChangeWhenVisible(of: pendingChangeToken, catchUpOnAppear: false) {

@@ -39,13 +39,12 @@ final class AlbumIntelligence {
 
     private static let notProbedExplanation = "Checking whether Apple Intelligence is available…"
 
-    init() {
-        refreshAvailability()
-    }
-
     /// Re-probes availability off the main thread and publishes the result.
-    /// Call it when a view that gates on availability appears, so a model that
-    /// finished downloading since launch is picked up.
+    /// Call it when a view that gates on availability appears (the Albums
+    /// section and the album window do), so a model that finished
+    /// downloading since launch is picked up. Creating the object probes
+    /// nothing: its owners hold it in `@State`, whose default is built again
+    /// each time the owning view is (state layer review 2026-11-22, item 11).
     func refreshAvailability() {
         Task { [weak self] in
             let probe = await Task.detached(priority: .utility) { Self.probeAvailability() }.value

@@ -67,7 +67,7 @@ extension PresentationsViewModel {
     }
 
     /// Public wrapper: apply student filter + live search to an arbitrary slice
-    /// (e.g. `overdueReady()` or `recentlyMissed()`).
+    /// (e.g. `overdueReadyLessons` or `recentlyMissedLessons`).
     func applyStudentAndTextFilters(
         to lessons: [CDLessonAssignment],
         studentFilter: UUID?,
@@ -233,14 +233,29 @@ extension PresentationsViewModel {
 
     // MARK: - Overdue + Recently Missed slices
 
+    /// What Missed shows, and a hash of what decides it and Overdue: the day,
+    /// the school calendar's version, and the attendance on each day Missed
+    /// asks about. `updateAsync` compares the hash, so an attendance change
+    /// alone refreshes the two slices (state layer review 2026-11-22, item 13).
+    struct ReadySliceInputs {
+        let recentlyMissed: [CDLessonAssignment]
+        let hash: Int
+    }
+
     /// Ready lessons whose age in school days exceeds the threshold.
-    /// Defaults to 14 — see the redesign spec.
-    func overdueReady(thresholdSchoolDays: Int = 14) -> [CDLessonAssignment] {
-        guard let viewContext else { return [] }
-        return readyLessons.filter { la in
+    /// Defaults to 14 — see the redesign spec. Run by `updateAsync`, which
+    /// keeps the result in `overdueReadyLessons`; the section reads that
+    /// rather than walking the school calendar on every draw.
+    func overdueReady(
+        among ready: [CDLessonAssignment],
+        asOf now: Date,
+        thresholdSchoolDays: Int = 14,
+        in viewContext: NSManagedObjectContext
+    ) -> [CDLessonAssignment] {
+        ready.filter { la in
             let age = LessonAgeHelper.schoolDaysSinceCreation(
-                createdAt: la.createdAt ?? Date(),
-                asOf: Date(),
+                createdAt: la.createdAt ?? now,
+                asOf: now,
                 using: viewContext
             )
             return age > thresholdSchoolDays
@@ -250,25 +265,45 @@ extension PresentationsViewModel {
     /// Presentations scheduled in the last `daysBack` days where at least one
     /// assigned student was absent on its scheduled day and the presentation
     /// has not been given. Uses one attendance fetch for every affected day.
-    func recentlyMissed(within daysBack: Int = 14) -> [CDLessonAssignment] {
-        guard let viewContext else { return [] }
-        let today = calendar.startOfDay(for: Date())
-        guard let cutoff = calendar.date(byAdding: .day, value: -daysBack, to: today) else { return [] }
+    /// Run by `updateAsync`, which keeps the result in `recentlyMissedLessons`.
+    func readySliceInputs(
+        among assignments: [CDLessonAssignment],
+        asOf now: Date,
+        within daysBack: Int = 14,
+        in viewContext: NSManagedObjectContext
+    ) -> ReadySliceInputs {
+        let today = calendar.startOfDay(for: now)
+        var hasher = Hasher()
+        hasher.combine(today)
+        hasher.combine(SchoolDayDataVersion.current)
+        guard let cutoff = calendar.date(byAdding: .day, value: -daysBack, to: today) else {
+            return ReadySliceInputs(recentlyMissed: [], hash: hasher.finalize())
+        }
 
-        let candidates = cachedLessonAssignments.filter { la in
+        let candidates = assignments.filter { la in
             guard !la.isGiven, let scheduledDay = la.scheduledFor else { return false }
             let day = calendar.startOfDay(for: scheduledDay)
             return day >= cutoff && day <= today
         }
-        guard !candidates.isEmpty else { return [] }
+        guard !candidates.isEmpty else {
+            return ReadySliceInputs(recentlyMissed: [], hash: hasher.finalize())
+        }
 
         let grouped = Dictionary(grouping: candidates) { la -> Date in
-            calendar.startOfDay(for: la.scheduledFor ?? Date())
+            calendar.startOfDay(for: la.scheduledFor ?? now)
         }
 
         let statusesByDay = viewContext.attendanceStatuses(
             forStudentsByDay: grouped.mapValues { las in Array(Set(las.flatMap { $0.resolvedStudentIDs })) }
         )
+        for day in statusesByDay.keys.sorted() {
+            let statuses = statusesByDay[day] ?? [:]
+            hasher.combine(day)
+            for studentID in statuses.keys.sorted(by: { $0.uuidString < $1.uuidString }) {
+                hasher.combine(studentID)
+                hasher.combine(statuses[studentID]?.rawValue)
+            }
+        }
         var missed: [CDLessonAssignment] = []
         for (day, las) in grouped {
             let statuses = statusesByDay[day.normalizedDay()] ?? [:]
@@ -276,6 +311,6 @@ extension PresentationsViewModel {
                 missed.append(la)
             }
         }
-        return missed
+        return ReadySliceInputs(recentlyMissed: missed, hash: hasher.finalize())
     }
 }

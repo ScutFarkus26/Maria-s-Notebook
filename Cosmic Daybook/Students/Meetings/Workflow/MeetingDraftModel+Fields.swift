@@ -94,8 +94,15 @@ extension MeetingDraftModel {
     /// (`LessonOrder`), which breaks every tie, so a lesson tied with the last
     /// one has a next exactly when Complete can plan it (domain-logic review R21).
     static func nextLessonNames(in context: NSManagedObjectContext) -> [UUID: String] {
+        nextLessonNames(among: context.safeFetch(CDFetchRequest(CDLesson.self)))
+    }
+
+    /// `nextLessonNames(in:)` over lessons already in hand: the meeting screen
+    /// passes the lesson catalog rather than fetching the table per child
+    /// (state layer review 2026-11-22, item 14).
+    static func nextLessonNames(among lessons: [CDLesson]) -> [UUID: String] {
         var result: [UUID: String] = [:]
-        for ordered in LessonOrder.subAreas(context.safeFetch(CDFetchRequest(CDLesson.self))) {
+        for ordered in LessonOrder.subAreas(lessons) {
             for (lesson, next) in zip(ordered, ordered.dropFirst()) {
                 if let id = lesson.id { result[id] = next.name }
             }

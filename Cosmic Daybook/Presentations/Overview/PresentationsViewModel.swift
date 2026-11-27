@@ -16,6 +16,12 @@ final class PresentationsViewModel {
     var daysSinceLastLessonByStudent: [UUID: Int] = [:]
     var lastAreaByStudent: [UUID: String] = [:]
     var openWorkCountByStudent: [UUID: Int] = [:]
+    /// Ready lessons waiting more than 14 school days, and presentations a
+    /// child missed by being absent in the last 14 days: worked out in
+    /// `updateAsync`, never in the section's `body` (state layer review
+    /// 2026-11-22, item 13).
+    private(set) var overdueReadyLessons: [CDLessonAssignment] = []
+    private(set) var recentlyMissedLessons: [CDLessonAssignment] = []
 
     // Expose cached students for use in filteredSnapshot (avoids redundant fetching)
     var cachedStudents: [CDStudent] {
@@ -40,8 +46,7 @@ final class PresentationsViewModel {
     // MARK: - Cache State
     @ObservationIgnored private var lastUpdateDate: Date?
     private var cachedLessons: [CDLesson] = []
-    /// All non-given lesson assignments cached during update — used by chip-filter
-    /// slices like `overdueReady` and `recentlyMissed`.
+    /// Every lesson assignment, cached during update — used by Suggest Next.
     var cachedLessonAssignments: [CDLessonAssignment] = []
     private var cachedStudentsStorage: [CDStudent] = []
 
@@ -60,6 +65,9 @@ final class PresentationsViewModel {
     /// Sub-area default rules and the preceding lessons' mastery marks
     /// (`readinessInputsHash`).
     @ObservationIgnored private var lastReadinessInputsHash: Int?
+    /// The day, the school calendar and the attendance Missed reads
+    /// (`ReadySliceInputs.hash`).
+    @ObservationIgnored private var lastReadySliceHash: Int?
 
     /// Bumped on every `LessonAssignment` change the view context could see;
     /// the cached table and its hash stand in for a refetch only while stored
@@ -98,6 +106,8 @@ final class PresentationsViewModel {
         openWorkCountByStudent = [:]
         readyLessons = []
         blockedLessons = []
+        overdueReadyLessons = []
+        recentlyMissedLessons = []
 
         lastUpdateDate = nil
         cachedAssignmentsGeneration = nil
@@ -107,6 +117,7 @@ final class PresentationsViewModel {
         lastStudentsHash = nil
         lastSettingsHash = nil
         lastReadinessInputsHash = nil
+        lastReadySliceHash = nil
     }
 
     // MARK: - Public API
@@ -191,6 +202,10 @@ final class PresentationsViewModel {
             sequenceSettings: viewContext.safeFetch(CDFetchRequest(CDLessonSequenceSettings.self)),
             masteryMarks: preceding.masteryMarks
         )
+        // Overdue and Missed also move with the day, the school calendar and
+        // attendance, none of which the readiness engine reads.
+        let now = Date()
+        let sliceInputs = readySliceInputs(among: lessonAssignments, asOf: now, in: viewContext)
         let coreChanged = laHash != lastLessonAssignmentChangeHash
             || lHash != lastLessonsHash
             || sHash != lastStudentsHash
@@ -200,6 +215,12 @@ final class PresentationsViewModel {
         if !coreChanged && lastUpdateDate != nil {
             // Same hash as the cached array: it still stands for the store.
             cachedAssignmentsGeneration = generation
+            // Only the two slices can have moved; the lists didn't.
+            if sliceInputs.hash != lastReadySliceHash {
+                overdueReadyLessons = overdueReady(among: readyLessons, asOf: now, in: viewContext)
+                recentlyMissedLessons = sliceInputs.recentlyMissed
+                lastReadySliceHash = sliceInputs.hash
+            }
             return
         }
 
@@ -258,9 +279,12 @@ final class PresentationsViewModel {
             ),
             inboxOrderRaw: inboxOrderRaw
         )
+        let overdue = overdueReady(among: partition.ready, asOf: now, in: viewContext)
         self.readyLessons = partition.ready
         self.blockedLessons = partition.blocked
         self.blockingResults = partition.blockingResultsMap
+        self.overdueReadyLessons = overdue
+        self.recentlyMissedLessons = sliceInputs.recentlyMissed
 
         // "What I last saw", recorded only now that the lists show it, with no
         // pause in between. An update cancelled at a pause above leaves all of
@@ -277,6 +301,7 @@ final class PresentationsViewModel {
         lastStudentsHash = sHash
         lastSettingsHash = settingsHash
         lastReadinessInputsHash = readinessHash
+        lastReadySliceHash = sliceInputs.hash
         lastUpdateDate = Date()
     }
 

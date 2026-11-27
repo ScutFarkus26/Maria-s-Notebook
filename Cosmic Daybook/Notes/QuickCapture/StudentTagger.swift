@@ -32,7 +32,10 @@ struct StudentMatchResult: Sendable {
 // pins them with a table of sentences.
 
 actor StudentTagger {
-    private let tagger = NLTagger(tagSchemes: [.nameType])
+    /// Made on the first scan that needs it: the parsers that own a tagger
+    /// are built with every Quick Note, note editor and command bar (state
+    /// layer review 2026-11-22, item 11).
+    private lazy var tagger = NLTagger(tagSchemes: [.nameType])
 
     /// Precomputed name frequency maps for uniqueness checks, keyed by folded names.
     private struct NameMaps {

@@ -28,14 +28,19 @@ final class DevelopmentalTraitsViewModel {
             return
         }
 
+        let range = timeRange.dateRange(from: Date())
+        // Only the range's notes, not every note (state layer review
+        // 2026-11-22, item 14); her scope and the tags are read below.
         let descriptor = {
             let r = CDFetchRequest(CDNote.self)
+            r.predicate = NSPredicate(
+                format: "createdAt >= %@ AND createdAt <= %@", range.start as NSDate, range.end as NSDate
+            )
             r.sortDescriptors = [NSSortDescriptor(keyPath: \CDNote.createdAt, ascending: false)]
             return r
         }()
-        let allNotes = context.safeFetch(descriptor)
-        let range = timeRange.dateRange(from: Date())
-        let traitNotes = filterTraitNotes(from: allNotes, studentID: studentID, range: range)
+        let notesInRange = context.safeFetch(descriptor)
+        let traitNotes = filterTraitNotes(from: notesInRange, studentID: studentID, range: range)
 
         totalTraitObservations = traitNotes.count
         traitCards = buildTraitCards(from: traitNotes)
@@ -104,7 +109,9 @@ final class DevelopmentalTraitsViewModel {
 // MARK: - Supporting Types
 
 struct DevelopmentalTraitCardData: Identifiable {
-    let id = UUID()
+    /// The characteristic: one card each, the same card on every load (a new
+    /// id per load rebuilt every card; state layer review 2026-11-22, item 21).
+    var id: DevelopmentalCharacteristic { characteristic }
     let characteristic: DevelopmentalCharacteristic
     let observationCount: Int
     let mostRecentDate: Date?

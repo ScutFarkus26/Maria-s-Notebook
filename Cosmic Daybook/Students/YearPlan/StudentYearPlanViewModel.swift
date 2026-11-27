@@ -65,6 +65,7 @@ final class StudentYearPlanViewModel {
             linkedDates: Self.presentationDays(of: studentAssignments, promotedIDs: promotedIDs)
         )
         closedDayCount = closedDayEntries(in: context).count
+        countPace()
     }
 
     /// Her assignments that are on the calendar or given.
@@ -224,66 +225,62 @@ final class StudentYearPlanViewModel {
         entries.first { $0.id == id }
     }
 
-    var behindPaceCount: Int {
-        entries.filter { $0.isBehindPace(satisfiedBy: satisfaction, schoolYearStart: yearStart) }.count
-    }
-
-    /// Entries whose target fell in a school year that has ended. Not debt —
-    /// the header says so in its own words, and Readjust re-lays them.
-    var carriedOverCount: Int {
-        let start = yearStart
-        return entries.filter { entry in
-            entry.isCarriedOver(yearStart: start) && !entry.isSatisfied(by: satisfaction)
-        }.count
-    }
-
     /// The label a carried-over chip names, e.g. "2025–2026".
     var previousYearLabel: String {
         YearPlanStaleness.previousSchoolYear().label
     }
 
+    // MARK: - Pace, counted at load
+
+    /// Entries planned for a day already past: behind pace.
+    private(set) var behindPaceCount = 0
+
+    /// Entries whose target fell in a school year that has ended. Not debt —
+    /// the header says so in its own words, and Readjust re-lays them.
+    private(set) var carriedOverCount = 0
+
     /// Entries still ahead of this child: pencilled in or on the calendar, and
     /// not answered by a lesson already given. The number the pace summary
     /// counts, and the gate on showing it at all.
-    var openEntryCount: Int {
-        entriesStillAhead.count
-    }
-
-    /// The entries every pace measurement is taken over.
-    private var entriesStillAhead: [CDYearPlanEntry] {
-        entries.filter {
-            ($0.isPlanned || $0.isPromoted) && !$0.isSatisfied(by: satisfaction)
-        }
-    }
+    private(set) var openEntryCount = 0
 
     /// Average spacing in days between consecutive planned entries.
-    var averageSpacingDays: Double? {
-        let planned = entriesStillAhead
-            .compactMap(\.plannedDate)
-            .sorted()
-        guard planned.count >= 2 else { return nil }
-
-        let cal = AppCalendar.shared
-        var totalDays = 0
-        for idx in 1..<planned.count {
-            totalDays += cal.dateComponents([.day], from: planned[idx - 1], to: planned[idx]).day ?? 0
-        }
-        return Double(totalDays) / Double(planned.count - 1)
-    }
+    private(set) var averageSpacingDays: Double?
 
     /// Number of consecutive entries that are compressed (spacing < 2 days).
-    var compressedCount: Int {
-        let planned = entriesStillAhead
-            .compactMap(\.plannedDate)
-            .sorted()
-        guard planned.count >= 2 else { return 0 }
+    private(set) var compressedCount = 0
 
+    /// Counts the pace summary once per `load`, as `closedDayCount` is: the
+    /// tab used to recount every entry on each draw, popovers included (state
+    /// layer review 2026-11-22, item 15). Every change the tab makes reloads.
+    private func countPace() {
+        let start = yearStart
+        behindPaceCount = entries.filter { $0.isBehindPace(satisfiedBy: satisfaction, schoolYearStart: start) }.count
+        carriedOverCount = entries.filter { entry in
+            entry.isCarriedOver(yearStart: start) && !entry.isSatisfied(by: satisfaction)
+        }.count
+
+        // The entries every pace measurement is taken over.
+        let stillAhead = entries.filter {
+            ($0.isPlanned || $0.isPromoted) && !$0.isSatisfied(by: satisfaction)
+        }
+        openEntryCount = stillAhead.count
+
+        let planned = stillAhead.compactMap(\.plannedDate).sorted()
+        guard planned.count >= 2 else {
+            averageSpacingDays = nil
+            compressedCount = 0
+            return
+        }
         let cal = AppCalendar.shared
-        var count = 0
+        var totalDays = 0
+        var compressed = 0
         for idx in 1..<planned.count {
             let days = cal.dateComponents([.day], from: planned[idx - 1], to: planned[idx]).day ?? 0
-            if days < 2 { count += 1 }
+            totalDays += days
+            if days < 2 { compressed += 1 }
         }
-        return count
+        averageSpacingDays = Double(totalDays) / Double(planned.count - 1)
+        compressedCount = compressed
     }
 }

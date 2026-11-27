@@ -11,19 +11,30 @@ struct PresentationGroupNoteSection: View {
     let lesson: CDLesson
     let students: [CDStudent]
 
-    @State private var organizer = CommandBarViewModel()
+    /// Made once the section appears, not as the `@State` default: the
+    /// default is built again every time the parent redraws this view (each
+    /// keystroke in the sheet), and thrown away (state layer review
+    /// 2026-11-22, item 11).
+    @State private var organizer: CommandBarViewModel?
     @State private var splitMessage: String?
 
     private var studentIDs: [UUID] { students.compactMap(\.id) }
+    private var isRecording: Bool { organizer?.speechService.isRecording ?? false }
+    private var isProcessing: Bool { organizer?.isProcessing ?? false }
 
     var body: some View {
         content
+            .task {
+                if organizer == nil { organizer = CommandBarViewModel() }
+            }
             // Dictated words go after what was typed before the mic was tapped.
-            .onChange(of: organizer.speechService.transcript) { _, transcript in
-                if !transcript.isEmpty { session.groupNote = organizer.speechService.dictatedText }
+            .onChange(of: organizer?.speechService.transcript) { _, transcript in
+                guard let organizer, let transcript, !transcript.isEmpty else { return }
+                session.groupNote = organizer.speechService.dictatedText
             }
             .onDisappear {
-                if organizer.speechService.isRecording { organizer.speechService.stopRecording() }
+                guard let speech = organizer?.speechService, speech.isRecording else { return }
+                speech.stopRecording()
             }
     }
 
@@ -44,37 +55,37 @@ struct PresentationGroupNoteSection: View {
                 Button {
                     // Clears the last split's line so a dictation problem shows below.
                     splitMessage = nil
-                    organizer.speechService.toggleRecording(
+                    organizer?.speechService.toggleRecording(
                         requiresOnDeviceRecognition: true, appendingTo: session.groupNote
                     )
                 } label: {
-                    Image(systemName: organizer.speechService.isRecording ? "stop.circle.fill" : "mic.fill")
+                    Image(systemName: isRecording ? "stop.circle.fill" : "mic.fill")
                         .font(.title3)
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.bordered)
-                .accessibilityLabel(organizer.speechService.isRecording ? "Stop dictation" : "Dictate")
+                .accessibilityLabel(isRecording ? "Stop dictation" : "Dictate")
             }
 
             HStack(spacing: 10) {
                 Button {
                     splitByChild()
                 } label: {
-                    if organizer.isProcessing {
+                    if isProcessing {
                         ProgressView().controlSize(.small)
                     } else {
                         Label("Split by Child", systemImage: "person.2.wave.2")
                     }
                 }
                 .buttonStyle(.bordered)
-                .disabled(session.groupNote.trimmed().isEmpty || organizer.isProcessing || students.count < 2)
+                .disabled(session.groupNote.trimmed().isEmpty || isProcessing || students.count < 2)
                 .help("Sort what you wrote into a note on each child. Nothing is decided for you.")
 
                 if let splitMessage {
                     Text(splitMessage)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                } else if let speechError = organizer.speechService.error {
+                } else if let speechError = organizer?.speechService.error {
                     Text(speechError)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -85,7 +96,7 @@ struct PresentationGroupNoteSection: View {
 
     private func splitByChild() {
         let text = session.groupNote.trimmed()
-        guard !text.isEmpty, let lessonID = lesson.id else { return }
+        guard let organizer, !text.isEmpty, let lessonID = lesson.id else { return }
         let names = students.map(\.shortName).joined(separator: ", ")
         organizer.inputText = "I presented \(lesson.name) to \(names). \(text)"
         let studentData = students.compactMap { student -> StudentData? in
@@ -98,13 +109,13 @@ struct PresentationGroupNoteSection: View {
         splitMessage = nil
         Task {
             await organizer.submit(students: studentData, lessons: lessonData)
-            applySplit()
+            applySplit(from: organizer)
         }
     }
 
     /// Files each child's part of the note on her row; only the words are
     /// used — the organizer's follow-up guesses are ignored.
-    private func applySplit() {
+    private func applySplit(from organizer: CommandBarViewModel) {
         defer { organizer.reset() }
         guard let proposal = organizer.captureProposal else {
             splitMessage = "Couldn't split this one. It stays as one note for the group."

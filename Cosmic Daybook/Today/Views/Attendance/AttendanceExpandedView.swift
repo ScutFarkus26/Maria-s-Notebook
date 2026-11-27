@@ -59,7 +59,12 @@ struct AttendanceExpandedView: View {
     /// Group by Level, from the View menu (`AttendanceGrid`).
     @SyncedAppStorage(AttendanceGrid.groupsByLevelKey) var groupsByLevel = true
     @State var isEditing: Bool = true
-    @State var localSortKey: AttendanceViewModel.SortKey = AttendanceViewModel.storedSortKey()
+    /// The sort pickers' selection: the view model's sort key, the one place
+    /// it is kept (a second copy here was synced both ways through
+    /// `onChange`; state layer review 2026-11-22, item 20).
+    var sortKey: Binding<AttendanceViewModel.SortKey> {
+        Binding(get: { viewModel.sortKey }, set: { viewModel.setSortKey($0) })
+    }
     @State var activeChipPopover: AttendanceStatus?
     /// "Everyone's here · 8:14", for a few seconds after a mark completes the roll.
     @State var finishedLine: String?
@@ -212,9 +217,6 @@ struct AttendanceExpandedView: View {
         .onReceive(NotificationCenter.default.publisher(for: .attendanceChangedBySiri)) { _ in
             loadData()
         }
-        .onChange(of: localSortKey) { _, newValue in
-            viewModel.setSortKey(newValue)
-        }
         .onChange(of: viewModel.completions) { rollCompleted() }
         // A mark, Close Arrival or Reset that failed says so, rather than
         // looking as if it worked.
@@ -273,7 +275,6 @@ struct AttendanceExpandedView: View {
             for: date, students: viewModel.visibleStudents(from: dependencies.roster.all), modelContext: viewContext
         )
         isEditing = !isLocked(for: date)
-        localSortKey = viewModel.sortKey
         frontDeskSend = AttendanceEmailLog.latestSend(on: date, in: viewContext)
         classroomNames = ClassroomNames.snapshot(in: viewContext)
         loadedSendMethod = Self.sendMethod(in: viewContext)
