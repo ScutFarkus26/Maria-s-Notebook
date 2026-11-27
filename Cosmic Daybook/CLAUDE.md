@@ -10,6 +10,10 @@ Cosmic Daybook is a comprehensive teacher planning and classroom management app 
 - iOS 27.0+ / macOS 27.0+ / visionOS 27.0+ for the notebook. The Daybook Assistant's deployment target is iOS 18.0 (`project.pbxproj`), so in any file it compiles (about 90 notebook files, among them `Sharing/*` and `AppCore/Persistence/*`) an iOS 26 or 27 API needs `#available`.
 - Xcode 27.2 (27B52) at `/Applications/Xcode.app` — the only Xcode installed, and what `xcode-select` points at, so `xcodebuild`/`xcrun` need no `DEVELOPER_DIR`
 
+## Standing rule
+
+**No new feature without a cut: a new feature must replace or remove something.** (Danny, 2026-11-27.) A plan that adds a feature names what it replaces or removes; if nothing goes, the feature waits until Danny picks something.
+
 ## Build & Run
 
 ```bash

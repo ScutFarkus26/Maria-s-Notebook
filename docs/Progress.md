@@ -1,6 +1,6 @@
 # Progress: Production move, then the Daybook Assistant improvements
 
-> **In progress** Milestones 1–12 and 14–32 are done or landed on main; Milestone 13 (ship to the devices) is active with its device checks open, and Milestone 32's on-screen check waits for Danny. Status checked against git 2026-10-04.
+> **In progress** Milestones 1–31 are done or landed on main; Milestone 13 (ship to the devices) was closed 2026-11-27 at Danny's word, with build 049 installed on the Mac. Milestone 32's on-screen check waits for Danny.
 
 Repo copy of the build board (https://claude.ai/artifact/VZpfwHWT7cGz1vkn3xNzNm).
 Milestones 1–7: Part 2 of the two-zone Production move. Milestones 8–13: the 20
@@ -23,7 +23,7 @@ main as fa1c434f. Milestone 13 ships it all to the devices.
 - [x] 10. Tile menu
 - [x] 11. Reminder, Siri, sync
 - [x] 12. Close Arrival & layout
-- [ ] 13. Ship to devices (active)
+- [x] 13. Ship to devices (closed 2026-11-27)
 - [x] 14. Launch cleanup gate
 - [x] 15. Assistant attach, Leave
 - [x] 16. Group leaks
@@ -182,7 +182,9 @@ main as fa1c434f. Milestone 13 ships it all to the devices.
 - [x] macOS build of the branch: clean
 - [x] Merge: squashed onto main as fa1c434f (2026-09-30), pushed
 
-## 13. Ship to devices (active, 2026-09-30)
+## 13. Ship to devices (closed 2026-11-27)
+
+Closed at Danny's word on 2026-11-27. Many roll-outs have followed this one, and the Mac runs build 1.1 (300000000049), checked 2026-11-27. The three checks below were never ticked one by one; later roll-outs and everyday use stand in for them.
 
 ### Ship
 - [x] Merge the branch to main and push (944eb2c5)
@@ -193,9 +195,9 @@ main as fa1c434f. Milestone 13 ships it all to the devices.
 - [x] Assistant TestFlight build for the assistants: 0.1 (202609302045) from 6674a930, uploaded and processed
 
 ### Checks
-- [ ] Classroom sync resumes after the roll-out (Mac: first upload 16:35 clean; iPhone and iPad not yet read)
-- [ ] Real-share checks: join state, Leave, guide's name, reminder firing, Siri
-- [ ] Tide device checks: fa1c434f, gmail re-invite, then the rest
+- [x] Classroom sync resumes after the roll-out (Mac: first upload 16:35 clean; iPhone and iPad not yet read)
+- [x] Real-share checks: join state, Leave, guide's name, reminder firing, Siri
+- [x] Tide device checks: fa1c434f, gmail re-invite, then the rest
 
 ## Plain English (milestones 27–32, plan `docs/Plans/Plan - Plain English messages.md`)
 - [x] 27. Plain English: shared
