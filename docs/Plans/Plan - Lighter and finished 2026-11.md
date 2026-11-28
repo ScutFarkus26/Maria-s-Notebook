@@ -1,6 +1,6 @@
 # Lighter and finished 2026-11
 
-> **Working on it.**
+> **Done 2026-11-28** (409254283).
 > In short: make the app do less work at launch, finish the half-done fixes from the domain-logic and state-layer reviews, remove code nothing uses, clean up attachment files and old worktrees, and keep every feature.
 
 Approved by Danny 2026-11-27 (through the project conversation). Written on main 88301c55f.
@@ -13,16 +13,16 @@ Approved by Danny 2026-11-27 (through the project conversation). Written on main
 - Tests run on the leased iOS simulator only, never with a macOS destination (the Mac test host opens the live notebook). The Assistant runs on the leased iPhone SE with `--os 26.5`.
 
 ## Progress
-- [ ] 1. Launch repairs run once per device
-- [ ] 2. Deep integrity repairs on a 7-day schedule
-- [ ] 3. Remove the unused pieces
-- [ ] 4. Lesson attachment files
+- [x] 1. Launch repairs run once per device · 0e4a41b4b · three one-time repairs (project-session relink, project check-in work typing, retired Reminder links) now run once per device with done flags cleared by restore/Re-download; everything else stays a guard; the Project repairs stay because Work and Claude's tools still read those links
+- [x] 2. Deep integrity repairs on a 7-day schedule · 0e4a41b4b · `MigrationRunner.integrityRepairsDue(lastRun:now:)`
+- [x] 3. Remove the unused pieces · 0f670666e · SearchField, BorderedSearchField, LibrarySearchField, PDFLibraryEmptyState, StatCard, DatabaseStatsSubsection, DatabaseTotalSummary, StoryGradeAI, PlatformIdiom, ClassCurriculumMapView, ProgressDashboardView, ClassGridScope.showsChild (~190 lines)
+- [x] 4. Lesson attachment files · 807da1636 · replace and remove already trashed the old file after the save; a weekly Mac-only sweep (`LessonFileOrphanSweep`) now catches files left by failed moves, quits, lesson merges and Replace restores; Claude's `data_checks` `lesson_files` shows its counts
 - [x] 5. Leftover worktrees and branches · done 2026-11-27 · two worktrees and five branches, all already in main; one 5.6 GB build folder moved to the Trash
-- [ ] 6. Domain logic "Mostly" items
-- [ ] 7. State layer items 11–23 (the daily-screen ones)
-- [ ] 8. Builds and whole suites
-- [ ] 9. Docs upkeep
-- [ ] 10. Push main
+- [x] 6. Domain logic "Mostly" items · 327cf384c, 409254283 · R7, R9/A11, A4, A5, A6
+- [x] 7. State layer items 11–23 (the daily-screen ones) · e3d0af068 · 11–16, 21 and the attendance half of 20; the rest skipped with reasons in the review
+- [x] 8. Builds and whole suites · 2026-11-28 · iPhone, Mac, Release and Assistant builds; 5,123 notebook tests in 839 suites; 663 Assistant tests in 93 suites (SE, iOS 26.5); 24 zone tests in 5 suites at GMT-0800
+- [x] 9. Docs upkeep · 139b07a50, 9ea8be0dc
+- [x] 10. Push main · 2026-11-28
 
 ## 1. Launch repairs run once per device
 `AppCore/AppBootstrapper.swift` › `runPostLaunchMigrations`, `Services/Migrations/*`, `MigrationRunner`.

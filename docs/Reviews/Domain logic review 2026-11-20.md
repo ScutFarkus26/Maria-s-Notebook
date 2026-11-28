@@ -1,6 +1,6 @@
 # Domain logic review 2026-11-20
 
-> **Fixed 2026-11-21** (4d5eb1c9c). Found at main e25eb65d8 (2026-11-20); fixed by <../Plans/Plan - Domain logic fixes.md>. Where each item landed is at the end.
+> **Fixed 2026-11-21** (4d5eb1c9c). Found at main e25eb65d8 (2026-11-20); fixed by <../Plans/Plan - Domain logic fixes.md>. Where each item landed is at the end. The six "Mostly" items were finished 2026-11-27 by <../Plans/Plan - Lighter and finished 2026-11.md> (327cf384c).
 > In short: the top 25 ways to improve the app's classroom rules. Most come from one pattern: a rule that lives in a screen's view model gets copied by Claude's tools, Siri or the command bar, and the copies drift.
 
 **Scope.** "Domain logic" here means the classroom rules and how they are kept: lessons and mastery, work, attendance, the school calendar, students and meetings, notes, schedules, Restock and to-dos. It leaves out UI, sync plumbing, build and speed. This is not a bug hunt, but it includes real bugs, marked **BUG**. Five read-only reviewers each took one area, and a sixth compared Claude's tools, Siri, the command bar and restore against the screens. Each of the 25 was then checked by hand at the cited lines; #25 is the one marked Plausible, and the "Also found" list rests on the reviewers' reading. Nothing was built or run. Paths are under `Cosmic Daybook/`.
