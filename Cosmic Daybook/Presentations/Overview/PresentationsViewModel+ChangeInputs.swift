@@ -57,6 +57,8 @@ extension PresentationsViewModel {
         for student in students {
             hasher.combine(student.id)
             hasher.combine(student.enrollmentStatusRaw)
+            hasher.combine(student.dateStarted)
+            hasher.combine(student.dateWithdrawn)
             hasher.combine(student.firstName)
             hasher.combine(student.lastName)
         }
