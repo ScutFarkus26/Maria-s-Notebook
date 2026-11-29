@@ -15,6 +15,7 @@ enum SettingsCopy {
         case schoolYearStart
         case daysOff
         case newYear
+        case upNext
         // Classroom
         case classroomSharing
         // Look and feel, then its messages
@@ -45,7 +46,7 @@ enum SettingsCopy {
 
         var category: SettingsCategory {
             switch self {
-            case .schoolYearStart, .daysOff, .newYear: return .schoolYear
+            case .schoolYearStart, .daysOff, .newYear, .upNext: return .schoolYear
             case .classroomSharing: return .classroom
             case .ageIndicators, .quickCapture, .attendanceEmail, .orderRequests:
                 return .lookAndFeel
@@ -61,6 +62,7 @@ enum SettingsCopy {
             case .schoolYearStart: return "School year"
             case .daysOff: return "Days off"
             case .newYear: return "New year"
+            case .upNext: return "Up next (trial)"
             case .classroomSharing: return "Classroom sharing"
             case .ageIndicators: return "Age indicators"
             case .quickCapture: return "Quick capture"
@@ -87,6 +89,7 @@ enum SettingsCopy {
             case .schoolYearStart: return "calendar.badge.clock"
             case .daysOff: return "calendar"
             case .newYear: return "sparkles"
+            case .upNext: return "arrow.triangle.2.circlepath"
             case .classroomSharing: return "person.2.fill"
             case .ageIndicators: return "paintpalette.fill"
             case .quickCapture: return "plus.circle.fill"
@@ -118,6 +121,9 @@ enum SettingsCopy {
             case .newYear:
                 return ["School calendar", "School year rollover", "Rollover", "Carried-over year plans",
                         "Grade guidelines", "Florida"]
+            case .upNext:
+                return ["Rotation", "Lessons a day", "Largest group", "Wait for a group", "Move a group",
+                        "Not ready", "Big group OK", "Not a lesson"]
             case .classroomSharing:
                 return ["Your assistant", "Assistant", "Members", "Set up classroom sharing",
                         "Manage sharing", "Stop sharing", "Leave classroom", "Invite", "Share",

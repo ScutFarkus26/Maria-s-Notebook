@@ -44,6 +44,14 @@ extension SettingsView {
                 NewSchoolYearSettingsView()
                     .frame(maxWidth: .infinity)
             }
+
+            SettingsGroup(
+                .upNext,
+                footer: "The rotation on Today. These are shared with your other devices, so each plans the same day."
+            ) {
+                UpNextSettingsView()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 

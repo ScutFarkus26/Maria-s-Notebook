@@ -55,6 +55,7 @@ extension TodayView {
     /// Mirrors `TodaySectionVisibility.phoneOrder`.
     @ViewBuilder
     private var phoneSections: some View {
+        upNextListSection
         agendaListSection
         meetingsListSection
         scheduleListSection
@@ -97,6 +98,7 @@ extension TodayView {
     /// the lessons, then the meetings, the schedules, then the work gone quiet.
     @ViewBuilder
     private var macLeftColumnSections: some View {
+        upNextListSection
         agendaListSection
         meetingsListSection
         scheduleListSection

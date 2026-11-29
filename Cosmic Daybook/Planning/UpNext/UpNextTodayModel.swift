@@ -1,0 +1,258 @@
+//
+//  UpNextTodayModel.swift
+//  Cosmic Daybook
+//
+//  What Today's Up next section shows: the engine's plan for today and the
+//  rest of the week, turned into cards, banners and preview tiles in plain
+//  words. On a school day's first look it writes today's picks onto the
+//  calendar (`UpNextWriter`), once; after that it only reads.
+//
+//  The buttons (Given, Not ready, Not today) are in +Actions.
+//
+
+import CoreData
+import Foundation
+import Observation
+
+@Observable
+@MainActor
+final class UpNextTodayModel {
+
+    /// One lesson card.
+    struct Card: Identifiable, Hashable {
+        let id: String
+        let pick: UpNextPick
+        let lessonName: String
+        let children: [UpNextCardChild]
+        /// The plan on the calendar the buttons act on.
+        let planObjectID: NSManagedObjectID?
+    }
+
+    /// The "weren't recorded" banner.
+    struct Unrecorded: Hashable {
+        let count: Int
+        let line: String
+    }
+
+    /// One tile of the rest of the week.
+    struct PreviewTile: Identifiable, Hashable {
+        let id: Date
+        let title: String
+        let detail: String
+        let isSchoolDay: Bool
+    }
+
+    private(set) var cards: [Card] = []
+    private(set) var summary = ""
+    private(set) var unrecorded: Unrecorded?
+    /// "Biology has no strand for 17 children. …", one per subject.
+    private(set) var noStrandLines: [String] = []
+    private(set) var firstInLine = ""
+    private(set) var preview: [PreviewTile] = []
+    /// Questions the engine raised (not ready twice, one-on-one).
+    private(set) var flagLines: [String] = []
+    /// Whether there is anything to show (a school day with an upper
+    /// elementary roster).
+    private(set) var isActive = false
+    /// A plain sentence after a button, or a failure.
+    var message: String?
+
+    private(set) var result: UpNextResult?
+    private(set) var loaded: UpNextLoader.Loaded?
+    private(set) var names: [String: String] = [:]
+    private(set) var lessonNames: [String: String] = [:]
+
+    @ObservationIgnored var ledger: UpNextLedger = .synced
+    @ObservationIgnored var calendar: Calendar = AppCalendar.shared
+
+    // MARK: - Refresh
+
+    /// What the line reads; a change to any of them redraws it.
+    nonisolated static let inputEntities: Set<String> = [
+        "LessonAssignment", "LessonPresentation", "Student", "Lesson", "AttendanceRecord",
+        "NonSchoolDay", "SchoolDayOverride", "TimetableBlock", "TimetableChange", "WorkModel"
+    ]
+
+    @ObservationIgnored private var changes: ManagedObjectChangeFlag?
+    @ObservationIgnored private var refreshedDay: Date?
+
+    /// Today's reload: redraws only when `day` is today and something it
+    /// reads changed (or the day turned). Any other day hides the section.
+    func refreshIfNeeded(context: NSManagedObjectContext, day: Date, now: Date = Date()) {
+        guard calendar.isDate(day, inSameDayAs: now) else {
+            isActive = false
+            return
+        }
+        if changes == nil {
+            changes = ManagedObjectChangeFlag(entityNames: Self.inputEntities, context: context)
+        }
+        let changed = changes?.consume(pendingIn: context) ?? true
+        let today = calendar.startOfDay(for: now)
+        guard changed || refreshedDay != today || !isActive else { return }
+        refreshedDay = today
+        refresh(context: context, now: now)
+    }
+
+    /// Reads the line for `now`'s day, writes today's picks if they haven't
+    /// been, and rebuilds everything shown.
+    func refresh(context: NSManagedObjectContext, now: Date = Date()) {
+        let loader = UpNextLoader(context: context, ledger: ledger, calendar: calendar)
+        var loaded = loader.load(today: now)
+        guard loaded.isSchoolDay, !loaded.input.children.isEmpty else {
+            isActive = false
+            self.loaded = loaded
+            result = nil
+            return
+        }
+        var result = UpNextEngine.plan(loaded.input)
+        let writer = UpNextWriter(context: context, ledger: ledger, calendar: calendar)
+        if writer.needsWrite(loaded), writer.writeToday(result, loaded: loaded) != nil {
+            loaded = loader.load(today: now)
+            result = UpNextEngine.plan(loaded.input)
+        }
+        self.loaded = loaded
+        self.result = result
+        names = Dictionary(loaded.input.children.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        lessonNames = loaded.input.lessons.mapValues(\.name)
+        isActive = true
+        rebuild(result: result, loaded: loaded, context: context)
+    }
+
+    private func rebuild(result: UpNextResult, loaded: UpNextLoader.Loaded, context: NSManagedObjectContext) {
+        let input = loaded.input
+        cards = makeCards(result.today.picks, loaded: loaded, context: context)
+        let covered = Set(result.today.picks.flatMap(\.children)).count
+        let lessons = result.today.picks.count + (input.otherLessons[input.today] ?? 0)
+        let atLimit = lessons >= input.settings.dailyLimit ? " (your limit)" : ""
+        summary = "\(covered) of \(input.children.count) children have a lesson · "
+            + "\(UpNextWords.count(lessons, "lesson"))\(atLimit)"
+        unrecorded = makeUnrecorded(input)
+        noStrandLines = UpNextSubject.allCases.compactMap { subject in
+            guard let children = result.noStrand[subject], !children.isEmpty else { return nil }
+            return "\(subject.title) has no strand for \(UpNextWords.count(children.count, "child", "children")). "
+                + "They're skipped in \(subject.title) until you pick one."
+        }
+        firstInLine = makeFirstInLine(result.today, loaded: loaded)
+        preview = makePreview(result.preview, loaded: loaded)
+        flagLines = result.flags.map(flagLine)
+    }
+
+    // MARK: - Cards
+
+    private func makeCards(
+        _ picks: [UpNextPick], loaded: UpNextLoader.Loaded, context: NSManagedObjectContext
+    ) -> [Card] {
+        let checkFirst = checkFirstLines(picks, context: context)
+        return picks.map { pick in
+            let children = pick.children.map { id in
+                UpNextCardChild(id: id, name: names[id] ?? "A child", checkFirst: checkFirst[pick.id]?[id])
+            }.sorted { $0.name < $1.name }
+            return Card(
+                id: pick.id, pick: pick, lessonName: lessonNames[pick.lessonID] ?? "A lesson",
+                children: children, planObjectID: pick.planID.flatMap { loaded.plansByID[$0] }
+            )
+        }
+    }
+
+    /// pick id → child → "Check first: <earlier lesson> practice".
+    private func checkFirstLines(
+        _ picks: [UpNextPick], context: NSManagedObjectContext
+    ) -> [String: [String: String]] {
+        let requests: [String: WorkToShowFirst.Request] = Dictionary(
+            picks.filter { !$0.isGiven }.map { pick in
+                (pick.id, WorkToShowFirst.Request(
+                    lessonID: pick.lessonID, studentIDs: Set(pick.children.compactMap(UUID.init(uuidString:)))
+                ))
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        guard !requests.isEmpty else { return [:] }
+        let lessons = DataQueryService(context: context).fetchAllLessons()
+        let found = WorkToShowFirst.find(requests, sequences: WorkToShowFirst.Sequences(lessons: lessons), in: context)
+        return found.mapValues { byChild in
+            var lines: [String: String] = [:]
+            for (child, items) in byChild {
+                guard let first = items.first else { continue }
+                let kind = first.work.kind == .practiceLesson ? "practice" : "work"
+                lines[child.uuidString] = "Check first: \(first.lessonName) \(kind)"
+            }
+            return lines
+        }
+    }
+
+    // MARK: - Banners and preview
+
+    private func makeUnrecorded(_ input: UpNextInput) -> Unrecorded? {
+        let plans = input.unrecordedPlans.filter { $0.day < input.today }
+        guard !plans.isEmpty else { return nil }
+        let days = Set(plans.map(\.day))
+        let when = days.count == 1 ? "from \(UpNextWords.weekday(plans[0].day))" : "from earlier days"
+        let titles = plans.prefix(3).map { lessonNames[$0.lessonID] ?? "A lesson" }
+        let more = plans.count > 3 ? ", and \(plans.count - 3) more" : ""
+        let verb = plans.count == 1 ? "wasn't" : "weren't"
+        return Unrecorded(
+            count: plans.count,
+            line: "\(UpNextWords.count(plans.count, "lesson")) \(when) \(verb) recorded. "
+                + titles.joined(separator: ", ") + more + ". Were they given?"
+        )
+    }
+
+    private func makeFirstInLine(_ today: UpNextDay, loaded: UpNextLoader.Loaded) -> String {
+        let waiting = today.firstInLineNext.compactMap { names[$0] }.sorted()
+        guard !waiting.isEmpty, let next = loaded.input.upcomingSchoolDays.first else { return "" }
+        return "First in line \(UpNextWords.weekday(next)): \(waiting.joined(separator: ", "))"
+    }
+
+    private func makePreview(_ days: [UpNextDay], loaded: UpNextLoader.Loaded) -> [PreviewTile] {
+        let planned = Dictionary(days.map { ($0.day, $0) }, uniquingKeysWith: { first, _ in first })
+        return loaded.previewDays.map { entry in
+            let title = UpNextWords.shortDay(entry.day)
+            guard entry.isSchoolDay, let day = planned[entry.day] else {
+                return PreviewTile(id: entry.day, title: title, detail: "No school", isSchoolDay: false)
+            }
+            let targets = day.picks.filter(\.isTarget)
+            var detail = UpNextWords.count(day.picks.count, "lesson")
+            if let target = targets.first {
+                let others = day.picks.count - 1
+                detail = "\(lessonNames[target.lessonID] ?? "A lesson") (target)"
+                    + (others > 0 ? " · \(others) more" : "")
+            }
+            return PreviewTile(id: entry.day, title: title, detail: detail, isSchoolDay: true)
+        }
+    }
+
+    private func flagLine(_ flag: UpNextFlag) -> String {
+        let name = names[flag.childID] ?? "A child"
+        let lesson = lessonNames[flag.lessonID] ?? "this lesson"
+        switch flag.kind {
+        case .notReadyAgain:
+            return "\(name) wasn't ready for \(lessonNames[flag.lessonID] ?? "a lesson") twice. "
+                + "Try again, give the lesson before it again, or rest the subject for a week."
+        case .oneOnOne:
+            return "No group is coming for \(lesson). \(name) may need it one-on-one."
+        }
+    }
+}
+
+/// One child on a card.
+struct UpNextCardChild: Identifiable, Hashable {
+    let id: String
+    let name: String
+    /// "Check first: Bead frame practice", or nil.
+    let checkFirst: String?
+}
+
+/// Plain words for counts and days.
+enum UpNextWords {
+    static func count(_ number: Int, _ one: String, _ many: String? = nil) -> String {
+        "\(number) \(number == 1 ? one : (many ?? one + "s"))"
+    }
+
+    static func weekday(_ day: Date) -> String {
+        day.formatted(.dateTime.weekday(.wide))
+    }
+
+    static func shortDay(_ day: Date) -> String {
+        day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+    }
+}

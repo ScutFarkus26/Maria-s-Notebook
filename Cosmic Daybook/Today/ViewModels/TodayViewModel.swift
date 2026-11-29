@@ -34,6 +34,8 @@ final class TodayViewModel {
     /// The ready queue, rebuilt only when one of its inputs changes — not on
     /// every attendance tap or todo toggle (see +ReadyForNext).
     let readyQueue: ReadyQueueLoader
+    /// The Up next trial's section (rebuilt only when its inputs change).
+    let upNext = UpNextTodayModel()
     /// Flips when one of `derivedCountInputEntities` changes; made on first use.
     @ObservationIgnored var derivedCountInputs: ManagedObjectChangeFlag?
     /// What `needsLessonCount` was last computed under (see +DerivedCounts).
@@ -233,6 +235,7 @@ final class TodayViewModel {
         // First, so the ready queue's record read, off the main thread when
         // it can be, runs alongside the fetches below instead of after them.
         refreshReadyForNextIfNeeded()
+        upNext.refreshIfNeeded(context: context, day: date)
 
         let (day, nextDay) = AppCalendar.dayRange(for: date)
         let errorCollector = FetchErrorCollector()

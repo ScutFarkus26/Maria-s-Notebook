@@ -45,6 +45,7 @@ enum MCPNotebookTools {
             + dayToDayTools(context: context)
             + classroomTools(context: context)
             + schoolCalendarTools(context: context, dependencies: dependencies)
+            + upNextTools(context: context)
             + appServiceTools(context: context, dependencies: dependencies)
     }
 

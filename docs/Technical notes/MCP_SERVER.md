@@ -168,7 +168,7 @@ Claude Desktop ──stdio──▶ Scripts/mcp/cosmic-daybook-mcp (nc relay)
 
 ## Tools
 
-The server lists **56 tools** (`MCPToolRegistryTests` pins the list, one line per
+The server lists **58 tools** (56, plus the Up next trial's two from 2026-11-28) (`MCPToolRegistryTests` pins the list, one line per
 tool). Round-two Simplify, Phase 6 (2026-11-04) took it from 97 to 64: tools that
 answered questions about one subject became one tool. The cuts of 2026-11-21 and 22 (plan "Cut unused features and close the lesson loop") took eight more, to 56.
 
@@ -259,6 +259,8 @@ zone is set it is the device's own (domain logic review A4, 2026-11-27):
 | `school_calendar` | `SchoolYearStore` (start month/day, counter epoch — read from UserDefaults when no container is registered) + `CDNonSchoolDay` / `CDSchoolDayOverride` fetched over the window (default the current school year), read by day — a day marked twice (two devices) counts once and keeps a non-empty reason (2026-10-17); consecutive no-school weekdays with one reason collapse to a single line; `date` asks about one day through `SchoolCalendarService.isNonSchoolDaySync` |
 | `set_school_days` (write) | `SchoolCalendarService.setSchoolDay`, the explicit form of the Settings grid's `toggleNonSchoolDay` — `date`, `dates`, or `from`/`to` (≤ a year; weekends skipped unless `include_weekends`), `in_session` false (default) or true, `reason` on no-school days; rows match the whole day, not only midnight (2026-10-17); a weekend has no `NonSchoolDay`, so a reason given for one is said not to be kept; a day already in the requested state is reported, not rewritten, and one save covers the call; making a day with attendance marks a day off says so, since its marks stop counting in the tallies (`SchoolCalendarService.markedDaysOffNotice`, 2026-11-21) |
 | `update_school_calendar` (write) | `SchoolYearStore.startMonth` / `startDay` / `setCountersResetAtYearStart`, the Settings › School Calendar pickers; needs the `MCPAppServices` container; says when a moved start leaves the counter epoch behind |
+| `up_next` | The Up next trial (plan "Up next lesson line"): `UpNextLoader` + `UpNextEngine`, the same read Today's Up next section draws: today's lessons by half, first in line next, the rest of the week (a preview), plans not recorded, subjects with no strand, questions, and the week grid. Never does the morning write. |
+| `set_target` (write) | Plan a lesson for the Up next trial: `UpNextTargetWriter`, the Plan a lesson sheet's path — an ordinary plan on a school day with year-plan promotion and practice check-in timing; a History lesson's counts-as (Geography unless `counts_as` says Biology) goes in the trial's iCloud key-value ledger. |
 | **Todos & follow-ups** | |
 | `list_todos` view `open_follow_ups` (was `list_open_follow_ups`) | open `CDTodoItem`s + active `CDStudentFocusItem`s + `needsFollowUp` notes, optionally filtered to one student; `watching_only` narrows it to the app's Watching list (`WatchListFetcher` + `WatchListBuilder`, grouped per child, departed children left out unless one is named) |
 | `list_todos` view `todos`, the default | `CDTodoItem` filtered by status, student, due window, someday, tag; the tag filter matches tag names ("Urgent", not the stored "Urgent|Red"), and each line prints its tags by name |

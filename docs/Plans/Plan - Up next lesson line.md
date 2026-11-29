@@ -1,6 +1,6 @@
 # Up next: an automatic lesson rotation (trial)
 
-> **Status: building (started 2026-11-28).**
+> **Working on it.** (started 2026-11-28, branch `up-next-line`)
 > In short: an "Up next" line on Today that picks each school day's lessons by itself, rotating each upper elementary child through Math, Geometry, Language, Biology and Geography, so Danny stops dragging cards onto the week calendar. A TRIAL: nothing is removed.
 
 Status checklist at the bottom. This file is the handoff: a fresh session reads it and continues from the first unticked box.
@@ -44,17 +44,43 @@ Nothing is removed during the trial (Danny, 2026-11-28: "give me a week or two b
 5. Settings: limit per day, largest group, wait for group (2), postpones (1), not-ready flag (2), Big group OK per lesson.
 6. MCP: `up_next` read (today + preview + grid) and set_target, so Claude's mornings use the same engine.
 
-## Architecture (fill in from the code)
+## Architecture
 
-Pure, tested engine first (`Planning/Services/UpNext*`), reading `PresentationRecordIndex`, the sequence order (`BlockingAlgorithmEngine.buildNextLessonCache`, `LessonSequenceSettings`), attendance, Schedules and the school calendar; views stay thin. Data: prefer existing fields; Big group OK, current strand per child/subject, not-ready count and Not today may need storage. Any schema change follows CLAUDE.md's Core Data and CloudKit rules (optional/defaulted, backed up) and is named here before it is made.
+No Core Data schema change. Everything the notebook already records is read from it; what only the trial needs is kept in iCloud key-value storage.
+
+- **Engine** (`Planning/Services/UpNextEngine.swift`, `UpNextPlanner+Rules.swift`, `UpNextPlanner+Grid.swift`, values in `UpNextModels.swift`): pure, `nonisolated`, no Core Data. Takes an `UpNextInput` (children, strands in order, the record as days given, the plans on the calendar, absences and co-teacher halves, the trial's marks, settings) and returns today's picks, the rest-of-week preview, the week grid, subjects with no strand and flags. Each preview day treats the days before it as given, so the preview follows on from today. Tests: `UpNextEngineTests`, `UpNextEngineDayTests` (fixture `Cosmic Daybook Tests/Support/UpNextFixture.swift`).
+- **Loader** (`UpNextLoader.swift`): the upper elementary roster (`CDStudent.level == .upper`, enrolled, test students hidden); the five subjects' strands from `LessonSequenceOrder` (the same sub-area order as `buildNextLessonCache`), History as Biology or Geography strands; the record from `PresentationRecordIndex`; open and given `CDLessonAssignment`s from the first past school day through the preview; absences, early pickups, co-teacher groups and the guide's turns from `AwayTimes.days`; school days from `SchoolDayChecker`; adolescent-only lessons each day for the limit.
+- **Ledger** (`UpNextLedger.swift`): `UpNext.` keys in `SyncedPreferencesStore` (prefix registered in `syncedKeyPrefixes`), shaped like `DepartureSkipLedger`: strand picks per child, Big group OK and Not a lesson per lesson, Not ready marks as dated facts, Not today per day, holds and moves as dated facts, the plans written each day, "not given" answers, what a target counts as. Settings (`UpNextSettingsStore.swift`) sit under the same prefix.
+- **Writer** (`UpNextWriter.swift`): once per school day, today's new picks become ordinary planned presentations (`PresentationFactory.makeDraft` + `schedule(for:)` in the pick's half via `DayHalfPlanner.slot`, then `YearPlanPromotionService.promoteMatchingEntries` and `PracticeCheckInTiming.followPlannedLessons`, as `schedule_presentation` does). It only adds; it reuses a plan already on today for the same lesson and children, and brings forward one Danny answered "not given" for exactly the same children.
+- **Today** (`Planning/UpNext/`): `UpNextTodayModel` (owned by `TodayViewModel`, refreshed from its reload behind a `ManagedObjectChangeFlag`) turns the engine's result into cards, banners and preview tiles and does the morning write; +Actions has Given (record sheet → `PresentationRecorder` + `PresentationSessionCommit`), Not ready and Not today; +Planning has strands, the unrecorded review and Plan a lesson. Views: `UpNextSectionView` (the `.upNext` Today section, first on the phone and in the Mac's left column), `UpNextCardView`, `UpNextRecordSheet` (with the take-off and review sheets), `UpNextWeekGridView` (with the strand picker), `UpNextPlanLessonSheet`, `UpNextSettingsView`. `UpNextYearPlanFollow` re-dates later year-plan targets; `UpNextTargetWriter` is Plan a lesson's write, shared with MCP. Tests: `UpNextTodayModelTests`, `UpNextWriterTests`, `UpNextLedgerTests`.
+- **MCP** (`MCPNotebookTools+UpNext.swift`): `up_next` (read only) and `set_target` (write).
+
+## Defaults taken
+
+Where the plan left a choice open, the reading closest to Danny's words in Rules:
+
+- **Storage without a schema change.** Strand picks, Big group OK, Not a lesson, Not ready, Not today, holds, moves, written plans and counts-as live in iCloud key-value storage (`UpNext.` keys), not Core Data, so the trial needs no schema change or CloudKit deploy. They are not in backups; if the trial stays, they move to Core Data with Danny's OK.
+- **Current strand.** Danny's pick when he has made one (he can keep two in Math or Language, as the "Current strands" doc allows); otherwise the strand of her latest recorded lesson in that subject this school year, if it has lessons left (the same rule the "Current strands" draft used). A finished strand, or none, shows "Pick strand"; the app never picks the next strand. History is never inferred: it becomes a Biology or Geography strand only when Danny picks it.
+- **A given History lesson** counts as Biology when History is her Biology strand, else Geography. A History target counts as whatever Plan a lesson says (Geography if nothing is set).
+- **"1–2 school days behind"** is read as one or two lessons behind in the same strand.
+- **Ranking.** Lessons covering a child marked Not ready on it go first, then lessons covering children who had no lesson on the last school day (yesterday's leftovers, "first in line"), then the most children, then the longest wait.
+- **A big share missing** is half or more of the group (1 of 2, 2 of 3, 2 of 4). Absent counts as missing; Not today only takes her out of today's line (it is not "not ready" and doesn't move her group); a co-teacher group only moves the lesson to the other half.
+- **Once a day.** Today's picks are written the first time Up next opens on a school day; after that today shows what the calendar holds and nothing is added, so a Not ready or Not today never refills the slot. The rest of the week is only ever a preview.
+- **Unrecorded plans.** A child with an earlier plan never recorded waits in that subject until Danny answers Given or Not given. Not given leaves the plan where it is; when the line picks the same lesson for exactly the same children, that plan is moved to today rather than a second one made. Nothing is ever closed, discarded or recorded by the line.
+- **Preview** covers the next four weekdays; days without school show as such.
+- **Whose plan a button may change.** Not ready and Not today take a child off a plan only when Up next wrote it that morning. On a plan Danny made (a target), the mark is kept and his plan stays exactly as it was ("Your plan stays on the calendar"). An Up next plan left with nobody goes back to the Inbox, unscheduled, not discarded; the ledger remembers it as Up next's own, and the next morning's write brings that same plan back rather than making a second one. A draft Danny made is never picked up.
+- **Given** opens the record sheet (Practice / Follow-up / Nothing / Not ready per child, Practice by default). Done records it for everyone but the Not ready children through `PresentationRecorder` (the presentation sheet's Record), then applies the choices through `PresentationSessionCommit` (Practice and Follow-up make the work and mark her ready for the next lesson too; Nothing is ready for next). A Not ready child is left on a plan of her own, which goes back to the Inbox when the plan was Up next's.
+- **Year plan follows** (`UpNextYearPlanFollow`): after Given or Not ready, the child's later planned targets in that sequence move to no earlier than the day plus each one's own spacing in school days, and never earlier than they were. Not ready also moves the lesson's own due target to the next school day. Nothing is promoted, skipped or removed.
+- **Where it shows.** Up next sits above the lessons on Today (top of the Mac's left column), only when Today shows today and school is in. Settings are a card in Settings › School year ("Up next (trial)"), synced through iCloud key-value storage.
+- **MCP `up_next` only reads.** The morning write stays with the app, so a Claude read early in the day can't write the day before Danny opens it.
 
 ## Status
 
-- [ ] 1. Read the code; fill in Architecture; list any schema change and ask Danny before making it
-- [ ] 2. Engine + tests (rotation, lessons-not-children, groups, hold, limit, targets, missing-child rules, last-5-school-days)
-- [ ] 3. Up next on Today + morning write of today's picks
-- [ ] 4. Record sheet choices, Given / Not ready / Not today
-- [ ] 5. Week grid + strand picking
-- [ ] 6. Plan a lesson (targets) + year plan re-dating
-- [ ] 7. Settings + MCP tools
+- [x] 1. Read the code; fill in Architecture; list any schema change and ask Danny before making it (none needed: see Defaults taken)
+- [x] 2. Engine + tests (rotation, lessons-not-children, groups, hold, limit, targets, missing-child rules, last-5-school-days)
+- [x] 3. Up next on Today + morning write of today's picks
+- [x] 4. Record sheet choices, Given / Not ready / Not today
+- [x] 5. Week grid + strand picking
+- [x] 6. Plan a lesson (targets) + year plan re-dating
+- [x] 7. Settings + MCP tools
 - [ ] 8. Full test run, branch pushed, Danny reviews; TestFlight only when Danny says

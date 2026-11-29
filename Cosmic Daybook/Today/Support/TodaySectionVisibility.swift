@@ -28,6 +28,8 @@ import Foundation
 /// because they name the sections in test failures and log lines; nothing
 /// persists them.
 enum TodaySection: String, CaseIterable, Sendable {
+    /// The Up next trial (rotation): above the plan while it runs beside it.
+    case upNext
     case agenda
     case meetings
     case schedule
@@ -98,7 +100,12 @@ enum TodaySectionVisibility {
     /// There is no Overdue section: it duplicated the Todos section's own
     /// "Overdue" subgroup with a single row that only navigated away, and
     /// was removed (bug hunt 2026-10-12).
+    ///
+    /// The Up next trial sits above it all, on both platforms, for as long as
+    /// it runs beside the week calendar (2026-11-28); it hides itself on any
+    /// day but today and on a day without school.
     static let phoneOrder: [TodaySection] = [
+        .upNext,
         .agenda,
         .meetings,
         .schedule,
@@ -115,7 +122,7 @@ enum TodaySectionVisibility {
 
     /// macOS left column, the wide one: the day's plan, full height — the
     /// lessons, then the meetings, the schedules, then the work gone quiet.
-    static let macLeftColumnOrder: [TodaySection] = [.agenda, .meetings, .schedule, .goneQuiet]
+    static let macLeftColumnOrder: [TodaySection] = [.upNext, .agenda, .meetings, .schedule, .goneQuiet]
 
     /// macOS right column, 340 pt: the phone ordering minus the plan.
     static let macRightColumnOrder: [TodaySection] = phoneOrder.filter {

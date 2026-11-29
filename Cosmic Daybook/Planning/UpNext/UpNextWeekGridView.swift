@@ -1,0 +1,209 @@
+//
+//  UpNextWeekGridView.swift
+//  Cosmic Daybook
+//
+//  The week grid: each upper elementary child against the five subjects
+//  over the last five school days, showing when she was given one, today,
+//  the preview day she is due, a plan nobody recorded, or Pick strand. Tap a
+//  cell to pick her strand in that subject (one or two; the app never picks).
+//
+
+import SwiftUI
+
+struct UpNextWeekGridView: View {
+    let model: UpNextTodayModel
+    let onClose: () -> Void
+
+    @State private var picking: UpNextStrandPick?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView([.vertical, .horizontal]) {
+                Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 6) {
+                    GridRow {
+                        Text("Child").font(.caption.weight(.semibold)).frame(width: 120, alignment: .leading)
+                        ForEach(UpNextSubject.allCases, id: \.self) { subject in
+                            Text(subject.title).font(.caption.weight(.semibold)).frame(width: 104)
+                        }
+                    }
+                    ForEach(model.lineChildren, id: \.id) { child in
+                        GridRow {
+                            Text(child.name).font(.caption).frame(width: 120, alignment: .leading)
+                            ForEach(UpNextSubject.allCases, id: \.self) { subject in
+                                Button {
+                                    picking = UpNextStrandPick(child: child, subject: subject)
+                                } label: {
+                                    UpNextGridCellView(cell: model.result?.grid[child.id]?[subject] ?? .pickStrand)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("\(child.name), \(subject.title)")
+                            }
+                        }
+                    }
+                }
+                .padding()
+                legend.padding(.horizontal)
+            }
+            .navigationTitle("Week grid")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Back to Up next", action: onClose) }
+            }
+            .sheet(item: $picking) { pick in
+                UpNextStrandPicker(model: model, pick: pick) { picking = nil }
+            }
+        }
+        .frame(minWidth: 720, minHeight: 520)
+    }
+
+    private var legend: some View {
+        HStack(spacing: 10) {
+            UpNextGridCellView(cell: .given(Date.distantPast), label: "Given")
+            UpNextGridCellView(cell: .today, label: "Today")
+            UpNextGridCellView(cell: .preview(Date.distantPast), label: "Preview day")
+            UpNextGridCellView(cell: .notRecorded(Date.distantPast), label: "Planned, not recorded")
+            UpNextGridCellView(cell: .pickStrand, label: "No strand: tap to pick")
+        }
+        .padding(.bottom)
+    }
+}
+
+/// Which child and subject the strand picker is for.
+struct UpNextStrandPick: Identifiable {
+    var id: String { child.id + "|" + subject.rawValue }
+    let child: UpNextChild
+    let subject: UpNextSubject
+}
+
+struct UpNextGridCellView: View {
+    let cell: UpNextGridCell
+    var label: String?
+
+    var body: some View {
+        Text(label ?? text)
+            .font(.caption2.weight(.semibold))
+            .lineLimit(1)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 6)
+            .frame(minWidth: label == nil ? 104 : nil)
+            .foregroundStyle(foreground)
+            .background(background, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(border, style: stroke))
+    }
+
+    private var text: String {
+        switch cell {
+        case .given(let day): "Given \(day.formatted(.dateTime.month(.abbreviated).day()))"
+        case .today: "Today"
+        case .preview(let day): day.formatted(.dateTime.weekday(.abbreviated))
+        case .notRecorded(let day): "Not recorded \(day.formatted(.dateTime.month(.abbreviated).day()))"
+        case .pickStrand: "Pick strand"
+        case .waiting: "Waiting"
+        }
+    }
+
+    private var foreground: Color {
+        switch cell {
+        case .given: .green
+        case .today: .white
+        case .preview: .blue
+        case .notRecorded: .orange
+        case .pickStrand, .waiting: .secondary
+        }
+    }
+
+    private var background: Color {
+        switch cell {
+        case .given: .green.opacity(0.12)
+        case .today: .blue
+        case .notRecorded: .orange.opacity(0.12)
+        default: .clear
+        }
+    }
+
+    private var border: Color {
+        switch cell {
+        case .given: .green.opacity(0.4)
+        case .today: .blue
+        case .preview: .blue.opacity(0.35)
+        case .notRecorded: .orange.opacity(0.5)
+        case .pickStrand, .waiting: .secondary.opacity(0.5)
+        }
+    }
+
+    private var stroke: StrokeStyle {
+        cell == .pickStrand ? StrokeStyle(lineWidth: 1, dash: [3, 2]) : StrokeStyle(lineWidth: 1)
+    }
+}
+
+/// Pick a child's strand (one, or two at once) in a subject, or none.
+struct UpNextStrandPicker: View {
+    let model: UpNextTodayModel
+    let pick: UpNextStrandPick
+    let onClose: () -> Void
+
+    @Environment(\.managedObjectContext) private var viewContext
+    @State private var chosen: [UpNextStrand] = []
+    @State private var everyoneWithout = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    ForEach(model.strands(for: pick.subject), id: \.self) { strand in
+                        Button {
+                            toggle(strand)
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Text(strand.sequence)
+                                    if UpNextSubject.isHistory(strand.area) {
+                                        Text("History").font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
+                                Spacer()
+                                if chosen.contains(strand) { Image(systemName: "checkmark") }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } header: {
+                    Text("\(pick.child.name) · \(pick.subject.title)")
+                } footer: {
+                    Text("Keep one strand, or two at once. Her next lesson is the next one in it she hasn't had.")
+                }
+                let without = model.childrenWithoutStrand(pick.subject).filter { $0 != pick.child.id }
+                if !without.isEmpty {
+                    Toggle("Also for the \(without.count) others with no \(pick.subject.title) strand",
+                           isOn: $everyoneWithout)
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Pick a strand")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onClose) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save) }
+            }
+        }
+        .frame(minWidth: 380, minHeight: 440)
+        .onAppear { chosen = model.currentStrands(child: pick.child.id, subject: pick.subject) }
+    }
+
+    private func toggle(_ strand: UpNextStrand) {
+        if let index = chosen.firstIndex(of: strand) {
+            chosen.remove(at: index)
+        } else {
+            chosen.append(strand)
+            if chosen.count > 2 { chosen.removeFirst() }
+        }
+    }
+
+    private func save() {
+        var children = [pick.child.id]
+        if everyoneWithout {
+            children += model.childrenWithoutStrand(pick.subject).filter { $0 != pick.child.id }
+        }
+        model.pickStrands(chosen, subject: pick.subject, for: children, context: viewContext)
+        onClose()
+    }
+}
