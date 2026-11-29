@@ -84,4 +84,4 @@ Where the plan left a choice open, the reading closest to Danny's words in Rules
 - [x] 5. Week grid + strand picking
 - [x] 6. Plan a lesson (targets) + year plan re-dating
 - [x] 7. Settings + MCP tools
-- [ ] 8. Full test run, branch pushed, Danny reviews; TestFlight only when Danny says
+- [ ] 8. Full test run, branch pushed, Danny reviews; TestFlight only when Danny says (full suite 5,159 passed and branch pushed 2026-11-29; waiting on Danny's review)

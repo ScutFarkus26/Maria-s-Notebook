@@ -126,6 +126,11 @@ struct UpNextTodayModelTests {
     func notGivenTopsUp() throws {
         let fixture = try seed()
         let ava = fixture.children[0]
+        // Bea and Cai are a lesson ahead, so today they have Fractions 3 and Fractions 2 is free for Ava.
+        _ = PresentationFactory.makePresented(
+            lesson: fixture.fractions[1], students: Array(fixture.children.dropFirst()),
+            presentedAt: try CoreDataTestHelpers.day("2026-11-03"), context: fixture.context
+        )
         let old = PresentationFactory.makeDraft(lesson: fixture.fractions[1], students: [ava], context: fixture.context)
         let oldDay = try CoreDataTestHelpers.day("2026-11-25")
         old.schedule(onDay: oldDay)
