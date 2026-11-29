@@ -5,7 +5,7 @@
 //  The card's buttons.
 //
 //  - Given opens the record sheet; its Done records the lesson for the
-//    children who had it (`PresentationRecorder`, as the presentation sheet
+//    children on the plan who had it (`PresentationRecorder`, as the presentation sheet
 //    does) and applies each child's choice (`PresentationSessionCommit`).
 //  - Not ready and Not today take a child off today's lesson.
 //
@@ -18,6 +18,13 @@
 
 import CoreData
 import Foundation
+
+/// What Done on the record sheet sends: each child's choice and the words.
+struct UpNextRecording {
+    var choices: [String: UpNextRecordChoice]
+    var note = ""
+    var followUpTitle = ""
+}
 
 /// One child's choice on the record sheet.
 enum UpNextRecordChoice: String, CaseIterable, Identifiable, Sendable {
@@ -79,16 +86,21 @@ extension UpNextTodayModel {
     /// choices; the Not ready children come off it and are first in line for
     /// it on the next school day.
     func record(
-        _ card: Card, choices: [String: UpNextRecordChoice], note: String,
+        _ card: Card, _ recording: UpNextRecording,
         context: NSManagedObjectContext, saveCoordinator: SaveCoordinator
     ) throws {
+        let choices = recording.choices
         guard let today, let assignment = plan(for: card, in: context), let lesson = assignment.lesson else {
             throw ActionError.noPlan
         }
-        let ownPlan = isOwnPlan(assignment)
         let notReady = Set(card.children.map(\.id).filter { choices[$0] == .notReady })
-        let present = Set(card.children.map(\.id).filter { !notReady.contains($0) }.compactMap(UUID.init(uuidString:)))
+        let present = Set(assignment.resolvedStudentIDs.filter { !notReady.contains($0.uuidString) })
         guard !present.isEmpty else { throw ActionError.nobodyHadIt }
+        if isOwnPlan(assignment), !notReady.isEmpty {
+            // Off Up next's own plan before it is recorded, so no plan is left behind for them.
+            remove(notReady, from: assignment, in: context)
+            guard context.safeSave() else { throw ActionError.saveFailed }
+        }
 
         let recorded = try PresentationRecorder.record(
             assignment, presentIDs: present, on: today, context: context, saveCoordinator: saveCoordinator
@@ -97,14 +109,22 @@ extension UpNextTodayModel {
         for id in present {
             decisions[id] = choices[id.uuidString]?.decision ?? .readyForNextLesson
         }
-        let worked = Set(decisions.filter { $0.value.createsWork }.map(\.key))
         var input = PresentationSessionCommit.Input(
-            assignment: assignment, lesson: lesson, studentIDs: Array(present), groupNote: note,
+            assignment: assignment, lesson: lesson, studentIDs: Array(present), groupNote: recording.note,
             childNotes: [:], decisions: decisions, allDecisions: decisions, checkIn: .nextWorkCycle,
             lessons: DataQueryService(context: context).fetchAllLessons()
         )
-        input.alsoReady = worked
-        _ = try PresentationSessionCommit.apply(input, context: context, saveCoordinator: saveCoordinator)
+        input.alsoReady = Set(decisions.filter { $0.value.createsWork }.map(\.key))
+        input.followUpDetail = recording.followUpTitle
+        do {
+            _ = try PresentationSessionCommit.apply(input, context: context, saveCoordinator: saveCoordinator)
+        } catch {
+            // All or nothing: a recording without its choices is not what Done promised.
+            try? ImmediatePresentationRecordingService.undo(
+                recorded.undoToken, context: context, saveCoordinator: saveCoordinator
+            )
+            throw error
+        }
 
         for child in notReady { ledger.markNotReady(childID: child, lessonID: card.pick.lessonID, on: today) }
         for child in card.children.map(\.id) {
@@ -114,9 +134,6 @@ extension UpNextTodayModel {
             )
         }
         _ = context.safeSave()
-        if ownPlan, !recorded.keptOnPlan.isEmpty {
-            returnToInbox(lessonID: card.pick.lessonID, children: Set(recorded.keptOnPlan), on: today, in: context)
-        }
         message = Self.recordedLine(card, present: present.count, notReady: notReady.count)
         refresh(context: context)
     }
@@ -188,22 +205,5 @@ extension UpNextTodayModel {
             assignment.studentIDs = remaining
             assignment.modifiedAt = Date()
         }
-    }
-
-    /// The plan the recorder kept for the children who weren't there goes
-    /// back to the Inbox, so it doesn't wait on today as "not recorded".
-    private func returnToInbox(
-        lessonID: String, children: Set<UUID>, on day: Date, in context: NSManagedObjectContext
-    ) {
-        let request = CDFetchRequest(CDLessonAssignment.self)
-        request.predicate = NSPredicate(format: "lessonID == %@", lessonID)
-        let kept = context.safeFetch(request).first { plan in
-            !plan.isPresented && Set(plan.resolvedStudentIDs) == children
-                && plan.scheduledFor.map { calendar.isDate($0, inSameDayAs: day) } == true
-        }
-        guard let kept else { return }
-        kept.unschedule()
-        if let id = kept.id?.uuidString { ledger.setReturned(true, planID: id) }
-        _ = context.safeSave()
     }
 }

@@ -49,6 +49,7 @@ struct UpNextLedger {
     private static let postponedKey = keyPrefix + "postponed"
     private static let notGivenKey = keyPrefix + "notGiven"
     private static let returnedKey = keyPrefix + "returned"
+    private static let restingKey = keyPrefix + "resting"
     private static let countsAsKey = keyPrefix + "countsAs"
 
     // MARK: - Strands
@@ -166,12 +167,44 @@ struct UpNextLedger {
         return entries.isEmpty ? nil : Set(entries.filter { $0 != Self.wroteNothing })
     }
 
-    /// Marks the day written, with the plans it made (none is still a write).
+    /// Marks the day written, adding the plans it made to any written
+    /// earlier that day (none is still a write), and ends a top-up.
     func setWritten(_ planIDs: [String], on day: Date) {
-        write(Self.writtenKey(day), planIDs.isEmpty ? [Self.wroteNothing] : planIDs)
+        let all = Array((written(on: day) ?? []).union(planIDs)).sorted()
+        write(Self.writtenKey(day), all.isEmpty ? [Self.wroteNothing] : all)
+        write(Self.topUpKey(day), nil)
     }
 
+    /// After Danny answers Were they given? or picks a strand, today is
+    /// planned once more for the children it now frees; nobody already on
+    /// today's line, and nobody he took off it, gets a second lesson.
+    func requestTopUp(on day: Date) { write(Self.topUpKey(day), ["1"]) }
+
+    func topUpRequested(on day: Date) -> Bool { !read(Self.topUpKey(day)).isEmpty }
+
+    private static func topUpKey(_ day: Date) -> String { keyPrefix + "topUp." + dayString(day) }
+
     private static let wroteNothing = "-"
+
+    // MARK: - Resting a subject
+
+    /// child → subjects resting on `day` ("child|subject|last day").
+    func resting(on day: Date) -> [String: Set<UpNextSubject>] {
+        var result: [String: Set<UpNextSubject>] = [:]
+        for entry in read(Self.restingKey) {
+            let parts = entry.split(separator: "|").map(String.init)
+            guard parts.count == 3, let subject = UpNextSubject(rawValue: parts[1]),
+                  let last = Self.day(from: parts[2]), day <= last else { continue }
+            result[parts[0], default: []].insert(subject)
+        }
+        return result
+    }
+
+    /// Rests a child's subject through `last` (after Not ready twice).
+    func rest(childID: String, subject: UpNextSubject, through last: Date) {
+        let prefix = "\(childID)|\(subject.rawValue)|"
+        write(Self.restingKey, read(Self.restingKey).filter { !$0.hasPrefix(prefix) } + [prefix + Self.dayString(last)])
+    }
 
     // MARK: - Answers and targets
 

@@ -83,16 +83,28 @@ struct UpNextLoader {
         input.plans = calendarPlans.plans
         input.unrecordedPlans = calendarPlans.unrecorded
         input.otherLessons = calendarPlans.otherLessons
-        input.notToday = ledger.notToday(on: today)
-        input.notReady = Dictionary(uniqueKeysWithValues: childIDs.map { ($0, ledger.notReady(for: $0)) })
-        input.heldSince = ledger.heldSince
-        input.postponed = ledger.postponed
-        input.todayWritten = ledger.written(on: today) != nil
+        applyMarks(to: &input, children: childIDs)
         input.settings = settings
         fillAway(&input, from: today, through: last)
         return Loaded(
             input: input, previewDays: previewDays, isSchoolDay: isSchoolDay, plansByID: calendarPlans.objectIDs
         )
+    }
+
+    /// The trial's own marks from the ledger.
+    private func applyMarks(to input: inout UpNextInput, children childIDs: [String]) {
+        let today = input.today
+        input.notToday = ledger.notToday(on: today)
+        input.resting = ledger.resting(on: today)
+        input.notReady = Dictionary(uniqueKeysWithValues: childIDs.map { ($0, ledger.notReady(for: $0)) })
+        input.heldSince = ledger.heldSince
+        input.postponed = ledger.postponed
+        input.todayWritten = ledger.written(on: today) != nil && !ledger.topUpRequested(on: today)
+        if ledger.topUpRequested(on: today) {
+            // A child taken off today's lesson stays off today's line.
+            let takenOff = input.notReady.filter { $0.value.values.contains { $0.contains(today) } }.keys
+            input.notToday.formUnion(takenOff)
+        }
     }
 
     // MARK: - Plans on the calendar

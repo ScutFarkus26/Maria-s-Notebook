@@ -167,6 +167,9 @@ nonisolated struct UpNextInput: Sendable {
     var away: [Date: [UpNextHalf: Set<String>]] = [:]
     /// Children Danny skipped today ("Not today").
     var notToday: Set<String> = []
+    /// child → subjects Danny is resting for a while (after Not ready twice):
+    /// no lesson in them, and no "Pick strand".
+    var resting: [String: Set<UpNextSubject>] = [:]
     /// child → lesson → the days she was marked Not ready on it. Marked today,
     /// she is off it for the day; marked earlier, she is first in line for it.
     var notReady: [String: [String: [Date]]] = [:]

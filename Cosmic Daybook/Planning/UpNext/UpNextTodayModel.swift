@@ -50,7 +50,9 @@ final class UpNextTodayModel {
     private(set) var firstInLine = ""
     private(set) var preview: [PreviewTile] = []
     /// Questions the engine raised (not ready twice, one-on-one).
-    private(set) var flagLines: [String] = []
+    private(set) var flagItems: [UpNextFlagItem] = []
+    /// Children Danny marked Not today, to undo.
+    private(set) var notTodayChildren: [UpNextChild] = []
     /// Whether there is anything to show (a school day with an upper
     /// elementary roster).
     private(set) var isActive = false
@@ -73,13 +75,16 @@ final class UpNextTodayModel {
         "NonSchoolDay", "SchoolDayOverride", "TimetableBlock", "TimetableChange", "WorkModel"
     ]
 
+    /// The Sample Class: its marks would land in the real notebook's
+    /// app-wide ledger, so Up next stays off there.
+    @ObservationIgnored var isSuspended = false
     @ObservationIgnored private var changes: ManagedObjectChangeFlag?
     @ObservationIgnored private var refreshedDay: Date?
 
     /// Today's reload: redraws only when `day` is today and something it
     /// reads changed (or the day turned). Any other day hides the section.
     func refreshIfNeeded(context: NSManagedObjectContext, day: Date, now: Date = Date()) {
-        guard calendar.isDate(day, inSameDayAs: now) else {
+        guard !isSuspended, calendar.isDate(day, inSameDayAs: now) else {
             isActive = false
             return
         }
@@ -93,9 +98,10 @@ final class UpNextTodayModel {
         refresh(context: context, now: now)
     }
 
-    /// Reads the line for `now`'s day, writes today's picks if they haven't
-    /// been, and rebuilds everything shown.
-    func refresh(context: NSManagedObjectContext, now: Date = Date()) {
+    /// Reads the line for `now`'s day (by default the day it already shows),
+    /// writes today's picks if they haven't been, and rebuilds everything shown.
+    func refresh(context: NSManagedObjectContext, now: Date? = nil) {
+        let now = now ?? loaded?.input.today ?? Date()
         let loader = UpNextLoader(context: context, ledger: ledger, calendar: calendar)
         var loaded = loader.load(today: now)
         guard loaded.isSchoolDay, !loaded.input.children.isEmpty else {
@@ -134,7 +140,8 @@ final class UpNextTodayModel {
         }
         firstInLine = makeFirstInLine(result.today, loaded: loaded)
         preview = makePreview(result.preview, loaded: loaded)
-        flagLines = result.flags.map(flagLine)
+        flagItems = result.flags.map { UpNextFlagItem(flag: $0, line: flagLine($0)) }
+        notTodayChildren = input.children.filter { ledger.notToday(on: input.today).contains($0.id) }
     }
 
     // MARK: - Cards
@@ -232,6 +239,13 @@ final class UpNextTodayModel {
             return "No group is coming for \(lesson). \(name) may need it one-on-one."
         }
     }
+}
+
+/// A question on Up next, with the flag it answers.
+struct UpNextFlagItem: Identifiable, Hashable {
+    var id: String { "\(flag.kind)|\(flag.childID)|\(flag.lessonID)" }
+    let flag: UpNextFlag
+    let line: String
 }
 
 /// One child on a card.

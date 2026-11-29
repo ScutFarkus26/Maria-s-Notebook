@@ -69,7 +69,7 @@ nonisolated extension UpNextPlanner {
                     window.contains($0.day) && $0.children.contains(child) && self.subject(of: $0) == subject
                 }).map(\.day).max() {
                     row[subject] = .notRecorded(unrecorded)
-                } else if !hasLiveStrand(child: child, subject: subject) {
+                } else if !isResting(child: child, subject: subject), !hasLiveStrand(child: child, subject: subject) {
                     row[subject] = .pickStrand
                 } else {
                     row[subject] = .waiting
@@ -93,6 +93,7 @@ nonisolated extension UpNextPlanner {
         var result: [UpNextSubject: [String]] = [:]
         for subject in UpNextSubject.allCases {
             let children = input.children.filter { child in
+                if isResting(child: child.id, subject: subject) { return false }
                 let given = Set((input.given[child.id] ?? [:]).keys)
                 return !strands(child: child.id, subject: subject).contains { strand in
                     (input.strandLessons[strand] ?? []).contains { !given.contains($0) }

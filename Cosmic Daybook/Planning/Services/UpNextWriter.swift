@@ -7,13 +7,11 @@
 //  the 3:45 check read them like any other plan. The rest of the week is
 //  never written.
 //
-//  It only ever adds. It never closes, discards or records a plan, and it
-//  touches an existing plan only to bring one Danny said was not given (or
-//  one of its own it sent back to the Inbox) to today, for exactly the same
-//  children (as `schedule_presentation` moves a plan for the same lesson and
-//  children). A plan already on today for the
-//  same lesson and children, made on another device, is reused rather than
-//  doubled.
+//  It only ever adds. It never closes, discards, records or moves a plan
+//  someone else made: a plan Danny answered "not given" stays on its day. The
+//  only plans it reuses are one already on today for the same lesson and
+//  children (made on another device) and one of its own it sent back to the
+//  Inbox when a child wasn't ready.
 //
 
 import CoreData
@@ -39,7 +37,7 @@ struct UpNextWriter {
     func writeToday(_ result: UpNextResult, loaded: UpNextLoader.Loaded) -> [String]? {
         guard needsWrite(loaded) else { return [] }
         let today = loaded.input.today
-        let notGiven = ledger.notGivenPlans.union(ledger.returnedPlans)
+        let returned = ledger.returnedPlans
         var written: [String] = []
         var touched: [CDLessonAssignment] = []
         for pick in result.today.picks where pick.planID == nil && !pick.isGiven {
@@ -47,7 +45,7 @@ struct UpNextWriter {
             let students = pick.children.compactMap(UUID.init(uuidString:))
             guard students.count == pick.children.count, !students.isEmpty else { continue }
             let assignment = existingPlan(
-                lessonID: pick.lessonID, children: Set(students), today: today, notGiven: notGiven
+                lessonID: pick.lessonID, children: Set(students), today: today, returned: returned
             )
                 ?? PresentationFactory.makeDraft(lessonID: lessonUUID, studentIDs: students, context: context)
             let period: DayPeriod = pick.half == .morning ? .morning : .afternoon
@@ -75,11 +73,10 @@ struct UpNextWriter {
     }
 
     /// An open plan for this lesson and exactly these children that is
-    /// already on today (made on another device), one from an earlier day
-    /// Danny said was not given, or one Up next itself sent back to the
-    /// Inbox when a child wasn't ready (never a draft Danny made).
+    /// already on today (made on another device), or one Up next itself sent
+    /// back to the Inbox when a child wasn't ready (never a draft Danny made).
     private func existingPlan(
-        lessonID: String, children: Set<UUID>, today: Date, notGiven: Set<String>
+        lessonID: String, children: Set<UUID>, today: Date, returned: Set<String>
     ) -> CDLessonAssignment? {
         let request = CDFetchRequest(CDLessonAssignment.self)
         request.predicate = NSPredicate(format: "lessonID == %@", lessonID)
@@ -87,10 +84,9 @@ struct UpNextWriter {
             .filter { !$0.isDeleted && !$0.isPresented && Set($0.resolvedStudentIDs) == children }
             .first { plan in
                 guard let when = plan.scheduledFor else {
-                    return plan.state == .draft && plan.id.map { notGiven.contains($0.uuidString) } == true
+                    return plan.state == .draft && plan.id.map { returned.contains($0.uuidString) } == true
                 }
-                if calendar.isDate(when, inSameDayAs: today) { return true }
-                return when < today && plan.id.map { notGiven.contains($0.uuidString) } == true
+                return calendar.isDate(when, inSameDayAs: today)
             }
     }
 }

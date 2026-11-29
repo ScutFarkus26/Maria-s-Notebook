@@ -52,7 +52,9 @@ struct UpNextPlanLessonSheet: View {
                 }
             }
         }
+        #if os(macOS)
         .frame(minWidth: 460, minHeight: 600)
+        #endif
         .onAppear { day = model.aimForDays.dropFirst().first ?? model.aimForDays.first }
     }
 

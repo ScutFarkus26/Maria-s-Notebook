@@ -52,7 +52,9 @@ struct UpNextWeekGridView: View {
                 UpNextStrandPicker(model: model, pick: pick) { picking = nil }
             }
         }
+        #if os(macOS)
         .frame(minWidth: 720, minHeight: 520)
+        #endif
     }
 
     private var legend: some View {
@@ -185,7 +187,9 @@ struct UpNextStrandPicker: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save) }
             }
         }
+        #if os(macOS)
         .frame(minWidth: 380, minHeight: 440)
+        #endif
         .onAppear { chosen = model.currentStrands(child: pick.child.id, subject: pick.subject) }
     }
 

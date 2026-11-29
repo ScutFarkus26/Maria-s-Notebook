@@ -17,6 +17,7 @@ import SwiftUI
 /// Re-making this view makes nothing.
 struct TodayRootView: View {
     @Environment(\.managedObjectContext) private var viewContext
+    @Environment(\.isSampleClassroom) private var isSampleClassroom
     @State private var viewModel: TodayViewModel?
 
     var body: some View {
@@ -38,7 +39,10 @@ struct TodayRootView: View {
             Color.clear
                 .onAppear {
                     guard viewModel == nil else { return }
-                    viewModel = TodayViewModel(context: viewContext, calendar: AppCalendar.shared)
+                    let made = TodayViewModel(context: viewContext, calendar: AppCalendar.shared)
+                    // The Up next trial's marks are app-wide, so the Sample Class never plans or writes.
+                    made.upNext.isSuspended = isSampleClassroom
+                    viewModel = made
                 }
         }
     }

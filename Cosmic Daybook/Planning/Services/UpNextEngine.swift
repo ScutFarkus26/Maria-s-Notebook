@@ -179,7 +179,12 @@ nonisolated struct UpNextPlanner {
     // MARK: Strands
 
     func strands(child: String, subject: UpNextSubject) -> [UpNextStrand] {
-        input.currentStrands[child]?[subject] ?? []
+        if isResting(child: child, subject: subject) { return [] }
+        return input.currentStrands[child]?[subject] ?? []
+    }
+
+    func isResting(child: String, subject: UpNextSubject) -> Bool {
+        input.resting[child]?.contains(subject) ?? false
     }
 
     /// Whether an earlier plan for her in the subject was never recorded:

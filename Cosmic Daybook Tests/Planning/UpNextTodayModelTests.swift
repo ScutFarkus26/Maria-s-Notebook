@@ -98,6 +98,55 @@ struct UpNextTodayModelTests {
         #expect(fixture.model.ledger.notToday(on: fixture.today).contains(ava))
     }
 
+    @Test("Given records the lesson for the others; a Not ready child comes off and leaves no plan behind")
+    func givenWithOneNotReady() throws {
+        let fixture = try seed()
+        fixture.model.refresh(context: fixture.context, now: fixture.today)
+        let card = try #require(fixture.model.cards.first)
+        let plan = try #require(fixture.model.plan(for: card, in: fixture.context))
+        let ava = id(fixture.children[0])
+        let choices = Dictionary(uniqueKeysWithValues: card.children.map {
+            ($0.id, $0.id == ava ? UpNextRecordChoice.notReady : .nothing)
+        })
+
+        try fixture.model.record(
+            card, UpNextRecording(choices: choices), context: fixture.context, saveCoordinator: SaveCoordinator()
+        )
+
+        #expect(plan.isPresented)
+        #expect(!plan.studentIDs.contains(ava))
+        #expect(plan.studentIDs.count == 2)
+        // Ready for next may add the next lesson to the Inbox; no plan of this lesson is left for Ava.
+        let open = fixture.context.safeFetch(CDFetchRequest(CDLessonAssignment.self)).filter { !$0.isPresented }
+        #expect(!open.contains { $0.lessonID == card.pick.lessonID && $0.studentIDs.contains(ava) })
+        #expect(fixture.model.ledger.notReady(for: ava)[card.pick.lessonID]?.count == 1)
+    }
+
+    @Test("Answering Not given leaves Danny's plan on its day, and today is topped up for her")
+    func notGivenTopsUp() throws {
+        let fixture = try seed()
+        let ava = fixture.children[0]
+        let old = PresentationFactory.makeDraft(lesson: fixture.fractions[1], students: [ava], context: fixture.context)
+        let oldDay = try CoreDataTestHelpers.day("2026-11-25")
+        old.schedule(onDay: oldDay)
+        #expect(CoreDataTestHelpers.save(fixture.context))
+
+        fixture.model.refresh(context: fixture.context, now: fixture.today)
+        #expect(!fixture.model.cards.contains { $0.pick.children.contains(id(ava)) })
+        let item = try #require(fixture.model.unrecordedItems.first)
+
+        fixture.model.answerNotGiven(item, context: fixture.context)
+
+        #expect(old.scheduledFor.map { AppCalendar.shared.isDate($0, inSameDayAs: oldDay) } == true)
+        #expect(old.state == .scheduled)
+        #expect(fixture.model.unrecorded == nil)
+        let hers = try #require(fixture.model.cards.first { $0.pick.children == [id(ava)] })
+        #expect(hers.lessonName == "Fractions 2")
+        #expect(hers.planObjectID != nil && hers.planObjectID != old.objectID)
+        // The two already on today's line get nothing more.
+        #expect(fixture.model.cards.count == 2)
+    }
+
     @Test("The year plan follows: later targets move later by their spacing, never earlier")
     func yearPlanFollows() throws {
         let fixture = try seed()

@@ -26,10 +26,11 @@ struct UpNextCardView: View {
             Text(card.lessonName)
                 .font(.subheadline.weight(.semibold))
             VStack(alignment: .leading, spacing: 3) {
+                let anyToCheck = card.children.contains { $0.checkFirst != nil }
                 ForEach(card.children) { child in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(child.name).font(.subheadline)
-                        if let check = child.checkFirst {
+                        if let check = child.checkFirst ?? (anyToCheck ? "Nothing to check" : nil) {
                             Text(check)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)

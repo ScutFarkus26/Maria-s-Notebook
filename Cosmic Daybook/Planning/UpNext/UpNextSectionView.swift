@@ -110,9 +110,48 @@ struct UpNextSectionView: View {
         ForEach(model.noStrandLines, id: \.self) { line in
             UpNextBanner(text: line, tint: .secondary, button: "Pick strands") { showsGrid = true }
         }
-        ForEach(model.flagLines, id: \.self) { line in
-            UpNextBanner(text: line, tint: .purple, button: nil) {}
+        ForEach(model.flagItems) { item in
+            flagBanner(item)
         }
+        if !model.notTodayChildren.isEmpty {
+            HStack(spacing: 6) {
+                Text("Not today:").font(.caption).foregroundStyle(.secondary)
+                ForEach(model.notTodayChildren, id: \.id) { child in
+                    Button("\(child.name), put back") { model.backToday(child.id, context: viewContext) }
+                        .buttonStyle(.borderless)
+                        .font(.caption)
+                        .accessibilityLabel("Put \(child.name) back in today's line")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func flagBanner(_ item: UpNextFlagItem) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(item.line)
+                .font(.caption)
+                .fixedSize(horizontal: false, vertical: true)
+            if item.flag.kind == .notReadyAgain {
+                HStack(spacing: 8) {
+                    Button("Try again") { model.tryAgain(item, context: viewContext) }
+                    Button("Give the lesson before") {
+                        do {
+                            try model.representEarlier(item, context: viewContext)
+                        } catch {
+                            model.message = (error as? LocalizedError)?.errorDescription
+                                ?? "Couldn't plan the lesson. Try again."
+                        }
+                    }
+                    Button("Rest the subject a week") { model.restSubject(item, context: viewContext) }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.purple.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
     }
 
     // MARK: - Halves

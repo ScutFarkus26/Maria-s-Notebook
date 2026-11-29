@@ -19,6 +19,7 @@ struct UpNextRecordSheet: View {
     @Environment(\.dependencies) private var dependencies
     @State private var choices: [String: UpNextRecordChoice] = [:]
     @State private var note = ""
+    @State private var followUpTitle = ""
     @State private var failure: String?
 
     var body: some View {
@@ -37,6 +38,11 @@ struct UpNextRecordSheet: View {
                         childRow(child)
                     }
                 }
+                if card.children.contains(where: { choices[$0.id] == .followUp }) {
+                    Section("Follow-up work") {
+                        TextField("What to do (optional)", text: $followUpTitle)
+                    }
+                }
                 Section("Quick note (optional)") {
                     TextField("How it went", text: $note, axis: .vertical)
                         .lineLimit(2...5)
@@ -52,7 +58,9 @@ struct UpNextRecordSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done", action: record) }
             }
         }
+        #if os(macOS)
         .frame(minWidth: 420, minHeight: 480)
+        #endif
     }
 
     private func childRow(_ child: UpNextCardChild) -> some View {
@@ -90,11 +98,12 @@ struct UpNextRecordSheet: View {
 
     private func record() {
         do {
+            let all = choices.merging(
+                card.children.map { ($0.id, UpNextRecordChoice.practice) }, uniquingKeysWith: { mine, _ in mine }
+            )
             try model.record(
-                card, choices: choices.merging(
-                    card.children.map { ($0.id, UpNextRecordChoice.practice) }, uniquingKeysWith: { mine, _ in mine }
-                ),
-                note: note, context: viewContext, saveCoordinator: dependencies.saveCoordinator
+                card, UpNextRecording(choices: all, note: note, followUpTitle: followUpTitle),
+                context: viewContext, saveCoordinator: dependencies.saveCoordinator
             )
             onClose()
         } catch {
@@ -144,7 +153,9 @@ struct UpNextTakeOffSheet: View {
                 }
             }
         }
+        #if os(macOS)
         .frame(minWidth: 360, minHeight: 320)
+        #endif
         .onAppear {
             if request.card.children.count == 1 { chosen = [request.card.children[0].id] }
         }
@@ -207,7 +218,9 @@ struct UpNextReviewSheet: View {
                 }
             }
         }
+        #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
+        #endif
     }
 
     private func given(_ item: UpNextTodayModel.UnrecordedItem) {

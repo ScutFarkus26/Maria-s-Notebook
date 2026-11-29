@@ -40,6 +40,7 @@ extension UpNextTodayModel {
         _ strands: [UpNextStrand], subject: UpNextSubject, for children: [String], context: NSManagedObjectContext
     ) {
         for child in children { ledger.setStrands(Array(strands.prefix(2)), subject: subject, for: child) }
+        requestTopUp()
         let who = children.count == 1 ? (names[children[0]] ?? "She") : "\(children.count) children"
         let one = children.count == 1
         let picked = strands.map(\.sequence).joined(separator: " and ")
@@ -52,6 +53,13 @@ extension UpNextTodayModel {
     /// Children with no strand in a subject.
     func childrenWithoutStrand(_ subject: UpNextSubject) -> [String] {
         result?.noStrand[subject] ?? []
+    }
+
+    /// Plans today again for the children an answer just freed (see
+    /// `UpNextLedger.requestTopUp`).
+    private func requestTopUp() {
+        guard let today = loaded?.input.today, ledger.written(on: today) != nil else { return }
+        ledger.requestTopUp(on: today)
     }
 
     // MARK: - Unrecorded plans
@@ -90,6 +98,7 @@ extension UpNextTodayModel {
             plan, presentIDs: Set(plan.resolvedStudentIDs), on: item.day,
             context: context, saveCoordinator: saveCoordinator
         )
+        requestTopUp()
         message = "\(item.lessonName) recorded for \(UpNextWords.weekday(item.day))."
         refresh(context: context)
     }
@@ -98,6 +107,7 @@ extension UpNextTodayModel {
     /// can come back into the line.
     func answerNotGiven(_ item: UnrecordedItem, context: NSManagedObjectContext) {
         ledger.answerNotGiven(planID: item.id)
+        requestTopUp()
         message = "\(item.lessonName) stays on \(UpNextWords.weekday(item.day)) as it was, and goes back in the line."
         refresh(context: context)
     }
@@ -166,5 +176,45 @@ extension UpNextTodayModel {
     /// Whether a lesson is a History lesson (it counts as Geography or Biology).
     func isHistory(_ lessonID: String) -> Bool {
         loaded?.input.lessons[lessonID]?.strand.area.caseInsensitiveCompare(UpNextSubject.historyArea) == .orderedSame
+    }
+
+    // MARK: - Not ready twice
+
+    /// Try again: her Not ready marks on the lesson are cleared, and she is
+    /// back in line for it.
+    func tryAgain(_ item: UpNextFlagItem, context: NSManagedObjectContext) {
+        ledger.clearNotReady(childID: item.flag.childID, lessonID: item.flag.lessonID)
+        message = "\(names[item.flag.childID] ?? "She") is back in line for \(lessonNames[item.flag.lessonID] ?? "it")."
+        refresh(context: context)
+    }
+
+    /// Give the lesson before it again: planned for her on the next school day.
+    func representEarlier(_ item: UpNextFlagItem, context: NSManagedObjectContext) throws {
+        guard let input = loaded?.input, let lesson = input.lessons[item.flag.lessonID],
+              let ids = input.strandLessons[lesson.strand], let index = ids.firstIndex(of: lesson.id), index > 0,
+              let earlier = UUID(uuidString: ids[index - 1]), let child = UUID(uuidString: item.flag.childID) else {
+            message = "This is the first lesson in its strand, so there is no lesson before it."
+            return
+        }
+        let day = input.upcomingSchoolDays.first ?? input.today
+        try UpNextTargetWriter.add(
+            lessonID: earlier, children: [child], day: day, countsAs: nil,
+            context: context, ledger: ledger, calendar: calendar
+        )
+        ledger.clearNotReady(childID: item.flag.childID, lessonID: item.flag.lessonID)
+        message = "\(lessonNames[ids[index - 1]] ?? "The lesson before") is planned for "
+            + "\(names[item.flag.childID] ?? "her") on \(UpNextWords.weekday(day))."
+        refresh(context: context)
+    }
+
+    /// Rest the subject a week: no lesson in it for her for five school days.
+    func restSubject(_ item: UpNextFlagItem, context: NSManagedObjectContext) {
+        guard let input = loaded?.input, let subject = input.lessons[item.flag.lessonID]?.subject
+            ?? (isHistory(item.flag.lessonID) ? .geography : nil) else { return }
+        let last = YearPlanPacing.advance(from: input.today, bySchoolDays: 5, in: context)
+        ledger.rest(childID: item.flag.childID, subject: subject, through: last)
+        ledger.clearNotReady(childID: item.flag.childID, lessonID: item.flag.lessonID)
+        message = "\(names[item.flag.childID] ?? "She") rests \(subject.title) until \(UpNextWords.weekday(last))."
+        refresh(context: context)
     }
 }
