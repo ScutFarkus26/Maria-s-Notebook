@@ -90,8 +90,9 @@ public final class SyncedPreferencesStore {
         // reorder_lessons' sub_areas), since 2026-11-09.
         FilterOrderStore.sequenceOrderKeyPrefix,
         // The year-plan entries each child's departure skipped, so re-enrolling
-        // her on any device un-skips just those (domain logic review R7).
-        DepartureSkipLedger.keyPrefix
+        // her on any device un-skips just those (domain logic review R7). Then the
+        // Up next trial's strand picks, lesson marks and day marks (UpNextLedger).
+        DepartureSkipLedger.keyPrefix, UpNextLedger.keyPrefix
     ]
     
     @ObservationIgnored nonisolated(unsafe) private var changeTask: Task<Void, Never>?

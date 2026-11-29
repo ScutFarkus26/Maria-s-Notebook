@@ -151,9 +151,10 @@ nonisolated struct UpNextInput: Sendable {
     var lessons: [String: UpNextLesson]
     /// Each strand's lessons in order, teacher notes already left out.
     var strandLessons: [UpNextStrand: [String]]
-    /// Each child's current strand per subject (her pick, else the one she
-    /// is partway through). A subject with none is skipped until Danny picks.
-    var currentStrands: [String: [UpNextSubject: UpNextStrand]]
+    /// Each child's current strands per subject (Danny's pick, else the strand
+    /// of her latest lesson in it this school year). Usually one; Danny may keep
+    /// two in Math or Language. A subject with none is skipped until he picks.
+    var currentStrands: [String: [UpNextSubject: [UpNextStrand]]]
     /// child → lesson → the days she was given it (empty: an undated mark).
     var given: [String: [String: [Date]]]
     /// Open plans dated today or later.
@@ -166,15 +167,16 @@ nonisolated struct UpNextInput: Sendable {
     var away: [Date: [UpNextHalf: Set<String>]] = [:]
     /// Children Danny skipped today ("Not today").
     var notToday: Set<String> = []
-    /// child → lesson → how many times she was marked Not ready on it.
-    var notReady: [String: [String: Int]] = [:]
-    /// child → lessons she is first in line for (marked Not ready, or cut by
-    /// yesterday's limit).
-    var firstInLine: [String: Set<String>] = [:]
+    /// child → lesson → the days she was marked Not ready on it. Marked today,
+    /// she is off it for the day; marked earlier, she is first in line for it.
+    var notReady: [String: [String: [Date]]] = [:]
     /// "child|lesson" → the day a lone child was first held for a group.
     var heldSince: [String: Date] = [:]
-    /// "lesson|children" → how many times that group was moved a day.
-    var postponed: [String: Int] = [:]
+    /// "lesson|children" → the days that group was moved a day.
+    var postponed: [String: [Date]] = [:]
+    /// Today's picks are already on the calendar (the morning write ran): today
+    /// is what the calendar holds, and nothing is added to it.
+    var todayWritten = false
     /// Lessons Danny has on the calendar outside the line (adolescents), by day.
     var otherLessons: [Date: Int] = [:]
     var settings = UpNextSettings.standard
@@ -192,6 +194,8 @@ nonisolated struct UpNextPick: Sendable, Hashable, Identifiable {
     var half: UpNextHalf = .morning
     /// Danny's own plan rather than the engine's pick.
     var isTarget = false
+    /// Already recorded as given today.
+    var isGiven = false
     /// More than the largest group, because the lesson allows it.
     var isBigGroup = false
     /// The plan already on the calendar for it, when there is one.

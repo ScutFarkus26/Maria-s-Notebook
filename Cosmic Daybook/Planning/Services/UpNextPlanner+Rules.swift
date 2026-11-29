@@ -17,9 +17,8 @@ nonisolated extension UpNextPlanner {
         guard let lesson = input.lessons[lessonID], let position = positions[lessonID] else { return [] }
         return input.children.map(\.id).filter { child in
             guard !besides.contains(child),
-                  let subject = subject(in: lesson.strand, child: child),
-                  let next = nextLesson(child: child, strand: lesson.strand),
-                  input.currentStrands[child]?[subject] == lesson.strand,
+                  subject(in: lesson.strand, child: child) != nil,
+                  let next = nextLesson(child: child, strand: lesson.strand, asOfDayStart: true),
                   let nextPosition = positions[next] else { return false }
             return steps.contains(position - nextPosition)
         }
@@ -40,7 +39,29 @@ nonisolated extension UpNextPlanner {
 
     /// The subject whose current strand for her is `strand`, if any.
     func subject(in strand: UpNextStrand, child: String) -> UpNextSubject? {
-        input.currentStrands[child]?.first { $0.value == strand }?.key
+        input.currentStrands[child]?.first { $0.value.contains(strand) }?.key
+    }
+
+    /// Lessons given today become today's done cards: their children are
+    /// taken for the day and the lesson counts toward the limit, so a redraw
+    /// after a Given never refills the slot.
+    mutating func addGivenToday(_ day: inout UpNextDay, busy: inout Set<String>) {
+        var byLesson: [String: [String]] = [:]
+        for (child, lessons) in input.given {
+            for (lessonID, givenDays) in lessons where givenDays.contains(day.day) && input.lessons[lessonID] != nil {
+                byLesson[lessonID, default: []].append(child)
+            }
+        }
+        for (lessonID, children) in byLesson.sorted(by: { $0.key < $1.key }) {
+            let sorted = children.sorted()
+            guard let subject = subjectOfGiven(lessonID: lessonID, child: sorted[0]) else { continue }
+            let plan = input.plans.first { $0.lessonID == lessonID && $0.day == day.day }
+            day.picks.append(UpNextPick(
+                lessonID: lessonID, subject: subject, children: sorted, half: plan?.half ?? .morning,
+                isTarget: plan?.isTarget ?? false, isGiven: true
+            ))
+            busy.formUnion(sorted)
+        }
     }
 
     func schoolDays(from start: Date, to end: Date) -> Int {

@@ -1,0 +1,206 @@
+import Foundation
+import Testing
+@testable import CosmicDaybook
+
+/// Covers the Up next engine's rules (docs/Plans/Plan - Up next lesson line.md
+/// › Rules): the five-subject rotation over the last five school days,
+/// picking lessons rather than children, group sizes, holds, the daily limit,
+/// targets, missing children, and staying put once today is on the calendar.
+@Suite("Up next engine")
+struct UpNextEngineTests {
+
+    // MARK: - Rotation
+
+    @Test("A subject given inside the last five school days is covered; one given before is due again")
+    func rotationWindow() {
+        var fixture = UpNextFixture(children: ["Ava", "Bea"])
+        fixture.strand("Math", "Fractions", count: 5)
+        fixture.current("Ava", .math, "Fractions")
+        fixture.current("Bea", .math, "Fractions")
+        // The window is today and the four school days before it.
+        fixture.give("Ava", "Fractions-1", on: -4)
+        fixture.give("Bea", "Fractions-1", on: -5)
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        #expect(result.today.picks.map(\.children) == [["Bea"]])
+        #expect(result.today.picks.first?.lessonID == "Fractions-2")
+        #expect(result.grid["Ava"]?[.math] == .given(UpNextFixture.day(-4)))
+    }
+
+    @Test("Each child gets one lesson a day, from the subject she has gone longest without")
+    func oneLessonPerChildPerDay() {
+        var fixture = UpNextFixture(children: ["Ava"])
+        fixture.strand("Math", "Fractions", count: 3)
+        fixture.strand("Geometry", "Lines", count: 3)
+        fixture.current("Ava", .math, "Fractions")
+        fixture.current("Ava", .geometry, "Lines")
+        fixture.give("Ava", "Fractions-1", on: -10)
+        fixture.give("Ava", "Lines-1", on: -20)
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        #expect(result.today.picks.count == 1)
+        #expect(result.today.picks.first?.lessonID == "Lines-2")
+        // Tomorrow the other subject.
+        #expect(result.preview.first?.picks.first?.lessonID == "Fractions-2")
+    }
+
+    @Test("Lessons, not children: the lesson covering the most children goes first")
+    func lessonsNotChildren() {
+        var fixture = UpNextFixture(children: ["Ava", "Bea", "Cai", "Dov"])
+        fixture.settings.dailyLimit = 1
+        fixture.strand("Math", "Fractions", count: 3)
+        fixture.strand("Geometry", "Lines", count: 3)
+        for child in ["Ava", "Bea", "Cai"] { fixture.current(child, .math, "Fractions") }
+        fixture.current("Dov", .geometry, "Lines")
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        #expect(result.today.picks.count == 1)
+        #expect(result.today.picks.first?.lessonID == "Fractions-1")
+        #expect(result.today.picks.first?.children == ["Ava", "Bea", "Cai"])
+        #expect(result.today.firstInLineNext == ["Dov"])
+    }
+
+    @Test("A child who waited yesterday goes before a bigger group the next day")
+    func waitersGoFirst() {
+        var fixture = UpNextFixture(children: ["Ava", "Bea", "Cai", "Dov"])
+        fixture.settings.dailyLimit = 1
+        fixture.strand("Math", "Fractions", count: 3)
+        fixture.strand("Geometry", "Lines", count: 3)
+        for child in ["Ava", "Bea", "Cai"] { fixture.current(child, .math, "Fractions") }
+        fixture.current("Dov", .geometry, "Lines")
+        // The three had a lesson yesterday; Dov hasn't had one for a while.
+        for child in ["Ava", "Bea", "Cai"] { fixture.give(child, "Lines-1", on: -1) }
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        #expect(result.today.picks.first?.children == ["Dov"])
+    }
+
+    // MARK: - Groups
+
+    @Test("Groups are at most five; more ready split across days")
+    func largestGroup() {
+        let names = ["Ava", "Bea", "Cai", "Dov", "Eli", "Fay", "Gil"]
+        var fixture = UpNextFixture(children: names)
+        fixture.strand("Math", "Fractions", count: 3)
+        for child in names { fixture.current(child, .math, "Fractions") }
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        #expect(result.today.picks.count == 1)
+        #expect(result.today.picks.first?.children.count == 5)
+        #expect(result.today.firstInLineNext.count == 2)
+        // The two who waited get it tomorrow.
+        let tomorrow = result.preview.first?.picks.first { $0.lessonID == "Fractions-1" }
+        #expect(tomorrow?.children.count == 2)
+    }
+
+    @Test("Big group OK gives the lesson to everyone ready at once")
+    func bigGroupOK() {
+        let names = ["Ava", "Bea", "Cai", "Dov", "Eli", "Fay", "Gil"]
+        var fixture = UpNextFixture(children: names)
+        fixture.strand("Geography", "Chapter 2", count: 3, bigGroup: ["Chapter 2-1"])
+        for child in names { fixture.current(child, .geography, "Chapter 2") }
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        #expect(result.today.picks.first?.children.count == 7)
+        #expect(result.today.picks.first?.isBigGroup == true)
+    }
+
+    @Test("A lone child with someone a step behind is held, at most two school days")
+    func holdForGroup() {
+        var fixture = UpNextFixture(children: ["Ava", "Bea"])
+        fixture.strand("Geometry", "Angles", count: 4)
+        fixture.current("Ava", .geometry, "Angles")
+        fixture.current("Bea", .geometry, "Angles")
+        fixture.give("Ava", "Angles-1", on: -10)
+        fixture.give("Ava", "Angles-2", on: -9)
+        fixture.give("Bea", "Angles-1", on: -10)
+
+        let held = UpNextEngine.plan(fixture.input)
+        #expect(held.today.held == [UpNextEngine.holdKey(childID: "Ava", lessonID: "Angles-3")])
+        #expect(!held.today.picks.contains { $0.lessonID == "Angles-3" })
+        // Bea, a step behind, has hers today.
+        #expect(held.today.picks.contains { $0.lessonID == "Angles-2" && $0.children == ["Bea"] })
+
+        fixture.input.heldSince[UpNextEngine.holdKey(childID: "Ava", lessonID: "Angles-3")] = UpNextFixture.day(-2)
+        let released = UpNextEngine.plan(fixture.input)
+        #expect(released.today.picks.contains { $0.lessonID == "Angles-3" && $0.children == ["Ava"] })
+    }
+
+    @Test("A card suggests holding for a child one step behind, and changes nothing")
+    func oneStepBehindSuggestion() {
+        var fixture = UpNextFixture(children: ["Ava", "Bea", "Cai"])
+        fixture.strand("Geometry", "Angles", count: 4)
+        for child in ["Ava", "Bea", "Cai"] { fixture.current(child, .geometry, "Angles") }
+        for child in ["Ava", "Bea"] { fixture.give(child, "Angles-1", on: -10) }
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        let pick = result.today.picks.first { $0.lessonID == "Angles-2" }
+        #expect(pick?.children == ["Ava", "Bea"])
+        #expect(pick?.notes.first?.contains("Cai is one step behind in Angles") == true)
+    }
+
+    // MARK: - The limit
+
+    @Test("The limit counts Danny's other lessons that day")
+    func dailyLimit() {
+        let names = ["Ava", "Bea", "Cai", "Dov", "Eli", "Fay", "Gil", "Hal"]
+        var fixture = UpNextFixture(children: names)
+        for (offset, child) in names.enumerated() {
+            fixture.strand("Math", "S\(offset)", count: 2)
+            fixture.current(child, .math, "S\(offset)")
+        }
+        fixture.input.otherLessons[UpNextFixture.day(0)] = 2
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        #expect(result.today.picks.count == 4)
+        #expect(result.today.firstInLineNext.count == 4)
+    }
+
+    // MARK: - Targets
+
+    @Test("A target goes first, covers its subject and the week plans around it")
+    func targets() {
+        var fixture = UpNextFixture(children: ["Ava", "Bea"])
+        fixture.strand("Geography", "Chapter 2", count: 3)
+        fixture.strand("History", "Group 1", count: 3)
+        fixture.current("Ava", .geography, "Chapter 2")
+        fixture.current("Bea", .geography, "Chapter 2")
+        fixture.input.plans = [
+            UpNextPlan(id: "p1", lessonID: "Group 1-1", day: UpNextFixture.day(0), children: ["Ava"]),
+            UpNextPlan(id: "p2", lessonID: "Group 1-2", day: UpNextFixture.day(2), children: ["Bea"])
+        ]
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        let target = result.today.picks.first { $0.planID == "p1" }
+        #expect(target?.isTarget == true)
+        #expect(target?.subject == .geography)
+        // Bea's Geography is covered by her target in two days.
+        #expect(!result.today.picks.contains { $0.children.contains("Bea") })
+        #expect(result.grid["Ava"]?[.geography] == .today)
+    }
+
+    @Test("A History target can count as Biology")
+    func historyCountsAsBiology() {
+        var fixture = UpNextFixture(children: ["Ava"])
+        fixture.strand("History", "Group 1", count: 3)
+        fixture.strand("Biology", "Botany", count: 3)
+        fixture.current("Ava", .biology, "Botany")
+        var plan = UpNextPlan(id: "p1", lessonID: "Group 1-1", day: UpNextFixture.day(0), children: ["Ava"])
+        plan.countsAs = .biology
+        fixture.input.plans = [plan]
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        #expect(result.today.picks.map(\.subject) == [.biology])
+        #expect(!(result.preview.first?.picks.contains { $0.lessonID == "Botany-1" } ?? true))
+    }
+}

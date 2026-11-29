@@ -93,9 +93,10 @@ nonisolated extension UpNextPlanner {
         var result: [UpNextSubject: [String]] = [:]
         for subject in UpNextSubject.allCases {
             let children = input.children.filter { child in
-                guard let strand = input.currentStrands[child.id]?[subject] else { return true }
                 let given = Set((input.given[child.id] ?? [:]).keys)
-                return !(input.strandLessons[strand] ?? []).contains { !given.contains($0) }
+                return !strands(child: child.id, subject: subject).contains { strand in
+                    (input.strandLessons[strand] ?? []).contains { !given.contains($0) }
+                }
             }
             if !children.isEmpty { result[subject] = children.map(\.id) }
         }
