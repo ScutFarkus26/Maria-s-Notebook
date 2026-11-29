@@ -1,0 +1,258 @@
+//
+//  UpNextModels.swift
+//  Cosmic Daybook
+//
+//  The values the Up next line is planned from and planned into (trial,
+//  docs/Plans/Plan - Up next lesson line.md).
+//
+//  Up next picks each school day's lessons by itself: every upper elementary
+//  child gets one lesson a day, and each of the five subjects once over the
+//  last five school days, from her current strand in that subject. The engine
+//  (`UpNextEngine`) is pure: it reads these plain values and returns the day's
+//  picks, a preview of the rest of the week and the week grid. The loader
+//  turns the notebook into an `UpNextInput`; only today's picks are ever
+//  written, as ordinary planned presentations.
+//
+
+import Foundation
+
+/// The five subjects every child rotates through.
+nonisolated enum UpNextSubject: String, CaseIterable, Sendable, Codable, Hashable, Comparable {
+    case math, geometry, language, biology, geography
+
+    /// "Math", "Geometry", … : also the library area the subject's lessons are filed under.
+    var title: String {
+        switch self {
+        case .math: "Math"
+        case .geometry: "Geometry"
+        case .language: "Language"
+        case .biology: "Biology"
+        case .geography: "Geography"
+        }
+    }
+
+    /// The library areas a strand in this subject may come from. History
+    /// fills a Geography or Biology slot (Danny, 2026-11-28).
+    var areas: [String] {
+        switch self {
+        case .biology: ["Biology", UpNextSubject.historyArea]
+        case .geography: ["Geography", UpNextSubject.historyArea]
+        default: [title]
+        }
+    }
+
+    static let historyArea = "History"
+
+    /// The subject a lesson filed under `area` counts as. History counts as
+    /// either Geography or Biology, so it has no single subject: nil.
+    static func subject(forArea area: String) -> UpNextSubject? {
+        let trimmed = area.trimmingCharacters(in: .whitespacesAndNewlines)
+        return allCases.first { $0.title.caseInsensitiveCompare(trimmed) == .orderedSame }
+    }
+
+    static func isHistory(_ area: String) -> Bool {
+        area.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(historyArea) == .orderedSame
+    }
+
+    private var order: Int { Self.allCases.firstIndex(of: self) ?? 0 }
+
+    static func < (lhs: UpNextSubject, rhs: UpNextSubject) -> Bool { lhs.order < rhs.order }
+}
+
+/// Morning or afternoon.
+nonisolated enum UpNextHalf: String, Sendable, Codable, Hashable, CaseIterable {
+    case morning, afternoon
+
+    var title: String { self == .morning ? "Morning" : "Afternoon" }
+    var other: UpNextHalf { self == .morning ? .afternoon : .morning }
+}
+
+/// One area + sequence: a strand a child works through in order.
+nonisolated struct UpNextStrand: Sendable, Hashable, Codable, Comparable {
+    let area: String
+    let sequence: String
+
+    init(area: String, sequence: String) {
+        self.area = area.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.sequence = sequence.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Case-insensitive, as the library matches sub-areas.
+    var key: String { "\(area.lowercased())|\(sequence.lowercased())" }
+
+    static func == (lhs: UpNextStrand, rhs: UpNextStrand) -> Bool { lhs.key == rhs.key }
+    func hash(into hasher: inout Hasher) { hasher.combine(key) }
+    static func < (lhs: UpNextStrand, rhs: UpNextStrand) -> Bool { lhs.key < rhs.key }
+}
+
+/// The settings Danny can change (Settings › Up next).
+nonisolated struct UpNextSettings: Sendable, Equatable, Codable {
+    /// Lessons a day, counting his adolescent lessons that day.
+    var dailyLimit = 6
+    /// The largest group, unless the lesson is marked Big group OK.
+    var largestGroup = 5
+    /// How many school days a lone child is held for others to catch up.
+    var waitForGroupDays = 2
+    /// How many times a group may be moved a day for a missing child.
+    var postpones = 1
+    /// Not ready this many times on one lesson raises a question.
+    var notReadyFlag = 2
+    /// The rotation window: each subject once over this many school days.
+    var windowDays = 5
+
+    static let standard = UpNextSettings()
+}
+
+/// One lesson the engine may pick.
+nonisolated struct UpNextLesson: Sendable, Hashable {
+    let id: String
+    let name: String
+    let strand: UpNextStrand
+    /// Early Geography or Biology lessons everyone ready can have together.
+    var bigGroupOK = false
+
+    /// The subject it counts as: its area's, or nil for a History lesson
+    /// (which counts as Geography or Biology, see `UpNextPlan.countsAs`).
+    var subject: UpNextSubject? { UpNextSubject.subject(forArea: strand.area) }
+}
+
+/// A planned presentation already on the calendar for a day.
+nonisolated struct UpNextPlan: Sendable, Hashable {
+    /// The planned presentation's id (`CDLessonAssignment.id`).
+    let id: String
+    let lessonID: String
+    let day: Date
+    let children: [String]
+    /// When the plan carries a time, its half.
+    var half: UpNextHalf?
+    /// Danny's own plan (an "aim for" lesson). False for one Up next wrote
+    /// itself this morning.
+    var isTarget = true
+    /// The subject it covers for its children. Nil means the lesson's own
+    /// subject; a History lesson with none set covers Geography.
+    var countsAs: UpNextSubject?
+}
+
+nonisolated struct UpNextChild: Sendable, Hashable {
+    let id: String
+    let name: String
+}
+
+/// Everything the engine reads. Days are start-of-day dates in the
+/// classroom's calendar.
+nonisolated struct UpNextInput: Sendable {
+    var today: Date
+    /// The school days before today, oldest first: at least
+    /// `settings.windowDays - 1` of them, for the rotation window and holds.
+    var pastSchoolDays: [Date]
+    /// The school days after today to preview, in order.
+    var upcomingSchoolDays: [Date]
+    var children: [UpNextChild]
+    var lessons: [String: UpNextLesson]
+    /// Each strand's lessons in order, teacher notes already left out.
+    var strandLessons: [UpNextStrand: [String]]
+    /// Each child's current strand per subject (her pick, else the one she
+    /// is partway through). A subject with none is skipped until Danny picks.
+    var currentStrands: [String: [UpNextSubject: UpNextStrand]]
+    /// child → lesson → the days she was given it (empty: an undated mark).
+    var given: [String: [String: [Date]]]
+    /// Open plans dated today or later.
+    var plans: [UpNextPlan] = []
+    /// Open plans dated before today that were never recorded.
+    var unrecordedPlans: [UpNextPlan] = []
+    /// Children absent, by day (only today is known).
+    var absent: [Date: Set<String>] = [:]
+    /// Children with a co-teacher, by day and half.
+    var away: [Date: [UpNextHalf: Set<String>]] = [:]
+    /// Children Danny skipped today ("Not today").
+    var notToday: Set<String> = []
+    /// child → lesson → how many times she was marked Not ready on it.
+    var notReady: [String: [String: Int]] = [:]
+    /// child → lessons she is first in line for (marked Not ready, or cut by
+    /// yesterday's limit).
+    var firstInLine: [String: Set<String>] = [:]
+    /// "child|lesson" → the day a lone child was first held for a group.
+    var heldSince: [String: Date] = [:]
+    /// "lesson|children" → how many times that group was moved a day.
+    var postponed: [String: Int] = [:]
+    /// Lessons Danny has on the calendar outside the line (adolescents), by day.
+    var otherLessons: [Date: Int] = [:]
+    var settings = UpNextSettings.standard
+}
+
+// MARK: - What the engine returns
+
+/// One lesson on one day, for one group.
+nonisolated struct UpNextPick: Sendable, Hashable, Identifiable {
+    var id: String { "\(lessonID)|\(children.joined(separator: ","))" }
+
+    let lessonID: String
+    let subject: UpNextSubject
+    var children: [String]
+    var half: UpNextHalf = .morning
+    /// Danny's own plan rather than the engine's pick.
+    var isTarget = false
+    /// More than the largest group, because the lesson allows it.
+    var isBigGroup = false
+    /// The plan already on the calendar for it, when there is one.
+    var planID: String?
+    /// Plain lines to show on the card: suggestions, never changes.
+    var notes: [String] = []
+}
+
+/// A suggestion or question the line raises for Danny.
+nonisolated struct UpNextFlag: Sendable, Hashable, Identifiable {
+    enum Kind: String, Sendable, Hashable {
+        /// Not ready on the same lesson `notReadyFlag` times.
+        case notReadyAgain
+        /// Missing today, and no other group is coming for the lesson.
+        case oneOnOne
+    }
+
+    var id: String { "\(kind.rawValue)|\(childID)|\(lessonID)" }
+
+    let kind: Kind
+    let childID: String
+    let lessonID: String
+}
+
+/// One planned day.
+nonisolated struct UpNextDay: Sendable, Hashable {
+    let day: Date
+    var picks: [UpNextPick] = []
+    /// Children due today who were cut by the limit or the group size: first
+    /// in line on the next school day.
+    var firstInLineNext: [String] = []
+    /// Lone children held for a group to catch up: "child|lesson" keys.
+    var held: [String] = []
+    /// Groups moved a day for a missing child: "lesson|children" keys.
+    var postponed: [String] = []
+
+    func picks(in half: UpNextHalf) -> [UpNextPick] { picks.filter { $0.half == half } }
+}
+
+/// One cell of the week grid: a child in a subject over the window.
+nonisolated enum UpNextGridCell: Sendable, Hashable {
+    /// Given on this day, inside the window.
+    case given(Date)
+    /// On today's line.
+    case today
+    /// Planned for a later day of the preview.
+    case preview(Date)
+    /// Planned for this earlier day and never recorded.
+    case notRecorded(Date)
+    /// No strand, or her strand is finished: Danny picks the next one.
+    case pickStrand
+    /// Due, but not reached by the preview.
+    case waiting
+}
+
+nonisolated struct UpNextResult: Sendable {
+    var today: UpNextDay
+    var preview: [UpNextDay]
+    /// child → subject → cell.
+    var grid: [String: [UpNextSubject: UpNextGridCell]]
+    /// subject → children with no strand to take a lesson from.
+    var noStrand: [UpNextSubject: [String]]
+    var flags: [UpNextFlag]
+}
