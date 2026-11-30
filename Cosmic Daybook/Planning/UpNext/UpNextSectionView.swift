@@ -25,6 +25,7 @@ struct UpNextSectionView: View {
     @State private var showsGrid = false
     @State private var showsPlanLesson = false
     @State private var showsReview = false
+    @State private var showsMarkReady = false
 
     var body: some View {
         if model.isActive {
@@ -71,6 +72,9 @@ struct UpNextSectionView: View {
             .sheet(isPresented: $showsPlanLesson) {
                 UpNextPlanLessonSheet(model: model) { showsPlanLesson = false }
             }
+            .sheet(isPresented: $showsMarkReady) {
+                UpNextMarkReadySheet(model: model) { showsMarkReady = false }
+            }
             .sheet(isPresented: $showsReview) {
                 UpNextReviewSheet(model: model) { showsReview = false }
             }
@@ -103,6 +107,9 @@ struct UpNextSectionView: View {
         HStack(spacing: 8) {
             Button("Week grid") { showsGrid = true }
             Button("Plan a lesson") { showsPlanLesson = true }
+            if UpNextSubject.allCases.contains(where: { model.mode($0) == .whenReady }) {
+                Button("Mark ready") { showsMarkReady = true }
+            }
         }
         .buttonStyle(.bordered)
         .controlSize(.small)

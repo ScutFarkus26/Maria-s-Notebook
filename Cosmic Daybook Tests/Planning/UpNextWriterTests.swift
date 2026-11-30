@@ -138,6 +138,60 @@ struct UpNextWriterTests {
         #expect(result.grid[ava.uuidString]?[.math] == .notRecorded(oldDay))
     }
 
+    @Test("The morning write brings the lesson out of the Inbox for the children it picked")
+    func writeTakesFromTheInbox() throws {
+        let fixture = try seed()
+        let ids = fixture.children.compactMap(\.id)
+        let lessonID = try #require(fixture.fractions[1].id)
+        let dina = try #require(fixture.adolescent.id)
+        let avaReady = PresentationFactory.makeDraft(lessonID: lessonID, studentIDs: [ids[0]], context: fixture.context)
+        let beaReady = PresentationFactory.makeDraft(
+            lessonID: lessonID, studentIDs: [ids[1], dina], context: fixture.context
+        )
+        #expect(CoreDataTestHelpers.save(fixture.context))
+
+        let loaded = loader(fixture).load(today: fixture.today)
+        #expect(loaded.input.ready[ids[0].uuidString] == [lessonID.uuidString])
+        let result = UpNextEngine.plan(loaded.input)
+        let written = try #require(
+            UpNextWriter(context: fixture.context, ledger: fixture.ledger, writesPicks: true)
+                .writeToday(result, loaded: loaded)
+        )
+
+        // Ava's Inbox plan is today's plan now, with Bea and Cai on it.
+        #expect(written == [try #require(avaReady.id?.uuidString)])
+        #expect(avaReady.scheduledFor.map { AppCalendar.shared.isDate($0, inSameDayAs: fixture.today) } == true)
+        #expect(Set(avaReady.studentIDs) == Set(ids.map(\.uuidString)))
+        // Dina isn't in the line: she stays ready in the Inbox.
+        #expect(beaReady.studentIDs == [dina.uuidString])
+        #expect(beaReady.scheduledFor == nil)
+    }
+
+    @Test("Mark ready puts the lesson in the Inbox once, for the children not ready yet")
+    func markReady() throws {
+        let fixture = try seed()
+        let ids = fixture.children.compactMap(\.id)
+        let lessonID = try #require(fixture.lines[1].id)
+
+        let first = try UpNextReadyWriter.markReady(
+            lessonID: lessonID, children: [ids[0], ids[1]], context: fixture.context
+        )
+        let plan = try #require(first.plan)
+        #expect(plan.scheduledFor == nil)
+        #expect(!plan.isGiven)
+        #expect(Set(plan.studentIDs) == Set([ids[0], ids[1]].map(\.uuidString)))
+        #expect(first.already.isEmpty)
+
+        let again = try UpNextReadyWriter.markReady(
+            lessonID: lessonID, children: [ids[1], ids[2]], context: fixture.context
+        )
+        #expect(again.already == [ids[1]])
+        #expect(again.plan?.studentIDs == [ids[2].uuidString])
+
+        let loaded = loader(fixture).load(today: fixture.today)
+        #expect(loaded.input.ready[ids[2].uuidString] == [lessonID.uuidString])
+    }
+
     @Test("Only the Mac adds picks: iPhone and iPad never do")
     func onlyTheMacWrites() {
         #if os(macOS)

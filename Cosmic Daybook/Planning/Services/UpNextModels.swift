@@ -85,6 +85,44 @@ nonisolated struct UpNextStrand: Sendable, Hashable, Codable, Comparable {
     static func < (lhs: UpNextStrand, rhs: UpNextStrand) -> Bool { lhs.key < rhs.key }
 }
 
+/// How a subject is planned (Danny, 2026-11-30).
+nonisolated enum UpNextMode: String, Sendable, Codable, Hashable, CaseIterable {
+    /// Each child's current strand, the next lesson in it (Math, Geometry).
+    case inOrder
+    /// Given to the class or big groups and just recorded: not planned per
+    /// child, not in the rotation, not counted toward the daily limit
+    /// (Biology, Geography and the History that fills them).
+    case wholeClass
+    /// No fixed order: a lesson joins her rotation once it is marked ready
+    /// for her (Language). Nothing ready, nothing asked.
+    case whenReady
+
+    var title: String {
+        switch self {
+        case .inOrder: "In order"
+        case .wholeClass: "Whole class"
+        case .whenReady: "When ready"
+        }
+    }
+
+    /// What it means, for Settings.
+    var explanation: String {
+        switch self {
+        case .inOrder: "Each child follows her strand; Up next gives the next lesson in it."
+        case .wholeClass: "Given to the class or big groups. Up next doesn't plan it, and it doesn't count toward the limit."
+        case .whenReady: "Mark a lesson ready for a child; it then takes its turn with her other subjects."
+        }
+    }
+
+    static func standard(for subject: UpNextSubject) -> UpNextMode {
+        switch subject {
+        case .math, .geometry: .inOrder
+        case .language: .whenReady
+        case .biology, .geography: .wholeClass
+        }
+    }
+}
+
 /// The settings Danny can change (Settings › Up next).
 nonisolated struct UpNextSettings: Sendable, Equatable, Codable {
     /// Lessons a day, counting his adolescent lessons that day.
@@ -99,6 +137,10 @@ nonisolated struct UpNextSettings: Sendable, Equatable, Codable {
     var notReadyFlag = 2
     /// The rotation window: each subject once over this many school days.
     var windowDays = 5
+    /// How each subject is planned; a subject missing here uses its standard mode.
+    var modes: [UpNextSubject: UpNextMode] = [:]
+
+    func mode(_ subject: UpNextSubject) -> UpNextMode { modes[subject] ?? .standard(for: subject) }
 
     static let standard = UpNextSettings()
 }
@@ -185,6 +227,9 @@ nonisolated struct UpNextInput: Sendable {
     var todayWritten = false
     /// Lessons Danny has on the calendar outside the line (adolescents), by day.
     var otherLessons: [Date: Int] = [:]
+    /// child → lessons marked ready for her: open plans of them with no date
+    /// (the Inbox). Only "When ready" subjects read it.
+    var ready: [String: Set<String>] = [:]
     var settings = UpNextSettings.standard
 }
 
@@ -255,6 +300,10 @@ nonisolated enum UpNextGridCell: Sendable, Hashable {
     case pickStrand
     /// Due, but not reached by the preview.
     case waiting
+    /// A "When ready" subject with nothing marked ready for her.
+    case nothingReady
+    /// A "Whole class" subject: not planned per child.
+    case wholeClass
 }
 
 nonisolated struct UpNextResult: Sendable {

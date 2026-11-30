@@ -63,12 +63,16 @@ nonisolated extension UpNextPlanner {
                 let real = realSubjectDays(child: child, subject: subject).filter(window.contains)
                 if let given = real.max() {
                     row[subject] = .given(given)
+                } else if mode(subject) == .wholeClass {
+                    row[subject] = .wholeClass
                 } else if today.picks.contains(where: { $0.subject == subject && $0.children.contains(child) }) {
                     row[subject] = .today
                 } else if let unrecorded = input.unrecordedPlans.filter({
                     window.contains($0.day) && $0.children.contains(child) && self.subject(of: $0) == subject
                 }).map(\.day).max() {
                     row[subject] = .notRecorded(unrecorded)
+                } else if mode(subject) == .whenReady {
+                    row[subject] = offered(child: child, subject: subject).isEmpty ? .nothingReady : .waiting
                 } else if !isResting(child: child, subject: subject), !hasLiveStrand(child: child, subject: subject) {
                     row[subject] = .pickStrand
                 } else {
@@ -91,7 +95,7 @@ nonisolated extension UpNextPlanner {
     /// on what has really been given.
     func noStrand() -> [UpNextSubject: [String]] {
         var result: [UpNextSubject: [String]] = [:]
-        for subject in UpNextSubject.allCases {
+        for subject in UpNextSubject.allCases where mode(subject) == .inOrder {
             let children = input.children.filter { child in
                 if isResting(child: child.id, subject: subject) { return false }
                 let given = Set((input.given[child.id] ?? [:]).keys)

@@ -4,7 +4,9 @@
 //
 //  The Up next trial over MCP, so Claude's mornings read the same rotation
 //  Today shows: `up_next` (today's lessons, the rest of the week, the week
-//  grid and anything waiting on Danny) and `set_target` (Plan a lesson).
+//  grid and anything waiting on Danny), `set_target` (Plan a lesson) and
+//  `mark_ready` (a lesson ready for some children, for "When ready" subjects
+//  such as Language; the same Inbox plan the app's Mark ready makes).
 //
 //  `up_next` only reads: it never does the morning write, which stays with
 //  the app's Today. `set_target` makes an ordinary plan through
@@ -17,7 +19,7 @@ import Foundation
 extension MCPNotebookTools {
 
     static func upNextTools(context: @escaping MCPContextProvider) -> [MCPToolDefinition] {
-        [upNextTool(context: context), setTargetTool(context: context)]
+        [upNextTool(context: context), setTargetTool(context: context), markReadyTool(context: context)]
     }
 
     // MARK: - up_next
@@ -132,6 +134,8 @@ extension MCPNotebookTools {
         case .notRecorded(let day): "not recorded \(dayString(day))"
         case .pickStrand, nil: "no strand"
         case .waiting: "waiting"
+        case .nothingReady: "nothing ready"
+        case .wholeClass: "whole class"
         }
     }
 
@@ -195,6 +199,64 @@ extension MCPNotebookTools {
                 + "[presentation id=\(plan.id?.uuidString ?? "")].\(counts)"
         } catch {
             throw MCPToolError((error as? LocalizedError)?.errorDescription ?? "Couldn't save the plan.")
+        }
+    }
+
+    // MARK: - mark_ready
+
+    static func markReadyTool(context: @escaping MCPContextProvider) -> MCPToolDefinition {
+        MCPToolDefinition(
+            name: "mark_ready",
+            title: "Mark Lesson Ready",
+            description: "Mark a lesson ready for some children (for example from their writing): it goes in "
+                + "the Inbox for them, with no day, exactly as the app's Mark ready does. In a \"When ready\" "
+                + "subject (Language by default) Up next then gives it to them in turn with their other "
+                + "subjects, grouping children ready for the same lesson. Children it is already ready or "
+                + "planned for are left as they are.",
+            inputSchema: [
+                "type": "object",
+                "properties": [
+                    "lesson": ["type": "string", "description": "Lesson id or name"],
+                    "students": [
+                        "type": "array", "items": ["type": "string"],
+                        "description": "Children's names (full, short or first)"
+                    ]
+                ],
+                "required": ["lesson", "students"]
+            ],
+            annotations: .write,
+            handler: { arguments in try markReady(arguments, in: context()) }
+        )
+    }
+
+    private static func markReady(
+        _ arguments: [String: JSONValue], in modelContext: NSManagedObjectContext
+    ) throws -> String {
+        let lesson = try resolveLessonReference(try requireString(arguments, "lesson"), in: modelContext)
+        let students = try stringArrayArgument(arguments, "students").map {
+            try resolveStudent(named: $0, in: modelContext)
+        }
+        guard let lessonID = lesson.id else {
+            throw MCPToolError("\"\(lesson.name)\" has no saved identifier.")
+        }
+        do {
+            let marked = try UpNextReadyWriter.markReady(
+                lessonID: lessonID, children: students.compactMap(\.id), context: modelContext
+            )
+            let already = Set(marked.already)
+            let newNames = students.filter { $0.id.map { !already.contains($0) } ?? false }.map(\.shortName)
+            let oldNames = students.filter { $0.id.map(already.contains) ?? false }.map(\.shortName)
+            var lines: [String] = []
+            if let plan = marked.plan {
+                lines.append("\(lesson.name) is ready for \(newNames.joined(separator: ", ")) "
+                    + "[presentation id=\(plan.id?.uuidString ?? "")].")
+            }
+            if !oldNames.isEmpty {
+                lines.append("Already ready or planned for \(oldNames.joined(separator: ", ")); left as it was.")
+            }
+            return lines.joined(separator: " ")
+        } catch {
+            throw MCPToolError((error as? LocalizedError)?.errorDescription ?? "Couldn't mark the lesson ready.")
         }
     }
 }

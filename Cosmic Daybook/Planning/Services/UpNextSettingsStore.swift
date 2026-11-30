@@ -30,6 +30,18 @@ enum UpNextSettingsStore {
         settings.waitForGroupDays = value(waitForGroupKey, standard.waitForGroupDays, 0...5)
         settings.postpones = value(postponesKey, standard.postpones, 0...3)
         settings.notReadyFlag = value(notReadyFlagKey, standard.notReadyFlag, 1...5)
+        for subject in UpNextSubject.allCases {
+            if let raw = store.get(key: modeKey(subject)) as? String, let mode = UpNextMode(rawValue: raw) {
+                settings.modes[subject] = mode
+            }
+        }
         return settings
+    }
+
+    /// "UpNext.mode.language": how the subject is planned.
+    static func modeKey(_ subject: UpNextSubject) -> String { UpNextLedger.keyPrefix + "mode." + subject.rawValue }
+
+    static func setMode(_ mode: UpNextMode, for subject: UpNextSubject) {
+        SyncedPreferencesStore.shared.set(mode.rawValue, forKey: modeKey(subject))
     }
 }

@@ -18,7 +18,7 @@ struct MCPToolRegistryTests {
         #expect(Set(names).count == names.count)
         // Round-two Simplify, Phase 6 left about 60 tools, not 97; cutting
         // unused features (2026-11-21) took eight more.
-        #expect((50...60).contains(names.count), "about 58 tools since the 2026-11-21 cuts and the Up next trial")
+        #expect((50...60).contains(names.count), "about 59 tools since the 2026-11-21 cuts and the Up next trial")
         #expect(Set(names) == Set(Self.expectedTools))
         // A retired name is answered, never listed.
         #expect(Set(names).isDisjoint(with: MCPNotebookTools.retiredTools.keys))
@@ -62,7 +62,7 @@ struct MCPToolRegistryTests {
         // school calendar and the app
         "school_calendar", "set_school_days", "update_school_calendar",
         // the Up next trial
-        "up_next", "set_target",
+        "up_next", "set_target", "mark_ready",
         "create_backup"
     ]
 
@@ -137,7 +137,7 @@ struct MCPToolRegistryTests {
         "add_follow_up", "adjust_supply", "assign_work",
         "create_lesson", "create_meeting_entry", "create_observation",
         "record_presentation", "schedule_meeting",
-        "schedule_presentation", "set_target",
+        "schedule_presentation", "set_target", "mark_ready",
         // edits in place
         "day_pad", "mark_attendance", "mark_mastered", "reorder_lessons",
         "reschedule_presentation", "resolve_follow_up",

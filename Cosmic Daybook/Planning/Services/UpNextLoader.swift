@@ -83,6 +83,7 @@ struct UpNextLoader {
         input.prerequisites = library.prerequisites
         input.plans = calendarPlans.plans
         input.unrecordedPlans = calendarPlans.unrecorded
+        input.ready = readyLessons(library: library, roster: Set(childIDs))
         input.otherLessons = calendarPlans.otherLessons
         applyMarks(to: &input, children: childIDs)
         input.settings = settings
@@ -150,6 +151,30 @@ struct UpNextLoader {
             }
         }
         return result
+    }
+
+    // MARK: - Marked ready
+
+    /// child → lessons marked ready for her: plans in the Inbox (open, with
+    /// no day) of a lesson in the line. "Mark ready" makes one; scheduling
+    /// or giving it takes it out.
+    func readyLessons(library: Library, roster: Set<String>) -> [String: Set<String>] {
+        var ready: [String: Set<String>] = [:]
+        for draft in inboxPlans() where library.lessons[draft.lessonID] != nil {
+            for child in draft.studentIDs where roster.contains(child) {
+                ready[child, default: []].insert(draft.lessonID)
+            }
+        }
+        return ready
+    }
+
+    /// Open plans with no day (the Inbox).
+    func inboxPlans() -> [CDLessonAssignment] {
+        let request = CDFetchRequest(CDLessonAssignment.self)
+        request.predicate = NSPredicate(
+            format: "scheduledFor == nil AND stateRaw != %@", LessonAssignmentState.presented.rawValue
+        )
+        return context.safeFetch(request).filter { !$0.isDeleted && !$0.isGiven }
     }
 
     // MARK: - The library

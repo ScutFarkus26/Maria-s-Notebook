@@ -5,7 +5,9 @@
 //  The week grid: each upper elementary child against the five subjects
 //  over the last five school days, showing when she was given one, today,
 //  the preview day she is due, a plan nobody recorded, or Pick strand. Tap a
-//  cell to pick her strand in that subject (one or two; the app never picks).
+//  cell to pick her strand in an "In order" subject (one or two; the app
+//  never picks) or mark a lesson ready in a "When ready" one. "Whole class"
+//  subjects aren't planned per child, so their cells only show when given.
 //
 
 import SwiftUI
@@ -15,6 +17,7 @@ struct UpNextWeekGridView: View {
     let onClose: () -> Void
 
     @State private var picking: UpNextStrandPick?
+    @State private var markingReady: UpNextStrandPick?
 
     var body: some View {
         NavigationStack {
@@ -30,12 +33,15 @@ struct UpNextWeekGridView: View {
                         GridRow {
                             Text(child.name).font(.caption).frame(width: 120, alignment: .leading)
                             ForEach(UpNextSubject.allCases, id: \.self) { subject in
+                                let mode = model.mode(subject)
                                 Button {
-                                    picking = UpNextStrandPick(child: child, subject: subject)
+                                    let pick = UpNextStrandPick(child: child, subject: subject)
+                                    if mode == .whenReady { markingReady = pick } else { picking = pick }
                                 } label: {
                                     UpNextGridCellView(cell: model.result?.grid[child.id]?[subject] ?? .pickStrand)
                                 }
                                 .buttonStyle(.plain)
+                                .disabled(mode == .wholeClass)
                                 .accessibilityLabel("\(child.name), \(subject.title)")
                             }
                         }
@@ -51,6 +57,9 @@ struct UpNextWeekGridView: View {
             .sheet(item: $picking) { pick in
                 UpNextStrandPicker(model: model, pick: pick) { picking = nil }
             }
+            .sheet(item: $markingReady) { pick in
+                UpNextMarkReadySheet(model: model, child: pick.child, subject: pick.subject) { markingReady = nil }
+            }
         }
         #if os(macOS)
         .frame(minWidth: 720, minHeight: 520)
@@ -64,6 +73,7 @@ struct UpNextWeekGridView: View {
             UpNextGridCellView(cell: .preview(Date.distantPast), label: "Preview day")
             UpNextGridCellView(cell: .notRecorded(Date.distantPast), label: "Planned, not recorded")
             UpNextGridCellView(cell: .pickStrand, label: "No strand: tap to pick")
+            UpNextGridCellView(cell: .nothingReady, label: "Nothing ready: tap to mark one")
         }
         .padding(.bottom)
     }
@@ -100,6 +110,8 @@ struct UpNextGridCellView: View {
         case .notRecorded(let day): "Not recorded \(day.formatted(.dateTime.month(.abbreviated).day()))"
         case .pickStrand: "Pick strand"
         case .waiting: "Waiting"
+        case .nothingReady: "Nothing ready"
+        case .wholeClass: "Whole class"
         }
     }
 
@@ -109,7 +121,7 @@ struct UpNextGridCellView: View {
         case .today: .white
         case .preview: .blue
         case .notRecorded: .orange
-        case .pickStrand, .waiting: .secondary
+        case .pickStrand, .waiting, .nothingReady, .wholeClass: .secondary
         }
     }
 
@@ -128,7 +140,8 @@ struct UpNextGridCellView: View {
         case .today: .blue
         case .preview: .blue.opacity(0.35)
         case .notRecorded: .orange.opacity(0.5)
-        case .pickStrand, .waiting: .secondary.opacity(0.5)
+        case .pickStrand, .waiting, .nothingReady: .secondary.opacity(0.5)
+        case .wholeClass: .clear
         }
     }
 

@@ -5,7 +5,8 @@
 //  Settings › School year › Up next (trial): how many lessons a day, how big
 //  a group, how long a lone child waits for one, how often a group moves for
 //  a missing child, when not ready asks a question, and, per lesson, Big
-//  group OK and Not a lesson (teacher notes the line skips).
+//  group OK and Not a lesson (teacher notes the line skips), and how each
+//  subject is planned (In order, Whole class, When ready).
 //
 
 import CoreData
@@ -41,6 +42,8 @@ struct UpNextSettingsView: View {
                 value: $postpones, in: 0...3
             )
             Stepper("Ask after not ready: \(UpNextWords.count(notReadyFlag, "time"))", value: $notReadyFlag, in: 1...5)
+            Divider()
+            UpNextModesSettings()
             Divider()
             lessonMarks
         }
@@ -120,5 +123,33 @@ final class UpNextLessonMarks {
                 }
             }
         )
+    }
+}
+
+/// How each subject is planned: In order, Whole class or When ready.
+private struct UpNextModesSettings: View {
+    @State private var modes: [UpNextSubject: UpNextMode] = [:]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Subjects").font(.subheadline.weight(.semibold))
+            ForEach(UpNextSubject.allCases, id: \.self) { subject in
+                let mode = modes[subject] ?? .standard(for: subject)
+                VStack(alignment: .leading, spacing: 2) {
+                    Picker(subject.title, selection: Binding(
+                        get: { mode },
+                        set: { new in
+                            modes[subject] = new
+                            UpNextSettingsStore.setMode(new, for: subject)
+                        }
+                    )) {
+                        ForEach(UpNextMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    Text(mode.explanation).font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            Text("History lessons follow Biology or Geography.").font(.caption2).foregroundStyle(.secondary)
+        }
+        .onAppear { modes = UpNextSettingsStore.current.modes }
     }
 }

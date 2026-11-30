@@ -60,6 +60,47 @@ extension UpNextTodayModel {
         ledger.requestTopUp(on: today)
     }
 
+    // MARK: - Modes and Mark ready
+
+    /// How the subject is planned.
+    func mode(_ subject: UpNextSubject) -> UpNextMode {
+        loaded?.input.settings.mode(subject) ?? UpNextSettingsStore.current.mode(subject)
+    }
+
+    /// The lessons Mark ready offers in a subject, by strand then place
+    /// (History with Geography).
+    func readyCandidates(_ subject: UpNextSubject) -> [UpNextLesson] {
+        plannableLessons.filter { lesson in
+            (lesson.subject ?? (UpNextSubject.isHistory(lesson.strand.area) ? .geography : nil)) == subject
+        }
+    }
+
+    /// The lessons marked ready for her in a subject, by name.
+    func readyLessonNames(child: String, subject: UpNextSubject) -> [String] {
+        guard let input = loaded?.input else { return [] }
+        return (input.ready[child] ?? []).compactMap { id -> String? in
+            guard let lesson = input.lessons[id],
+                  (lesson.subject ?? (UpNextSubject.isHistory(lesson.strand.area) ? .geography : nil)) == subject
+            else { return nil }
+            return lesson.name
+        }.sorted()
+    }
+
+    /// Marks a lesson ready for the children (an Inbox plan, `UpNextReadyWriter`).
+    func markReady(lessonID: String, children: [String], context: NSManagedObjectContext) throws {
+        guard let lessonUUID = UUID(uuidString: lessonID) else { throw UpNextTargetWriter.TargetError.noLesson }
+        let marked = try UpNextReadyWriter.markReady(
+            lessonID: lessonUUID, children: children.compactMap(UUID.init(uuidString:)), context: context
+        )
+        let name = lessonNames[lessonID] ?? "The lesson"
+        let already = Set(marked.already.map(\.uuidString))
+        let fresh = children.filter { !already.contains($0) }.compactMap { names[$0] }.sorted()
+        message = fresh.isEmpty
+            ? "\(name) was already ready or planned for them."
+            : "\(name) is ready for \(PresentationSessionSummary.list(fresh))."
+        refresh(context: context)
+    }
+
     // MARK: - Unrecorded plans
 
     struct UnrecordedItem: Identifiable, Hashable {

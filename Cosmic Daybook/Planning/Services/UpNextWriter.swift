@@ -14,8 +14,11 @@
 //  It only ever adds. It never closes, discards, records or moves a plan
 //  someone else made: a plan Danny answered "not given" stays on its day. The
 //  only plans it reuses are one already on today for the same lesson and
-//  children (made on another device) and one of its own it sent back to the
-//  Inbox when a child wasn't ready.
+//  children (made on another device), one of its own it sent back to the
+//  Inbox when a child wasn't ready, and the Inbox plans that mark the lesson
+//  ready for the children it picked: those come onto today's plan (the
+//  Inbox plan itself when it holds only picked children), so the lesson
+//  isn't left waiting in the Inbox as well.
 //
 
 import CoreData
@@ -63,6 +66,7 @@ struct UpNextWriter {
             let assignment = existingPlan(
                 lessonID: pick.lessonID, children: Set(students), today: today, returned: returned
             )
+                ?? fromInbox(lessonID: lessonUUID, children: students)
                 ?? PresentationFactory.makeDraft(lessonID: lessonUUID, studentIDs: students, context: context)
             let period: DayPeriod = pick.half == .morning ? .morning : .afternoon
             if assignment.scheduledFor.map({ calendar.isDate($0, inSameDayAs: today) }) != true {
@@ -86,6 +90,35 @@ struct UpNextWriter {
         ledger.recordHolds(result.today.held, postponed: result.today.postponed, on: today)
         ledger.setWritten(written, on: today)
         return written
+    }
+
+    /// Today's plan for the lesson built from the Inbox plans marking it
+    /// ready for these children; nil when none of them has one. An Inbox plan
+    /// holding only picked children becomes today's plan; the other picked
+    /// children are moved onto it from theirs (`PresentationGroupMove`, so
+    /// their notes and year-plan entries follow), and anyone left on an Inbox
+    /// plan stays ready there.
+    private func fromInbox(lessonID: UUID, children: [UUID]) -> CDLessonAssignment? {
+        let picked = Set(children.map(\.uuidString))
+        let request = CDFetchRequest(CDLessonAssignment.self)
+        request.predicate = NSPredicate(format: "lessonID == %@ AND scheduledFor == nil", lessonID.uuidString)
+        let inbox = context.safeFetch(request)
+            .filter { !$0.isDeleted && !$0.isGiven && !$0.studentIDs.filter(picked.contains).isEmpty }
+            .sorted { ($0.createdAt ?? .distantPast) < ($1.createdAt ?? .distantPast) }
+        guard !inbox.isEmpty else { return nil }
+        let target = inbox
+            .filter { Set($0.studentIDs).isSubset(of: picked) }
+            .max { $0.studentIDs.count < $1.studentIDs.count }
+            ?? PresentationFactory.makeDraft(lessonID: lessonID, studentIDs: [], context: context)
+        for child in children where !target.studentIDs.contains(child.uuidString) {
+            if let source = inbox.first(where: { $0 !== target && $0.studentIDs.contains(child.uuidString) }) {
+                _ = PresentationGroupMove.move(child, from: source, to: target, in: context)
+            } else {
+                target.studentIDs.append(child.uuidString)
+                target.updateDenormalizedKeys()
+            }
+        }
+        return target
     }
 
     /// An open plan for this lesson and exactly these children that is

@@ -35,6 +35,21 @@ Nothing is removed during the trial (Danny, 2026-11-28: "give me a week or two b
 - Year plan follows reality: when a lesson is given or a child marked not ready, that strand's later year-plan targets re-date themselves, only ever later. The picker ignores the year plan during the trial.
 - Book reports and research stay in Work, not in the line.
 
+## Changes after the first try (Danny, 2026-11-30)
+
+- **Pick a strand** hides strands she has finished (every lesson in it on her record) and greys, below the others, a strand she hasn't started whose first lesson lists a prerequisite in another strand she hasn't had: "Needs Fractions first" (`UpNextStrandOptions.swift`). The app keeps prerequisites only per lesson (`CDLesson.prerequisiteLessonIDs`), so a strand's are its first lesson's. Retired sub-areas have no flag of their own; mark their lessons Not a lesson.
+- **Only the Mac adds picks.** Two devices opening Today before iCloud caught up would each add the same picks, so the morning write and top-ups run on the Mac only (`UpNextWriter.writesOnThisDevice`). iPhone and iPad show what is on the calendar, save answers and strand picks for the Mac's next look, and say "Today's picks are added on your Mac. Open Cosmic Daybook there." until it has written.
+
+### Subject modes
+
+Each subject has a mode, set in Settings › Up next (iCloud key-value storage, `UpNext.mode.<subject>`; no schema):
+
+- **In order** (Math, Geometry by default): the rules above, from each child's current strand.
+- **Whole class** (Biology, Geography by default; History follows the subject it fills): given to the class or big groups and just recorded. Up next never picks one; one on the calendar shows on Today but takes no place in the daily limit and no child's turn that day (adolescent lessons still count toward the limit). No "Pick strand" for these subjects; the week grid shows "Whole class" until one is given.
+- **When ready** (Language by default): no fixed order. A lesson is ready for a child when an open plan of it with no day, an **Inbox plan**, names her. That is what Add to Inbox already makes (a meeting, a child's page, the checklist), and what Up next's **Mark ready** (on Today and from the week grid) and MCP `mark_ready` make (`UpNextReadyWriter`). A child with something ready is due in the subject by the same five-school-day rotation and takes turns with Math and Geometry; children ready for the same lesson are grouped (up to the largest group). Nothing ready: the subject is skipped for her, with no prompt ("Nothing ready" in the grid). There is no hold for a lone child and no one-on-one flag, since there is no order to be behind in.
+
+Why Inbox plans: they are already "planned, no date yet", every Inbox screen shows and edits them, they sync, they're in backups, and the morning write turns one into today's plan, so no new storage and no schema change. The morning write now brings any Inbox plan of a picked lesson along for the children it picked (`PresentationGroupMove`, so their notes and year-plan entries follow): an Inbox plan holding only picked children becomes today's plan, and anyone else on one stays ready there. This applies in every mode, so a next lesson already waiting in the Inbox isn't left there twice.
+
 ## Views (see mockups)
 
 1. Today › **Up next**: banners (unrecorded plans, subjects with no strand), morning/afternoon cards (subject chip, Target / Big group tags, children with "check first", suggestion lines, Given / Not ready / Not today), rest-of-week preview row with "first in line tomorrow".
@@ -85,3 +100,7 @@ Where the plan left a choice open, the reading closest to Danny's words in Rules
 - [x] 6. Plan a lesson (targets) + year plan re-dating
 - [x] 7. Settings + MCP tools
 - [ ] 8. Full test run, branch pushed, Danny reviews; TestFlight only when Danny says (full suite 5,159 passed and branch pushed 2026-11-29; waiting on Danny's review)
+- [x] 9. Pick a strand: finished strands hidden, prerequisites greyed (bb1e21972; TestFlight 300000000050, 2026-11-30)
+- [x] 10. Only the Mac adds picks (be70cfce9)
+- [x] 11. Subject modes: In order / Whole class / When ready, Mark ready, `mark_ready` over MCP
+- [ ] 12. TestFlight with 10 and 11 together, only when Danny says

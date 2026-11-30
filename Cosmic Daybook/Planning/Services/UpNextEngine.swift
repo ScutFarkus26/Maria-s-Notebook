@@ -176,10 +176,25 @@ nonisolated struct UpNextPlanner {
         (dates ?? []).filter { $0 < day }.max() ?? .distantPast
     }
 
+    // MARK: Modes
+
+    func mode(_ subject: UpNextSubject) -> UpNextMode { input.settings.mode(subject) }
+
+    /// Whether a pick in the subject takes a place in the day: everything but
+    /// "Whole class", which neither counts toward the limit nor takes her day.
+    func countsTowardDay(_ subject: UpNextSubject) -> Bool { mode(subject) != .wholeClass }
+
+    /// The subject a lesson marked ready counts as: its area's, or
+    /// Geography for a History lesson.
+    func readySubject(_ lessonID: String) -> UpNextSubject? {
+        guard let lesson = input.lessons[lessonID] else { return nil }
+        return lesson.subject ?? (UpNextSubject.isHistory(lesson.strand.area) ? .geography : nil)
+    }
+
     // MARK: Strands
 
     func strands(child: String, subject: UpNextSubject) -> [UpNextStrand] {
-        if isResting(child: child, subject: subject) { return [] }
+        if isResting(child: child, subject: subject) || mode(subject) != .inOrder { return [] }
         return input.currentStrands[child]?[subject] ?? []
     }
 
@@ -237,14 +252,14 @@ nonisolated struct UpNextPlanner {
                 isBigGroup: plan.children.count > input.settings.largestGroup && lesson?.bigGroupOK == true,
                 planID: plan.id
             ))
-            busy.formUnion(plan.children)
+            if countsTowardDay(subject) { busy.formUnion(plan.children) }
             record(children: plan.children, lessonID: plan.lessonID, subject: subject, on: date)
         }
 
         // Absent children count as missing from their group; Not today only
         // takes her out of today's line (candidateGroups).
         let missing = input.absent[date] ?? []
-        var used = day.picks.count + (input.otherLessons[date] ?? 0)
+        var used = day.picks.filter { countsTowardDay($0.subject) }.count + (input.otherLessons[date] ?? 0)
         if isToday, input.todayWritten { return day }
         var settled = Set(day.picks.map(\.lessonID))
         let previousDay = index > 0 ? days[index - 1] : .distantPast
@@ -290,7 +305,9 @@ nonisolated struct UpNextPlanner {
         let gone = members.filter { missing.contains($0.child) }
         guard !present.isEmpty else { return nil }
 
-        if members.count == 1, let lone = present.first, someoneBehind(lessonID: lessonID, besides: [lone.child]) {
+        let inOrder = mode(members[0].subject) == .inOrder
+        if inOrder, members.count == 1, let lone = present.first,
+           someoneBehind(lessonID: lessonID, besides: [lone.child]) {
             let key = UpNextEngine.holdKey(childID: lone.child, lessonID: lessonID)
             let since = heldSince[key] ?? date
             if schoolDays(from: since, to: date) < input.settings.waitForGroupDays {
@@ -309,7 +326,7 @@ nonisolated struct UpNextPlanner {
                 return nil
             }
             let everyone = Set(members.map(\.child))
-            for child in gone where !someoneStillComing(lessonID: lessonID, besides: everyone) {
+            for child in gone where inOrder && !someoneStillComing(lessonID: lessonID, besides: everyone) {
                 let flag = UpNextFlag(kind: .oneOnOne, childID: child.child, lessonID: lessonID)
                 if !flags.contains(flag) { flags.append(flag) }
             }
@@ -328,11 +345,11 @@ nonisolated struct UpNextPlanner {
         for child in input.children.map(\.id) where !busy.contains(child) && !skipped.contains(child) {
             let lastAny = (subjectDays[child] ?? [:]).values.map { lastDay($0, before: date) }.max() ?? .distantPast
             for subject in UpNextSubject.allCases
-            where !isCovered(child: child, subject: subject, at: index)
+            where countsTowardDay(subject)
+                && !isCovered(child: child, subject: subject, at: index)
                 && !isWaitingOnAnswer(child: child, subject: subject) {
-                for strand in strands(child: child, subject: subject) {
-                    guard let lessonID = nextLesson(child: child, strand: strand),
-                          !settled.contains(lessonID),
+                for lessonID in offered(child: child, subject: subject) {
+                    guard !settled.contains(lessonID),
                           !(isToday && notReady(child: child, lessonID: lessonID, today: true, on: date))
                     else { continue }
                     groups[lessonID, default: []].append(Candidate(
@@ -345,6 +362,24 @@ nonisolated struct UpNextPlanner {
             }
         }
         return groups.mapValues { $0.sorted(by: precedes) }
+    }
+
+    /// The lessons she could take in a subject: the next in each strand ("In
+    /// order"), or those marked ready for her she hasn't had and that aren't
+    /// already planned ("When ready").
+    func offered(child: String, subject: UpNextSubject) -> [String] {
+        switch mode(subject) {
+        case .wholeClass:
+            return []
+        case .inOrder:
+            return strands(child: child, subject: subject).compactMap { nextLesson(child: child, strand: $0) }
+        case .whenReady:
+            let had = had[child] ?? []
+            let planned = Set(input.plans.filter { $0.children.contains(child) }.map(\.lessonID))
+            return (input.ready[child] ?? []).filter { lessonID in
+                readySubject(lessonID) == subject && !had.contains(lessonID) && !planned.contains(lessonID)
+            }.sorted { (input.lessons[$0]?.name ?? $0) < (input.lessons[$1]?.name ?? $1) }
+        }
     }
 
     /// Within a group: first in line, then the longest without any lesson,

@@ -60,7 +60,7 @@ nonisolated extension UpNextPlanner {
                 lessonID: lessonID, subject: subject, children: sorted, half: plan?.half ?? .morning,
                 isTarget: plan?.isTarget ?? false, isGiven: true
             ))
-            busy.formUnion(sorted)
+            if countsTowardDay(subject) { busy.formUnion(sorted) }
         }
     }
 

@@ -24,6 +24,14 @@ struct UpNextFixture {
             children: children.map { UpNextChild(id: $0, name: $0) },
             lessons: [:], strandLessons: [:], currentStrands: [:], given: [:]
         )
+        // The rules tests were written for every subject in order; the
+        // modes tests set their own.
+        input.settings.modes = Dictionary(uniqueKeysWithValues: UpNextSubject.allCases.map { ($0, .inOrder) })
+    }
+
+    /// Marks lessons ready for her (an Inbox plan naming her).
+    mutating func ready(_ child: String, _ lessonIDs: String...) {
+        input.ready[child, default: []].formUnion(lessonIDs)
     }
 
     mutating func strand(_ area: String, _ sequence: String, count: Int, bigGroup: Set<String> = []) {
