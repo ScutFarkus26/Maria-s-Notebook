@@ -1,6 +1,6 @@
 # Up next: an automatic lesson rotation (trial)
 
-> **Working on it.** (started 2026-11-28, branch `up-next-line`)
+> **Working on it.** (started 2026-11-28 on branch `up-next-line`; on main from 2026-11-30, still a trial)
 > In short: an "Up next" line on Today that picks each school day's lessons by itself, rotating each upper elementary child through Math, Geometry, Language, Biology and Geography, so Danny stops dragging cards onto the week calendar. A TRIAL: nothing is removed.
 
 Status checklist at the bottom. This file is the handoff: a fresh session reads it and continues from the first unticked box.
@@ -103,4 +103,4 @@ Where the plan left a choice open, the reading closest to Danny's words in Rules
 - [x] 9. Pick a strand: finished strands hidden, prerequisites greyed (bb1e21972; TestFlight 300000000050, 2026-11-30)
 - [x] 10. Only the Mac adds picks (be70cfce9)
 - [x] 11. Subject modes: In order / Whole class / When ready, Mark ready, `mark_ready` over MCP
-- [ ] 12. TestFlight with 10 and 11 together, only when Danny says
+- [x] 12. On main and TestFlight 300000000051 with 10 and 11 together (Danny, 2026-11-30; full suite 5,176 passed)
