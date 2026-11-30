@@ -22,12 +22,10 @@ extension UpNextTodayModel {
         return "Next in \(lesson.strand.sequence): \(next.name) joins her line now."
     }
 
-    /// The strands a subject can draw from, by area then name.
-    func strands(for subject: UpNextSubject) -> [UpNextStrand] {
-        guard let input = loaded?.input else { return [] }
-        return input.strandLessons.keys
-            .filter { strand in subject.areas.contains { $0.caseInsensitiveCompare(strand.area) == .orderedSame } }
-            .sorted { ($0.area, $0.sequence) < ($1.area, $1.sequence) }
+    /// The strands Pick a strand offers her in a subject: not the ones she
+    /// has finished, and the ones needing a prerequisite last (`UpNextStrandOptions`).
+    func strandOptions(child: String, subject: UpNextSubject) -> [UpNextStrandOption] {
+        loaded?.input.strandOptions(child: child, subject: subject) ?? []
     }
 
     /// A child's current strands in a subject (one or two).

@@ -151,6 +151,9 @@ nonisolated struct UpNextInput: Sendable {
     var lessons: [String: UpNextLesson]
     /// Each strand's lessons in order, teacher notes already left out.
     var strandLessons: [UpNextStrand: [String]]
+    /// lesson → its prerequisite lessons that are in the line's library
+    /// (`CDLesson.prerequisiteLessonIDs`). Only Pick a strand reads it.
+    var prerequisites: [String: [String]] = [:]
     /// Each child's current strands per subject (Danny's pick, else the strand
     /// of her latest lesson in it this school year). Usually one; Danny may keep
     /// two in Math or Language. A subject with none is skipped until he picks.

@@ -147,27 +147,37 @@ struct UpNextStrandPicker: View {
     @State private var chosen: [UpNextStrand] = []
     @State private var everyoneWithout = false
 
+    /// Finished strands left out; ones needing a prerequisite greyed, last.
+    private var options: [UpNextStrandOption] {
+        model.strandOptions(child: pick.child.id, subject: pick.subject)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    ForEach(model.strands(for: pick.subject), id: \.self) { strand in
+                    ForEach(options) { option in
                         Button {
-                            toggle(strand)
+                            toggle(option.strand)
                         } label: {
                             HStack {
                                 VStack(alignment: .leading) {
-                                    Text(strand.sequence)
-                                    if UpNextSubject.isHistory(strand.area) {
+                                    Text(option.strand.sequence)
+                                    if UpNextSubject.isHistory(option.strand.area) {
                                         Text("History").font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    if let needs = option.needsLine {
+                                        Text(needs).font(.caption).foregroundStyle(.secondary)
                                     }
                                 }
                                 Spacer()
-                                if chosen.contains(strand) { Image(systemName: "checkmark") }
+                                if chosen.contains(option.strand) { Image(systemName: "checkmark") }
                             }
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .disabled(!option.isAvailable)
+                        .foregroundStyle(option.isAvailable ? .primary : .secondary)
                     }
                 } header: {
                     Text("\(pick.child.name) · \(pick.subject.title)")
@@ -190,7 +200,10 @@ struct UpNextStrandPicker: View {
         #if os(macOS)
         .frame(minWidth: 380, minHeight: 440)
         #endif
-        .onAppear { chosen = model.currentStrands(child: pick.child.id, subject: pick.subject) }
+        .onAppear {
+            let offered = Set(options.filter(\.isAvailable).map(\.strand))
+            chosen = model.currentStrands(child: pick.child.id, subject: pick.subject).filter(offered.contains)
+        }
     }
 
     private func toggle(_ strand: UpNextStrand) {

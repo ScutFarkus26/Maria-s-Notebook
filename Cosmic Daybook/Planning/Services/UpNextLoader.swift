@@ -80,6 +80,7 @@ struct UpNextLoader {
             currentStrands: currentStrands(children: childIDs, library: library, given: given, today: today),
             given: given
         )
+        input.prerequisites = library.prerequisites
         input.plans = calendarPlans.plans
         input.unrecordedPlans = calendarPlans.unrecorded
         input.otherLessons = calendarPlans.otherLessons
@@ -158,6 +159,8 @@ struct UpNextLoader {
         var strandLessons: [UpNextStrand: [String]] = [:]
         /// subject → the strands it may draw from, by area then name.
         var strandsBySubject: [UpNextSubject: [UpNextStrand]] = [:]
+        /// lesson → its prerequisites that are in the library too.
+        var prerequisites: [String: [String]] = [:]
     }
 
     /// The lessons in the five subjects' areas and History, in sequence order.
@@ -182,6 +185,12 @@ struct UpNextLoader {
             where subject.areas.contains(where: { $0.caseInsensitiveCompare(subArea.area) == .orderedSame }) {
                 library.strandsBySubject[subject, default: []].append(strand)
             }
+        }
+        for lesson in all {
+            guard let id = lesson.id?.uuidString, library.lessons[id] != nil else { continue }
+            let listed = lesson.prerequisiteLessonUUIDs.map(\.uuidString)
+                .filter { $0 != id && library.lessons[$0] != nil }
+            if !listed.isEmpty { library.prerequisites[id] = listed }
         }
         return library
     }
