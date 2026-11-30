@@ -7,6 +7,10 @@
 //  the 3:45 check read them like any other plan. The rest of the week is
 //  never written.
 //
+//  Only the Mac writes (Danny, 2026-11-30): two devices opening Today before
+//  iCloud caught up would each add the same picks. iPhone and iPad show the
+//  line and save his answers; the Mac's next look acts on them.
+//
 //  It only ever adds. It never closes, discards, records or moves a plan
 //  someone else made: a plan Danny answered "not given" stays on its day. The
 //  only plans it reuses are one already on today for the same lesson and
@@ -24,11 +28,23 @@ struct UpNextWriter {
     var ledger: UpNextLedger = .synced
     var calendar: Calendar = AppCalendar.shared
 
+    /// Whether this device adds picks to the calendar: the Mac only.
+    var writesPicks: Bool = UpNextWriter.writesOnThisDevice
+
     private static let logger = Logger(subsystem: "CosmicDaybook", category: "UpNext")
 
-    /// Whether today's picks still need writing.
+    /// Only the Mac adds Up next's picks.
+    nonisolated static var writesOnThisDevice: Bool {
+        #if os(macOS)
+        true
+        #else
+        false
+        #endif
+    }
+
+    /// Whether today's picks still need writing on this device.
     func needsWrite(_ loaded: UpNextLoader.Loaded) -> Bool {
-        loaded.isSchoolDay && !loaded.input.todayWritten
+        writesPicks && loaded.isSchoolDay && !loaded.input.todayWritten
     }
 
     /// Writes today's new picks and marks the day written. Returns the plans

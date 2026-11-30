@@ -37,6 +37,8 @@ struct UpNextTodayModelTests {
         #expect(CoreDataTestHelpers.save(context))
         let model = UpNextTodayModel()
         model.ledger = .inMemory()
+        // The Mac, which adds picks; iPhone and iPad are covered below.
+        model.writesPicks = true
         return Fixture(
             context: context, model: model, today: try CoreDataTestHelpers.day("2026-11-30"),
             fractions: fractions, children: children
@@ -185,5 +187,35 @@ struct UpNextTodayModelTests {
         let thirdDay = try #require(third.plannedDate)
         #expect(thirdDay > fixture.today)
         #expect(later.plannedDate == farOff)
+    }
+
+    @Test("On iPhone and iPad nothing is added: the line waits for the Mac, then shows its picks")
+    func iPhoneWaitsForTheMac() throws {
+        let fixture = try seed()
+        let phone = UpNextTodayModel()
+        phone.ledger = fixture.model.ledger
+        phone.writesPicks = false
+        func openPlans() -> Int {
+            fixture.context.safeFetch(CDFetchRequest(CDLessonAssignment.self)).filter { !$0.isPresented }.count
+        }
+
+        phone.refresh(context: fixture.context, now: fixture.today)
+        #expect(phone.isActive)
+        #expect(phone.cards.isEmpty)
+        #expect(phone.waitingOnMac == UpNextTodayModel.waitingOnMacLine)
+        #expect(openPlans() == 0)
+
+        // A top-up asked for on the phone is still the Mac's to do.
+        phone.ledger.requestTopUp(on: fixture.today)
+        phone.refresh(context: fixture.context, now: fixture.today)
+        #expect(openPlans() == 0)
+
+        // The Mac writes; the phone shows the Mac's card.
+        fixture.model.refresh(context: fixture.context, now: fixture.today)
+        #expect(openPlans() == 1)
+        phone.refresh(context: fixture.context, now: fixture.today)
+        #expect(phone.waitingOnMac == nil)
+        #expect(phone.cards.map(\.lessonName) == ["Fractions 2"])
+        #expect(phone.cards.first?.planObjectID != nil)
     }
 }

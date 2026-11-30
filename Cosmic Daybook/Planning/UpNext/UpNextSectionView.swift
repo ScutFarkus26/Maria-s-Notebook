@@ -32,6 +32,12 @@ struct UpNextSectionView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     topLine
                     banners
+                    if let waiting = model.waitingOnMac {
+                        Text(waiting)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if let message = model.message {
                         Text(message)
                             .font(.caption)

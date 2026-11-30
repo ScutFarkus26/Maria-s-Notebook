@@ -92,7 +92,7 @@ struct UpNextWriterTests {
     @Test("The morning write adds today's picks once, as planned presentations")
     func writesOnce() throws {
         let fixture = try seed()
-        let writer = UpNextWriter(context: fixture.context, ledger: fixture.ledger)
+        let writer = UpNextWriter(context: fixture.context, ledger: fixture.ledger, writesPicks: true)
         let loaded = loader(fixture).load(today: fixture.today)
         let result = UpNextEngine.plan(loaded.input)
         #expect(result.today.picks.map(\.lessonID) == [id(fixture.fractions[1])])
@@ -128,7 +128,7 @@ struct UpNextWriterTests {
 
         let loaded = loader(fixture).load(today: fixture.today)
         let result = UpNextEngine.plan(loaded.input)
-        UpNextWriter(context: fixture.context, ledger: fixture.ledger).writeToday(result, loaded: loaded)
+        UpNextWriter(context: fixture.context, ledger: fixture.ledger, writesPicks: true).writeToday(result, loaded: loaded)
 
         #expect(old.state == .scheduled)
         #expect(old.scheduledFor.map { AppCalendar.shared.isDate($0, inSameDayAs: oldDay) } == true)
@@ -136,6 +136,30 @@ struct UpNextWriterTests {
         // Ava waits in Math for Danny's answer; the others still get theirs.
         #expect(result.today.picks.first?.children.contains(ava.uuidString) == false)
         #expect(result.grid[ava.uuidString]?[.math] == .notRecorded(oldDay))
+    }
+
+    @Test("Only the Mac adds picks: iPhone and iPad never do")
+    func onlyTheMacWrites() {
+        #if os(macOS)
+        #expect(UpNextWriter.writesOnThisDevice)
+        #else
+        #expect(!UpNextWriter.writesOnThisDevice)
+        #endif
+    }
+
+    @Test("A device that doesn't write adds no plan and leaves the day unmarked")
+    func nonWritingDeviceAddsNothing() throws {
+        let fixture = try seed()
+        let writer = UpNextWriter(context: fixture.context, ledger: fixture.ledger, writesPicks: false)
+        let loaded = loader(fixture).load(today: fixture.today)
+        let result = UpNextEngine.plan(loaded.input)
+        #expect(!result.today.picks.isEmpty)
+
+        #expect(!writer.needsWrite(loaded))
+        #expect(writer.writeToday(result, loaded: loaded) == [])
+        let plans = fixture.context.safeFetch(CDFetchRequest(CDLessonAssignment.self)).filter { !$0.isPresented }
+        #expect(plans.isEmpty)
+        #expect(fixture.ledger.written(on: fixture.today) == nil)
     }
 }
 

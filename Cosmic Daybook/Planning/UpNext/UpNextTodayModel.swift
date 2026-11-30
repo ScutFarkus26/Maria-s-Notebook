@@ -58,6 +58,8 @@ final class UpNextTodayModel {
     private(set) var isActive = false
     /// A plain sentence after a button, or a failure.
     var message: String?
+    /// On iPhone and iPad before the Mac has added today's picks.
+    private(set) var waitingOnMac: String?
 
     private(set) var result: UpNextResult?
     private(set) var loaded: UpNextLoader.Loaded?
@@ -66,6 +68,10 @@ final class UpNextTodayModel {
 
     @ObservationIgnored var ledger: UpNextLedger = .synced
     @ObservationIgnored var calendar: Calendar = AppCalendar.shared
+    /// Whether this device adds picks to the calendar (the Mac only).
+    @ObservationIgnored var writesPicks = UpNextWriter.writesOnThisDevice
+
+    nonisolated static let waitingOnMacLine = "Today's picks are added on your Mac. Open Cosmic Daybook there."
 
     // MARK: - Refresh
 
@@ -93,7 +99,9 @@ final class UpNextTodayModel {
         }
         let changed = changes?.consume(pendingIn: context) ?? true
         let today = calendar.startOfDay(for: now)
-        guard changed || refreshedDay != today || !isActive else { return }
+        // An answer saved on the iPhone or iPad arrives as a top-up request.
+        let topUp = writesPicks && ledger.topUpRequested(on: today)
+        guard changed || topUp || refreshedDay != today || !isActive else { return }
         refreshedDay = today
         refresh(context: context, now: now)
     }
@@ -110,8 +118,12 @@ final class UpNextTodayModel {
             result = nil
             return
         }
+        let writer = UpNextWriter(context: context, ledger: ledger, calendar: calendar, writesPicks: writesPicks)
+        // A device that doesn't write shows only what is on the calendar, so
+        // no card stands for a plan that isn't there.
+        waitingOnMac = !writesPicks && ledger.written(on: loaded.input.today) == nil ? Self.waitingOnMacLine : nil
+        if !writesPicks { loaded.input.todayWritten = true }
         var result = UpNextEngine.plan(loaded.input)
-        let writer = UpNextWriter(context: context, ledger: ledger, calendar: calendar)
         if writer.needsWrite(loaded), writer.writeToday(result, loaded: loaded) != nil {
             loaded = loader.load(today: now)
             result = UpNextEngine.plan(loaded.input)
