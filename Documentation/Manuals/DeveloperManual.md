@@ -917,7 +917,7 @@ The daily dashboard. Shows everything relevant to the selected date.
 | `scheduledMeetings` / `completedMeetings` | Meetings |
 | `attendanceSummary` | Attendance stats |
 | `recentNotes` | Recent observations |
-| `stillPracticingLines` | Presentation id → "Still practicing: Maya S (Bead Addition)" for each lesson not yet given with a child whose practice is still open (`TodayViewModel+StillPracticing.swift`, set in `reload`; read by `LessonListRow.stillPracticing`) |
+| `checkFirstLines` | Presentation id → child id → "Check first: Bead Addition practice" for each lesson not yet given with a child whose practice is still open (`TodayViewModel+CheckFirst.swift`, set in `reload`; read by `LessonListRow.checkFirst`) |
 
 ### Supporting Components
 
@@ -929,7 +929,7 @@ The daily dashboard. Shows everything relevant to the selected date.
 
 There is no day pad card: `TodayViewDayPadSection`, `DayPadEditor`, `TodaySection.dayPad` and the Today button and menu item went on 2026-11-22. The day note is still the `CDDayPad` record, edited in the Calendar; its fetch moved to `PerpetualCalendar/TodayDataFetcher+DayPad.swift`, and `todayDayPadExpanded` stays on the backed-up preferences list. The Parent Reports section and `TodaySection.parentReports` are gone too.
 
-The lesson-loop additions to Today live in `Today/Views/TodayView+QuickNote.swift` (`markGivenWithQuickNote`, `openLessonQuickNote(for:)`): the Next card's **Given — Quick Note** button, the same item in every unpresented row's context menu, and **Quick Note…** on a presented row. `ActiveSheet` gains `.lessonQuickNote(presentationID:)`. "Mark Presented Now" also records `LessonQuickNoteTarget.lastGivenID`.
+The lesson-loop additions to Today live in `Today/Views/TodayView+QuickNote.swift` (`openGiven(_:)`, `openTakeOff(_:notReady:)`, `openLessonQuickNote(for:)`): the Next row's **Given** button (⌘↩) and **Given…** in every unpresented row's menu open `UpNextRecordSheet` for any planned lesson (`UpNextTodayModel.given(for:…)` / `record`, which leaves absent children planned, gives lessons outside Up next's line no ledger marks, saves the note as a quick note and sets `LessonQuickNoteTarget.lastGivenID`); **Quick Note…** stays on a presented row. `ActiveSheet` has `.given`, `.takeOff` and `.lessonQuickNote(presentationID:)` (plan "One lesson list on Today").
 
 ### Reload Strategy
 

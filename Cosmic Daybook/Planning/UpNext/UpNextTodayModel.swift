@@ -3,9 +3,10 @@
 //  Cosmic Daybook
 //
 //  What Today's Up next section shows: the engine's plan for today and the
-//  rest of the week, turned into picks for Today's lesson rows, notices and preview tiles in plain
-//  words. On a school day's first look it writes today's picks onto the
-//  calendar (`UpNextWriter`), once; after that it only reads.
+//  rest of the week, turned into picks for Today's lesson rows, notices
+//  and preview tiles in plain words. On a school day's first look it writes
+//  today's picks onto the calendar (`UpNextWriter`), once; after that it
+//  only reads.
 //
 //  The buttons (Given, Not ready, Not today) are in +Actions.
 //

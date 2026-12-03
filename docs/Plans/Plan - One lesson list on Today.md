@@ -1,6 +1,6 @@
 # One lesson list on Today
 
-> **Working on it.** (started 2026-12-02 on branch `today-one-list`)
+> **Working on it.** (built 2026-12-03 on branch `today-one-list`, not merged: waiting on Danny's review and the questions below)
 > In short: Today draws each lesson once, in the Lessons list, with the useful parts of the Up next cards moved onto its rows; Up next shrinks to a strip of notices and buttons above the list.
 
 Status checklist at the bottom. This file is the handoff: a fresh session reads it and continues from the first unticked box.
@@ -35,12 +35,32 @@ Mostly a cut on screen (CLAUDE.md: look for a cut with every feature):
 
 Each step builds and passes its tests before the next.
 
+## What was built
+
+- **Rows**: `Today/Views/Rows/TodayLessonListRow.swift` (`LessonListRow` forms `.standard`, `.open`, `.compact`; `LessonRowUpNext`, `LessonRowAction`); the agenda (`TodayViewAgendaSection.swift`) draws the Next row open and the rest compact, and builds the … menu and the context menu from the same actions.
+- **Check first**: `TodayViewModel+CheckFirst.swift` (was +StillPracticing) gives each lesson child → "Check first: … practice" (`WorkToShowFirst.checkFirstLine`), the same words Up next used.
+- **Given**: `UpNextTodayModel.given(for:…)` and `record(_:_:…)` in `UpNextTodayModel+Actions.swift`; `UpNextRecordSheet` takes an `UpNextGiven`. The sheets open from `TodayView` (`TodayView+Sheets.swift`, `TodayView+QuickNote.swift`: `openGiven`, `openTakeOff`). `markLessonPresented` left the agenda; `LessonQuickNote.markGiven` and `TodayMarkPresented` are now used only by tests (a cut for later, Danny's call).
+- **The strip**: `UpNextSectionView` (summary and buttons, notices, preview), `UpNextGivenOrNot` (inline "Given or not?"), `UpNextDayCheck` (pure lines plus `UpNextTodayModel.updateDayCheck`, called from `TodayViewModel.reload`; today's Schedules picture comes from the loader's `awayToday`), `unplacedLine`. `UpNextCardView.swift` became `UpNextStripParts.swift` (chip, tag, preview row); `UpNextReviewSheet` and the model's `Unrecorded` banner are gone.
+- **Tests**: `UpNextTodayModelTests` (+Rows, +Given, +Strip with `answerGiven`), `UpNextDayCheckTests`, `TodayOneListPictureTests`, `LessonLoopScreenTests`.
+- **Pictures** (sample names, drawn from the real views): `docs/Pictures/One lesson list/` (`one-list-rows-*`, `one-list-strip-*`, iPhone and Mac widths, light and dark); `docs/Pictures/Lesson loop/today-next-card-*` redrawn.
+- **No schema change.** Nothing records, discards or moves a plan without a tap.
+
+## Open questions for Danny
+
+In Tide: [Answer the five questions](tide://box/Areas/App%20Development/Cosmic%20Daybook/To%20do.md?text=Answer%20the%20five%20questions%20at%20the%20end%20of%20the%20One%20lesson%20list%20on%20Today%20plan%20%28note%20default%2C%20Sample%20Class%2C%20Not%20ready%20on%20every%20row%2C%20two%20leftovers%2C%20the%20day%20check%29).
+
+1. The Given sheet's note is saved as a quick note tagged "to fill in" (the coordinator's default). Keep it, or save it as a group note? One switch: `UpNextRecording.notesAreQuickNotes`.
+2. Up next stays off in the Sample Class (its marks would land in the real notebook's app-wide ledger), so on the Sample Class the rows have no chips and there is no strip. Turn it on there with a separate ledger?
+3. Not ready and Not today show only on rows Up next picked (they are rotation marks). Offer them on every row?
+4. `TodayMarkPresented` and `LessonQuickNote.markGiven` are left for tests only: remove them?
+5. The day check counts every lesson on Today's list (given ones too, adolescent lessons too) against the daily limit, and conflicts are a child in two lessons in the same half, or a lesson during a co-teacher's group or after she leaves early. Is that what "account for conflicts" meant?
+
 ## Status
 
-- [ ] 1. Model lookup (`cardsByPlanID`, `card(for:)`, strand position) + tests
-- [ ] 2. `LessonListRow` optional parts (chip, tags, strand position, child lines, open / compact) + picture tests
-- [ ] 3. The agenda passes the pick; both lists still show
-- [ ] 4. Given / Not ready / Not today on rows, sheets lifted to TodayView, ⌘↩, absent handling, non-rotation lessons, tests
-- [ ] 5. Up next cards removed, non-Next rows compact
-- [ ] 6. Inline Given / Not given, day check line with conflicts, tests (incl. `answerGiven`)
-- [ ] 7. Docs, file headers, full test suites
+- [x] 1. Model lookup (`cardsByPlanID`, `card(for:)`, strand position) + tests
+- [x] 2. `LessonListRow` optional parts (chip, tags, strand position, child lines, open / compact) + picture tests
+- [x] 3. The agenda passes the pick; both lists still show
+- [x] 4. Given / Not ready / Not today on rows, sheets lifted to TodayView, ⌘↩, absent handling, non-rotation lessons, tests
+- [x] 5. Up next cards removed, non-Next rows compact
+- [x] 6. Inline Given / Not given, day check line with conflicts, tests (incl. `answerGiven`)
+- [x] 7. Docs, file headers, full test suites (2026-12-03: Mac build clean; notebook 5,197 tests, Assistant 663 on the iPhone SE iOS 26.5, zone suites under GMT-0800 46, all pass)

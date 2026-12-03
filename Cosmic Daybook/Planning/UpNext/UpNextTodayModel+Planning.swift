@@ -2,7 +2,7 @@
 //  UpNextTodayModel+Planning.swift
 //  Cosmic Daybook
 //
-//  What the sheets beside the cards need: the next lesson in a strand, the
+//  What the strip and its sheets need: the next lesson in a strand, the
 //  strands to pick from, the unrecorded plans and their answers, and Plan a
 //  lesson (a target) with its "what changes" preview.
 //
