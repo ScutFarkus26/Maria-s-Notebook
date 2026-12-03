@@ -118,11 +118,6 @@ struct LessonListRow: View {
     var givenShortcut: KeyboardShortcut?
     /// The … menu; none drawn when empty.
     var menuActions: [LessonRowAction] = []
-    // The standard form's older parts (until the agenda moves to open / compact).
-    var onPresent: (() -> Void)?
-    var presentShortcut: KeyboardShortcut?
-    var onGivenQuickNote: (() -> Void)?
-    var stillPracticing: String?
 
     private var accessibilityLabelText: String {
         var label = "Lesson: \(lessonName)"
@@ -167,48 +162,22 @@ struct LessonListRow: View {
     // MARK: Standard
 
     private var standardBody: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        timeText
-                        titleText(AppTheme.ScaledFont.calloutSemibold)
-                    }
-                    if !children.isEmpty {
-                        TodayStudentChips(chips: children)
-                    }
-                    if let stillPracticing {
-                        Label(stillPracticing, systemImage: WorkToShowFirst.glyph)
-                            .font(AppTheme.ScaledFont.caption)
-                            .foregroundStyle(.orange)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    timeText
+                    titleText(AppTheme.ScaledFont.calloutSemibold)
                 }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(accessibilityLabelText)
-                .accessibilityHint("Views lesson details")
-                Spacer(minLength: 8)
-                trailingStatus
-                planButton
-            }
-            if onMoveAbsent != nil || onPresent != nil || onGivenQuickNote != nil {
-                HStack(spacing: 8) {
-                    if let onMoveAbsent {
-                        Button(moveAbsentTitle, action: onMoveAbsent)
-                            .buttonStyle(.borderless)
-                            .font(AppTheme.ScaledFont.caption)
-                    }
-                    Spacer(minLength: 0)
-                    if let onGivenQuickNote {
-                        Button(LessonQuickNote.givenTitle, action: onGivenQuickNote)
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                    }
-                    if let onPresent {
-                        TodayNextButton(title: "Present", shortcut: presentShortcut, action: onPresent)
-                    }
+                if !children.isEmpty {
+                    TodayStudentChips(chips: children)
                 }
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(accessibilityLabelText)
+            .accessibilityHint("Views lesson details")
+            Spacer(minLength: 8)
+            trailingStatus
+            planButton
         }
     }
 

@@ -5,7 +5,7 @@ import Testing
 
 /// Pictures of the lesson loop's screens, drawn from the real views with
 /// `ImageRenderer` (`LessonTimePictures`): Today's Next card with "Given —
-/// Quick Note" and its "Still practicing" line, the present-a-lesson picker's
+/// Quick Note" (now the open row's Given and "Check first" lines), the present-a-lesson picker's
 /// rows and the Class Grid's Groups button. Saved when the run asks
 /// (`TEST_RUNNER_LESSON_TIME_SHOT_DIR`); the plan keeps them in
 /// `docs/Pictures/Lesson loop/`.
@@ -40,19 +40,16 @@ extension LessonLoopScreenTests {
     }
 
     private var nextCard: some View {
-        LessonListRow(
+        let maya = TodayStudentChips.Chip(id: UUID(), name: "Maya S")
+        return LessonListRow(
             lessonName: "Stamp Game Addition",
             startTime: nil,
-            children: [
-                .init(id: UUID(), name: "Maya S"), .init(id: UUID(), name: "Theo L"),
-                .init(id: UUID(), name: "Ora K", isAbsent: true)
-            ],
+            children: [maya, .init(id: UUID(), name: "Theo L"), .init(id: UUID(), name: "Ora K", isAbsent: true)],
             hereText: "2 of 3 here",
             isPresented: false,
-            onPresent: {},
-            presentShortcut: nil,
-            onGivenQuickNote: {},
-            stillPracticing: "Still practicing: Maya S (Bead Addition)"
+            form: .open,
+            checkFirst: [maya.id: "Check first: Bead Addition practice"],
+            onGiven: {}
         )
         .todayNextHighlight(true)
         .padding()

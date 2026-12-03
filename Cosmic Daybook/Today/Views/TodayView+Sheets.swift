@@ -11,7 +11,7 @@ extension TodayView {
     /// for a todo, the inspector).
     enum ActiveSheet: Identifiable {
         case quickNote(studentIDs: Set<UUID>?)
-        /// The quick note at the lesson ("Given — Quick Note"): a sheet on the
+        /// The quick note on a lesson given today (a row's Quick Note…): a sheet on the
         /// iPad and iPhone; the Mac opens its Quick Note window instead.
         case lessonQuickNote(presentationID: UUID)
         /// A new to-do, starting on the day Today lists (`TodayTodoDay.newTodoDate`,

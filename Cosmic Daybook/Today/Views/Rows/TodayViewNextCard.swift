@@ -1,9 +1,7 @@
 // TodayViewNextCard.swift
-// The Next card: the first lesson on the plan not yet given, drawn
-// highlighted in place with a Present button (⌘↩).
-//
-// It does what the old Right Now hero's "Next up" play button did — opens the
-// lesson — and replaced that hero on every platform. With no lesson pending it
+// The Next card: the first lesson on the plan not yet given, drawn open and
+// highlighted in place with its Given button (⌘↩, plan "One lesson list on
+// Today"; tapping the row opens the lesson). With no lesson pending it
 // falls back to the first due check-in, which lives in the todo list rather
 // than on the plan, so that one is drawn as a card of its own at the top of
 // the Lessons section.

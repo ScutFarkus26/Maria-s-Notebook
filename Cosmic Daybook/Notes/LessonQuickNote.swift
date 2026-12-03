@@ -101,9 +101,6 @@ enum LessonQuickNote {
 
     // MARK: - Words
 
-    /// The action's name on Today's rows and Next card.
-    static let givenTitle = "Given — Quick Note"
-
     /// What the note's header says about the lesson: "Given today", or "Not
     /// marked given yet" for a lesson still in progress.
     static func statusLine(for presentation: CDLessonAssignment) -> String {

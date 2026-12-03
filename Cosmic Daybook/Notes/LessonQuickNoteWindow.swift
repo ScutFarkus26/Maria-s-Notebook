@@ -3,7 +3,7 @@
 //  Cosmic Daybook
 //
 //  The Mac's Quick Note: one small floating window with one field, opened by
-//  Today's "Given — Quick Note" and by File › Quick Note on the Lesson (⌃⌘J).
+//  a Today row's Quick Note… and by File › Quick Note on the Lesson (⌃⌘J).
 //
 //  A plain `Window` scene, as the plan's Apple guidance says: not a
 //  `UtilityWindow` (it hides while the app is inactive, and isn't said to

@@ -1,68 +1,15 @@
 //
-//  UpNextCardView.swift
+//  UpNextStripParts.swift
 //  Cosmic Daybook
 //
-//  One lesson in Up next: its subject, Target and Big group tags, the lesson,
-//  each child with what to check first, any suggestion line, and the three
-//  buttons. Also the rest-of-the-week row under the cards.
+//  Pieces of Up next drawn on Today: the subject chip and the small tags
+//  ("Target", "Lines · 3 of 7") a lesson row wears, and the rest-of-the-week
+//  row at the foot of the Up next strip. The lessons themselves are rows of
+//  the Lessons list (plan "One lesson list on Today"); there are no Up next
+//  cards since 2026-12-03.
 //
 
 import SwiftUI
-
-struct UpNextCardView: View {
-    let card: UpNextTodayModel.Card
-    let onGiven: () -> Void
-    let onNotReady: () -> Void
-    let onNotToday: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                UpNextSubjectChip(subject: card.pick.subject)
-                if card.pick.isTarget { UpNextTag(text: "Target") }
-                if card.pick.isBigGroup { UpNextTag(text: "Big group") }
-                if card.pick.isGiven { UpNextTag(text: "Given") }
-            }
-            Text(card.lessonName)
-                .font(.subheadline.weight(.semibold))
-            VStack(alignment: .leading, spacing: 3) {
-                let anyToCheck = card.children.contains { $0.checkFirst != nil }
-                ForEach(card.children) { child in
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(child.name).font(.subheadline)
-                        if let check = child.checkFirst ?? (anyToCheck ? "Nothing to check" : nil) {
-                            Text(check)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
-            ForEach(card.pick.notes, id: \.self) { note in
-                Text(note)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .italic()
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if !card.pick.isGiven {
-                HStack(spacing: 8) {
-                    Button("Given", action: onGiven)
-                        .buttonStyle(.borderedProminent)
-                    Button("Not ready…", action: onNotReady)
-                        .buttonStyle(.bordered)
-                    Button("Not today…", action: onNotToday)
-                        .buttonStyle(.bordered)
-                }
-                .controlSize(.small)
-                .disabled(card.planObjectID == nil)
-            }
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
-    }
-}
 
 struct UpNextSubjectChip: View {
     let subject: UpNextSubject

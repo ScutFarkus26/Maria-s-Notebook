@@ -2,31 +2,24 @@
 //  UpNextSectionView.swift
 //  Cosmic Daybook
 //
-//  Today › Up next (trial): the day's lessons from the rotation, in morning
-//  and afternoon, with the banners above them and the rest of the week
-//  below. It sits above the lessons and changes nothing about them; the
-//  plans it writes in the morning show there too, like any plan.
+//  Today › Up next (trial): a strip above the Lessons list (plan "One lesson
+//  list on Today"). The summary and its buttons (Week grid, Plan a lesson,
+//  Mark ready), the notices (unrecorded plans, no strand, questions, Not
+//  today), and the rest of the week. The day's lessons are the Lessons
+//  list's rows, which carry their pick's chip, tags and buttons; the plans
+//  Up next writes in the morning are ordinary plans there.
 //
 
 import SwiftUI
 
 extension TodayView {
     var upNextListSection: some View {
-        UpNextSectionView(
-            model: viewModel.upNext,
-            onGiven: { card in
-                if let plan = viewModel.upNext.plan(for: card, in: viewContext) { openGiven(plan) }
-            },
-            onTakeOff: { card, notReady in openTakeOff(card, notReady: notReady) }
-        )
+        UpNextSectionView(model: viewModel.upNext)
     }
 }
 
 struct UpNextSectionView: View {
     let model: UpNextTodayModel
-    /// Given and Not ready / Not today open their sheets on Today.
-    let onGiven: (UpNextTodayModel.Card) -> Void
-    let onTakeOff: (UpNextTodayModel.Card, Bool) -> Void
 
     @Environment(\.managedObjectContext) private var viewContext
     @State private var showsGrid = false
@@ -51,9 +44,6 @@ struct UpNextSectionView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
-                    }
-                    ForEach(UpNextHalf.allCases, id: \.self) { half in
-                        halfColumn(half)
                     }
                     UpNextPreviewRow(model: model)
                 }
@@ -166,29 +156,6 @@ struct UpNextSectionView: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.purple.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
-    }
-
-    // MARK: - Halves
-
-    @ViewBuilder
-    private func halfColumn(_ half: UpNextHalf) -> some View {
-        let cards = model.cards.filter { $0.pick.half == half }
-        if !cards.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(half.title.uppercased())
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .tracking(0.6)
-                ForEach(cards) { card in
-                    UpNextCardView(
-                        card: card,
-                        onGiven: { onGiven(card) },
-                        onNotReady: { onTakeOff(card, true) },
-                        onNotToday: { onTakeOff(card, false) }
-                    )
-                }
-            }
-        }
     }
 }
 

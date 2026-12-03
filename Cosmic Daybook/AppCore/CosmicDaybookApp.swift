@@ -222,7 +222,7 @@ struct CosmicDaybookApp: App {
             countsAsEditor: true
         ) { MeetingSessionWindowHost(payload: $0) }
 
-        // The quick note at the lesson (Today's "Given — Quick Note", ⌃⌘J).
+        // The quick note at the lesson (a Today row's Quick Note…, ⌃⌘J).
         LessonQuickNoteWindowScene(dependencies: detailWindowDependencies)
         #endif
     }
