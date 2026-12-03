@@ -17,12 +17,20 @@ extension TodayView {
         /// A new to-do, starting on the day Today lists (`TodayTodoDay.newTodoDate`,
         /// bug hunt 2026-11-03 #54).
         case newTodo(defaultDate: Date)
+        /// Given on a lesson row: the record sheet (`UpNextRecordSheet`), for
+        /// any planned lesson. Opened here, not from the row, so a reload
+        /// that redraws the list doesn't close it.
+        case given(UpNextGiven)
+        /// Not ready… or Not today… on a row with an Up next pick.
+        case takeOff(UpNextTakeOff)
 
         var id: String {
             switch self {
             case .quickNote: return "quickNote"
             case .lessonQuickNote(let id): return "lessonQuickNote-\(id.uuidString)"
             case .newTodo: return "newTodo"
+            case .given(let given): return "given-\(given.id)"
+            case .takeOff(let request): return "takeOff-\(request.id)"
             }
         }
     }
@@ -40,7 +48,11 @@ struct TodayViewSheets: ViewModifier {
     @Binding var selectedMeetingStudentID: UUID?
     @Binding var selectedMeetingID: UUID?
     let viewContext: NSManagedObjectContext
+    /// Up next, for the record and take-off sheets.
+    let upNext: UpNextTodayModel
     let onReload: () -> Void
+    /// Shows a line after the record sheet's Done.
+    let onToast: (String) -> Void
 
     func body(content: Content) -> some View {
         content
@@ -89,6 +101,17 @@ struct TodayViewSheets: ViewModifier {
             }
         case .newTodo(let defaultDate):
             newTodoSheet(defaultDate: defaultDate)
+        case .given(let given):
+            UpNextRecordSheet(model: upNext, given: given) { line in
+                activeSheet = nil
+                onReload()
+                if let line { onToast(line) }
+            }
+        case .takeOff(let request):
+            UpNextTakeOffSheet(model: upNext, request: request) {
+                activeSheet = nil
+                onReload()
+            }
         }
     }
 

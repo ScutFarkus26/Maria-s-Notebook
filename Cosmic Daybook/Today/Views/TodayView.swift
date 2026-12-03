@@ -183,7 +183,9 @@ struct TodayView: View {
                 selectedMeetingStudentID: $selectedMeetingStudentID,
                 selectedMeetingID: $selectedMeetingID,
                 viewContext: viewContext,
-                onReload: { viewModel.reload() }
+                upNext: viewModel.upNext,
+                onReload: { viewModel.reload() },
+                onToast: { toast($0) }
             ))
             .overlay(alignment: .top) {
                 // A binding, not the value: only the overlay's own body reads

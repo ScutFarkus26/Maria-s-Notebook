@@ -1,7 +1,9 @@
 // TodayViewAgendaSection.swift
 // The Lessons section for TodayView — the day's lessons in one reorderable
-// list, its first lesson not yet given drawn as the Next card
-// (TodayViewNextCard.swift). Scheduled meetings and quiet work have sections
+// list (plan "One lesson list on Today"): the first lesson not yet given drawn
+// open as the Next lesson with its Given button (⌘↩), the rest compact, each
+// with its Up next pick's parts when it has one and a … menu
+// (`lessonRowActions`). Scheduled meetings and quiet work have sections
 // of their own (TodayViewMeetingsSection.swift,
 // TodayViewGoneQuietSection.swift). The header and the absent-children move
 // live in TodayView+AbsentMove.swift. The retrospective halves it used to
@@ -149,7 +151,7 @@ extension TodayView {
             form: isNext ? .open : .compact,
             upNext: lessonRowUpNext(sl, hasSetTime: startTime != nil),
             checkFirst: sl.isPresented ? [:] : viewModel.checkFirst(for: sl),
-            onGiven: isNext ? { startNextAgendaItem(.lesson(sl)) } : nil,
+            onGiven: isNext && !sl.isPresented ? { openGiven(sl) } : nil,
             givenShortcut: nextCardShortcut,
             menuActions: actions
         )
@@ -185,17 +187,23 @@ extension TodayView {
         return parts.isEmpty ? nil : parts
     }
 
-    /// A lesson row's … menu and context menu: mark it given (alone, or with
-    /// a quick note), bump it, move the absent children, add a note.
+    /// A lesson row's … menu and context menu: Given (the record sheet),
+    /// Not ready and Not today (a row with an Up next pick), bump it, move the
+    /// absent children, add a note.
     func lessonRowActions(_ sl: CDLessonAssignment, movesAbsent: Bool) -> [LessonRowAction] {
         var actions: [LessonRowAction] = []
         if !sl.isPresented {
-            actions.append(LessonRowAction(title: "Mark Presented Now", systemImage: "checkmark.circle") {
-                markLessonPresented(sl)
+            actions.append(LessonRowAction(title: "Given…", systemImage: "checkmark.circle") {
+                openGiven(sl)
             })
-            actions.append(LessonRowAction(title: LessonQuickNote.givenTitle, systemImage: "checkmark.bubble") {
-                markGivenWithQuickNote(sl)
-            })
+            if let card = viewModel.upNext.card(for: sl), !card.pick.isGiven {
+                actions.append(LessonRowAction(title: "Not Ready…", systemImage: "hand.raised") {
+                    openTakeOff(card, notReady: true)
+                })
+                actions.append(LessonRowAction(title: "Not Today…", systemImage: "moon.zzz") {
+                    openTakeOff(card, notReady: false)
+                })
+            }
         } else if let id = sl.id {
             actions.append(LessonRowAction(title: "Quick Note…", systemImage: "text.bubble") {
                 openLessonQuickNote(for: id)
@@ -215,24 +223,6 @@ extension TodayView {
             quickNoteAboutLesson(sl)
         })
         return actions
-    }
-
-    /// Records today for the children who were there; an absent child stays
-    /// on the plan (`TodayMarkPresented`).
-    func markLessonPresented(_ sl: CDLessonAssignment) {
-        do {
-            let result = try TodayMarkPresented.record(
-                sl, context: viewContext, saveCoordinator: saveCoordinator
-            )
-            // The lesson just given, for File › Quick Note on the Lesson.
-            LessonQuickNoteTarget.shared.lastGivenID = sl.id
-            viewModel.reload()
-            toast(TodayMarkPresented.message(keptOnPlan: result.keptOnPlan.map { displayNameForID($0) }))
-        } catch {
-            toast(PresentationFailureMessage.message(
-                for: error, fallback: "Couldn't record the presentation. Nothing was changed. Try again."
-            ))
-        }
     }
 
     func bumpLessonToTomorrow(_ sl: CDLessonAssignment) {

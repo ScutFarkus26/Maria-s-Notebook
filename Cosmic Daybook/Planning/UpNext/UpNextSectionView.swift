@@ -12,16 +12,23 @@ import SwiftUI
 
 extension TodayView {
     var upNextListSection: some View {
-        UpNextSectionView(model: viewModel.upNext)
+        UpNextSectionView(
+            model: viewModel.upNext,
+            onGiven: { card in
+                if let plan = viewModel.upNext.plan(for: card, in: viewContext) { openGiven(plan) }
+            },
+            onTakeOff: { card, notReady in openTakeOff(card, notReady: notReady) }
+        )
     }
 }
 
 struct UpNextSectionView: View {
     let model: UpNextTodayModel
+    /// Given and Not ready / Not today open their sheets on Today.
+    let onGiven: (UpNextTodayModel.Card) -> Void
+    let onTakeOff: (UpNextTodayModel.Card, Bool) -> Void
 
     @Environment(\.managedObjectContext) private var viewContext
-    @State private var recording: UpNextTodayModel.Card?
-    @State private var takingOff: UpNextTakeOff?
     @State private var showsGrid = false
     @State private var showsPlanLesson = false
     @State private var showsReview = false
@@ -59,12 +66,6 @@ struct UpNextSectionView: View {
                     .foregroundStyle(.secondary)
                     .textCase(.uppercase)
                     .tracking(0.8)
-            }
-            .sheet(item: $recording) { card in
-                UpNextRecordSheet(model: model, card: card) { recording = nil }
-            }
-            .sheet(item: $takingOff) { request in
-                UpNextTakeOffSheet(model: model, request: request) { takingOff = nil }
             }
             .sheet(isPresented: $showsGrid) {
                 UpNextWeekGridView(model: model) { showsGrid = false }
@@ -181,9 +182,9 @@ struct UpNextSectionView: View {
                 ForEach(cards) { card in
                     UpNextCardView(
                         card: card,
-                        onGiven: { recording = card },
-                        onNotReady: { takingOff = UpNextTakeOff(card: card, notReady: true) },
-                        onNotToday: { takingOff = UpNextTakeOff(card: card, notReady: false) }
+                        onGiven: { onGiven(card) },
+                        onNotReady: { onTakeOff(card, true) },
+                        onNotToday: { onTakeOff(card, false) }
                     )
                 }
             }

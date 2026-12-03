@@ -2,9 +2,11 @@
 //  UpNextRecordSheet.swift
 //  Cosmic Daybook
 //
-//  Given on an Up next card: what each child needs next (Practice,
-//  Follow-up, Nothing or Not ready), with the next lesson in her strand, and
-//  an optional note for the group. Done records it. Also the Not ready /
+//  Given on a Today lesson row: what each child needs next (Practice,
+//  Follow-up, Nothing or Not ready), with the next lesson in her strand for
+//  a lesson in the line, and an optional note (a quick note by default,
+//  `UpNextRecording.notesAreQuickNotes`). An absent child shows as "Absent,
+//  stays planned" and is not recorded. Done records it. Also the Not ready /
 //  Not today picker and the "Were they given?" review.
 //
 
@@ -12,8 +14,9 @@ import SwiftUI
 
 struct UpNextRecordSheet: View {
     let model: UpNextTodayModel
-    let card: UpNextTodayModel.Card
-    let onClose: () -> Void
+    let given: UpNextGiven
+    /// Called with the line to show after Done, or nil after Cancel.
+    let onClose: (String?) -> Void
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dependencies) private var dependencies
@@ -22,30 +25,44 @@ struct UpNextRecordSheet: View {
     @State private var followUpTitle = ""
     @State private var failure: String?
 
+    private var hereChildren: [UpNextRecordChild] { given.children.filter { !$0.isAbsent } }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(card.pick.subject.title) · \(card.pick.half.title)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Text(card.lessonName).font(.headline)
+                        if let header = given.header {
+                            Text(header)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Text(given.lessonName).font(.headline)
                     }
                 }
                 Section("What each child needs next") {
-                    ForEach(card.children) { child in
-                        childRow(child)
+                    ForEach(given.children) { child in
+                        if child.isAbsent {
+                            absentRow(child)
+                        } else {
+                            childRow(child)
+                        }
                     }
                 }
-                if card.children.contains(where: { choices[$0.id] == .followUp }) {
+                if hereChildren.contains(where: { choices[$0.id] == .followUp }) {
                     Section("Follow-up work") {
                         TextField("What to do (optional)", text: $followUpTitle)
                     }
                 }
-                Section("Quick note (optional)") {
+                Section {
                     TextField("How it went", text: $note, axis: .vertical)
                         .lineLimit(2...5)
+                } header: {
+                    Text("Quick note (optional)")
+                } footer: {
+                    if UpNextRecording.notesAreQuickNotes {
+                        Text("Saved as a quick note, so the end-of-day check asks you for the rest.")
+                    }
                 }
                 if let failure {
                     Text(failure).foregroundStyle(.red).font(.caption)
@@ -54,8 +71,10 @@ struct UpNextRecordSheet: View {
             .formStyle(.grouped)
             .navigationTitle("Given")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onClose) }
-                ToolbarItem(placement: .confirmationAction) { Button("Done", action: record) }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { onClose(nil) } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done", action: record).disabled(hereChildren.isEmpty)
+                }
             }
         }
         #if os(macOS)
@@ -63,10 +82,31 @@ struct UpNextRecordSheet: View {
         #endif
     }
 
-    private func childRow(_ child: UpNextCardChild) -> some View {
+    private func absentRow(_ child: UpNextRecordChild) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(child.name)
+                .font(.subheadline.weight(.semibold))
+                .strikethrough()
+                .foregroundStyle(.secondary)
+            Text("Absent, stays planned")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func childRow(_ child: UpNextRecordChild) -> some View {
         let choice = choices[child.id] ?? .practice
         return VStack(alignment: .leading, spacing: 6) {
-            Text(child.name).font(.subheadline.weight(.semibold))
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(child.name).font(.subheadline.weight(.semibold))
+                if let check = child.checkFirst {
+                    Text(check)
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            }
             Picker(child.name, selection: Binding(
                 get: { choices[child.id] ?? .practice },
                 set: { choices[child.id] = $0 }
@@ -83,12 +123,22 @@ struct UpNextRecordSheet: View {
         .padding(.vertical, 2)
     }
 
-    private func line(for choice: UpNextRecordChoice, child: UpNextCardChild) -> String {
+    private func line(for choice: UpNextRecordChoice, child: UpNextRecordChild) -> String {
+        let first = child.name.split(separator: " ").first.map(String.init) ?? child.name
+        let inLine = given.card?.pick.children.contains { $0.caseInsensitiveCompare(child.id) == .orderedSame } == true
+        guard inLine else {
+            // A lesson outside the line (an adolescent lesson, one Up next didn't pick).
+            switch choice {
+            case .practice: return "\(first) gets practice work for this lesson."
+            case .followUp: return "\(first) gets follow-up work for this lesson."
+            case .nothing: return "\(first) is ready for the next lesson."
+            case .notReady: return "\(first) isn't recorded and stays planned for this lesson."
+            }
+        }
         if choice == .notReady {
-            let first = child.name.split(separator: " ").first.map(String.init) ?? child.name
             return "\(first) comes off this lesson and is first in line for it next time."
         }
-        let next = model.nextInStrandLine(after: card.pick.lessonID) ?? "This was the last lesson in the strand."
+        let next = model.nextInStrandLine(after: given.lessonID) ?? "This was the last lesson in the strand."
         switch choice {
         case .practice: return next + " This practice shows as \"check first\"."
         case .followUp: return next + " The follow-up work shows as \"check first\"."
@@ -99,13 +149,13 @@ struct UpNextRecordSheet: View {
     private func record() {
         do {
             let all = choices.merging(
-                card.children.map { ($0.id, UpNextRecordChoice.practice) }, uniquingKeysWith: { mine, _ in mine }
+                hereChildren.map { ($0.id, UpNextRecordChoice.practice) }, uniquingKeysWith: { mine, _ in mine }
             )
-            try model.record(
-                card, UpNextRecording(choices: all, note: note, followUpTitle: followUpTitle),
+            let line = try model.record(
+                given, UpNextRecording(choices: all, note: note, followUpTitle: followUpTitle),
                 context: viewContext, saveCoordinator: dependencies.saveCoordinator
             )
-            onClose()
+            onClose(line)
         } catch {
             failure = (error as? LocalizedError)?.errorDescription ?? "Couldn't record the lesson. Try again."
         }

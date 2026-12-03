@@ -111,8 +111,9 @@ struct UpNextTodayModelTests {
             ($0.id, $0.id == ava ? UpNextRecordChoice.notReady : .nothing)
         })
 
+        let given = fixture.model.given(for: plan, name: { $0.uuidString }, context: fixture.context)
         try fixture.model.record(
-            card, UpNextRecording(choices: choices), context: fixture.context, saveCoordinator: SaveCoordinator()
+            given, UpNextRecording(choices: choices), context: fixture.context, saveCoordinator: SaveCoordinator()
         )
 
         #expect(plan.isPresented)

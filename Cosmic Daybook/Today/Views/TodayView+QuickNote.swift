@@ -1,27 +1,24 @@
 // TodayView+QuickNote.swift
-// "Given — Quick Note" on Today's lesson rows and Next card: the lesson is
-// recorded as given for the children who were there (`LessonQuickNote.markGiven`,
-// the "Mark Presented Now" path), then the quick note opens on it — the Quick
-// Note window on the Mac, a sheet on the iPad and iPhone.
+// Given on Today's lesson rows (the record sheet, `UpNextRecordSheet`, whose
+// note is a quick note), Not ready / Not today on a row with an Up next pick,
+// and the quick note on a lesson already given — the Quick Note window on
+// the Mac, a sheet on the iPad and iPhone.
 
 import SwiftUI
 
 extension TodayView {
 
-    func markGivenWithQuickNote(_ sl: CDLessonAssignment) {
-        do {
-            let result = try LessonQuickNote.markGiven(
-                sl, context: viewContext, saveCoordinator: saveCoordinator
-            )
-            viewModel.reload()
-            toast(TodayMarkPresented.message(keptOnPlan: result.keptOnPlan.map { displayNameForID($0) }))
-        } catch {
-            toast(PresentationFailureMessage.message(
-                for: error, fallback: "Couldn't record the presentation. Nothing was changed. Try again."
-            ))
-            return
-        }
-        if let id = sl.id { openLessonQuickNote(for: id) }
+    /// Given on a lesson row (the Next row's button, ⌘↩, or a menu): the
+    /// record sheet, for any planned lesson.
+    func openGiven(_ sl: CDLessonAssignment) {
+        activeSheet = .given(viewModel.upNext.given(
+            for: sl, name: { displayNameForID($0) }, checkFirst: viewModel.checkFirst(for: sl), context: viewContext
+        ))
+    }
+
+    /// Not ready… or Not today… on a row with an Up next pick.
+    func openTakeOff(_ card: UpNextTodayModel.Card, notReady: Bool) {
+        activeSheet = .takeOff(UpNextTakeOff(card: card, notReady: notReady))
     }
 
     /// The quick note on the presentation with `id`.
