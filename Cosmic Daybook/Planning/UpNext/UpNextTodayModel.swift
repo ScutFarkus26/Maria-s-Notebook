@@ -43,6 +43,10 @@ final class UpNextTodayModel {
     }
 
     private(set) var cards: [Card] = []
+    /// The cards by the plan on the calendar they stand for
+    /// (`UpNextPick.planID`, a `CDLessonAssignment.id`), so Today's lesson
+    /// rows can find their pick.
+    private(set) var cardsByPlanID: [String: Card] = [:]
     private(set) var summary = ""
     private(set) var unrecorded: Unrecorded?
     /// "Biology has no strand for 17 children. …", one per subject.
@@ -114,6 +118,8 @@ final class UpNextTodayModel {
         var loaded = loader.load(today: now)
         guard loaded.isSchoolDay, !loaded.input.children.isEmpty else {
             isActive = false
+            cards = []
+            cardsByPlanID = [:]
             self.loaded = loaded
             result = nil
             return
@@ -139,6 +145,10 @@ final class UpNextTodayModel {
     private func rebuild(result: UpNextResult, loaded: UpNextLoader.Loaded, context: NSManagedObjectContext) {
         let input = loaded.input
         cards = makeCards(result.today.picks, loaded: loaded, context: context)
+        cardsByPlanID = Dictionary(
+            cards.compactMap { card in card.pick.planID.map { ($0.uppercased(), card) } },
+            uniquingKeysWith: { first, _ in first }
+        )
         let covered = Set(result.today.picks.flatMap(\.children)).count
         let lessons = result.today.picks.count + (input.otherLessons[input.today] ?? 0)
         let atLimit = lessons >= input.settings.dailyLimit ? " (your limit)" : ""
@@ -154,6 +164,35 @@ final class UpNextTodayModel {
         preview = makePreview(result.preview, loaded: loaded)
         flagItems = result.flags.map { UpNextFlagItem(flag: $0, line: flagLine($0)) }
         notTodayChildren = input.children.filter { ledger.notToday(on: input.today).contains($0.id) }
+    }
+
+    // MARK: - Rows
+
+    /// The Up next card for a lesson on Today's list, when Up next picked it
+    /// for today. Nil while the line is off (another day, the Sample Class,
+    /// no school) or for a lesson outside it.
+    func card(for assignment: CDLessonAssignment) -> Card? {
+        guard isActive, let id = assignment.id?.uuidString else { return nil }
+        return cardsByPlanID[id.uppercased()]
+    }
+
+    /// "Lines · 3 of 7": the lesson's place in its strand, counting only the
+    /// strand's lessons (teacher notes and Not a lesson are already left
+    /// out). Nil for a lesson outside the line's library.
+    func strandPosition(lessonID: String) -> String? {
+        guard isActive, let input = loaded?.input else { return nil }
+        let lesson = input.lessons[lessonID] ?? input.lessons[lessonID.uppercased()]
+            ?? input.lessons[lessonID.lowercased()]
+        guard let lesson, let ids = input.strandLessons[lesson.strand],
+              let index = ids.firstIndex(of: lesson.id) else { return nil }
+        return "\(lesson.strand.sequence) · \(index + 1) of \(ids.count)"
+    }
+
+    /// The subject a lesson counts as in the line, for a row with no pick
+    /// (History has none of its own: nil).
+    func subject(lessonID: String) -> UpNextSubject? {
+        guard isActive, let input = loaded?.input else { return nil }
+        return (input.lessons[lessonID] ?? input.lessons[lessonID.uppercased()])?.subject
     }
 
     // MARK: - Cards

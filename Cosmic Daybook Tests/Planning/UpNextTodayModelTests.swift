@@ -10,7 +10,7 @@ import Testing
 @MainActor
 struct UpNextTodayModelTests {
 
-    private struct Fixture {
+    struct Fixture {
         let context: NSManagedObjectContext
         let model: UpNextTodayModel
         let today: Date
@@ -18,7 +18,7 @@ struct UpNextTodayModelTests {
         let children: [CDStudent]
     }
 
-    private func seed() throws -> Fixture {
+    func seed() throws -> Fixture {
         let context = try CoreDataTestHelpers.makeContext()
         let fractions = (1...3).map { number in
             let lesson = CoreDataTestHelpers.seedLesson(
@@ -45,7 +45,7 @@ struct UpNextTodayModelTests {
         )
     }
 
-    private func id(_ student: CDStudent) -> String { student.id?.uuidString ?? "" }
+    func id(_ student: CDStudent) -> String { student.id?.uuidString ?? "" }
 
     @Test("The first look on a school day writes today's lesson, once, and shows it as a card")
     func firstLookWrites() throws {
