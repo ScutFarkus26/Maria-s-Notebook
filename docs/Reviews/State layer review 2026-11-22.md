@@ -123,7 +123,7 @@ Done for the daily screens by item 7 of the [Lighter and finished plan](<../Plan
 - **14. Done.** Work peers fetch by lesson and by the classmates' ids. The Notes tab fetches only notes on presentations that may be about her, plus their lessons (the force-unwrap is gone). The meeting draft reads `lessonCatalog.all`. Developmental traits fetch only the time range. `WorkPeersStateLayerTests`, `StudentNotesStateLayerTests`, `DevelopmentalTraitsStateLayerTests`, and a test in `LessonOrderAgreementTests`.
 - **15. Done.** The year plan's pace numbers are counted at load. `YearPlanPaceCountsTests`.
 - **16. Done.** Both Three-Year Views rebuild only from `onChange(of: loadedAt)`. `CurriculumMapLoadStampTests` pins that every load moves it.
-- **17. Skipped.** The planning assistant and Settings aren't daily screens.
+- **17. Planning assistant done 2026-12-03** (branch `worktree-lean-passes`): the plan and follow-up calls are kept and cancelled when the assistant closes. The Settings half is still skipped: it isn't a daily screen.
 - **18, 19. Skipped.** API hygiene; no redraw saved.
 - **20. Attendance band done:** both sort pickers bind to the view model's sort key; the second copy and its `onChange` are gone. **Checklist half skipped:** mirrored state sized M–L, so it needs its own run.
 - **21. Done.** Each trait card's id is its characteristic. A meeting's note rows get ids derived from the meeting and the line, the same on every load. They can't use the bare meeting id, because one meeting gives up to four rows.
