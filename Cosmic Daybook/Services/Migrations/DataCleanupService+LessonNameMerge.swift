@@ -66,10 +66,7 @@ nonisolated extension DataCleanupService {
     private static func sameNameLessonObjectIDs(in context: NSManagedObjectContext) -> [NSManagedObjectID]? {
         guard !context.hasChanges, let entityName = CDFetchRequest(CDLesson.self).entityName else { return nil }
 
-        let objectIDColumn = NSExpressionDescription()
-        objectIDColumn.name = "objectID"
-        objectIDColumn.expression = NSExpression.expressionForEvaluatedObject()
-        objectIDColumn.expressionResultType = .objectIDAttributeType
+        let objectIDColumn = NSExpressionDescription.objectIDColumn()
 
         let request = NSFetchRequest<NSDictionary>(entityName: entityName)
         request.resultType = .dictionaryResultType

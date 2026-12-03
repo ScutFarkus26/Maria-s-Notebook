@@ -149,10 +149,7 @@ final class BackupEntityIndex {
         guard let entityName = BackupFetchHelper.entityName(for: type, in: context) else {
             return [:]
         }
-        let objectIDColumn = NSExpressionDescription()
-        objectIDColumn.name = "objectID"
-        objectIDColumn.expression = NSExpression.expressionForEvaluatedObject()
-        objectIDColumn.expressionResultType = .objectIDAttributeType
+        let objectIDColumn = NSExpressionDescription.objectIDColumn()
 
         let request = NSFetchRequest<NSDictionary>(entityName: entityName)
         request.resultType = .dictionaryResultType

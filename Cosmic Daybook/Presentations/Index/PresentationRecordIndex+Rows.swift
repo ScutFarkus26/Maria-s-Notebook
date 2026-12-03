@@ -172,10 +172,7 @@ nonisolated extension PresentationRecordIndex {
     /// fold reads, straight from the store. Nil when a fetch fails or a row
     /// comes back without its object ID.
     static func readColumns(in context: NSManagedObjectContext) -> RecordRows? {
-        let objectID = NSExpressionDescription()
-        objectID.name = Column.objectID
-        objectID.expression = NSExpression.expressionForEvaluatedObject()
-        objectID.expressionResultType = .objectIDAttributeType
+        let objectID = NSExpressionDescription.objectIDColumn(named: Column.objectID)
 
         guard let presentationRows = fetchColumns(
                 CDLessonPresentation.self,
