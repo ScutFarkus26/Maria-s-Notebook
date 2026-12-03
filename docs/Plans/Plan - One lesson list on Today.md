@@ -47,13 +47,18 @@ Each step builds and passes its tests before the next.
 
 ## Open questions for Danny
 
-In Tide: [Answer the five questions](tide://box/Areas/App%20Development/Cosmic%20Daybook/To%20do.md?text=Answer%20the%20five%20questions%20at%20the%20end%20of%20the%20One%20lesson%20list%20on%20Today%20plan%20%28note%20default%2C%20Sample%20Class%2C%20Not%20ready%20on%20every%20row%2C%20two%20leftovers%2C%20the%20day%20check%29).
+In Tide: [Answer the questions](tide://box/Areas/App%20Development/Cosmic%20Daybook/To%20do.md?text=Answer%20the%20five%20questions%20at%20the%20end%20of%20the%20One%20lesson%20list%20on%20Today%20plan%20%28note%20default%2C%20Sample%20Class%2C%20Not%20ready%20on%20every%20row%2C%20two%20leftovers%2C%20the%20day%20check%29).
 
 1. The Given sheet's note is saved as a quick note tagged "to fill in" (the coordinator's default). Keep it, or save it as a group note? One switch: `UpNextRecording.notesAreQuickNotes`.
 2. Up next stays off in the Sample Class (its marks would land in the real notebook's app-wide ledger), so on the Sample Class the rows have no chips and there is no strip. Turn it on there with a separate ledger?
 3. Not ready and Not today show only on rows Up next picked (they are rotation marks). Offer them on every row?
 4. `TodayMarkPresented` and `LessonQuickNote.markGiven` are left for tests only: remove them?
 5. The day check counts every lesson on Today's list (given ones too, adolescent lessons too) against the daily limit, and conflicts are a child in two lessons in the same half, or a lesson during a co-teacher's group or after she leaves early. Is that what "account for conflicts" meant?
+6. Given in the strip's "Given or not?" records an earlier day's lesson for everyone on it in one tap, with no sheet and no undo (as the old review sheet did). Add a confirm step?
+
+## Not checked on screen
+
+The running Today screen was not seen: simulator access wasn't granted overnight, so the checks are tests and `ImageRenderer` drawings of the rows and strip parts. In Tide: [try Today on a school day before merging](tide://box/Areas/App%20Development/Cosmic%20Daybook/To%20do.md?text=Before%20merging%20today-one-list%2C%20try%20Today%20on%20a%20school%20day%3A%20Given%20from%20a%20row%20and%20%E2%8C%98%E2%86%A9%2C%20the%20%E2%80%A6%20menu%2C%20Given%20or%20not%3F%20in%20the%20Up%20next%20strip%2C%20and%20the%20day%20check%20line). `unplacedLine` is tested only for the empty case.
 
 ## Status
 
