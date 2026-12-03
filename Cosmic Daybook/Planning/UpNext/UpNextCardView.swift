@@ -74,6 +74,8 @@ struct UpNextSubjectChip: View {
             .padding(.vertical, 2)
             .foregroundStyle(subject.tint)
             .background(subject.tint.opacity(0.14), in: Capsule())
+            .lineLimit(1)
+            .fixedSize()
     }
 }
 
@@ -87,6 +89,8 @@ struct UpNextTag: View {
             .padding(.vertical, 2)
             .overlay(Capsule().stroke(.secondary.opacity(0.5)))
             .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .fixedSize()
     }
 }
 
