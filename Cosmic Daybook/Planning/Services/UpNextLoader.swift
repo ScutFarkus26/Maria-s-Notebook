@@ -29,6 +29,9 @@ struct UpNextLoader {
         var isSchoolDay: Bool
         /// The plans on the calendar the engine read, by id, for the card's buttons.
         var plansByID: [String: NSManagedObjectID]
+        /// Today's busy picture from Schedules, for the day check
+        /// (`UpNextDayCheck`): co-teacher groups, early pickups, absences.
+        var awayToday: AwayDay = .empty
     }
 
     let context: NSManagedObjectContext
@@ -87,9 +90,10 @@ struct UpNextLoader {
         input.otherLessons = calendarPlans.otherLessons
         applyMarks(to: &input, children: childIDs)
         input.settings = settings
-        fillAway(&input, from: today, through: last)
+        let away = fillAway(&input, from: today, through: last)
         return Loaded(
-            input: input, previewDays: previewDays, isSchoolDay: isSchoolDay, plansByID: calendarPlans.objectIDs
+            input: input, previewDays: previewDays, isSchoolDay: isSchoolDay, plansByID: calendarPlans.objectIDs,
+            awayToday: away[calendar.startOfDay(for: today)] ?? .empty
         )
     }
 
@@ -296,8 +300,9 @@ struct UpNextLoader {
     }
 
     /// Absences, early pickups and co-teacher groups from Schedules. A half
-    /// the guide has a turn in is away for everyone.
-    func fillAway(_ input: inout UpNextInput, from first: Date, through last: Date) {
+    /// the guide has a turn in is away for everyone. Returns the days read.
+    @discardableResult
+    func fillAway(_ input: inout UpNextInput, from first: Date, through last: Date) -> [Date: AwayDay] {
         let days = AwayTimes.days(from: first, through: last, in: context, calendar: calendar)
         let children = input.children.map(\.id)
         for (day, away) in days {
@@ -316,5 +321,6 @@ struct UpNextLoader {
             input.absent[key] = Set(absent.compactMap { byID[$0] })
             input.away[key] = halves
         }
+        return days
     }
 }

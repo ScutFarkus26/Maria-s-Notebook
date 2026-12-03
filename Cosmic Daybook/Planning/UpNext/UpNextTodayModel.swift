@@ -3,7 +3,7 @@
 //  Cosmic Daybook
 //
 //  What Today's Up next section shows: the engine's plan for today and the
-//  rest of the week, turned into cards, banners and preview tiles in plain
+//  rest of the week, turned into picks for Today's lesson rows, notices and preview tiles in plain
 //  words. On a school day's first look it writes today's picks onto the
 //  calendar (`UpNextWriter`), once; after that it only reads.
 //
@@ -28,12 +28,6 @@ final class UpNextTodayModel {
         let planObjectID: NSManagedObjectID?
     }
 
-    /// The "weren't recorded" banner.
-    struct Unrecorded: Hashable {
-        let count: Int
-        let line: String
-    }
-
     /// One tile of the rest of the week.
     struct PreviewTile: Identifiable, Hashable {
         let id: Date
@@ -48,13 +42,16 @@ final class UpNextTodayModel {
     /// rows can find their pick.
     private(set) var cardsByPlanID: [String: Card] = [:]
     private(set) var summary = ""
-    private(set) var unrecorded: Unrecorded?
     /// "Biology has no strand for 17 children. …", one per subject.
     private(set) var noStrandLines: [String] = []
     private(set) var firstInLine = ""
     private(set) var preview: [PreviewTile] = []
     /// Questions the engine raised (not ready twice, one-on-one).
     private(set) var flagItems: [UpNextFlagItem] = []
+    /// The day check (`UpNextDayCheck`): over the limit, double-booked
+    /// children, lessons that clash with Schedules. Set only by
+    /// `updateDayCheck` (UpNextDayCheck.swift), from Today's reload.
+    var dayCheckLines: [String] = []
     /// Children Danny marked Not today, to undo.
     private(set) var notTodayChildren: [UpNextChild] = []
     /// Whether there is anything to show (a school day with an upper
@@ -120,6 +117,7 @@ final class UpNextTodayModel {
             isActive = false
             cards = []
             cardsByPlanID = [:]
+            dayCheckLines = []
             self.loaded = loaded
             result = nil
             return
@@ -154,7 +152,6 @@ final class UpNextTodayModel {
         let atLimit = lessons >= input.settings.dailyLimit ? " (your limit)" : ""
         summary = "\(covered) of \(input.children.count) children have a lesson · "
             + "\(UpNextWords.count(lessons, "lesson"))\(atLimit)"
-        unrecorded = makeUnrecorded(input)
         noStrandLines = UpNextSubject.allCases.compactMap { subject in
             guard let children = result.noStrand[subject], !children.isEmpty else { return nil }
             return "\(subject.title) has no strand for \(UpNextWords.count(children.count, "child", "children")). "
@@ -237,21 +234,6 @@ final class UpNextTodayModel {
     }
 
     // MARK: - Banners and preview
-
-    private func makeUnrecorded(_ input: UpNextInput) -> Unrecorded? {
-        let plans = input.unrecordedPlans.filter { $0.day < input.today }
-        guard !plans.isEmpty else { return nil }
-        let days = Set(plans.map(\.day))
-        let when = days.count == 1 ? "from \(UpNextWords.weekday(plans[0].day))" : "from earlier days"
-        let titles = plans.prefix(3).map { lessonNames[$0.lessonID] ?? "A lesson" }
-        let more = plans.count > 3 ? ", and \(plans.count - 3) more" : ""
-        let verb = plans.count == 1 ? "wasn't" : "weren't"
-        return Unrecorded(
-            count: plans.count,
-            line: "\(UpNextWords.count(plans.count, "lesson")) \(when) \(verb) recorded. "
-                + titles.joined(separator: ", ") + more + ". Were they given?"
-        )
-    }
 
     private func makeFirstInLine(_ today: UpNextDay, loaded: UpNextLoader.Loaded) -> String {
         let waiting = today.firstInLineNext.compactMap { names[$0] }.sorted()

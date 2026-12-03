@@ -367,6 +367,11 @@ final class TodayViewModel {
         lessonIDsWithPlan = TodayLessonsLoader.lessonIDsWithPlan(for: filteredLessons, lessonsByID: lessonsByID)
         let checkFirst = Self.checkFirstLines(for: filteredLessons, lessons: lessonCatalog?.all, in: context)
         if checkFirst != checkFirstLines { checkFirstLines = checkFirst }
+        upNext.updateDayCheck(
+            lessons: filteredLessons,
+            lessonName: { [cacheManager] in cacheManager.lessonName(for: $0.resolvedLessonID) },
+            name: { [cacheManager] id in UUID(uuidString: id).map { cacheManager.displayName(for: $0) } }
+        )
         recentNotes = TodayHiddenStudents.notes(notesResult.notes, hiding: hiddenIDs)
         recentNoteStudentsByID = updatedRecentNoteStudents
         followUpCheckIns = followUps

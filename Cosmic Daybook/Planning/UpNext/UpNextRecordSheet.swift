@@ -7,7 +7,7 @@
 //  a lesson in the line, and an optional note (a quick note by default,
 //  `UpNextRecording.notesAreQuickNotes`). An absent child shows as "Absent,
 //  stays planned" and is not recorded. Done records it. Also the Not ready /
-//  Not today picker and the "Were they given?" review.
+//  Not today picker.
 //
 
 import SwiftUI
@@ -217,67 +217,6 @@ struct UpNextTakeOffSheet: View {
             onClose()
         } catch {
             failure = (error as? LocalizedError)?.errorDescription ?? "Couldn't save the change. Try again."
-        }
-    }
-}
-
-/// "Were they given?": each earlier plan nobody recorded, answered one by one.
-struct UpNextReviewSheet: View {
-    let model: UpNextTodayModel
-    let onClose: () -> Void
-
-    @Environment(\.managedObjectContext) private var viewContext
-    @Environment(\.dependencies) private var dependencies
-    @State private var failure: String?
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    ForEach(model.unrecordedItems) { item in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(item.lessonName).font(.subheadline.weight(.semibold))
-                            Text("\(UpNextWords.shortDay(item.day)) · \(item.childNames)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            HStack {
-                                Button("Given") { given(item) }
-                                    .buttonStyle(.borderedProminent)
-                                Button("Not given") { model.answerNotGiven(item, context: viewContext) }
-                                    .buttonStyle(.bordered)
-                            }
-                            .controlSize(.small)
-                        }
-                        .padding(.vertical, 2)
-                    }
-                } footer: {
-                    Text("Given records it on the day it was planned. Not given leaves the plan where it is, "
-                         + "and the lesson goes back in the line.")
-                }
-                if let failure {
-                    Text(failure).foregroundStyle(.red).font(.caption)
-                }
-            }
-            .navigationTitle("Were they given?")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done", action: onClose) }
-            }
-            .overlay {
-                if model.unrecordedItems.isEmpty {
-                    ContentUnavailableView("All answered", systemImage: "checkmark.circle")
-                }
-            }
-        }
-        #if os(macOS)
-        .frame(minWidth: 420, minHeight: 420)
-        #endif
-    }
-
-    private func given(_ item: UpNextTodayModel.UnrecordedItem) {
-        do {
-            try model.answerGiven(item, context: viewContext, saveCoordinator: dependencies.saveCoordinator)
-        } catch {
-            failure = (error as? LocalizedError)?.errorDescription ?? "Couldn't record the lesson. Try again."
         }
     }
 }

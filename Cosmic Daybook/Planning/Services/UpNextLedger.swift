@@ -175,7 +175,7 @@ struct UpNextLedger {
         write(Self.topUpKey(day), nil)
     }
 
-    /// After Danny answers Were they given? or picks a strand, today is
+    /// After Danny answers Given or not? or picks a strand, today is
     /// planned once more for the children it now frees; nobody already on
     /// today's line, and nobody he took off it, gets a second lesson.
     func requestTopUp(on day: Date) { write(Self.topUpKey(day), ["1"]) }

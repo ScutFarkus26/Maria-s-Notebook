@@ -4,8 +4,9 @@
 //
 //  Today › Up next (trial): a strip above the Lessons list (plan "One lesson
 //  list on Today"). The summary and its buttons (Week grid, Plan a lesson,
-//  Mark ready), the notices (unrecorded plans, no strand, questions, Not
-//  today), and the rest of the week. The day's lessons are the Lessons
+//  Mark ready), the notices ("Given or not?" for earlier days' unrecorded
+//  plans, the day check, picks not on the calendar, no strand, questions,
+//  Not today), and the rest of the week. The day's lessons are the Lessons
 //  list's rows, which carry their pick's chip, tags and buttons; the plans
 //  Up next writes in the morning are ordinary plans there.
 //
@@ -24,7 +25,6 @@ struct UpNextSectionView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @State private var showsGrid = false
     @State private var showsPlanLesson = false
-    @State private var showsReview = false
     @State private var showsMarkReady = false
 
     var body: some View {
@@ -66,9 +66,6 @@ struct UpNextSectionView: View {
             .sheet(isPresented: $showsMarkReady) {
                 UpNextMarkReadySheet(model: model) { showsMarkReady = false }
             }
-            .sheet(isPresented: $showsReview) {
-                UpNextReviewSheet(model: model) { showsReview = false }
-            }
         }
     }
 
@@ -108,8 +105,12 @@ struct UpNextSectionView: View {
 
     @ViewBuilder
     private var banners: some View {
-        if let unrecorded = model.unrecorded {
-            UpNextBanner(text: unrecorded.line, tint: .orange, button: "Review") { showsReview = true }
+        UpNextGivenOrNot(model: model)
+        ForEach(model.dayCheckLines, id: \.self) { line in
+            UpNextBanner(text: line, tint: .red, button: nil) {}
+        }
+        if let unplaced = model.unplacedLine {
+            UpNextBanner(text: unplaced, tint: .secondary, button: nil) {}
         }
         ForEach(model.noStrandLines, id: \.self) { line in
             UpNextBanner(text: line, tint: .secondary, button: "Pick strands") { showsGrid = true }

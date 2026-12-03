@@ -147,7 +147,7 @@ struct UpNextTodayModelTests {
 
         #expect(old.scheduledFor.map { AppCalendar.shared.isDate($0, inSameDayAs: oldDay) } == true)
         #expect(old.state == .scheduled)
-        #expect(fixture.model.unrecorded == nil)
+        #expect(fixture.model.unrecordedItems.isEmpty)
         let hers = try #require(fixture.model.cards.first { $0.pick.children == [id(ava)] })
         #expect(hers.lessonName == "Fractions 2")
         #expect(hers.planObjectID != nil && hers.planObjectID != old.objectID)
