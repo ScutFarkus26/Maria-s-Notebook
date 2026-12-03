@@ -24,6 +24,9 @@ final class LessonPlanningViewModel {
     @ObservationIgnored private var planningService: LessonPlanningService?
     @ObservationIgnored private var managedObjectContext: NSManagedObjectContext?
     @ObservationIgnored private var saveCoordinator: SaveCoordinator?
+    /// The model call under way, cancelled when the assistant closes so a
+    /// reply nobody will read doesn't keep the on-device model running.
+    @ObservationIgnored private var modelTask: Task<Void, Never>?
     /// Recommendations already put into the plan, so Apply can't add them twice.
     private(set) var appliedRecommendationIDs: Set<UUID> = []
 
@@ -68,6 +71,13 @@ final class LessonPlanningViewModel {
     }
 
     // MARK: - Actions
+
+    /// Stops the model call under way. Called when the assistant closes:
+    /// nothing is saved until Apply, so an unfinished reply has nowhere to go.
+    func cancelPendingWork() {
+        modelTask?.cancel()
+        modelTask = nil
+    }
     
     /// Starts the planning pipeline.
     func startPlanning() {
@@ -80,7 +90,7 @@ final class LessonPlanningViewModel {
         errorMessage = nil
         currentStep = .gatheringData
         
-        Task {
+        modelTask = Task {
             do {
                 switch mode {
                 case .singleStudent(let studentID):
@@ -114,7 +124,7 @@ final class LessonPlanningViewModel {
         isLoading = true
         currentStep = .respondingToQuestion
         
-        Task {
+        modelTask = Task {
             do {
                 let newRecs = try await service.respondToQuestion(trimmed, inSession: &session)
                 self.currentSession = session
