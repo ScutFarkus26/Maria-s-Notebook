@@ -12,7 +12,7 @@ Cosmic Daybook is a comprehensive teacher planning and classroom management app 
 
 ## Standing rule
 
-**No new feature without a cut: a new feature must replace or remove something.** (Danny, 2026-11-27.) A plan that adds a feature names what it replaces or removes; if nothing goes, the feature waits until Danny picks something.
+**Look for a cut with every new feature.** (Danny, 2026-11-27; softened 2026-12-02.) A plan that adds a feature says what it could replace or remove, and Danny decides. This is a preference, not a gate: if nothing obvious goes, say so in the plan and the feature can still go ahead.
 
 ## Build & Run
 
