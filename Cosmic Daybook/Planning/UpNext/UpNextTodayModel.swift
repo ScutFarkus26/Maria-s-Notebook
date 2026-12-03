@@ -230,9 +230,7 @@ final class UpNextTodayModel {
         return found.mapValues { byChild in
             var lines: [String: String] = [:]
             for (child, items) in byChild {
-                guard let first = items.first else { continue }
-                let kind = first.work.kind == .practiceLesson ? "practice" : "work"
-                lines[child.uuidString] = "Check first: \(first.lessonName) \(kind)"
+                lines[child.uuidString] = WorkToShowFirst.checkFirstLine(items)
             }
             return lines
         }

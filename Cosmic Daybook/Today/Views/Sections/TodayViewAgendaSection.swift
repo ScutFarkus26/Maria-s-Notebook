@@ -50,7 +50,10 @@ extension TodayView {
     @ViewBuilder
     func agendaRow(for item: AgendaItem, isNext: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            agendaTypeIndicator(for: item)
+            // A lesson row leads with its time column instead of a mark.
+            if case .lesson = item {} else {
+                agendaTypeIndicator(for: item)
+            }
             agendaRowContent(for: item, isNext: isNext)
         }
         .todayNextHighlight(isNext)
@@ -128,9 +131,11 @@ extension TodayView {
             here: viewModel.hereStudentIDs
         )
         let movesAbsent = attendance.hasAbsent && !sl.isPresented
+        let startTime = TodayAgendaBuilder.setTime(of: .lesson(sl))
+        let actions = lessonRowActions(sl, movesAbsent: movesAbsent)
         LessonListRow(
             lessonName: nameForLesson(sl.resolvedLessonID),
-            startTime: TodayAgendaBuilder.setTime(of: .lesson(sl)),
+            startTime: startTime,
             children: lessonChips(for: sl, absent: viewModel.absentStudentIDs),
             hereText: attendance.hereText(attendanceTaken: viewModel.attendanceTaken),
             isPresented: sl.isPresented,
@@ -141,57 +146,75 @@ extension TodayView {
             } : nil,
             onMoveAbsent: movesAbsent ? { moveAbsentToTomorrow(from: [sl]) } : nil,
             moveAbsentTitle: "Move absent to \(bumpTargetName)",
-            onPresent: isNext ? { startNextAgendaItem(.lesson(sl)) } : nil,
-            presentShortcut: nextCardShortcut,
-            onGivenQuickNote: isNext && !sl.isPresented ? { markGivenWithQuickNote(sl) } : nil,
-            stillPracticing: sl.isPresented ? nil : viewModel.stillPracticingLine(for: sl)
+            form: isNext ? .open : .compact,
+            upNext: lessonRowUpNext(sl, hasSetTime: startTime != nil),
+            checkFirst: sl.isPresented ? [:] : viewModel.checkFirst(for: sl),
+            onGiven: isNext ? { startNextAgendaItem(.lesson(sl)) } : nil,
+            givenShortcut: nextCardShortcut,
+            menuActions: actions
         )
         .contentShape(Rectangle())
         .onTapGesture {
             selectedLessonAssignment = sl
         }
-        .contextMenu { lessonRowMenu(sl, movesAbsent: movesAbsent) }
+        .contextMenu {
+            ForEach(actions) { item in
+                Button(action: item.action) {
+                    Label(item.title, systemImage: item.systemImage)
+                }
+            }
+        }
     }
 
-    /// A lesson row's context menu: mark it given (alone, or with a quick
-    /// note), bump it, move the absent children, add a note.
-    @ViewBuilder
-    private func lessonRowMenu(_ sl: CDLessonAssignment, movesAbsent: Bool) -> some View {
+    /// The Up next parts of a row: from its pick when Up next picked it
+    /// today, else the lesson's subject and strand place when it is in the
+    /// line's library. Nil while the line is off.
+    func lessonRowUpNext(_ sl: CDLessonAssignment, hasSetTime: Bool) -> LessonRowUpNext? {
+        let model = viewModel.upNext
+        let card = model.card(for: sl)
+        var parts = LessonRowUpNext(
+            subject: card?.pick.subject ?? model.subject(lessonID: sl.lessonID),
+            strandPosition: model.strandPosition(lessonID: card?.pick.lessonID ?? sl.lessonID)
+        )
+        if let pick = card?.pick {
+            if pick.isTarget { parts.tags.append("Target") }
+            if pick.isBigGroup { parts.tags.append("Big group") }
+            parts.notes = pick.notes
+            if !hasSetTime, !sl.isPresented { parts.halfTag = pick.half == .morning ? "AM" : "PM" }
+        }
+        return parts.isEmpty ? nil : parts
+    }
+
+    /// A lesson row's … menu and context menu: mark it given (alone, or with
+    /// a quick note), bump it, move the absent children, add a note.
+    func lessonRowActions(_ sl: CDLessonAssignment, movesAbsent: Bool) -> [LessonRowAction] {
+        var actions: [LessonRowAction] = []
         if !sl.isPresented {
-            Button {
+            actions.append(LessonRowAction(title: "Mark Presented Now", systemImage: "checkmark.circle") {
                 markLessonPresented(sl)
-            } label: {
-                Label("Mark Presented Now", systemImage: "checkmark.circle")
-            }
-            Button {
+            })
+            actions.append(LessonRowAction(title: LessonQuickNote.givenTitle, systemImage: "checkmark.bubble") {
                 markGivenWithQuickNote(sl)
-            } label: {
-                Label(LessonQuickNote.givenTitle, systemImage: "checkmark.bubble")
-            }
+            })
         } else if let id = sl.id {
-            Button {
+            actions.append(LessonRowAction(title: "Quick Note…", systemImage: "text.bubble") {
                 openLessonQuickNote(for: id)
-            } label: {
-                Label("Quick Note…", systemImage: "text.bubble")
-            }
+            })
         }
-        Button {
+        actions.append(LessonRowAction(title: "Bump to \(bumpTargetTitle)", systemImage: "calendar.badge.plus") {
             bumpLessonToTomorrow(sl)
-        } label: {
-            Label("Bump to \(bumpTargetTitle)", systemImage: "calendar.badge.plus")
-        }
+        })
         if movesAbsent {
-            Button {
+            actions.append(LessonRowAction(
+                title: "Move Absent Children to \(bumpTargetTitle)", systemImage: "person.badge.clock"
+            ) {
                 moveAbsentToTomorrow(from: [sl])
-            } label: {
-                Label("Move Absent Children to \(bumpTargetTitle)", systemImage: "person.badge.clock")
-            }
+            })
         }
-        Button {
+        actions.append(LessonRowAction(title: "Add Note About This Lesson", systemImage: "square.and.pencil") {
             quickNoteAboutLesson(sl)
-        } label: {
-            Label("Add Note About This Lesson", systemImage: "square.and.pencil")
-        }
+        })
+        return actions
     }
 
     /// Records today for the children who were there; an absent child stays

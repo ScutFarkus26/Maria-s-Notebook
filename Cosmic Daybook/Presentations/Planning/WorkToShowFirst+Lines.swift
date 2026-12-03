@@ -1,8 +1,8 @@
 // WorkToShowFirst+Lines.swift
 // The practice warnings' words on screen (plan "Cut unused features and close
 // the lesson loop", Phase 4): "Practicing The Distributive Law" beside a child
-// in a picker, "Still practicing: Ora L (The Distributive Law)" on Today's
-// lesson rows. Chat words its own (`MCPNotebookTools+PracticeWarnings`).
+// in a picker, "Check first: The Distributive Law practice" beside a child on
+// Today's lesson rows. Chat words its own (`MCPNotebookTools+PracticeWarnings`).
 
 import Foundation
 
@@ -18,22 +18,14 @@ extension WorkToShowFirst {
         return lessons.count == 1 ? "Practicing \(first)" : "Practicing \(first) and \(lessons.count - 1) more"
     }
 
-    /// Who on a lesson is still practicing an earlier one, for Today's row:
-    /// "Still practicing: Ora L (The Distributive Law), Maya S (Bead Frame and
-    /// 1 more)". Children A–Z by the name given; nil when nobody is.
-    static func stillPracticingLine(_ byChild: ByChild, name: (UUID) -> String) -> String? {
-        let entries: [(name: String, lessons: [String])] = byChild.compactMap { child, items in
-            let lessons = lessonNames(items)
-            return lessons.isEmpty ? nil : (name(child), lessons)
-        }
-        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        guard !entries.isEmpty else { return nil }
-        let parts = entries.map { entry in
-            let first = entry.lessons[0]
-            let what = entry.lessons.count == 1 ? first : "\(first) and \(entry.lessons.count - 1) more"
-            return "\(entry.name) (\(what))"
-        }
-        return "Still practicing: " + parts.joined(separator: ", ")
+    /// What one child should be checked on before the lesson, for a line
+    /// beside her name on Today and the Up next record: "Check first: Bead
+    /// Frame practice" (or "… work" for follow-up work). Her first open item
+    /// in sequence order; nil with nothing open.
+    static func checkFirstLine(_ items: [Item]) -> String? {
+        guard let first = items.first else { return nil }
+        let kind = first.work.kind == .practiceLesson ? "practice" : "work"
+        return "Check first: \(first.lessonName) \(kind)"
     }
 
     /// The earlier lessons in `items`, in their order, each once.

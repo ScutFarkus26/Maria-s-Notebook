@@ -116,9 +116,10 @@ final class TodayViewModel {
     /// Lessons on the day that have a plan to open, decided once per reload.
     private(set) var lessonIDsWithPlan: Set<UUID> = []
 
-    /// "Still practicing: …" for each lesson not yet given, by presentation
-    /// id, decided once per reload (`TodayViewModel+StillPracticing.swift`).
-    private(set) var stillPracticingLines: [UUID: String] = [:]
+    /// "Check first: …" for each child on a lesson not yet given, by
+    /// presentation id then child, decided once per reload
+    /// (`TodayViewModel+CheckFirst.swift`).
+    private(set) var checkFirstLines: [UUID: [UUID: String]] = [:]
 
     // New Outputs for recent notes and their students
     private(set) var recentNotes: [CDNote] = []
@@ -364,11 +365,8 @@ final class TodayViewModel {
         hereStudentIDs = TodayAttendanceLoader.hereStudentIDs(in: attendanceResult.records)
         attendanceTaken = TodayAttendanceLoader.isTaken(in: attendanceResult.records)
         lessonIDsWithPlan = TodayLessonsLoader.lessonIDsWithPlan(for: filteredLessons, lessonsByID: lessonsByID)
-        let practicing = Self.stillPracticingLines(
-            for: filteredLessons, lessons: lessonCatalog?.all, names: { [studentsByID] in studentsByID[$0]?.shortName },
-            in: context
-        )
-        if practicing != stillPracticingLines { stillPracticingLines = practicing }
+        let checkFirst = Self.checkFirstLines(for: filteredLessons, lessons: lessonCatalog?.all, in: context)
+        if checkFirst != checkFirstLines { checkFirstLines = checkFirst }
         recentNotes = TodayHiddenStudents.notes(notesResult.notes, hiding: hiddenIDs)
         recentNoteStudentsByID = updatedRecentNoteStudents
         followUpCheckIns = followUps

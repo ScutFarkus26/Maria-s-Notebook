@@ -152,15 +152,11 @@ struct LessonLoopScreenTests {
         #expect(WorkToShowFirst.practicingLine(found[kids.theoID] ?? []) == "Practicing Bead Addition")
         #expect(WorkToShowFirst.practicingLine(found[kids.mayaID] ?? []) == "Practicing Bead Addition and 1 more")
         #expect(WorkToShowFirst.practicingLine([]) == nil)
-        let names = [kids.mayaID: "Maya S", kids.theoID: "Theo L"]
-        #expect(
-            WorkToShowFirst.stillPracticingLine(found, name: { names[$0] ?? "" })
-                == "Still practicing: Maya S (Bead Addition and 1 more), Theo L (Bead Addition)"
-        )
-        #expect(WorkToShowFirst.stillPracticingLine([:], name: { _ in "" }) == nil)
+        #expect(WorkToShowFirst.checkFirstLine(found[kids.theoID] ?? [])?.hasPrefix("Check first: Bead Addition") == true)
+        #expect(WorkToShowFirst.checkFirstLine([]) == nil)
     }
 
-    @Test("Today's rows say who is still practicing, only on lessons not yet given")
+    @Test("Today's rows say what each child should be checked on, only on lessons not yet given")
     func todayStillPracticing() throws {
         let kids = try makeClass()
         let work = CoreDataTestHelpers.seedWorkModel(
@@ -172,18 +168,18 @@ struct LessonLoopScreenTests {
         try kids.context.save()
         _ = try TodayMarkPresented.record(alreadyGiven, context: kids.context, saveCoordinator: kids.coordinator)
 
-        let lines = TodayViewModel.stillPracticingLines(
+        let lines = TodayViewModel.checkFirstLines(
             for: [pending, alreadyGiven],
             lessons: [kids.first, kids.second],
-            names: { $0 == kids.mayaID ? "Maya S" : "Theo L" },
             in: kids.context
         )
-        #expect(lines[try #require(pending.id)] == "Still practicing: Maya S (Bead Addition)")
+        let pendingID = try #require(pending.id)
+        let pendingLines = try #require(lines[pendingID])
+        #expect(pendingLines[kids.mayaID]?.hasPrefix("Check first: Bead Addition") == true)
+        #expect(pendingLines[kids.theoID] == nil)
         #expect(lines[try #require(alreadyGiven.id)] == nil)
         // Without the library nothing is read.
-        #expect(TodayViewModel.stillPracticingLines(
-            for: [pending], lessons: nil, names: { _ in "" }, in: kids.context
-        ).isEmpty)
+        #expect(TodayViewModel.checkFirstLines(for: [pending], lessons: nil, in: kids.context).isEmpty)
     }
 
     // MARK: - Groups
