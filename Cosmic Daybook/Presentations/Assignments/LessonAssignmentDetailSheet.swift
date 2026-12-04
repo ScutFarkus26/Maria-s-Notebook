@@ -22,15 +22,8 @@ struct LessonAssignmentDetailSheet: View, Identifiable {
     @Environment(\.managedObjectContext) var viewContext
     @Environment(\.dependencies) private var dependencies
 
-    // Test student filtering
-    @TestStudentVisibility private var testStudents
-
-    // Filter out test students when setting is disabled
     private var students: [CDStudent] {
-        TestStudentsFilter.filterVisible(
-            dependencies.roster.enrolled, show: testStudents.show,
-            namesRaw: testStudents.namesRaw
-        )
+        dependencies.roster.enrolled
     }
 
     @State var assignment: CDLessonAssignment?

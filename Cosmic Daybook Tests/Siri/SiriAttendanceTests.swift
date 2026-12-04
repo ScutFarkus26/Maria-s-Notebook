@@ -302,15 +302,12 @@ struct SiriAttendanceTests {
         #expect(try await siri.markHere(ari) == (.present, .present))
     }
 
-    @Test("When no one on the roll has the name, Siri looks at former students but never test students")
+    @Test("When no one on the roll has the name, Siri looks at former students")
     func formerStudentsFallback() {
         let leah = makeStudent("Leah", status: .withdrawn)
-        let test = makeStudent("Lil")
-        test.lastName = "Dan D"
         _ = context.safeSave()
         let former = SiriHost.formerStudents(in: context)
         #expect(former.contains(leah))
-        #expect(!former.contains(test))
     }
 }
 

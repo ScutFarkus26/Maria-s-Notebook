@@ -134,9 +134,9 @@ enum TodayFollowUpLoader {
                 guard let student = studentsByID[id] ?? departedStudentsByID[id] else { return nil }
                 return (id, student)
             }
-            // No child the notebook knows (a hidden test id, or garbage) —
-            // the same rule the agenda applies. A copy is its owner's, so a
-            // hidden test child's copy goes even when it names classmates.
+            // No child the notebook knows (a garbage id) — the same rule the
+            // agenda applies. A copy is its owner's, so an unknown child's
+            // copy goes even when it names classmates.
             guard !named.isEmpty else { continue }
             guard levelFilter == .all || named.contains(where: { levelFilter.matches($0.student.level) }) else {
                 continue

@@ -14,8 +14,6 @@ struct CarriedOverPlanSweepView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(SaveCoordinator.self) private var saveCoordinator
 
-    @TestStudentVisibility private var testStudents
-
     @State private var viewModel = CarriedOverPlanSweepViewModel()
 
     var body: some View {
@@ -46,11 +44,7 @@ struct CarriedOverPlanSweepView: View {
             Text(message)
         }
         .onAppear {
-            viewModel.load(
-                context: viewContext,
-                showTestStudents: testStudents.show,
-                testStudentNames: testStudents.namesRaw
-            )
+            viewModel.load(context: viewContext)
         }
     }
 

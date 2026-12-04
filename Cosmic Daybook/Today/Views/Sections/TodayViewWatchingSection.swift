@@ -61,16 +61,11 @@ struct TodayWatchingSectionView: View {
     @FetchRequest(sortDescriptors: CDStudent.sortByName, predicate: CDStudent.enrolledPredicate)
     private var enrolledStudents: FetchedResults<CDStudent>
 
-    @TestStudentVisibility private var testStudents
-
     @State private var itemPendingClear: WatchItem?
 
-    /// The children whose watch items show: the enrolled roster, with the
-    /// hidden test students left out (bug hunt 2026-10-12, #51).
-    static func watchedRoster(
-        _ enrolled: some Sequence<CDStudent>, testStudents: TestStudentVisibility.Value
-    ) -> [CDStudent] {
-        testStudents.visible(enrolled)
+    /// The children whose watch items show: the enrolled roster.
+    static func watchedRoster(_ enrolled: some Sequence<CDStudent>) -> [CDStudent] {
+        enrolled.visibleRoster()
     }
 
     /// Everything open across the roster, and the slice raised this week.
@@ -80,7 +75,7 @@ struct TodayWatchingSectionView: View {
     }
 
     private var watched: [CDStudent] {
-        Self.watchedRoster(enrolledStudents, testStudents: testStudents)
+        Self.watchedRoster(enrolledStudents)
     }
 
     private var lists: Lists {

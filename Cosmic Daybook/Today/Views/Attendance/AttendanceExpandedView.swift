@@ -271,9 +271,7 @@ struct AttendanceExpandedView: View {
     }
 
     private func loadData() {
-        viewModel.load(
-            for: date, students: viewModel.visibleStudents(from: dependencies.roster.all), modelContext: viewContext
-        )
+        viewModel.load(for: date, students: dependencies.roster.all, modelContext: viewContext)
         isEditing = !isLocked(for: date)
         frontDeskSend = AttendanceEmailLog.latestSend(on: date, in: viewContext)
         classroomNames = ClassroomNames.snapshot(in: viewContext)

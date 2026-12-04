@@ -81,7 +81,7 @@ struct ChecklistLayoutTests {
         viewModel.collapsedSequencesDefaults = defaults
         viewModel.selectedArea = "Math"
         viewModel.loadData(context: context)
-        viewModel.applyVisibilityFilter(context: context, show: true, namesRaw: "")
+        viewModel.applyVisibilityFilter(context: context)
         return (viewModel, [stamp, beads])
     }
 

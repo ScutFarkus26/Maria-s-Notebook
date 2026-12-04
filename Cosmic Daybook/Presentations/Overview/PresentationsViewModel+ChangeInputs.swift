@@ -65,17 +65,11 @@ extension PresentationsViewModel {
         return hasher.finalize()
     }
 
-    /// The screen's own settings: a change to one re-sorts or re-filters the
-    /// backlog with nothing in the store moved.
-    static func settingsHash(
-        _ inboxOrderRaw: String,
-        _ showTestStudents: Bool,
-        _ testStudentNamesRaw: String
-    ) -> Int {
+    /// The screen's own setting: a change re-sorts the backlog with nothing
+    /// in the store moved.
+    static func settingsHash(_ inboxOrderRaw: String) -> Int {
         var hasher = Hasher()
         hasher.combine(inboxOrderRaw)
-        hasher.combine(showTestStudents)
-        hasher.combine(testStudentNamesRaw)
         return hasher.finalize()
     }
 

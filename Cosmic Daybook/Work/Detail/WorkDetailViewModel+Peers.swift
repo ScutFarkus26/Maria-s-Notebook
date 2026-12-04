@@ -2,10 +2,9 @@
 // Who else is on a work item: Working With, Project Group, Lesson Cohort,
 // Awaiting Follow-Up and Group Meeting.
 //
-// Every list names children still in the room and not hidden as test
-// students. They used to read every child on file, so a child who had left
-// was listed and booked into Group Meetings, and hidden test students showed
-// in the cohort (bug hunt 2026-11-03 #36).
+// Every list names children still in the room. They used to read every child
+// on file, so a child who had left was listed and booked into Group Meetings
+// (bug hunt 2026-11-03 #36).
 
 import CoreData
 import Foundation
@@ -138,19 +137,14 @@ extension WorkDetailViewModel {
         return ids
     }
 
-    /// The children among `ids` still in the room and not hidden as test
-    /// students. A child who has left keeps her rows, but isn't a classmate
+    /// The children among `ids` still in the room. A child who has left keeps her rows, but isn't a classmate
     /// to work with, compare with or book a meeting with; one leaving Friday
     /// still is until then (`filterEnrolled`, domain logic review R7).
     private func classmatesByID(_ ids: Set<UUID>, in context: NSManagedObjectContext) -> [UUID: CDStudent] {
         guard !ids.isEmpty else { return [:] }
         let request = CDFetchRequest(CDStudent.self)
         request.predicate = NSPredicate(format: "id IN %@", Array(ids))
-        let visible = TestStudentsFilter.filterVisible(
-            context.safeFetch(request).filterEnrolled(),
-            show: testStudentSettings?.show,
-            namesRaw: testStudentSettings?.names
-        )
+        let visible = context.safeFetch(request).filterEnrolled()
         return Dictionary(
             visible.compactMap { student in student.id.map { ($0, student) } },
             uniquingKeysWith: { first, _ in first }

@@ -180,13 +180,10 @@ extension WeekPlanSection {
 
     /// A child added or renamed, or a lesson edited, after the strip opened:
     /// the cards read the cached roster and curriculum, so they reload with it
-    /// rather than dropping her chip (bug hunt 2026-10-12, #50). And when the
-    /// test-students setting changes.
+    /// rather than dropping her chip (bug hunt 2026-10-12, #50).
     func attachCardRefresh<Content: View>(to content: Content) -> some View {
         content
             .onReceiveWhenVisible(cardDataSaves) { refreshCardData() }
-            .onChange(of: testStudents.show) { _, _ in refreshCardData() }
-            .onChange(of: testStudents.namesRaw) { _, _ in refreshCardData() }
     }
 
     private var laterPillShown: Binding<Bool> {

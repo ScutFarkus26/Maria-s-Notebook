@@ -36,7 +36,7 @@ struct ChecklistFix1103CFixture {
             viewModel: viewModel, context: context, maya: maya, eli: eli, first: first, second: second
         )
         fixture.viewModel.loadData(context: context)
-        fixture.viewModel.applyVisibilityFilter(context: context, show: true, namesRaw: "")
+        fixture.viewModel.applyVisibilityFilter(context: context)
         return fixture
     }
 

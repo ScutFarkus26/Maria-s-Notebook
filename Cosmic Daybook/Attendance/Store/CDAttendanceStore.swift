@@ -498,7 +498,7 @@ extension CDAttendanceStore {
     /// - this role may not write attendance, or the day is locked;
     /// - the child isn't on the day's roll as the grids draw it
     ///   (`AttendanceRoster`: no record that day and her dates leave her
-    ///   out, or a test student this device hides), since a record would
+    ///   out), since a record would
     ///   put her on it, on the grid, the here count and the front desk;
     /// - the day hasn't come yet and the mark is anything but Absent or
     ///   Unmarked (`AttendanceRules.allows`);
@@ -576,11 +576,9 @@ extension CDAttendanceStore {
     }
 
     /// Why `student` isn't on `day`'s roll, or nil when she is: as the grids
-    /// draw it (`AttendanceRoster`), a record that day or her dates, with
-    /// the test students this device hides left out (`TestStudentsFilter`).
+    /// draw it (`AttendanceRoster`), a record that day or her dates.
     private func offRoll(_ student: CDStudent, on day: Date, hasRecord: Bool) -> AttendanceMarkRefusal.OffRoll? {
         guard student.id != nil else { return .departed }
-        if TestStudentsFilter.filterVisible([student]).isEmpty { return .testStudent }
         guard !hasRecord, !AttendanceRoster.wasEnrolled(student, on: day, calendar: calendar) else { return nil }
         return student.isEnrolled ? .notStarted : .departed
     }

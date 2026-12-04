@@ -140,31 +140,22 @@ struct ChecklistBrewingTests {
         #expect(!state.isBrewing)
     }
 
-    @Test("6: a withdrawn or hidden child on the lesson doesn't hold it")
+    @Test("6: a withdrawn child on the lesson doesn't hold it")
     func judgedSet() async throws {
         let room = try Room.make()
         let left = CoreDataTestHelpers.seedStudent(
             in: room.context, firstName: "Leah", lastName: "Hart", enrollmentStatus: .withdrawn
         )
-        let hidden = CoreDataTestHelpers.seedStudent(in: room.context, firstName: "Test", lastName: "Child")
         try room.give([room.avital], confirming: [room.avital])
-        let plan = room.plan([room.avital, left, hidden])
+        let plan = room.plan([room.avital, left])
         try room.context.save()
 
-        // Hidden: neither of them is judged, and Avital is ready.
-        let grid = try room.grid(showTestStudents: false, testNames: "Test Child")
-        let state = try #require(grid.state(for: room.avital, lesson: room.planned))
+        // She isn't judged, and Avital is ready.
+        let state = try #require(try room.grid().state(for: room.avital, lesson: room.planned))
         #expect(state.displayStatus == .planned)
         #expect(!state.isBrewing)
-        let inbox = await Room.inbox(room.context, showTestStudents: false, testNames: "Test Child")
+        let inbox = await Room.inbox(room.context)
         #expect(inbox.readyLessons.contains(plan))
-
-        // Shown again, the test child holds it; the withdrawn child still doesn't.
-        let shown = try #require(try room.grid().state(for: room.avital, lesson: room.planned))
-        #expect(shown.isBrewing)
-        #expect(shown.brewingHeldBy == [try #require(hidden.id)])
-        let inboxShown = await Room.inbox(room.context)
-        #expect(inboxShown.blockedLessons.contains(plan))
     }
 
     // MARK: - 9: The Key's Counts
@@ -314,19 +305,15 @@ struct ChecklistBrewingRoom {
     }
 
     /// The Checklist's own view model over Math, as the screen builds it.
-    func grid(showTestStudents: Bool = true, testNames: String = "") throws -> ClassAreaChecklistViewModel {
-        try Self.grid(
-            area: "Math", context: context, showTestStudents: showTestStudents, testNames: testNames
-        )
+    func grid() throws -> ClassAreaChecklistViewModel {
+        try Self.grid(area: "Math", context: context)
     }
 
     func state(_ student: CDStudent, _ lesson: CDLesson? = nil) throws -> StudentChecklistRowState {
         try #require(try grid().state(for: student, lesson: lesson ?? planned))
     }
 
-    static func grid(
-        area: String, context: NSManagedObjectContext, showTestStudents: Bool = true, testNames: String = ""
-    ) throws -> ClassAreaChecklistViewModel {
+    static func grid(area: String, context: NSManagedObjectContext) throws -> ClassAreaChecklistViewModel {
         let viewModel = ClassAreaChecklistViewModel()
         let suite = "ChecklistBrewingTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -334,21 +321,17 @@ struct ChecklistBrewingRoom {
         viewModel.collapsedSequencesDefaults = defaults
         viewModel.selectedArea = area
         viewModel.loadData(context: context)
-        viewModel.applyVisibilityFilter(context: context, show: showTestStudents, namesRaw: testNames)
+        viewModel.applyVisibilityFilter(context: context)
         return viewModel
     }
 
     /// Lessons & Work's Inbox over the same store.
-    static func inbox(
-        _ context: NSManagedObjectContext, showTestStudents: Bool = true, testNames: String = ""
-    ) async -> PresentationsViewModel {
+    static func inbox(_ context: NSManagedObjectContext) async -> PresentationsViewModel {
         let viewModel = PresentationsViewModel()
         viewModel.update(
             viewContext: context,
             calendar: AppCalendar.shared,
             inboxOrderRaw: "",
-            showTestStudents: showTestStudents,
-            testStudentNamesRaw: testNames,
             lessons: context.safeFetch(CDFetchRequest(CDLesson.self)),
             students: context.safeFetch(CDFetchRequest(CDStudent.self))
         )

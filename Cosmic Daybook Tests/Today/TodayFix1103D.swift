@@ -5,8 +5,8 @@ import Testing
 @testable import CosmicDaybook
 
 /// Today's findings from the bug hunt of 2026-11-03: calendar events after a
-/// sync (#48), to-dos on weekends and the + button's day (#53, #54), hidden test
-/// students (#55), and the absent mover's year-plan entries.
+/// sync (#48), to-dos on weekends and the + button's day (#53, #54), and the
+/// absent mover's year-plan entries.
 @Suite("Today fixes 2026-11-03")
 @MainActor
 struct TodayFix1103D {
@@ -102,50 +102,6 @@ struct TodayFix1103D {
         let back = TodayTodoDay(shownDay: tuesday, realDay: wednesday, schoolDayForRealDay: wednesday)
         #expect(back.overdueBefore == tuesday && back.lastDay == tuesday)
         #expect(back.newTodoDate == tuesday)
-    }
-
-    // MARK: - #55 Hidden test students
-
-    private final class HiddenNames {
-        var names: Set<String>
-        init(_ names: Set<String>) { self.names = names }
-    }
-
-    @Test("Hidden test students are out of Today's students, meetings and notes, and a change to the list takes effect")
-    func hiddenTestStudentsLeaveToday() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let maya = CoreDataTestHelpers.seedStudent(in: context, firstName: "Maya", lastName: "Stone")
-        let pat = CoreDataTestHelpers.seedStudent(in: context, firstName: "Pat", lastName: "Tester")
-        let mayaID = try #require(maya.id)
-        let patID = try #require(pat.id)
-        #expect(CoreDataTestHelpers.save(context))
-
-        let hidden = HiddenNames(["pat tester"])
-        let cache = TodayCacheManager(hiddenNames: { hidden.names })
-        #expect(Set(cache.enrolledStudents(ids: [mayaID, patID], context: context).keys) == [mayaID])
-        cache.loadStudentsIfNeeded(ids: [mayaID, patID], context: context)
-        #expect(Set(cache.studentsByID.keys) == [mayaID])
-        #expect(cache.hiddenStudentIDs(context: context) == [patID])
-
-        // Pat's meeting and the note about only her leave; Maya's and the group's stay.
-        let patsMeeting = CDScheduledMeeting(context: context)
-        patsMeeting.studentID = patID.uuidString
-        let mayasMeeting = CDScheduledMeeting(context: context)
-        mayasMeeting.studentID = mayaID.uuidString
-        let patsNote = CoreDataTestHelpers.seedNote(in: context, body: "Pat tried the bead frame")
-        patsNote.scope = .student(patID)
-        let bothNote = CoreDataTestHelpers.seedNote(in: context, body: "Both at the bead frame")
-        bothNote.scope = .students([mayaID, patID])
-        let classNote = CoreDataTestHelpers.seedNote(in: context, body: "Quiet morning")
-        let hiddenIDs = cache.hiddenStudentIDs(context: context)
-        #expect(TodayHiddenStudents.meetings([patsMeeting, mayasMeeting], hiding: hiddenIDs) == [mayasMeeting])
-        #expect(TodayHiddenStudents.notes([patsNote, bothNote, classNote], hiding: hiddenIDs) == [bothNote, classNote])
-
-        // The teacher hides Maya instead: the cached children follow at once.
-        hidden.names = ["maya stone"]
-        cache.loadStudentsIfNeeded(ids: [mayaID, patID], context: context)
-        #expect(Set(cache.studentsByID.keys) == [patID])
-        #expect(cache.hiddenStudentIDs(context: context) == [mayaID])
     }
 
     // MARK: - Absent mover and the year plan

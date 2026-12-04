@@ -144,7 +144,7 @@ struct SubAreaOrderTests {
         let viewModel = ClassAreaChecklistViewModel()
         viewModel.selectedArea = area
         viewModel.loadData(context: context)
-        viewModel.applyVisibilityFilter(context: context, show: true, namesRaw: "")
+        viewModel.applyVisibilityFilter(context: context)
         return viewModel
     }
 

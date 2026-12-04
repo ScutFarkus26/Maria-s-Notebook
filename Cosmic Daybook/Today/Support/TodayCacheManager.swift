@@ -13,18 +13,6 @@ final class TodayCacheManager {
     private(set) var lessonsByID: [UUID: CDLesson] = [:]
     private(set) var workByID: [UUID: CDWorkModel] = [:]
 
-    // MARK: - Initialization
-
-    /// The hidden test students' names, normalized (Settings' list, or none
-    /// while they're shown); tests pass their own.
-    private let hiddenNames: () -> Set<String>
-    /// The names the cached students were read under.
-    private var cachedHiddenNames: Set<String>?
-
-    init(hiddenNames: @escaping () -> Set<String> = { TestStudentsFilter.normalizedHiddenNames() }) {
-        self.hiddenNames = hiddenNames
-    }
-
     // MARK: - Update Methods
 
     /// Updates the work cache with new values.
@@ -48,7 +36,7 @@ final class TodayCacheManager {
     // MARK: - Roster Snapshot
 
     /// Every student row from the last whole-table read. Lookups that miss
-    /// the enrolled cache — departed children, hidden test students, ids with
+    /// the enrolled cache — departed children, ids with
     /// no row — resolve against it, so a miss no longer re-reads the table on
     /// every call (it did about five times a reload, plus once each for the
     /// recent notes and the departed children). Dropped when a student or
@@ -66,16 +54,9 @@ final class TodayCacheManager {
 
     /// Forgets the roster snapshot, the lesson misses and the cached students
     /// and lessons when a student or lesson changed since they were read. The
-    /// cached students go too: a child who left (or was hidden) stayed on Today
+    /// cached students go too: a child who left stayed on Today
     /// until the screen was rebuilt, since a cached id was never looked up again.
-    /// A change to the hidden test students' list drops the students as well
-    /// (bug hunt 2026-11-03 #55).
     private func dropMissesIfInputsMoved(context: NSManagedObjectContext) {
-        let names = hiddenNames()
-        if names != cachedHiddenNames {
-            cachedHiddenNames = names
-            studentsByID.removeAll()
-        }
         let flag: ManagedObjectChangeFlag
         if let existing = missInputs, existing.watches(context) {
             flag = existing
@@ -105,33 +86,16 @@ final class TodayCacheManager {
         return rows
     }
 
-    /// Whether `student` is shown: not on the hidden test students' list.
-    private func isVisible(_ student: CDStudent, hidden: Set<String>) -> Bool {
-        hidden.isEmpty || !hidden.contains(student.fullName.normalizedForComparison())
-    }
-
-    /// Enrolled, visible students among `ids`, for the meetings' and recent
-    /// notes' names. Hidden test students used to be included, so their
-    /// meetings and notes showed on Today (bug hunt 2026-11-03 #55).
+    /// Enrolled students among `ids`, for the meetings' and recent notes' names.
     func enrolledStudents(ids: Set<UUID>, context: NSManagedObjectContext) -> [UUID: CDStudent] {
         guard !ids.isEmpty else { return [:] }
         let rows = rosterRows(context: context)
-        let hidden = hiddenNames()
         var byID: [UUID: CDStudent] = [:]
-        for student in rows.filterEnrolled() where isVisible(student, hidden: hidden) {
+        for student in rows.filterEnrolled() {
             guard let id = student.id, ids.contains(id) else { continue }
             byID[id] = student
         }
         return byID
-    }
-
-    /// The hidden test students' ids, enrolled or not: their meetings and the
-    /// notes about only them stay off Today (`TodayHiddenStudents`).
-    func hiddenStudentIDs(context: NSManagedObjectContext) -> Set<UUID> {
-        let rows = rosterRows(context: context)
-        let hidden = hiddenNames()
-        guard !hidden.isEmpty else { return [] }
-        return Set(rows.filter { !isVisible($0, hidden: hidden) }.compactMap(\.id))
     }
 
     /// Every former student — withdrawn or transferred — keyed by id.
@@ -141,8 +105,8 @@ final class TodayCacheManager {
 
     // MARK: - Loading Methods
 
-    /// Loads students if not already cached. Only enrolled, visible students
-    /// are cached; the rest resolve against the roster snapshot each time.
+    /// Loads students if not already cached. Only enrolled students are
+    /// cached; the rest resolve against the roster snapshot each time.
     func loadStudentsIfNeeded(ids: Set<UUID>, context: NSManagedObjectContext) {
         guard !ids.isEmpty else { return }
         dropMissesIfInputsMoved(context: context)
@@ -150,10 +114,9 @@ final class TodayCacheManager {
         let missingIDSet = ids.filter { studentsByID[$0] == nil }
         guard !missingIDSet.isEmpty else { return }
 
-        let hidden = hiddenNames()
         let visibleStudents = rosterRows(context: context).filterEnrolled().filter { student in
             guard let studentID = student.id else { return false }
-            return missingIDSet.contains(studentID) && isVisible(student, hidden: hidden)
+            return missingIDSet.contains(studentID)
         }
 
         for student in visibleStudents {

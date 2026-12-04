@@ -12,15 +12,12 @@ struct Fix1103W2AgendaPractice {
     let context: NSManagedObjectContext
     let lesson: CDLesson
     let maya: CDStudent
-    /// A test student the default setting hides.
+    /// A second child.
     let danny: CDStudent
 
     var lessonID: UUID { lesson.id ?? UUID() }
     var mayaID: UUID { maya.id ?? UUID() }
     var dannyID: UUID { danny.id ?? UUID() }
-
-    /// The setting as shipped: test students hidden.
-    static let hidingTestStudents = TestStudentVisibility.Value(show: false, namesRaw: "Danny De Berry")
 
     init() throws {
         context = try CoreDataTestHelpers.makeContext()
@@ -41,33 +38,17 @@ struct Fix1103W2AgendaPractice {
         return work
     }
 
-    // MARK: - #38 Hidden test students
-
-    @Test("The practice sheets' roster leaves out hidden test students (#38)")
-    func practiceRosterHidesTestStudents() {
-        let roster = WorkSheetRoster.students(enrolled: [maya, danny], testStudents: Self.hidingTestStudents)
-        #expect(roster.map(\.id) == [maya.id])
-    }
-
-    @Test("Work History leaves out a hidden test student's rows (#38)")
-    func worksLogHidesTestStudentRows() {
-        let hers = work(for: mayaID)
-        let his = work(for: dannyID)
-        #expect(WorksLogRows.isShown(hers, hiddenStudentIDs: [dannyID]))
-        #expect(!WorksLogRows.isShown(his, hiddenStudentIDs: [dannyID]))
-    }
-
     // MARK: - #41 Pre-filled children not on the roster
 
-    @Test("A sheet opened with a hidden or departed child drops her (#41)")
-    func prefilledHiddenChildrenDropped() {
+    @Test("A sheet opened with a departed child drops her (#41)")
+    func prefilledDepartedChildDropped() {
         let left = CoreDataTestHelpers.seedStudent(
             in: context, firstName: "Ivy", lastName: "Hart", enrollmentStatus: .withdrawn
         )
         let leftID = left.id ?? UUID()
-        let roster = WorkSheetRoster.students(enrolled: [maya, danny], testStudents: Self.hidingTestStudents)
+        let roster = WorkSheetRoster.students(enrolled: [maya, danny])
         let kept = WorkSheetRoster.keptPrefill([mayaID, dannyID, leftID], roster: roster)
-        #expect(kept == [mayaID])
+        #expect(kept == [mayaID, dannyID])
     }
 
     // MARK: - #43 Untagged practice work

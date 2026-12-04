@@ -27,12 +27,8 @@ struct CommandBarSheet: View {
         }
     }
 
-    @TestStudentVisibility private var testStudents
-
     private var students: [CDStudent] {
-        TestStudentsFilter.filterVisible(
-            dependencies.roster.enrolled, show: testStudents.show, namesRaw: testStudents.namesRaw
-        )
+        dependencies.roster.enrolled
     }
 
     // MARK: - State

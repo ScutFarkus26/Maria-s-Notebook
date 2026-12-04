@@ -61,7 +61,7 @@ struct ClassGridReadinessMarksTests {
         viewModel.collapsedSequencesDefaults = defaults
         viewModel.selectedArea = "Math"
         viewModel.loadData(context: context)
-        viewModel.applyVisibilityFilter(context: context, show: true, namesRaw: "")
+        viewModel.applyVisibilityFilter(context: context)
         return Fixture(
             viewModel: viewModel, context: context, maya: maya, eli: eli, chava: chava,
             lessonA: lessonA, lessonB: lessonB

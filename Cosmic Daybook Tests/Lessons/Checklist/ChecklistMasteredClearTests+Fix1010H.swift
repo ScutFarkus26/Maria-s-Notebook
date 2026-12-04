@@ -72,7 +72,7 @@ struct ChecklistMasteredClearFix1010HTests {
         let viewModel = ClassAreaChecklistViewModel()
         viewModel.selectedArea = "Math"
         viewModel.loadData(context: context)
-        viewModel.applyVisibilityFilter(context: context, show: true, namesRaw: "")
+        viewModel.applyVisibilityFilter(context: context)
         return Fixture(viewModel: viewModel, context: context, ada: ada, bruno: bruno, lesson: lesson)
     }
 

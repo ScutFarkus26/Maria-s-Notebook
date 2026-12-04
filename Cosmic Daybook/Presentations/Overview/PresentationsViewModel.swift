@@ -60,7 +60,7 @@ final class PresentationsViewModel {
     @ObservationIgnored private var lastLessonsHash: Int?
     @ObservationIgnored private var lastWorkModelHash: Int?
     @ObservationIgnored private var lastStudentsHash: Int?
-    /// Order and test students (`settingsHash`).
+    /// The Inbox order (`settingsHash`).
     @ObservationIgnored private var lastSettingsHash: Int?
     /// Sub-area default rules and the preceding lessons' mastery marks
     /// (`readinessInputsHash`).
@@ -125,13 +125,10 @@ final class PresentationsViewModel {
     // Fetch data and update the view model.
     // PERFORMANCE: Runs in a task on the main actor that pauses between its
     // steps, so a newer update can cancel it and the screen stays responsive.
-    // swiftlint:disable:next function_parameter_count
     func update(
         viewContext: NSManagedObjectContext,
         calendar: Calendar,
         inboxOrderRaw: String,
-        showTestStudents: Bool,
-        testStudentNamesRaw: String,
         lessons: [CDLesson],
         students: [CDStudent]
     ) {
@@ -144,8 +141,6 @@ final class PresentationsViewModel {
                 viewContext: viewContext,
                 calendar: calendar,
                 inboxOrderRaw: inboxOrderRaw,
-                showTestStudents: showTestStudents,
-                testStudentNamesRaw: testStudentNamesRaw,
                 lessons: lessons,
                 students: students
             )
@@ -153,13 +148,11 @@ final class PresentationsViewModel {
     }
 
     // Internal async implementation of update logic
-    // swiftlint:disable:next function_parameter_count function_body_length
+    // swiftlint:disable:next function_body_length
     private func updateAsync(
         viewContext: NSManagedObjectContext,
         calendar: Calendar,
         inboxOrderRaw: String,
-        showTestStudents: Bool,
-        testStudentNamesRaw: String,
         lessons: [CDLesson],
         students: [CDStudent]
     ) async {
@@ -199,7 +192,7 @@ final class PresentationsViewModel {
         let lHash = Self.lessonsHash(lessons)
         let sHash = computeStudentsHash(students)
         let wHash = computeWorkModelHash(workModels + preceding.closedWork)
-        let settingsHash = Self.settingsHash(inboxOrderRaw, showTestStudents, testStudentNamesRaw)
+        let settingsHash = Self.settingsHash(inboxOrderRaw)
         let readinessHash = InboxPlacement.readinessHash(
             Self.readinessInputsHash(
                 sequenceSettings: viewContext.safeFetch(CDFetchRequest(CDLessonSequenceSettings.self)),
@@ -243,9 +236,7 @@ final class PresentationsViewModel {
 
         cachedLessons = lessons
 
-        let visibleStudents = TestStudentsFilter.filterVisible(
-            students.filterEnrolled(), show: showTestStudents, namesRaw: testStudentNamesRaw
-        )
+        let visibleStudents = students.filterEnrolled()
         cachedStudentsStorage = visibleStudents
 
         // Rebuild lookup caches once per update so filter/sort paths are O(1) per access.

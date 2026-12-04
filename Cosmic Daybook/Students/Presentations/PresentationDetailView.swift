@@ -6,9 +6,6 @@ struct PresentationDetailView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(SaveCoordinator.self) private var saveCoordinator
 
-    // Test student filtering
-    @TestStudentVisibility private var testStudents
-
     @Environment(\.dependencies) private var dependencies
 
     // No live whole-table assignment query here any more: see LiveLessonAssignments.swift.
@@ -20,10 +17,7 @@ struct PresentationDetailView: View {
     }
 
     private var studentsAll: [CDStudent] {
-        TestStudentsFilter.filterVisible(
-            dependencies.roster.all, show: testStudents.show,
-            namesRaw: testStudents.namesRaw
-        )
+        dependencies.roster.all
     }
 
     let lessonAssignment: CDLessonAssignment

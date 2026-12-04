@@ -263,7 +263,7 @@ final class LessonPlanningViewModel {
     /// The visible roster by last name only (no first-name tiebreak).
     private func fetchStudents(context: NSManagedObjectContext) -> [CDStudent] {
         DataQueryService(context: context).fetchAllStudents(
-            excludeTest: true, excludeWithdrawn: true,
+            excludeWithdrawn: true,
             sortBy: [NSSortDescriptor(keyPath: \CDStudent.lastName, ascending: true)]
         )
     }

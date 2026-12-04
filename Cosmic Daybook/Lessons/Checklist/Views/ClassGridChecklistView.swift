@@ -41,7 +41,6 @@ struct ClassGridChecklistView: View {
     /// under the pinned header rather than behind it.
     @State var gridViewportHeight: CGFloat = 0
 
-    @TestStudentVisibility private var testStudents
     @Environment(ClassGridScope.self) var scope
 
     /// The Mac and a regular-width iPad get the dense layout, the toolbar's tools and
@@ -76,9 +75,7 @@ struct ClassGridChecklistView: View {
                 viewModel.saveCoordinator = saveCoordinator
                 // Single load: fetches students, lessons, and builds matrix once
                 viewModel.loadData(context: viewContext)
-                viewModel.applyVisibilityFilter(
-                    context: viewContext, show: testStudents.show, namesRaw: testStudents.namesRaw
-                )
+                viewModel.applyVisibilityFilter(context: viewContext)
                 takeScopeSearch()
                 scope.checklistDidShow(area: viewModel.selectedArea)
                 didFinishInitialLoad = true
@@ -155,16 +152,6 @@ struct ClassGridChecklistView: View {
             }
             .onChange(of: viewModel.lessonQuery) { _, query in
                 if scope.searchText != query { scope.searchText = query }
-            }
-            .onChange(of: testStudents.show) { _, _ in
-                viewModel.applyVisibilityFilter(
-                    context: viewContext, show: testStudents.show, namesRaw: testStudents.namesRaw
-                )
-            }
-            .onChange(of: testStudents.namesRaw) { _, _ in
-                viewModel.applyVisibilityFilter(
-                    context: viewContext, show: testStudents.show, namesRaw: testStudents.namesRaw
-                )
             }
             // Changes synced in from another device; onAppear already reloads on return.
             .onReceiveWhenVisible(Self.remoteRecordChanges(), catchUpOnAppear: false) {

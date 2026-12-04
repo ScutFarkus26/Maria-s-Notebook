@@ -73,7 +73,7 @@ enum FollowingPresentationsService {
     /// assignments the rows name.
     ///
     /// `studentByID` is also who is shown: a row for a child it doesn't hold
-    /// (one who left, or a hidden test student) is left out, and a group with
+    /// (one who left) is left out, and a group with
     /// nobody left disappears. Recording opens a follow-up for every child, so
     /// a departed child's would otherwise stay open for good, labeled "Child".
     static func groups(

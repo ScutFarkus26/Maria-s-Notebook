@@ -6,8 +6,7 @@ import Testing
 /// Bug hunt 2026-10-17, #2 and #3: the attendance log listed every CloudKit
 /// copy of a child's day (both counted, and Delete took off only one), named
 /// children only if their start date fell in the window ("Unknown Student"
-/// for a child whose start date was typed in late), and counted hidden test
-/// students.
+/// for a child whose start date was typed in late).
 @Suite("Attendance log (Fix1017 At)")
 @MainActor
 struct AttendanceLogFix1017AtTests {
@@ -40,14 +39,12 @@ struct AttendanceLogFix1017AtTests {
 
     private func listing(
         roster: [CDStudent], bounds: AttendanceLogFilter.Bounds?,
-        statuses: Set<AttendanceStatus> = [], search: String = "", show: Bool = false
+        statuses: Set<AttendanceStatus> = [], search: String = ""
     ) -> AttendanceLogFilter.Listing {
         AttendanceLogFilter.listing(
             context.safeFetch(CDFetchRequest(CDAttendanceRecord.self)),
             roster: roster,
-            criteria: AttendanceLogFilter.Criteria(bounds: bounds, statuses: statuses, searchText: search),
-            show: show,
-            namesRaw: TestStudentsFilter.defaultNames
+            criteria: AttendanceLogFilter.Criteria(bounds: bounds, statuses: statuses, searchText: search)
         )
     }
 
@@ -72,28 +69,23 @@ struct AttendanceLogFix1017AtTests {
     }
 
     // #3
-    @Test("Rows are named from the whole roster, and hidden test students aren't counted")
-    func namesFromWholeRosterWithoutTestStudents() throws {
+    @Test("Rows are named from the whole roster")
+    func namesFromWholeRoster() throws {
         let lea = CoreDataTestHelpers.seedStudent(
             in: context, firstName: "Lea", lastName: "Moss", dateStarted: try CoreDataTestHelpers.day("2025-12-09")
         )
-        let danny = CoreDataTestHelpers.seedStudent(in: context, firstName: "Danny", lastName: "De Berry")
         try record(lea, "2025-10-01", .present)
-        try record(danny, "2025-10-01", .present)
         #expect(context.safeSave())
         let october = try window("2025-10-01", "2025-10-31")
         let leaID = try #require(lea.id)
 
-        let shown = listing(roster: [lea, danny], bounds: october)
+        let shown = listing(roster: [lea], bounds: october)
         #expect(shown.studentsByID[leaID] === lea)
         #expect(shown.records.map(\.studentIDUUID) == [leaID])
         #expect(AttendanceLogFilter.summary(of: shown.records).total == 1)
-        #expect(listing(roster: [lea, danny], bounds: october, search: "lea").records.count == 1)
+        #expect(listing(roster: [lea], bounds: october, search: "lea").records.count == 1)
         // The Students menu still offers only children active in the window.
         #expect(!shown.students.contains(lea))
-
-        // Shown when the teacher asks to see them.
-        #expect(listing(roster: [lea, danny], bounds: october, show: true).records.count == 2)
     }
 
     // #2: Delete

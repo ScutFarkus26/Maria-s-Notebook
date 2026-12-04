@@ -257,8 +257,6 @@ extension PresentationsView {
             viewContext: viewContext,
             calendar: calendar,
             inboxOrderRaw: inboxOrderRaw,
-            showTestStudents: testStudents.show,
-            testStudentNamesRaw: testStudents.namesRaw,
             lessons: dependencies.lessonCatalog.all,
             students: dependencies.roster.all
         )

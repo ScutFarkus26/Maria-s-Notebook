@@ -48,9 +48,6 @@ final class ReadyQueueLoader {
 
     /// Flips when one of `inputEntities` changes, so a refresh rebuilds only then.
     @ObservationIgnored private let inputs: ManagedObjectChangeFlag
-    /// The test-student preference the queue was last built under; it filters
-    /// the roster without touching the store.
-    @ObservationIgnored private var hiddenNames: Set<String>?
     /// How many times the queue has been built (for tests pinning the gate).
     @ObservationIgnored private(set) var buildCount = 0
     /// Numbers the rebuilds: one publishes only while its number is still the
@@ -73,14 +70,11 @@ final class ReadyQueueLoader {
         inputs.markDirty()
     }
 
-    /// Rebuilds only when one of the inputs changed since the last build, or
-    /// the test-student preference did. It reads no date, level filter or
-    /// attendance, so any other refresh would rebuild it to the same value.
+    /// Rebuilds only when one of the inputs changed since the last build. It
+    /// reads no date, level filter or attendance, so any other refresh would
+    /// rebuild it to the same value.
     func refreshIfNeeded() {
-        let hiddenNames = TestStudentsFilter.normalizedHiddenNames()
-        let inputsMoved = inputs.consume(pendingIn: context)
-        guard inputsMoved || hiddenNames != self.hiddenNames else { return }
-        self.hiddenNames = hiddenNames
+        guard inputs.consume(pendingIn: context) else { return }
         buildCount += 1
         rebuild()
     }
@@ -200,9 +194,9 @@ final class ReadyQueueLoader {
         return ReadyForNextEngine.items(studentIDs: studentIDs, lessons: lessons, index: index, in: context)
     }
 
-    /// The children the queue considers: enrolled and not hidden test students.
+    /// The children the queue considers: the enrolled ones.
     static func students(in context: NSManagedObjectContext) -> [CDStudent] {
-        DataQueryService(context: context).fetchAllStudents(excludeTest: true, excludeWithdrawn: true)
+        DataQueryService(context: context).fetchAllStudents(excludeWithdrawn: true)
     }
 
     /// `students(in:)` as id strings.

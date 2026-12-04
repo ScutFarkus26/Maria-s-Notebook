@@ -60,8 +60,6 @@ extension MCPNotebookTools {
             return MCPToolError("\(name) hasn't started yet on \(dayText), so nothing was marked.")
         case .notOnRoll(.departed):
             return MCPToolError("\(name) had left the class before \(dayText), so nothing was marked.")
-        case .notOnRoll(.testStudent):
-            return MCPToolError("\(name) is hidden as a test student, so nothing was marked.")
         case .aheadOfDay:
             return MCPToolError(
                 "\(dayText) hasn't come yet. Ahead of the day only an absence (or clearing a mark) can be "

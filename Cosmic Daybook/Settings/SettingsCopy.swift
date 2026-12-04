@@ -37,7 +37,6 @@ enum SettingsCopy {
         case syncHistory
         case maintenance
         case cleanUp
-        case testStudents
 
         var id: String { rawValue }
 
@@ -52,7 +51,7 @@ enum SettingsCopy {
                 return .lookAndFeel
             case .appleIntelligence, .lessonPlanning, .siri, .appleCalendar, .tide, .claudeDesktop:
                 return .intelligence
-            case .iCloud, .backups, .settingsTransfer, .syncHistory, .maintenance, .cleanUp, .testStudents:
+            case .iCloud, .backups, .settingsTransfer, .syncHistory, .maintenance, .cleanUp:
                 return .syncBackup
             }
         }
@@ -80,7 +79,6 @@ enum SettingsCopy {
             case .syncHistory: return "Sync history"
             case .maintenance: return "If sync gets stuck"
             case .cleanUp: return "Clean up leftovers"
-            case .testStudents: return "Test students"
             }
         }
 
@@ -107,7 +105,6 @@ enum SettingsCopy {
             case .syncHistory: return "clock.arrow.circlepath"
             case .maintenance: return "wrench.and.screwdriver.fill"
             case .cleanUp: return "sparkles"
-            case .testStudents: return "person.2.slash"
             }
         }
 
@@ -169,22 +166,14 @@ enum SettingsCopy {
             case .cleanUp:
                 return ["Junk", "Leftovers", "Old records", "Orphaned records", "Duplicates", "Wasted space",
                         "Clean up"]
-            case .testStudents:
-                return ["Show test students", "Debug"]
             }
         }
 
-        /// Whether this build shows the card: Claude Desktop is Mac-only, test students debug-only.
+        /// Whether this build shows the card: Claude Desktop and Clean Up are Mac-only.
         var isAvailable: Bool {
             switch self {
             case .claudeDesktop, .cleanUp:
                 #if os(macOS)
-                return true
-                #else
-                return false
-                #endif
-            case .testStudents:
-                #if DEBUG
                 return true
                 #else
                 return false

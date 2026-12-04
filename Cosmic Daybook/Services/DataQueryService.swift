@@ -30,7 +30,7 @@ final class DataQueryService {
 
     // MARK: - Students
 
-    /// Fetch all students, optionally filtering out test students and/or withdrawn students.
+    /// Fetch all students, optionally leaving out withdrawn students.
     /// `excludeWithdrawn` defaults to `true` — the active roster is the usual caller intent.
     /// Pass `excludeWithdrawn: false` when you need to resolve historical references (e.g. work,
     /// notes, or meetings that reference a student who has since been withdrawn).
@@ -40,7 +40,7 @@ final class DataQueryService {
     /// limit — so it returns exactly the rows a whole-table `CDFetchRequest` would;
     /// callers that only need membership leave it nil and share the cache.
     func fetchAllStudents(
-        excludeTest: Bool = false, excludeWithdrawn: Bool = true, sortBy: [NSSortDescriptor]? = nil
+        excludeWithdrawn: Bool = true, sortBy: [NSSortDescriptor]? = nil
     ) -> [CDStudent] {
         let students: [CDStudent]
         if let sortBy {
@@ -57,16 +57,13 @@ final class DataQueryService {
             studentsCache = students
         }
 
-        var result = students
-        if excludeWithdrawn { result = result.filterEnrolled() }
-        return excludeTest ? TestStudentsFilter.filterVisible(result) : result
+        return excludeWithdrawn ? students.filterEnrolled() : students
     }
 
     /// `day`'s attendance roll (`AttendanceRoster`): the children enrolled that
-    /// day by their dates, plus anyone with a record that day. Test students
-    /// are left out.
+    /// day by their dates, plus anyone with a record that day.
     func fetchAttendanceRoll(on day: Date) -> [CDStudent] {
-        let everyone = fetchAllStudents(excludeTest: true, excludeWithdrawn: false)
+        let everyone = fetchAllStudents(excludeWithdrawn: false)
         let ids = AttendanceRoster.recordStudentIDs(on: day, in: context)
         return AttendanceRoster.students(on: day, from: everyone, recordStudentIDs: ids)
     }

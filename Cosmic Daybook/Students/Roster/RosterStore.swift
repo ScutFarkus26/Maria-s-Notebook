@@ -15,9 +15,7 @@ import Foundation
 /// `all` is every student once, in the roster screen's alphabetical order
 /// (first name, last name, manual order); CloudKit duplicate-ID artifacts are
 /// dropped first-wins, which is what every consumer's `uniqueByID` did.
-/// `enrolled` is `all` without withdrawn or transferred students. Neither
-/// applies the test-student preference — pass them through
-/// `testStudents.visible(_:)` or `TestStudentsFilter.filterVisible` as before.
+/// `enrolled` is `all` without withdrawn or transferred students.
 ///
 /// Owned by `AppDependencies` as a lazy service, so each classroom workspace
 /// (My Class, Sample Class) has its own store bound to its own view context.

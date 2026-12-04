@@ -99,7 +99,7 @@ struct ChecklistViewModelFilteringTests {
         let viewModel = ClassAreaChecklistViewModel()
         viewModel.selectedArea = "Math"
         viewModel.loadData(context: context)
-        viewModel.applyVisibilityFilter(context: context, show: true, namesRaw: "")
+        viewModel.applyVisibilityFilter(context: context)
         return (viewModel, context)
     }
 

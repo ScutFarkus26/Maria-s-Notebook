@@ -43,14 +43,10 @@ extension StudentsView {
 
     func makeSnapshot() -> RosterSnapshot {
         let all = uniqueStudents
-        let show = testStudents.show
-        let names = testStudents.namesRaw
 
         // School-year lens: scope the roster to students active in the selected
         // year (no-op when the lens is "All years"). Former students are unaffected.
-        var enrolled = StudentsViewModel.filteredStudents(
-            all, filter: .all, sortOrder: sortOrder, showTestStudents: show, testStudentNames: names
-        )
+        var enrolled = StudentsViewModel.filteredStudents(all, filter: .all, sortOrder: sortOrder)
         if let range = dependencies.schoolYearStore.activeRange {
             enrolled = enrolled.filter { $0.isActive(in: range) }
         }
@@ -62,8 +58,7 @@ extension StudentsView {
             presentNowIDs: presentIDs, dueIDs: dueIDs
         )
         let former = StudentsViewModel.filteredStudents(
-            all, filter: .withdrawn, sortOrder: .alphabetical, searchString: searchText,
-            showTestStudents: show, testStudentNames: names
+            all, filter: .withdrawn, sortOrder: .alphabetical, searchString: searchText
         )
 
         var levelCounts: [CDStudent.Level: Int] = [:]

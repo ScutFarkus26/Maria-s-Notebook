@@ -36,7 +36,6 @@ struct StudentsView: View {
     // MARK: - Persisted Display Options
     @AppStorage(UserDefaultsKeys.studentsViewSortOrder) var studentsSortOrderRaw: String = "alphabetical"
     @AppStorage(UserDefaultsKeys.studentsViewSelectedFilter) var studentsFilterRaw: String = "all"
-    @TestStudentVisibility var testStudents
 
     // MARK: - State
     @State var searchText: String = ""

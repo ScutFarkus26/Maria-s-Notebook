@@ -62,7 +62,7 @@ struct TodayAppearanceGateTests {
     private func oldNeedsLessonCount(in context: NSManagedObjectContext) -> Int {
         let request = CDFetchRequest(CDStudent.self)
         request.predicate = CDStudent.enrolledPredicate
-        let students = TestStudentsFilter.filterVisible(context.safeFetch(request)).uniqueByID
+        let students = context.safeFetch(request).uniqueByID
         guard !students.isEmpty else { return 0 }
         let daysMap = StudentsViewModel.computeDaysSinceLastLessonCache(
             for: students, using: context, calendar: AppCalendar.shared

@@ -18,8 +18,6 @@ struct PresentationsOverlappingUpdatesTests {
             viewContext: context,
             calendar: AppCalendar.shared,
             inboxOrderRaw: "",
-            showTestStudents: true,
-            testStudentNamesRaw: "",
             lessons: lessons,
             students: students
         )

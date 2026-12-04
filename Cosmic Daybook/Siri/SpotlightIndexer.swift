@@ -35,17 +35,16 @@ enum SpotlightIndexer {
     /// plain values on a background context, hashed, and only sent when the
     /// hash differs from the last run's.
     ///
-    /// Children who left (or are hidden as test students) and deleted lessons
+    /// Children who left and deleted lessons
     /// are removed first: indexing only ever added, so they stayed in phone
     /// search for good (2026-10-11 hunt, #39).
     static func reindexAll() async {
         let context = await AppBootstrapping.sharedCoreDataStack().container.newBackgroundContext()
-        let hiddenNames = TestStudentsFilter.normalizedHiddenNames()
         // Read and hash on the context's queue. The fingerprint joins and
         // hashes every indexed row, and it used to be computed back on the
         // main actor after the read.
         let (snapshot, fingerprint) = await context.perform {
-            let snapshot = Self.loadSnapshot(in: context, hiddenStudentNames: hiddenNames)
+            let snapshot = Self.loadSnapshot(in: context)
             return (snapshot, snapshot.fingerprint)
         }
 
@@ -137,12 +136,8 @@ enum SpotlightIndexer {
 
     /// Reads just the indexed columns as dictionaries — no managed objects are
     /// faulted in — and orders rows by id so the fingerprint is deterministic.
-    /// Enrolled students only, without the hidden test students
-    /// (`TestStudentsFilter.normalizedHiddenNames`, matched on the full name).
-    nonisolated static func loadSnapshot(
-        in context: NSManagedObjectContext,
-        hiddenStudentNames: Set<String>
-    ) -> Snapshot {
+    /// Enrolled students only.
+    nonisolated static func loadSnapshot(in context: NSManagedObjectContext) -> Snapshot {
         let studentRequest = NSFetchRequest<NSDictionary>(entityName: "Student")
         studentRequest.resultType = .dictionaryResultType
         studentRequest.propertiesToFetch = ["id", "firstName", "lastName", "nickname"]
@@ -160,16 +155,12 @@ enum SpotlightIndexer {
         do {
             for row in try context.fetch(studentRequest) {
                 guard let id = row["id"] as? UUID else { continue }
-                let student = StudentRow(
+                students.append(StudentRow(
                     id: id,
                     firstName: row["firstName"] as? String ?? "",
                     lastName: row["lastName"] as? String ?? "",
                     nickname: row["nickname"] as? String
-                )
-                // The same full-name match `TestStudentsFilter` makes.
-                let fullName = "\(student.firstName) \(student.lastName)".normalizedForComparison()
-                guard !hiddenStudentNames.contains(fullName) else { continue }
-                students.append(student)
+                ))
             }
             for row in try context.fetch(lessonRequest) {
                 guard let id = row["id"] as? UUID,

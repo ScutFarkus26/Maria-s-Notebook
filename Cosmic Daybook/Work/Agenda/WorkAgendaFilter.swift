@@ -16,8 +16,7 @@ struct WorkAgendaFilter {
     var kinds: Set<WorkKind> = Set(WorkKind.allCases)
     /// The child the column is narrowing the grid to.
     var studentID: UUID?
-    /// The children on screen: the enrolled roster less hidden test
-    /// students. Nil leaves every row in.
+    /// The children on screen: the enrolled roster. Nil leaves every row in.
     var rosterIDs: Set<UUID>?
 
     /// - Parameters:
@@ -43,7 +42,7 @@ struct WorkAgendaFilter {
         }
 
         // A row shows when it is the work of a child on screen. Work of a
-        // hidden test student, or of a child who has left, read as a
+        // child who has left read as a
         // "Student" card; a row naming nobody yet (project work no child has
         // claimed) stays.
         if let rosterIDs {

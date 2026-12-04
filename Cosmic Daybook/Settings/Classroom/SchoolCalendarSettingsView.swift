@@ -171,7 +171,6 @@ struct NewSchoolYearSettingsView: View {
     /// Counted on appear and after the sweep closes, never in `body`: the count
     /// is a fetch per enrolled child.
     @State private var carryOverBadge: Int?
-    @TestStudentVisibility private var testStudents
 
     private static let guidelines: [(age: String, grade: String)] = [
         ("Under 6", "Kindergarten"), ("Age 6", "1st Grade"), ("Age 7", "2nd Grade"),
@@ -233,11 +232,7 @@ struct NewSchoolYearSettingsView: View {
     }
 
     private func refreshCarryOverBadge() {
-        carryOverBadge = CarriedOverPlanSweepViewModel.badgeCount(
-            context: viewContext,
-            showTestStudents: testStudents.show,
-            testStudentNames: testStudents.namesRaw
-        )
+        carryOverBadge = CarriedOverPlanSweepViewModel.badgeCount(context: viewContext)
     }
 
     private var gradeGuidelines: some View {

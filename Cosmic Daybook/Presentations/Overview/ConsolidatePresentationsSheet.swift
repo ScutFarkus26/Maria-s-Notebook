@@ -34,7 +34,6 @@ struct ConsolidatePresentationsSheet: View {
     }
 
     @Environment(\.dependencies) private var dependencies
-    @TestStudentVisibility private var testStudents
 
     var body: some View {
         NavigationStack {
@@ -188,14 +187,11 @@ struct ConsolidatePresentationsSheet: View {
         return Set(counts.compactMap { $0.value >= 2 ? $0.key : nil })
     }
 
-    /// The children the chips may show: enrolled, and test students only when
-    /// they are shown, as the backlog's own chips (bug hunt 2026-11-03 #17).
+    /// The children the chips may show: enrolled, as the backlog's own chips
+    /// (bug hunt 2026-11-03 #17).
     private var studentMap: [UUID: CDStudent] {
-        let visible = TestStudentsFilter.filterVisible(
-            dependencies.roster.enrolled, show: testStudents.show, namesRaw: testStudents.namesRaw
-        )
-        return Dictionary(
-            visible.compactMap { student in student.id.map { ($0, student) } },
+        Dictionary(
+            dependencies.roster.enrolled.compactMap { student in student.id.map { ($0, student) } },
             uniquingKeysWith: { first, _ in first }
         )
     }

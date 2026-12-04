@@ -16,8 +16,6 @@ struct PresentationsReadySlicesTests {
             viewContext: context,
             calendar: AppCalendar.shared,
             inboxOrderRaw: "",
-            showTestStudents: true,
-            testStudentNamesRaw: "",
             lessons: context.safeFetch(CDFetchRequest(CDLesson.self)),
             students: context.safeFetch(CDFetchRequest(CDStudent.self))
         )

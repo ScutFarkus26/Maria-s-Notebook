@@ -43,7 +43,7 @@ final class ClassAreaChecklistViewModel {
     /// `students` in level blocks, for the Mac and iPad columns (the iPhone keeps roster order).
     var columns = ChecklistStudentColumns()
     @ObservationIgnored private var allStudents: [CDStudent] = []
-    /// Every student the guide can filter to — the enrolled roster minus hidden test students.
+    /// Every student the guide can filter to — the enrolled roster.
     /// Column labels and the matrix key off this rather than `students`, so neither churns
     /// as the filter opens and closes.
     private(set) var rosterStudents: [CDStudent] = []
@@ -129,10 +129,6 @@ final class ClassAreaChecklistViewModel {
     /// one; nil when the lesson starts its sequence or she hasn't had the one before.
     var cardPrevious: ChecklistCardPrevious?
     private let lessonsLogic = LessonsViewModel()
-    /// The test-student setting last applied, so a refresh can apply it to the roster
-    /// it fetches again.
-    @ObservationIgnored private var showsTestStudents = true
-    @ObservationIgnored private var testStudentNames = ""
 
     // OPTIMIZATION: Cache lessons-per-sequence to avoid filtering + sorting on every body evaluation.
     // The grid fills it while it draws (`lessonsSequenced`), so it is kept out of observation:
@@ -178,10 +174,8 @@ final class ClassAreaChecklistViewModel {
         if let requestedSequence { requestSequenceJump(requestedSequence) }
     }
 
-    func applyVisibilityFilter(context: NSManagedObjectContext, show: Bool, namesRaw: String) {
-        showsTestStudents = show
-        testStudentNames = namesRaw
-        self.rosterStudents = TestStudentsFilter.filterVisible(allStudents, show: show, namesRaw: namesRaw)
+    func applyVisibilityFilter(context: NSManagedObjectContext) {
+        self.rosterStudents = allStudents
         applyFilters()
         recomputeMatrix(context: context)
     }
@@ -192,15 +186,13 @@ final class ClassAreaChecklistViewModel {
         return context.safeFetch(studentFetch).sorted(by: Self.rosterOrder)
     }
 
-    /// The roster fetched again, with the test-student setting last applied: a child who
-    /// joined gets a column and one who left loses hers. It used to be fetched only on
-    /// first appearance, though a synced roster change refreshes the grid (bug hunt
-    /// 2026-11-03 #14). The filters that follow (`applyFilters`) narrow the columns.
+    /// The roster fetched again: a child who joined gets a column and one who left loses
+    /// hers. It used to be fetched only on first appearance, though a synced roster change
+    /// refreshes the grid (bug hunt 2026-11-03 #14). The filters that follow (`applyFilters`) narrow the columns.
     private func refreshRoster(context: NSManagedObjectContext) {
         let fetched = enrolledStudents(context: context)
         allStudents = fetched
-        let visible = TestStudentsFilter.filterVisible(fetched, show: showsTestStudents, namesRaw: testStudentNames)
-        if visible.map(\.objectID) != rosterStudents.map(\.objectID) { rosterStudents = visible }
+        if fetched.map(\.objectID) != rosterStudents.map(\.objectID) { rosterStudents = fetched }
     }
 
     /// Refresh lesson list and sequence ordering without recomputing the matrix.
