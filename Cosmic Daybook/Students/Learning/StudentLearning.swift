@@ -324,9 +324,12 @@ enum StudentLearningBuilder {
         // The latest lesson given and not mastered.
         let practicing = states.lastIndex(of: .given).map { lessons[$0] }
         // Overdue: started, the next lesson not given, and five school days
-        // since her last lesson in the strand. An undated lesson can't be.
+        // since her last lesson in the strand. An undated lesson can't be,
+        // nor a strand last given in an earlier school year: that one is
+        // resting, not overdue, and flagging it lit up every old strand.
         let overdueDays: Int? = {
-            guard isStarted, nextIndex != nil, let lastGiven else { return nil }
+            guard isStarted, nextIndex != nil, let lastGiven,
+                  input.thisYear.contains(lastGiven) else { return nil }
             let days = schoolDaysSince(lastGiven)
             return days >= StudentAreaStrip.overdueSchoolDays ? days : nil
         }()

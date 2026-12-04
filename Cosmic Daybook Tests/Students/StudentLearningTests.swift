@@ -149,6 +149,13 @@ struct StudentLearningTests {
             schoolDays: 30
         )
         #expect(!allGiven.isOverdue)
+
+        // A strand last given in an earlier school year is resting, not overdue.
+        let lastYear = try strand(
+            input(chain, cells: [cell(chain[0], .presented, given: day(2026, 3, 10))]),
+            schoolDays: 150
+        )
+        #expect(!lastYear.isOverdue)
     }
 
     // MARK: - Accessibility
