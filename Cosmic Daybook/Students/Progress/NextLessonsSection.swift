@@ -26,7 +26,40 @@ struct NextLessonRow: View {
     }
 }
 
+/// Her next lesson by the one rule the roster's column reads
+/// (`StudentUpNext`): "Up next: Fraction Circles", then "Math · today".
+struct UpNextLessonRow: View {
+    let next: StudentUpNext.NextLesson
+
+    private var when: String? {
+        guard let day = next.upNextDay ?? next.scheduledFor else { return nil }
+        if AppCalendar.shared.isDateInToday(day) { return "today" }
+        return day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.forward.circle")
+                .font(.system(size: 20, weight: .semibold, design: .rounded))
+                .foregroundStyle(.blue)
+                .frame(width: 28)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Up next: \(next.lessonName)")
+                    .font(AppTheme.ScaledFont.titleSmall)
+                Text(([next.subject] + [when].compactMap(\.self)).filter { !$0.isEmpty }.joined(separator: " · "))
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer()
+        }
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct NextLessonsSection: View {
+    let upNext: StudentUpNext.NextLesson?
     let snapshots: [LessonAssignmentSnapshot]
     let lessonsByID: [UUID: CDLesson]
 
@@ -42,7 +75,11 @@ struct NextLessonsSection: View {
             }
             .padding(.top, 4)
 
-            if snapshots.isEmpty {
+            if let upNext {
+                UpNextLessonRow(next: upNext)
+            }
+
+            if snapshots.isEmpty, upNext == nil {
                 Text("No lessons scheduled yet.")
                     .foregroundStyle(.secondary)
                     .padding(.top, 6)

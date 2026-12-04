@@ -100,6 +100,7 @@ struct StudentDetailView: View {
                 selectedWorkID: $selectedWorkID,
                 lessonsByID: vm.lessonsByID,
                 nextLessonsForStudent: vm.nextLessonsForStudent,
+                upNext: vm.upNext,
                 onWorkChanged: { workCache = fetchWorkForStudent() }
             )
         case .observe:
@@ -302,14 +303,14 @@ struct StudentDetailView: View {
             sheetContent(for: sheet)
         }
         .task {
-            vm.loadData(viewContext: viewContext)
+            vm.loadData(viewContext: viewContext, readsUpNext: !isSampleClassroom)
             workCache = fetchWorkForStudent()
         }
         // Next Lessons and Working On follow changes made anywhere: the work sheet, another
         // window, a sync. They reloaded only when the page's own lists changed, which only
         // the page's own reload did (bug hunt 2026-11-03 #25).
         .onPresentationDataChangeWhenVisible(of: ["LessonAssignment"], in: viewContext, catchUpOnAppear: false) {
-            vm.loadData(viewContext: viewContext)
+            vm.loadData(viewContext: viewContext, readsUpNext: !isSampleClassroom)
         }
         .onPresentationDataChangeWhenVisible(
             of: ["WorkModel", "WorkParticipantEntity"], in: viewContext, catchUpOnAppear: false

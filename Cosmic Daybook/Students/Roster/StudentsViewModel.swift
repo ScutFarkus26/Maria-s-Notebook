@@ -27,6 +27,9 @@ final class StudentsViewModel {
     private(set) var cachedDaysSinceLastLesson: [UUID: Int] = [:]
     private(set) var cachedNextLessonNames: [UUID: String] = [:]
     private(set) var cachedLastObservationDates: [UUID: Date] = [:]
+    /// Whether the next-lesson column reads the Up next line; off in the
+    /// Sample Class, as the line's marks are app-wide (`StudentUpNext`).
+    @ObservationIgnored var readsUpNext = true
 
     // MARK: - Change Detection (see StudentsViewModel+Caches.swift)
 
@@ -320,7 +323,9 @@ final class StudentsViewModel {
         let days = Self.computeDaysSinceLastLessonCache(for: students, using: viewContext, calendar: calendar)
         if days != cachedDaysSinceLastLesson { cachedDaysSinceLastLesson = days }
 
-        let nextNames = Self.nextLessonNames(for: Set(students.compactMap(\.id)), in: viewContext)
+        let nextNames = Self.nextLessonNames(
+            for: Set(students.compactMap(\.id)), in: viewContext, readsUpNext: readsUpNext
+        )
         if nextNames != cachedNextLessonNames { cachedNextLessonNames = nextNames }
 
         let latest = Self.latestObservationDates(for: Set(students.compactMap(\.id)), in: viewContext)

@@ -19,6 +19,9 @@ final class StudentDetailViewModel {
     private(set) var lessonAssignments: [CDLessonAssignment] = []
     private(set) var lessonsByID: [UUID: CDLesson] = [:]
     private(set) var nextLessonsForStudent: [LessonAssignmentSnapshot] = []
+    /// Her next lesson by the one rule the roster's column reads
+    /// (`StudentUpNext`): the Up next line's pick, else her earliest plan.
+    private(set) var upNext: StudentUpNext.NextLesson?
 
     // MARK: - Initialization
     init(student: CDStudent) {
@@ -27,7 +30,12 @@ final class StudentDetailViewModel {
 
     // MARK: - Data Loading
     /// Load lessons and lesson assignments from the database using NSFetchRequest.
-    func loadData(viewContext: NSManagedObjectContext) {
+    /// `readsUpNext` false (the Sample Class) leaves the Up next line out of
+    /// her next lesson.
+    func loadData(viewContext: NSManagedObjectContext, readsUpNext: Bool = true) {
+        upNext = student.id.flatMap {
+            StudentUpNext.nextLesson(for: $0, in: viewContext, readsUpNext: readsUpNext)
+        }
         let laDescriptor = CDFetchRequest(CDLessonAssignment.self)
         laDescriptor.sortDescriptors = [
                 NSSortDescriptor(keyPath: \CDLessonAssignment.scheduledFor, ascending: true),

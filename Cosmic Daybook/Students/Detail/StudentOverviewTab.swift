@@ -26,6 +26,8 @@ struct StudentOverviewTab: View {
     
     let lessonsByID: [UUID: CDLesson]
     let nextLessonsForStudent: [LessonAssignmentSnapshot]
+    /// Her next lesson by the roster's rule (`StudentUpNext`), shown above the planned list.
+    let upNext: StudentUpNext.NextLesson?
     /// Re-fetches the parent's authoritative work cache after a work mutation, so the
     /// "Working on" list reflects status/due-date changes immediately (the fetch excludes
     /// completed work and recomputes attention state).
@@ -214,7 +216,7 @@ struct StudentOverviewTab: View {
                 // Shown only when a to-do shared with Tide names her.
                 StudentTideTodosSection(student: student)
 
-                NextLessonsSection(snapshots: nextLessonsForStudent, lessonsByID: lessonsByID)
+                NextLessonsSection(upNext: upNext, snapshots: nextLessonsForStudent, lessonsByID: lessonsByID)
 
                 Divider()
                     .padding(.top, AppTheme.Spacing.small)

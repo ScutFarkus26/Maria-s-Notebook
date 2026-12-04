@@ -261,12 +261,14 @@ struct StudentsView: View {
     }
 
     func refreshSignals() {
+        viewModel.readsUpNext = !dependencies.isSampleClassroom
         viewModel.refreshIfNeeded(viewContext: viewContext, calendar: calendar, students: uniqueStudents)
     }
 
     /// `refreshSignals()` once a burst of saves has settled, with the roster
     /// as it is by then.
     private func requestSignalsRefresh() {
+        viewModel.readsUpNext = !dependencies.isSampleClassroom
         let roster = dependencies.roster
         viewModel.requestRefresh(viewContext: viewContext, calendar: calendar) { roster.all }
     }

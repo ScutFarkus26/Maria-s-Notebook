@@ -25,10 +25,13 @@ extension StudentsViewModel {
     }
 
     /// What `computeDaysSinceLastLessonCache` and `buildTableCaches` read:
-    /// the students, lessons, presented and scheduled assignments, notes and
-    /// their links, and the school calendar the day count uses.
+    /// the students, lessons, presented and scheduled assignments, the
+    /// per-child records the Up next line counts as given, notes and their
+    /// links, and the school calendar the day count uses. (The line's own
+    /// marks live in iCloud key-value storage; the day's turn and the
+    /// morning write's new plans bring them in.)
     nonisolated static let tableCacheInputEntities: Set<String> = [
-        "Student", "Lesson", "LessonAssignment", "Note", "NoteStudentLink",
+        "Student", "Lesson", "LessonAssignment", "LessonPresentation", "Note", "NoteStudentLink",
         "NonSchoolDay", "SchoolDayOverride"
     ]
 
@@ -53,37 +56,16 @@ extension StudentsViewModel {
 
     // MARK: - Next lessons
 
-    /// Each student's next lesson: the lesson of her earliest scheduled
-    /// presentation. `CDStudent.nextLessons`, which this read before, is
+    /// Each student's next lesson's name, by the one rule (`StudentUpNext`):
+    /// the Up next line's pick, else her earliest planned presentation.
+    /// `CDStudent.nextLessons`, which this read before 2026-10-12, is
     /// written only by a restore, so the column was empty or stale (bug hunt
     /// 2026-10-12, under #58). The attribute stays in the model.
     static func nextLessonNames(
-        for studentIDs: Set<UUID>, in context: NSManagedObjectContext
+        for studentIDs: Set<UUID>, in context: NSManagedObjectContext, readsUpNext: Bool = true
     ) -> [UUID: String] {
-        guard !studentIDs.isEmpty else { return [:] }
-        let request = CDFetchRequest(CDLessonAssignment.self)
-        request.predicate = NSPredicate(
-            format: "stateRaw == %@ AND scheduledFor != nil", LessonAssignmentState.scheduled.rawValue
-        )
-        request.sortDescriptors = [NSSortDescriptor(key: "scheduledFor", ascending: true)]
-        var nextLessonID: [UUID: UUID] = [:]
-        for assignment in context.safeFetch(request) {
-            guard let lessonID = assignment.lessonIDUUID else { continue }
-            for studentID in assignment.resolvedStudentIDs
-            where studentIDs.contains(studentID) && nextLessonID[studentID] == nil {
-                nextLessonID[studentID] = lessonID
-            }
-            if nextLessonID.count == studentIDs.count { break }
-        }
-        let lessonIDs = Set(nextLessonID.values)
-        guard !lessonIDs.isEmpty else { return [:] }
-        let lessonRequest = CDFetchRequest(CDLesson.self)
-        lessonRequest.predicate = NSPredicate(format: "id IN %@", Array(lessonIDs))
-        let names: [UUID: String] = Dictionary(
-            context.safeFetch(lessonRequest).compactMap { lesson in lesson.id.map { ($0, lesson.name) } },
-            uniquingKeysWith: { first, _ in first }
-        )
-        return nextLessonID.compactMapValues { names[$0] }
+        StudentUpNext.nextLessons(for: studentIDs, in: context, readsUpNext: readsUpNext)
+            .mapValues(\.lessonName)
     }
 
     // MARK: - Latest observations
