@@ -68,8 +68,8 @@ struct TodayView: View {
     #if os(iOS)
     let pullToRefreshTip = PullToRefreshTip()
     @Environment(\.isSampleClassroom) var isSampleClassroom
-    @Environment(\.judaicAddOn) var judaicAddOn
     #endif
+    @Environment(\.judaicAddOn) var judaicAddOn
 
     // MARK: - Meeting State
     @State var selectedMeetingStudentID: UUID?

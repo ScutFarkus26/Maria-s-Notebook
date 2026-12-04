@@ -196,7 +196,7 @@ struct NavigationGroupTests {
         #expect(router.screenLanding == .classGrid(.byStrand))
         // A screen asking for another landing doesn't take the Class Grid's.
         #expect(router.consumeScreenLanding { landing -> Bool? in
-            if case .parshaYearList = landing { return true }
+            if case .thisWeek = landing { return true }
             return nil
         } == nil)
         #expect(router.consumeScreenLanding { landing -> ClassGridViewKind? in
