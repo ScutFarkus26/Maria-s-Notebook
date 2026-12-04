@@ -12,7 +12,7 @@ import Testing
 
 /// A class on a Monday of its own, so its Late days don't meet other tests'.
 @MainActor
-struct Fix1106Class {
+struct SiriTestClass {
     let stack: CoreDataStack
     let day: Date
     var context: NSManagedObjectContext { stack.viewContext }
@@ -84,8 +84,8 @@ extension AssistantSiriTests {
     // MARK: - #1 Close Arrival refuses what the bar never offers
 
     @Test("#1: on a View-only phone Siri's Close Arrival says so, marks no one and leaves arrival open")
-    func fix1106ViewOnlyClose() async throws {
-        let cls = try Fix1106Class(["Ari", "Maya"])
+    func viewOnlyClose() async throws {
+        let cls = try SiriTestClass(["Ari", "Maya"])
         defer { cls.forget() }
         let siri = cls.siri()
         await Self.viewOnly {
@@ -102,8 +102,8 @@ extension AssistantSiriTests {
     }
 
     @Test("#1: with the class not loaded yet, Siri's Close Arrival says so and leaves arrival open")
-    func fix1106EmptyRollClose() async throws {
-        let cls = try Fix1106Class([])
+    func emptyRollClose() async throws {
+        let cls = try SiriTestClass([])
         defer { cls.forget() }
         let siri = cls.siri()
         let checked = #expect(throws: SiriAttendanceError.self) { try AssistantSiriCommands.checkClose(siri) }
@@ -114,8 +114,8 @@ extension AssistantSiriTests {
     }
 
     @Test("#1: with everyone really marked, Siri's Close Arrival still closes")
-    func fix1106AllMarkedCloses() async throws {
-        let cls = try Fix1106Class(["Ari"])
+    func allMarkedCloses() async throws {
+        let cls = try SiriTestClass(["Ari"])
         defer { cls.forget() }
         try cls.mark("Ari", .present)
         let siri = cls.siri()
@@ -127,8 +127,8 @@ extension AssistantSiriTests {
     // MARK: - #6 Siri on a View-only phone
 
     @Test("#6: on a View-only phone Siri's here says the View-only message, not \"Open the app\"")
-    func fix1106ViewOnlyHere() async throws {
-        let cls = try Fix1106Class(["Ari"])
+    func viewOnlyHere() async throws {
+        let cls = try SiriTestClass(["Ari"])
         defer { cls.forget() }
         let siri = cls.siri()
         let ari = try #require(cls.students["Ari"])
@@ -143,8 +143,8 @@ extension AssistantSiriTests {
     // MARK: - #11 Siri counts as Close Arrival marks
 
     @Test("#11: Siri's count leaves out a child with no id and one with a newer build's status")
-    func fix1106SiriCountMatchesClose() async throws {
-        let cls = try Fix1106Class(["Ari", "Noid", "Newer"])
+    func siriCountMatchesClose() async throws {
+        let cls = try SiriTestClass(["Ari", "Noid", "Newer"])
         defer { cls.forget() }
         cls.students["Noid"]?.id = nil
         #expect(cls.context.safeSave())
@@ -159,8 +159,8 @@ extension AssistantSiriTests {
     // MARK: - #2 No send when the close marked no one
 
     @Test("#2: a Siri close that marked no one sends nothing to ParentLocker; one that marked someone sends")
-    func fix1106NoSendWhenNoneMarked() async throws {
-        let cls = try Fix1106Class(["Ari"])
+    func noSendWhenNoneMarked() async throws {
+        let cls = try SiriTestClass(["Ari"])
         defer { cls.forget() }
         try cls.mark("Ari", .present)
         ParentLockerTestSettings.pick(.parentLocker, in: cls.context)
@@ -184,8 +184,8 @@ extension AssistantSiriTests {
     // MARK: - #3 Undo after a Reopen Arrival
 
     @Test("#3: undoing Siri's close on a day reopened here reopens it again, as Siri says")
-    func fix1106UndoReopensAgain() async throws {
-        let cls = try Fix1106Class(["Ari", "Maya"])
+    func undoReopensAgain() async throws {
+        let cls = try SiriTestClass(["Ari", "Maya"])
         defer { cls.forget() }
         try cls.mark("Ari", .present)
         let siri = cls.siri()
@@ -202,8 +202,8 @@ extension AssistantSiriTests {
     }
 
     @Test("#3: undoing Siri's close on a day not reopened goes by the records, as before")
-    func fix1106UndoWithoutReopen() async throws {
-        let cls = try Fix1106Class(["Ari", "Maya"])
+    func undoWithoutReopen() async throws {
+        let cls = try SiriTestClass(["Ari", "Maya"])
         defer { cls.forget() }
         try cls.mark("Ari", .present)
         let siri = cls.siri()
@@ -216,9 +216,9 @@ extension AssistantSiriTests {
     // MARK: - #6 The front desk on a View-only phone
 
     @Test("#6: a View-only phone offers neither the front-desk email nor ParentLocker's sends")
-    func fix1106ViewOnlyFrontDesk() async throws {
+    func viewOnlyFrontDesk() async throws {
         for method in [AttendanceSendMethod.email, .parentLocker] {
-            let cls = try Fix1106Class(["Ari", "Maya"])
+            let cls = try SiriTestClass(["Ari", "Maya"])
             try cls.mark("Ari", .present)
             try cls.mark("Maya", .present)
             ParentLockerTestSettings.pick(method, in: cls.context)
@@ -241,7 +241,7 @@ extension AssistantSiriTests {
     // MARK: - #13 Siri's lookup reads the class's store
 
     @Test("#13: Siri marks the class's copy of a child who also has a row in the private store")
-    func fix1106LookupReadsTheShare() async throws {
+    func lookupReadsTheShare() async throws {
         let stack = try AssistantTestSupport.makeStack()
         let context = stack.viewContext
         let coordinator = try #require(context.persistentStoreCoordinator)
@@ -268,82 +268,5 @@ extension AssistantSiriTests {
         let found = try siri.student(for: entity)
         #expect(found.objectID == classroom.objectID)
         #expect(found.objectID.persistentStore === shared)
-    }
-}
-
-/// The grid's half of #11 and #12: no Siri or app-wide memories, so these
-/// run beside the rest.
-@Suite("Assistant fixes 2026-11-06: the grid")
-@MainActor
-struct AssistantFix1106Grid {
-
-    // MARK: - #11 One rule for who Close Arrival marks
-
-    @Test("#11: a child with a newer build's status isn't counted unmarked, and the email follows the close")
-    func newerStatusDoesNotBlockTheEmail() throws {
-        let fixture = try AssistantGridFixture()
-        let students = fixture.classOf(["Ari", "Noa"])
-        let guide = fixture.guide
-        let record = try #require(try guide.ensureRecord(for: students[1], on: fixture.monday))
-        record.statusRaw = "excusedByANewerBuild"
-        #expect(fixture.context.safeSave())
-
-        let model = fixture.model()
-        #expect(model.unmarkedCount == 1)
-        #expect(model.unmarkedNames.count == 1)
-        #expect(try fixture.row("Noa", in: model).status == .unmarked, "her tile shows as it did")
-        #expect(model.beginLate() == 1)
-        #expect(model.emailCanFollowClose())
-        #expect(model.errorMessage == nil)
-    }
-
-    @Test("#11: a child marked on another device just before the close doesn't stop the email")
-    func markedElsewhereDoesNotBlockTheEmail() throws {
-        let fixture = try AssistantGridFixture()
-        let students = fixture.classOf(["Ari", "Maya"])
-        let model = fixture.model()
-        #expect(model.unmarkedCount == 2)
-        // Another device's mark, in before her yes but not yet on the grid.
-        let guide = fixture.guide
-        let record = try #require(try guide.ensureRecord(for: students[0], on: fixture.monday))
-        #expect(guide.updateStatus(record, to: .present))
-        #expect(fixture.context.safeSave())
-
-        #expect(model.beginLate() == 1)
-        #expect(model.emailCanFollowClose())
-        #expect(model.errorMessage == nil)
-        #expect(try fixture.row("Ari", in: model).status == .present, "the tile caught up")
-    }
-
-    @Test("#11: a close that left someone unmarked still keeps the email back")
-    func unmarkedStillBlocksTheEmail() throws {
-        let fixture = try AssistantGridFixture()
-        fixture.classOf(["Ari"])
-        let model = fixture.model()
-        #expect(!model.emailCanFollowClose(), "arrival is still open")
-        #expect(model.errorMessage != nil)
-    }
-
-    // MARK: - #12 The Sample Class shows Siri's marks
-
-    @Test("#12: in the Sample Class a Siri mark loads the open grid")
-    func sampleClassShowsSiriMarks() throws {
-        let fixture = try AssistantGridFixture()
-        fixture.classOf(["Ari"])
-        let sample = AssistantAttendanceViewModel(
-            context: fixture.context, container: nil, date: fixture.monday,
-            defaults: AssistantTestSupport.makeDefaults(), isSampleClass: true,
-            now: { fixture.monday.addingTimeInterval(9 * 3_600) }
-        )
-        sample.load()
-        let loads = sample.loadGeneration
-        sample.siriChanged()
-        #expect(sample.loadGeneration == loads + 1)
-
-        // The real class, with no import listener running (another tab): nothing, as before.
-        let real = fixture.model()
-        let realLoads = real.loadGeneration
-        real.siriChanged()
-        #expect(real.loadGeneration == realLoads)
     }
 }

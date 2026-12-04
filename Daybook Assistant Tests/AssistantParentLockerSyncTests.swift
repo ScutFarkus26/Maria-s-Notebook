@@ -1,7 +1,7 @@
 import Foundation
 import CoreData
-import Testing
 import UserNotifications
+import Testing
 @testable import Daybook_Assistant
 
 // The 2026-11-03 hunt's front desk, ParentLocker and reminder findings (plan
@@ -11,25 +11,16 @@ import UserNotifications
 // days the clocks change (#17), a send record that didn't save (#19), the
 // reminders' calendar (#20), and the smaller ParentLocker items (#21).
 
-@Suite("Assistant fixes 2026-11-03: front desk, ParentLocker and reminders")
+@Suite("Assistant ParentLocker sync, reminders and the clock")
 @MainActor
-struct AssistantFix1103FD {
-
-    /// Waits until `condition` holds, for up to 10 s.
-    private func eventually(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(10)
-        while !condition(), ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return condition()
-    }
+struct AssistantParentLockerSyncTests {
 
     // MARK: - #1: a send under way when the sync stops
 
     @Test("A sync stopped while its send is under way records no send and leaves what's owed alone (#1)",
           .timeLimit(.minutes(1)))
     func stoppedSyncWritesNothing() async throws {
-        let device = FD1103Device()
+        let device = ParentLockerTestDevice()
         let sending = Task { await device.sync.sendNow(day: device.clock.now) }
         #expect(await eventually { device.site.isHoldingSave }, "the save is under way")
 
@@ -67,7 +58,7 @@ struct AssistantFix1103FD {
     @Test("One reminder refresh reads the pending requests and the permission once, for all three kinds (#16)")
     func refreshReadsTheCenterOnce() async throws {
         let stack = try classWithPickup()
-        let center = FD1103CountingCenter()
+        let center = CountingReminderCenter()
 
         await EarlyPickupReminderUpkeep.refresh(in: stack.viewContext, isSample: false, center: center)
 
@@ -179,7 +170,7 @@ struct AssistantFix1103FD {
 
     @Test("Coming back to the app with nobody signed in doesn't delete the cookies again each time (#21)")
     func cookiesDeletedOnlyOnSignOut() {
-        let device = FD1103Device(secrets: FD1103Secrets(signedIn: false))
+        let device = ParentLockerTestDevice(secrets: ParentLockerCountingSecrets(signedIn: false))
         #expect(!device.sync.isSignedIn)
         let atStart = device.secrets.cookieDeletes
 
@@ -191,25 +182,25 @@ struct AssistantFix1103FD {
 
     @Test("A mark during arrival reads the day once (#21)")
     func markReadsTheDayOnce() {
-        let device = FD1103Device(arrivalClosed: false)
+        let device = ParentLockerTestDevice(arrivalClosed: false)
         device.store.reads = 0
 
-        device.sync.noteChanges([FD1103Device.wren], imported: false, on: device.clock.now)
+        device.sync.noteChanges([ParentLockerTestDevice.wren], imported: false, on: device.clock.now)
 
-        #expect(device.sync.earlyLocal == [FD1103Device.wren], "kept until arrival closes")
+        #expect(device.sync.earlyLocal == [ParentLockerTestDevice.wren], "kept until arrival closes")
         #expect(device.store.reads == 1)
     }
 }
 
 // The fixes' own entry points, added with them.
-extension AssistantFix1103FD {
+extension AssistantParentLockerSyncTests {
 
     // MARK: - #1: the rebuild waits for the send
 
     @Test("The rebuild's wait lets a send under way finish and record, then stops the sync (#1)",
           .timeLimit(.minutes(1)))
     func rebuildWaitsForTheSend() async throws {
-        let device = FD1103Device()
+        let device = ParentLockerTestDevice()
         let bootstrapper = AssistantBootstrapper()
         bootstrapper.parentLocker = device.sync
         let sending = Task { await device.sync.sendNow(day: device.clock.now) }
@@ -227,7 +218,7 @@ extension AssistantFix1103FD {
 
     @Test("A send still going at the rebuild's limit records nothing once it ends (#1)", .timeLimit(.minutes(1)))
     func rebuildGivesUpOnAHangingSend() async throws {
-        let device = FD1103Device()
+        let device = ParentLockerTestDevice()
         let bootstrapper = AssistantBootstrapper()
         bootstrapper.parentLocker = device.sync
         let sending = Task { await device.sync.sendNow(day: device.clock.now) }
@@ -269,7 +260,7 @@ extension AssistantFix1103FD {
 
     @Test("Leave drops what ParentLocker owed for the class, and keeps the sign-in (#21)")
     func leaveDropsWhatsOwed() {
-        let device = FD1103Device(arrivalClosed: false)
+        let device = ParentLockerTestDevice(arrivalClosed: false)
         device.sync.closeArrivalSend(on: device.clock.now)
         #expect(device.unsent.load()?.wholeClass == true)
         #expect(device.sync.arrivalClosedHere)

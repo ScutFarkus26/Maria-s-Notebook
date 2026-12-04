@@ -5,12 +5,12 @@ import Testing
 
 // The Siri, Restock and Schedule findings of the 2026-11-03 bugs and
 // efficiency hunt (docs/Reviews/Daybook Assistant bugs and efficiency
-// 2026-11-03.md, #7, #25 to #31). Siri's Undo test is in `AssistantSiriTests`
-// below, which runs one test at a time: it uses the app's own Late and undo
+// 2026-11-03.md, #7, #25 to #31). Siri's Undo test is in `AssistantSiriTests`,
+// which runs one test at a time: it uses the app's own Late and undo
 // memories in standard defaults.
-@Suite("Daybook Assistant fixes 2026-11-03 (SR)")
+@Suite("Assistant classroom share reads: View only, Siri and Restock")
 @MainActor
-struct AssistantFix1103SR {
+struct AssistantClassroomShareReadsTests {
 
     private static let viewOnlyKey = ClassroomPermissions.viewOnlyKey
 
@@ -147,94 +147,5 @@ struct AssistantFix1103SR {
         let student = AssistantTestSupport.student("Zev", "Quill", in: stack.viewContext)
         #expect(!AssistantSiriVocabulary.refresh(for: [student], sampleChosen: true))
         #expect(!AssistantRestockVocabulary.refresh(for: [], sampleChosen: true))
-    }
-}
-
-// MARK: - #27
-
-extension AssistantFix1103SR {
-
-    @Suite("Schedule tab fetches (Fix1103 SR)")
-    @MainActor
-    struct ScheduleFetches: AssistantScheduleFixture {
-        let stack: CoreDataStack
-        let monday: Date
-        let morning: Date
-
-        init() throws {
-            stack = try AssistantTestSupport.makeStack()
-            monday = try AssistantTestSupport.day("2026-10-26")
-            morning = try #require(AppCalendar.shared.date(byAdding: .minute, value: 9 * 60 + 15, to: monday))
-        }
-
-        @Test("The Schedule tab fetches only the blocks that can be on the day, and shows the same ones")
-        func onlyTheDaysBlocks() throws {
-            let lanes = makeLanes()
-            let tuesday = try #require(AppCalendar.shared.date(byAdding: .day, value: 1, to: monday))
-            block(lanes.ourClass, 8 * 60 + 30, 60, "Monday block")
-            block(lanes.ourClass, 8 * 60 + 30, 60, "Tuesday block", weekday: .tuesday)
-            block(lanes.ourClass, 13 * 60, 60, "Assembly", weekday: .wednesday).onDay = monday
-            block(lanes.ourClass, 14 * 60, 60, "Trip").onDay = tuesday
-            #expect(context.safeSave())
-
-            // A context of its own, so only what the load fetches is in it.
-            let fresh = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
-            fresh.persistentStoreCoordinator = context.persistentStoreCoordinator
-            let now = morning
-            let tab = AssistantScheduleModel(context: fresh, guideName: { "Danny" }, now: { now })
-            tab.load()
-
-            let fetched = Set(fresh.registeredObjects.compactMap { ($0 as? CDTimetableBlock)?.values.title })
-            #expect(fetched == ["Monday block", "Assembly"])
-            let shown = Set(tab.rows.map(\.title))
-            #expect(shown.contains("Monday block"))
-            #expect(shown.contains("Assembly"))
-            #expect(!shown.contains("Tuesday block"))
-            #expect(!shown.contains("Trip"))
-        }
-    }
-}
-
-// MARK: - #29
-
-extension AssistantSiriTests {
-
-    @Test("A failed save of Siri's Undo of Close Arrival puts back the copies it cleared too (Fix1103 SR)")
-    func failedUndoPutsBackTheCopies() async throws {
-        let day = try AssistantTestSupport.day("2031-01-06")
-        defer {
-            SiriAttendanceChange.forget()
-            AttendanceLatePhase.setLate(false, on: day)
-        }
-        let stack = try AssistantTestSupport.makeStack()
-        let context = stack.viewContext
-        let maya = AssistantTestSupport.student("Maya", "Stone", in: context)
-        #expect(context.safeSave())
-        var siri = SiriAttendance(stack: stack, role: .assistant, today: day.addingTimeInterval(9 * 3_600))
-        #expect(try await AssistantSiriCommands.closeArrival(siri) == 1)
-        // Another device closed arrival on her too, before the two synced.
-        let copy = CDAttendanceRecord(context: context)
-        copy.studentID = try #require(maya.id?.uuidString)
-        copy.date = day
-        copy.status = .absent
-        copy.absenceReasonRaw = AttendanceDeduplication.automaticAbsenceRaw
-        copy.recordedBy = CDClassroomMembership.ClassroomRole.leadGuide.rawValue
-        copy.modifiedAt = Date().addingTimeInterval(-60)
-        #expect(context.safeSave())
-
-        siri.save = { _ in false }
-        await #expect(throws: SiriAttendanceError.self) { _ = try await siri.undoLast() }
-        #expect(copy.status == .absent)
-        #expect(copy.absenceReasonRaw == AttendanceDeduplication.automaticAbsenceRaw)
-        // Nothing of attendance is left for the next save to send: the
-        // records as a save would see them, after Core Data's own bookkeeping.
-        context.processPendingChanges()
-        let unsaved = context.insertedObjects.union(context.updatedObjects).union(context.deletedObjects)
-        #expect(!unsaved.contains { $0 is CDAttendanceRecord })
-        let siris = try context.fetch(CDFetchRequest(CDAttendanceRecord.self)).filter { $0 !== copy }
-        #expect(siris.count == 1)
-        #expect(siris.allSatisfy { $0.status == .absent && AttendanceDeduplication.isAutomaticAbsence($0) })
-        // Still remembered, so asking again tries again.
-        #expect(SiriAttendanceChange.last() != nil)
     }
 }

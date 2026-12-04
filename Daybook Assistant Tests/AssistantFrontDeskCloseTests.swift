@@ -1,15 +1,15 @@
 import Foundation
 import CoreData
-import Testing
 import UserNotifications
+import Testing
 @testable import Daybook_Assistant
 
 // The fix round after review (c) of the front-desk fixes (plan "Daybook
 // Assistant bug hunt 2026-10-20 fixes", Phase 2). Each test names the
 // review's item.
-@Suite("Assistant fixes 2026-10-20: review (c) round")
+@Suite("Assistant front desk: Send Now, Undo and reminder taps")
 @MainActor
-struct AssistantFix1020RoundC {
+struct AssistantFrontDeskCloseTests {
 
     /// The Monday these tests take for today, whatever day they run.
     private static func monday() throws -> Date { try AssistantTestSupport.day("2026-10-12") }
@@ -17,15 +17,6 @@ struct AssistantFix1020RoundC {
     /// "8:42 AM" on `day`.
     private static func time(_ hour: Int, _ minute: Int, on day: Date) -> Date {
         day.addingTimeInterval(Double(hour * 3_600 + minute * 60))
-    }
-
-    /// Waits until `condition` holds, for up to 5 s.
-    private func eventually(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(5)
-        while !condition(), ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return condition()
     }
 
     /// Ari marked present and Maya not yet marked on the Monday, the email

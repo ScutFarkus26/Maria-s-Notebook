@@ -8,9 +8,9 @@ import Testing
 // rebuilt stack forgot the keep-alive's unsent edits; a share call stuck past
 // the watchdog kept every lock awake and left a task waiting on it; one
 // waiter's timer ended every wait for an export.
-@Suite("Assistant sync fixes 2026-11-03", .serialized)
+@Suite("Assistant sync: account holds, keep-alive and attacher waits", .serialized)
 @MainActor
-struct AssistantFix1103Sy {
+struct AssistantSyncAccountHoldTests {
 
     // MARK: - #2 The hold on a container that can't share
 
@@ -207,15 +207,6 @@ struct AssistantFix1103Sy {
         try stack.viewContext.save()
         record.note = "Early pickup"
         try stack.viewContext.save()
-    }
-
-    private func waitUntil(upTo limit: Duration = .seconds(30), _ condition: @MainActor () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + limit
-        while ContinuousClock.now < deadline {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return condition()
     }
 }
 

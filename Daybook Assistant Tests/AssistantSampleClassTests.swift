@@ -132,3 +132,44 @@ struct AssistantSampleClassTests {
         for store in coordinator.persistentStores { try? coordinator.remove(store) }
     }
 }
+
+@Suite("Assistant sample class walk")
+@MainActor
+struct AssistantSampleWalkTests {
+
+    // MARK: - #35: the Sample Class's history from one read of the days off
+
+    @Test("The Sample Class's walk back finds the same school days as stepping one day at a time")
+    func sampleWalkMatchesStepping() throws {
+        let stack = try AssistantTestSupport.makeStack()
+        let context = stack.viewContext
+        let today = try AssistantTestSupport.day("2026-11-03")
+        // Days off and a Saturday made a school day, inside the read range
+        // and before it, so the walk goes past it too.
+        for iso in ["2026-10-30", "2026-10-12", "2026-09-07", "2026-08-20"] {
+            let off = CDNonSchoolDay(context: context)
+            off.date = try AssistantTestSupport.day(iso)
+        }
+        for iso in ["2026-10-17", "2026-08-15"] {
+            let saturday = CDSchoolDayOverride(context: context)
+            saturday.date = try AssistantTestSupport.day(iso)
+        }
+        try context.save()
+        let earliest = try #require(Calendar.current.date(byAdding: .day, value: -40, to: today))
+        let daysOff = SchoolDayChecker.nonSchoolDaySet(in: earliest..<today, using: context)
+
+        var stepped = today
+        var walked = today
+        for _ in 0..<70 {
+            let next = SchoolDayChecker.schoolDay(from: stepped, forward: false, using: context)
+            let found = AssistantSampleClass.schoolDay(
+                before: walked, daysOff: daysOff, from: earliest, using: context
+            )
+            #expect(found == next)
+            guard let next, let found else { break }
+            stepped = next
+            walked = found
+        }
+        #expect(stepped < earliest)
+    }
+}

@@ -14,9 +14,9 @@ import Testing
 // Serialized: `invitationLeavesTheSample` sets `AssistantSampleClass.isChosen`
 // (a plain static) while `failedAccountCheckRetries` waits for a retry that
 // `joinScreenMayShow` reads it for (2026-10-23).
-@Suite("Assistant sync and joining fixes 2026-10-20", .serialized)
+@Suite("Assistant sync: stuck calls and joining", .serialized)
 @MainActor
-struct AssistantSyncFix1020Sy {
+struct AssistantSyncWatchdogTests {
 
     private let defaults = AssistantTestSupport.makeDefaults()
 
@@ -224,15 +224,6 @@ struct AssistantSyncFix1020Sy {
         try stack.viewContext.save()
         return records.map(\.objectID)
     }
-
-    private func waitUntil(upTo limit: Duration = .seconds(30), _ condition: @MainActor () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + limit
-        while ContinuousClock.now < deadline {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return condition()
-    }
 }
 
 /// How many times the attacher said sending looked stalled.
@@ -250,7 +241,7 @@ private final class StackFiles {
 
     init() throws {
         url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("Fix1020Sy-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("SyncWatchdog-\(UUID().uuidString)", isDirectory: true)
             .appendingPathComponent("private.sqlite")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     }

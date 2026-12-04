@@ -8,7 +8,7 @@ import Testing
 // reads them, and the sample class's shelf.
 @Suite("Assistant Restock")
 @MainActor
-struct AssistantRestockTests {
+struct AssistantRestockTests: AssistantRestockFixture {
 
     private let stack: CoreDataStack
     private static let guide = RestockAuthor(role: .leadGuide, recordName: "_guide")
@@ -18,29 +18,7 @@ struct AssistantRestockTests {
         stack = try AssistantTestSupport.makeStack()
     }
 
-    private var context: NSManagedObjectContext { stack.viewContext }
-
-    /// Ana's tab. A long save delay, so each test saves when it says (`flush`).
-    private func model(now: Date = Date()) -> AssistantRestockModel {
-        let model = AssistantRestockModel(
-            context: context, container: nil, author: { Self.ana }, saveDelay: .seconds(600), now: { now }
-        )
-        model.load()
-        return model
-    }
-
-    @discardableResult
-    private func staple(
-        _ name: String,
-        place: String = "Bathrooms",
-        source: RestockSource = .office,
-        level: RestockLevel = .stocked
-    ) throws -> CDSupply {
-        let details = RestockService.StapleDetails(name: name, place: place, source: source)
-        let added = try #require(RestockService.addStaple(details, level: level, by: Self.guide, in: context))
-        #expect(context.safeSave())
-        return added.object
-    }
+    var context: NSManagedObjectContext { stack.viewContext }
 
     // MARK: - The shelf
 

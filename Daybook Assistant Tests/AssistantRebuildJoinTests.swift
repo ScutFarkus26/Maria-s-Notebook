@@ -9,10 +9,10 @@ import Testing
 // for its own failed setup (item 1); a slow join was lost under a rebuild (2);
 // a rebuild while the Sample Class was open skipped becoming ready, or opened
 // the class on the stack about to close (5); and the wiring behind those
-// rules (10). The sending items are in AssistantSendingFix1020RoundB.
-@Suite("Assistant rebuild and join review fixes 2026-10-20", .serialized)
+// rules (10). The sending items are in AssistantSendingStuckTests.
+@Suite("Assistant rebuild and join", .serialized)
 @MainActor
-struct AssistantSyncFix1020RoundB {
+struct AssistantRebuildJoinTests {
 
     // MARK: - 1. The class store's failed setup
 
@@ -226,15 +226,6 @@ struct AssistantSyncFix1020RoundB {
 
     private static func isReady(_ bootstrapper: AssistantBootstrapper) -> Bool {
         if case .ready = bootstrapper.phase { true } else { false }
-    }
-
-    private func waitUntil(upTo limit: Duration = .seconds(30), _ condition: @MainActor () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + limit
-        while ContinuousClock.now < deadline {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return condition()
     }
 }
 

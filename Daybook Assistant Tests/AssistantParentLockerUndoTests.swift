@@ -11,18 +11,9 @@ import Testing
 // between Wi-Fi and cellular reaches ParentLocker (#18), and the bar's
 // sign-in sheet waits for another sheet to close (#25).
 
-@Suite("Assistant fixes 2026-11-05: ParentLocker")
+@Suite("Assistant ParentLocker: Undo, network and sign-in")
 @MainActor
-struct AssistantFix1105 {
-
-    /// Waits until `condition` holds, for up to `seconds`.
-    private func eventually(seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(seconds)
-        while !condition(), ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return condition()
-    }
+struct AssistantParentLockerUndoTests {
 
     // MARK: - #9: Undo ends before the guide's backstop sends
 
@@ -119,8 +110,8 @@ struct AssistantFix1105 {
           .timeLimit(.minutes(1)))
     func wifiToCellularRunsTheReturn() async {
         typealias Path = AssistantNetworkWatch.PathState
-        let retries = Fix1105Count()
-        let returns = Fix1105Count()
+        let retries = ParentLockerSendCount()
+        let returns = ParentLockerSendCount()
         let (paths, feed) = AsyncStream.makeStream(of: Path.self)
         let watch = AssistantNetworkWatch(
             paths: paths, settle: .milliseconds(50), retry: { retries.value += 1 }, cameBack: { returns.value += 1 }
@@ -136,7 +127,7 @@ struct AssistantFix1105 {
 
     @Test("The sign-in waits while another sheet is up, and opens once it closes (#25)", .timeLimit(.minutes(1)))
     func signInWaitsForAnotherSheet() async {
-        let checks = Fix1105Count()
+        let checks = ParentLockerSendCount()
         let opens = await AssistantArrivalBar.waitWhileAnotherSheetIsUp(every: .milliseconds(10)) {
             checks.value += 1
             return checks.value < 3
@@ -177,149 +168,5 @@ struct AssistantFix1105 {
     func undoWaitsOutASend() {
         #expect(AssistantArrivalBar.undoEnabled(sending: false))
         #expect(!AssistantArrivalBar.undoEnabled(sending: true))
-    }
-}
-
-// MARK: - #7: Siri answers within 8 s, and the send keeps going
-
-// In `AssistantSiriTests`, so they run one at a time with it: closing
-// arrival writes the app's own Late and Siri memories.
-extension AssistantSiriTests {
-
-    private static let fix1105Monday = "2031-01-13"
-
-    @Test("Siri waits at most 8 s for ParentLocker (#7)")
-    func siriWaitsAtMostEightSeconds() {
-        #expect(AssistantSiriCommands.siriSendWait == .seconds(8))
-    }
-
-    @Test("A slow ParentLocker: Siri answers that it's on its way, and the send finishes and is recorded after (#7)",
-          .timeLimit(.minutes(1)))
-    func siriAnswersWhileTheSendGoesOn() async throws {
-        let day = try AssistantTestSupport.day(Self.fix1105Monday)
-        defer {
-            SiriAttendanceChange.forget()
-            AttendanceLatePhase.setLate(false, on: day)
-        }
-        let stack = try AssistantTestSupport.makeStack()
-        let context = stack.viewContext
-        let ari = AssistantTestSupport.student("Ari", "Cedar", in: context)
-        AssistantTestSupport.student("Maya", "Stone", in: context)
-        let attendance = CDAttendanceStore(context: context, role: .assistant)
-        let record = try #require(try attendance.ensureRecord(for: ari, on: day))
-        #expect(attendance.updateStatus(record, to: .present))
-        #expect(context.safeSave())
-        ParentLockerTestSettings.pick(.parentLocker, in: context)
-        let siri = SiriAttendance(stack: stack, role: .assistant, today: day.addingTimeInterval(9 * 3_600))
-        #expect(try await AssistantSiriCommands.closeArrival(siri) == 1)
-
-        let site = FixRoundSite()
-        let gate = Fix1105SaveGate()
-        let recorded = Fix1105Count()
-        var dependencies = ParentLockerSync.Dependencies(store: ParentLockerCoreDataStore(
-            context: context, sendRecorded: { _ in recorded.value += 1 }, fixedRole: .assistant
-        ))
-        dependencies.secrets = FixRoundSecrets()
-        dependencies.makeTransport = { _, _, _ in
-            Fix1105SlowTransport(inner: FixRoundTransport(site: site), gate: gate)
-        }
-        dependencies.clock = FixRoundClock(siri.today)
-        dependencies.policy = .live
-        dependencies.unsent = ParentLockerMemoryUnsentStore()
-        dependencies.refusals = ParentLockerMemoryRefusalStore()
-        dependencies.importsExpected = false
-        let sync = ParentLockerSync(dependencies: dependencies)
-        sync.refreshSignIn()
-
-        // ParentLocker holds the save; Siri answers once its wait is up.
-        let outcome = await AssistantSiriCommands.sendAfterClose(siri, marked: 1, sync: sync, waitsAtMost: .milliseconds(200))
-        #expect(outcome == .onItsWay)
-        #expect(AssistantSiriCommands.closedDialog(marked: 1, parentLocker: outcome)
-            == "Arrival is closed. 1 child is marked absent. Attendance is on its way to ParentLocker.")
-        #expect(site.saves.isEmpty, "nothing had reached ParentLocker when Siri answered")
-        #expect(await Self.fix1105Eventually { gate.waiting }, "the save is still under way, not cancelled")
-        #expect(site.saves.isEmpty)
-
-        // The save goes through: the class reaches ParentLocker and the day is recorded.
-        gate.open()
-        #expect(await Self.fix1105Eventually { !site.saves.isEmpty && recorded.value > 0 })
-        #expect(site.saves.first?.entries.count == 2, "the whole class went")
-        #expect(AttendanceEmailLog.latestSend(on: day, in: context)?.channel == .parentLocker)
-        #expect(sync.status.state == .upToDate)
-    }
-
-    @Test("A quick ParentLocker: Siri still says how it went (#7)")
-    func siriSaysHowAQuickSendWent() async throws {
-        let day = try AssistantTestSupport.day(Self.fix1105Monday)
-        defer {
-            SiriAttendanceChange.forget()
-            AttendanceLatePhase.setLate(false, on: day)
-        }
-        let stack = try AssistantTestSupport.makeStack()
-        let context = stack.viewContext
-        AssistantTestSupport.student("Ari", "Cedar", in: context)
-        #expect(context.safeSave())
-        ParentLockerTestSettings.pick(.parentLocker, in: context)
-        let siri = SiriAttendance(stack: stack, role: .assistant, today: day.addingTimeInterval(9 * 3_600))
-        #expect(try await AssistantSiriCommands.closeArrival(siri) == 1)
-        let sync = FakeParentLockerSender(endsOn: .pageChanged)
-        #expect(await AssistantSiriCommands.sendAfterClose(siri, marked: 1, sync: sync) == .pageChanged)
-        #expect(sync.sentDays == [siri.today])
-    }
-
-    /// Waits until `condition` holds, for up to five seconds.
-    private static func fix1105Eventually(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(5)
-        while !condition(), ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return condition()
-    }
-}
-
-// MARK: - A ParentLocker that holds its saves
-
-/// A count a test's closures add to.
-@MainActor
-final class Fix1105Count {
-    var value = 0
-}
-
-/// Holds every save until `open()`: ParentLocker slow to answer.
-@MainActor
-final class Fix1105SaveGate {
-    private var isOpen = false
-    private var waiters: [CheckedContinuation<Void, Never>] = []
-
-    /// A save is waiting at the gate.
-    var waiting: Bool { !waiters.isEmpty }
-
-    func wait() async {
-        guard !isOpen else { return }
-        await withCheckedContinuation { waiters.append($0) }
-    }
-
-    func open() {
-        isOpen = true
-        let waiting = waiters
-        waiters = []
-        for waiter in waiting { waiter.resume() }
-    }
-}
-
-/// `FixRoundSite`'s requests, with each save held at `gate`.
-nonisolated struct Fix1105SlowTransport: ParentLockerTransport {
-    let inner: FixRoundTransport
-    let gate: Fix1105SaveGate
-
-    func courses(on day: Date?) async throws -> [ParentLockerCourse] { try await inner.courses(on: day) }
-
-    func roster(course: ParentLockerCourse, date: Date) async throws -> ParentLockerRoster {
-        try await inner.roster(course: course, date: date)
-    }
-
-    func save(batch: ParentLockerPlanner.Batch) async throws -> ParentLockerSaveReply {
-        await gate.wait()
-        return try await inner.save(batch: batch)
     }
 }

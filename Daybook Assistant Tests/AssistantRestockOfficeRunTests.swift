@@ -7,7 +7,7 @@ import Testing
 // arrived out of step, and what the tab puts into the classroom share.
 @Suite("Assistant Restock: office run and sharing")
 @MainActor
-struct AssistantRestockOfficeRunTests {
+struct AssistantRestockOfficeRunTests: AssistantRestockFixture {
 
     private let stack: CoreDataStack
     private static let guide = AssistantRestockTestSupport.guide
@@ -16,25 +16,7 @@ struct AssistantRestockOfficeRunTests {
         stack = try AssistantTestSupport.makeStack()
     }
 
-    private var context: NSManagedObjectContext { stack.viewContext }
-
-    @discardableResult
-    private func staple(
-        _ name: String,
-        place: String = "Bathrooms",
-        source: RestockSource = .office,
-        level: RestockLevel = .stocked
-    ) throws -> CDSupply {
-        try AssistantRestockTestSupport.staple(name, place: place, source: source, level: level, in: context)
-    }
-
-    private func model(
-        now: Date = Date(),
-        author: RestockAuthor = AssistantRestockTestSupport.ana,
-        save: AssistantRestockModel.Save? = nil
-    ) -> AssistantRestockModel {
-        AssistantRestockTestSupport.model(in: context, now: now, author: author, save: save)
-    }
+    var context: NSManagedObjectContext { stack.viewContext }
 
     // MARK: - Check-offs
 

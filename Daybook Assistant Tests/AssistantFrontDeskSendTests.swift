@@ -1,7 +1,7 @@
 import Foundation
 import CoreData
-import Testing
 import UserNotifications
+import Testing
 @testable import Daybook_Assistant
 
 // The front desk and ParentLocker after the 2026-10-20 bug hunt (plan
@@ -11,10 +11,10 @@ import UserNotifications
 // Send to ParentLocker only for today and never on a day it isn't expecting
 // (#17, #19), old notifications leave today alone and a send clears the
 // day's (#18), and the send goes on the composer's day, with Mail's failure
-// said (#20). The reminders' own fixes are in `AssistantRemindersFix1020FD`.
-@Suite("Assistant fixes 2026-10-20: front desk and ParentLocker")
+// said (#20). The reminders' own fixes are in `ReminderRebuildTests`.
+@Suite("Assistant front desk: reminder taps, sends and ParentLocker")
 @MainActor
-struct AssistantFix1020FD {
+struct AssistantFrontDeskSendTests {
 
     /// The Monday these tests take for today, whatever day they run.
     private static func monday() throws -> Date { try AssistantTestSupport.day("2026-10-12") }
@@ -44,15 +44,6 @@ struct AssistantFix1020FD {
             stack, on: monday, now: seen ?? Self.time(8, 50, on: monday)
         )
         return (stack, model)
-    }
-
-    /// Waits until `condition` holds, for up to `seconds`.
-    private func eventually(seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(seconds)
-        while !condition(), ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return condition()
     }
 
     // MARK: - #14: a reminder tap waits for iCloud
@@ -319,7 +310,7 @@ struct AssistantFix1020FD {
 
 // Gr's #2 rule reaches the ParentLocker sync too: the day it reads stays
 // closed once Close Arrival's absences are resolved, and opens on an Undo.
-extension AssistantFix1020FD {
+extension AssistantFrontDeskSendTests {
 
     @Test("ParentLocker reads arrival closed by #2's rule: resolving the absences keeps it closed, an Undo opens it")
     func parentLockerFollowsTheSeenClose() throws {

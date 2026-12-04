@@ -12,9 +12,9 @@ import Testing
 // Leave counted names and Restock lines as marks (#43); marks saved before the
 // share arrived waited out a long rest (#44); and Wait gave the wrong advice
 // under a filing hold (#45).
-@Suite("Assistant sync and sharing fixes 2026-11-02", .serialized)
+@Suite("Assistant sync: filing holds, stalls and Leave", .serialized)
 @MainActor
-struct AssistantSyncSharingFix1102 {
+struct AssistantSyncHoldAndStallTests {
 
     // MARK: - #5 A dead delegate on an ordinary export
 
@@ -295,15 +295,6 @@ struct AssistantSyncSharingFix1102 {
 
     private static func isReady(_ bootstrapper: AssistantBootstrapper) -> Bool {
         if case .ready = bootstrapper.phase { true } else { false }
-    }
-
-    private func waitUntil(upTo limit: Duration = .seconds(30), _ condition: @MainActor () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + limit
-        while ContinuousClock.now < deadline {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return condition()
     }
 }
 

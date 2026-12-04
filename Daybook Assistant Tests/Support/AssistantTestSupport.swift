@@ -42,6 +42,27 @@ enum AssistantTestSupport {
         return try #require(Calendar.current.date(from: components))
     }
 
+    /// Private and shared SQLite stores in a temporary folder, as on a phone.
+    static func splitContext() throws -> NSManagedObjectContext {
+        let coordinator = NSPersistentStoreCoordinator(managedObjectModel: try CoreDataStack.sharedModel())
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for configuration in [CoreDataStack.privateConfiguration, CoreDataStack.sharedConfiguration] {
+            _ = try coordinator.addPersistentStore(
+                type: .sqlite, configuration: configuration,
+                at: dir.appendingPathComponent("\(configuration).sqlite")
+            )
+        }
+        let context = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        context.persistentStoreCoordinator = coordinator
+        return context
+    }
+
+    static func store(_ configuration: String, in context: NSManagedObjectContext) throws -> NSPersistentStore {
+        let stores = context.persistentStoreCoordinator?.persistentStores ?? []
+        return try #require(stores.first { $0.configurationName == configuration })
+    }
+
     /// The attendance screen's model on `date`, loaded. `now` fixes the day
     /// it takes for today; nil keeps the real clock.
     static func viewModel(

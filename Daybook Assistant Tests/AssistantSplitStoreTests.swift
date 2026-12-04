@@ -12,27 +12,6 @@ extension AssistantIdentitySuites {
     @MainActor
     struct AssistantSplitStoreTests {
 
-        /// Private and shared SQLite stores in a temporary folder.
-        private func splitContext() throws -> NSManagedObjectContext {
-            let coordinator = NSPersistentStoreCoordinator(managedObjectModel: try CoreDataStack.sharedModel())
-            let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString)
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            for configuration in [CoreDataStack.privateConfiguration, CoreDataStack.sharedConfiguration] {
-                _ = try coordinator.addPersistentStore(
-                    type: .sqlite, configuration: configuration,
-                    at: dir.appendingPathComponent("\(configuration).sqlite")
-                )
-            }
-            let context = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
-            context.persistentStoreCoordinator = coordinator
-            return context
-        }
-
-        private func store(_ configuration: String, in context: NSManagedObjectContext) throws -> NSPersistentStore {
-            let stores = context.persistentStoreCoordinator?.persistentStores ?? []
-            return try #require(stores.first { $0.configurationName == configuration })
-        }
-
         @Test("The shared store holds Restock's staples, their history and the needs (schema 15)")
         func sharedStoreTakesRestock() throws {
             let model = try CoreDataStack.sharedModel()
@@ -40,8 +19,8 @@ extension AssistantIdentitySuites {
                 (model.entities(forConfigurationName: CoreDataStack.sharedConfiguration) ?? []).compactMap(\.name)
             )
             #expect(["Supply", "SupplyTransaction", "OrderItem"].allSatisfy(shared.contains))
-            let context = try splitContext()
-            let sharedStore = try store(CoreDataStack.sharedConfiguration, in: context)
+            let context = try AssistantTestSupport.splitContext()
+            let sharedStore = try AssistantTestSupport.store(CoreDataStack.sharedConfiguration, in: context)
             let staple = NSEntityDescription.insertNewObject(forEntityName: "Supply", into: context)
             staple.setValue(UUID(), forKey: "id")
             let history = NSEntityDescription.insertNewObject(forEntityName: "SupplyTransaction", into: context)
@@ -63,8 +42,8 @@ extension AssistantIdentitySuites {
             )
             #expect(names.allSatisfy(shared.contains))
             #expect(!names.contains(where: ClassroomPermissions.assistantWritableEntities.contains), "she only reads")
-            let context = try splitContext()
-            let sharedStore = try store(CoreDataStack.sharedConfiguration, in: context)
+            let context = try AssistantTestSupport.splitContext()
+            let sharedStore = try AssistantTestSupport.store(CoreDataStack.sharedConfiguration, in: context)
             let rows = names.map { name in
                 let row = NSEntityDescription.insertNewObject(forEntityName: name, into: context)
                 row.setValue(UUID(), forKey: "id")
@@ -80,9 +59,9 @@ extension AssistantIdentitySuites {
             let model = try CoreDataStack.sharedModel()
             let sharedTypes = model.entities(forConfigurationName: CoreDataStack.sharedConfiguration) ?? []
             #expect(sharedTypes.contains { $0.name == "ClassroomPerson" })
-            let context = try splitContext()
-            let sharedStore = try store(CoreDataStack.sharedConfiguration, in: context)
-            let privateStore = try store(CoreDataStack.privateConfiguration, in: context)
+            let context = try AssistantTestSupport.splitContext()
+            let sharedStore = try AssistantTestSupport.store(CoreDataStack.sharedConfiguration, in: context)
+            let privateStore = try AssistantTestSupport.store(CoreDataStack.privateConfiguration, in: context)
 
             // A notebook of her own on the same Apple Account, where she's the guide.
             let ownNotebook = CDClassroomPerson(context: context)
@@ -121,9 +100,9 @@ extension AssistantIdentitySuites {
 
         @Test("Only the classroom share's children are on the roll, and every mark goes to the shared store")
         func classroomOnly() throws {
-            let context = try splitContext()
-            let shared = try store(CoreDataStack.sharedConfiguration, in: context)
-            let privateStore = try store(CoreDataStack.privateConfiguration, in: context)
+            let context = try AssistantTestSupport.splitContext()
+            let shared = try AssistantTestSupport.store(CoreDataStack.sharedConfiguration, in: context)
+            let privateStore = try AssistantTestSupport.store(CoreDataStack.privateConfiguration, in: context)
             for first in ["Ari", "Maya"] {
                 context.assign(AssistantTestSupport.student(first, "Cedar", in: context), to: shared)
             }
@@ -142,6 +121,83 @@ extension AssistantIdentitySuites {
             let records = context.safeFetch(CDFetchRequest(CDAttendanceRecord.self))
             #expect(records.count == 2)
             #expect(records.allSatisfy { $0.objectID.persistentStore == shared })
+        }
+    }
+}
+
+// MARK: - #6 Days off, locks and records from the classroom share only
+
+extension AssistantIdentitySuites {
+
+    @Suite("Assistant grid on two stores")
+    @MainActor
+    struct AssistantSplitStoreGridTests {
+
+        private func grid(_ context: NSManagedObjectContext, on day: Date) -> AssistantAttendanceViewModel {
+            let model = AssistantAttendanceViewModel(
+                context: context, container: nil, date: day, defaults: AssistantTestSupport.makeDefaults(),
+                now: { day.addingTimeInterval(9 * 3_600) }
+            )
+            model.load()
+            return model
+        }
+
+        @Test("A notebook of her own on the same Apple Account doesn't lock, close or mark the class's day")
+        func privateStoreStaysOut() throws {
+            let context = try AssistantTestSupport.splitContext()
+            let shared = try AssistantTestSupport.store(CoreDataStack.sharedConfiguration, in: context)
+            let mine = try AssistantTestSupport.store(CoreDataStack.privateConfiguration, in: context)
+            let wednesday = try AssistantTestSupport.day("2031-01-08")
+            let ari = AssistantTestSupport.student("Ari", "Cedar", in: context)
+            context.assign(ari, to: shared)
+
+            // Her own notebook's lock, day off, and a mark for the same child id.
+            let lock = CDAttendanceDayLock(context: context)
+            lock.date = wednesday
+            context.assign(lock, to: mine)
+            let holiday = CDNonSchoolDay(context: context)
+            holiday.date = wednesday
+            holiday.reason = "Her own day off"
+            context.assign(holiday, to: mine)
+            let own = CDAttendanceRecord(context: context)
+            own.studentID = try #require(ari.id?.uuidString)
+            own.date = wednesday
+            own.status = .absent
+            own.absenceReasonRaw = AttendanceDeduplication.automaticAbsenceRaw
+            context.assign(own, to: mine)
+            #expect(context.safeSave())
+
+            let model = grid(context, on: wednesday)
+            #expect(model.dayOff == nil)
+            #expect(!model.isLocked && model.canMark)
+            #expect(model.rows.first?.status == .unmarked)
+            #expect(model.phase == .arrival)
+
+            // Her mark goes to the share, and two looks before a save find one record.
+            let store = CDAttendanceStore(context: context, role: .assistant)
+            let first = try #require(try store.ensureRecord(for: ari, on: wednesday))
+            #expect(try store.ensureRecord(for: ari, on: wednesday) === first)
+            #expect(first.objectID.persistentStore == shared)
+        }
+
+        @Test("The class's own day off and lock still show")
+        func sharedStoreCounts() throws {
+            let context = try AssistantTestSupport.splitContext()
+            let shared = try AssistantTestSupport.store(CoreDataStack.sharedConfiguration, in: context)
+            let thursday = try AssistantTestSupport.day("2031-01-09")
+            context.assign(AssistantTestSupport.student("Ari", "Cedar", in: context), to: shared)
+            let holiday = CDNonSchoolDay(context: context)
+            holiday.date = thursday
+            holiday.reason = "Staff day"
+            context.assign(holiday, to: shared)
+            let lock = CDAttendanceDayLock(context: context)
+            lock.date = thursday
+            context.assign(lock, to: shared)
+            #expect(context.safeSave())
+
+            let model = grid(context, on: thursday)
+            #expect(model.dayOff == .holiday("Staff day"))
+            #expect(model.isLocked)
         }
     }
 }

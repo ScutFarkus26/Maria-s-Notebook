@@ -8,9 +8,9 @@ import Testing
 // with no name (#31), a stale "Couldn't save" after a later save worked, a
 // "We need…" for a one-off already listed that ignored the new quantity, and
 // the sample class's Siri tip (#33).
-@Suite("Assistant Restock (Fix1020 SR)")
+@Suite("Assistant Restock: staples that are gone, history and the sample")
 @MainActor
-struct AssistantRestockFix1020SRTests {
+struct AssistantRestockStapleTests: AssistantRestockFixture {
 
     private let stack: CoreDataStack
 
@@ -18,11 +18,7 @@ struct AssistantRestockFix1020SRTests {
         stack = try AssistantTestSupport.makeStack()
     }
 
-    private var context: NSManagedObjectContext { stack.viewContext }
-
-    private func model(save: AssistantRestockModel.Save? = nil) -> AssistantRestockModel {
-        AssistantRestockTestSupport.model(in: context, save: save)
-    }
+    var context: NSManagedObjectContext { stack.viewContext }
 
     // MARK: - #30 A staple that's gone
 
@@ -85,15 +81,6 @@ struct AssistantRestockFix1020SRTests {
 
     // MARK: - #33 Smaller
 
-    /// A save that fails until told to work.
-    final class FailingSave {
-        var fails = true
-
-        func save(_ context: NSManagedObjectContext, _ created: [NSManagedObject]) -> Bool {
-            fails ? false : context.safeSave()
-        }
-    }
-
     @Test("A later save that works clears the Couldn't save banner")
     func laterSaveClearsBanner() async throws {
         let towels = try AssistantRestockTestSupport.staple("Paper Towels", in: context)
@@ -136,5 +123,77 @@ struct AssistantRestockFix1020SRTests {
     func sampleHidesSiriTip() {
         #expect(!AssistantWeNeedSheet.showsSiriTip(sampleChosen: true))
         #expect(AssistantWeNeedSheet.showsSiriTip(sampleChosen: false))
+    }
+}
+
+// Merging needs keeps each note once, and "We need…" naming a staple the guide
+// just deleted (bug hunt 2026-10-20 review, items 6 and 7).
+@Suite("Assistant Restock: merged needs")
+@MainActor
+struct AssistantRestockNeedTests {
+
+    private let stack: CoreDataStack
+
+    init() throws {
+        stack = try AssistantTestSupport.makeStack()
+    }
+
+    private var context: NSManagedObjectContext { stack.viewContext }
+
+    private func need(
+        for staple: CDSupply, created: Date, notes: String
+    ) throws -> CDOrderItem {
+        let item = CDOrderItem(context: context)
+        item.title = staple.name
+        item.source = .office
+        item.supplyID = try #require(staple.id?.uuidString)
+        item.createdAt = created
+        item.modifiedAt = created
+        item.quantity = 1
+        item.notes = notes
+        return item
+    }
+
+    @Test("Merging needs keeps each note once, when the kept one already joined some")
+    func mergeKeepsEachNoteOnce() throws {
+        let towels = try AssistantRestockTestSupport.staple("Paper Towels", in: context)
+        let older = try need(
+            for: towels, created: Date(timeIntervalSince1970: 10), notes: "The big rolls · From the closet"
+        )
+        _ = try need(for: towels, created: Date(timeIntervalSince1970: 20), notes: "From the closet")
+        #expect(context.safeSave())
+
+        #expect(RestockService.reconcile(in: context) == 1)
+        #expect(older.notes == "The big rolls · From the closet")
+        #expect(older.modifiedAt == Date(timeIntervalSince1970: 10), "copies that agree change nothing")
+    }
+
+    @Test("A going copy's joined notes add only what the kept one lacks")
+    func mergeSplitsGoingNotes() throws {
+        let towels = try AssistantRestockTestSupport.staple("Paper Towels", in: context)
+        let older = try need(for: towels, created: Date(timeIntervalSince1970: 10), notes: "The big rolls")
+        _ = try need(for: towels, created: Date(timeIntervalSince1970: 20), notes: "From the closet · The big rolls")
+        #expect(context.safeSave())
+
+        #expect(RestockService.reconcile(in: context) == 1)
+        #expect(older.notes == "The big rolls · From the closet")
+    }
+
+    // MARK: - 7 We need… a staple that's gone
+
+    @Test("We need… naming a staple the guide just deleted adds it as a one-off")
+    func weNeedDeletedStapleIsOneOff() throws {
+        let towels = try AssistantRestockTestSupport.staple("Paper Towels", in: context)
+        let tab = AssistantRestockTestSupport.model(in: context)
+        // Deleted while the sheet is up (the guide's delete arriving).
+        context.delete(towels)
+        #expect(tab.staple(named: "Paper Towels") == nil)
+
+        #expect(tab.addNeed("Paper Towels", source: .office, quantity: 2) == .added)
+        let needs = RestockService.openNeeds(in: context)
+        #expect(needs.count == 1)
+        #expect(needs.first?.title == "Paper Towels")
+        #expect(needs.first?.quantity == 2)
+        #expect(needs.first?.supplyID == nil)
     }
 }

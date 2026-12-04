@@ -10,9 +10,9 @@ import Testing
 // class (#5); an old View only that never cleared (#7); Leave and a rebuild
 // running over each other (#8); a rebuild that closed a sheet opened during
 // its ParentLocker wait (#9); and a first unlock lost while a start ran (#10).
-@Suite("Daybook Assistant fixes 2026-11-06 (sync)", .serialized)
+@Suite("Assistant Leave and rebuild order", .serialized)
 @MainActor
-struct AssistantFix1106Sync {
+struct AssistantLeaveAndRebuildTests {
 
     // MARK: - #5 The filing hold keeps asking about the account
 
@@ -187,7 +187,7 @@ struct AssistantFix1106Sync {
         await bootstrapper.rebuildStack(because: "test: the first stack")
         // The rebuild's attach wait is over at once, so the sleep below ends in the send's wait.
         try #require(await AssistantShareAttacher.shared.waitUntilIdle(upTo: .seconds(10)))
-        let device = FD1103Device()
+        let device = ParentLockerTestDevice()
         bootstrapper.parentLocker = device.sync
         let sending = Task { await device.sync.sendNow(day: device.clock.now) }
         try #require(await waitUntil { device.site.isHoldingSave })
@@ -291,15 +291,6 @@ struct AssistantFix1106Sync {
 
     private static func isFailed(_ bootstrapper: AssistantBootstrapper) -> Bool {
         if case .failed = bootstrapper.phase { true } else { false }
-    }
-
-    private func waitUntil(upTo limit: Duration = .seconds(20), _ condition: @MainActor () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + limit
-        while ContinuousClock.now < deadline {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return condition()
     }
 }
 

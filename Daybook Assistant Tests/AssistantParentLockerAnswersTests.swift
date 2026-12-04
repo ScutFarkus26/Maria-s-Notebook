@@ -1,7 +1,7 @@
 import Foundation
 import CoreData
-import Testing
 import UIKit
+import Testing
 @testable import Daybook_Assistant
 
 // The review of the 2026-11-05 fixes (plan "ParentLocker in the Assistant bug
@@ -13,27 +13,18 @@ import UIKit
 // foreground window for another sheet (W11). Tests set the engine's
 // `closeArrivalSendUnderWay` by hand, as the engine sets it during a run.
 
-@Suite("Assistant fixes 2026-11-05 D: the review")
+@Suite("Assistant ParentLocker: Undo, answers, network and sign-in")
 @MainActor
-struct AssistantFix1105D {
+struct AssistantParentLockerAnswersTests {
 
     typealias Bar = AssistantArrivalBar
     typealias Outcome = AssistantParentLockerAfterClose
 
-    /// Waits until `condition` holds, for up to `seconds`.
-    private func eventually(seconds: Double = 5, _ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(seconds)
-        while !condition(), ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return condition()
-    }
-
-    /// The class's sync over `FixRoundSite`, on a fresh in-memory stack.
+    /// The class's sync over `ParentLockerTestSite`, on a fresh in-memory stack.
     private func classSync() throws -> ParentLockerSync {
         let stack = try AssistantTestSupport.makeStack()
         let day = try AssistantTestSupport.day("2031-01-20")
-        return FixRoundSite().sync(on: stack.viewContext, at: day.addingTimeInterval(9 * 3_600)).0
+        return ParentLockerTestSite().sync(on: stack.viewContext, at: day.addingTimeInterval(9 * 3_600)).0
     }
 
     // MARK: - W6: the bar's Undo while the send is under way
@@ -154,8 +145,8 @@ struct AssistantFix1105D {
     @Test("W10: isExpensive flapping on the same Wi-Fi and settling where it was isn't a move", .timeLimit(.minutes(1)))
     func expensiveFlapIsNotAMove() async throws {
         typealias Path = AssistantNetworkWatch.PathState
-        let returns = Fix1105Count()
-        let retries = Fix1105Count()
+        let returns = ParentLockerSendCount()
+        let retries = ParentLockerSendCount()
         let (paths, feed) = AsyncStream.makeStream(of: Path.self)
         let watch = AssistantNetworkWatch(
             paths: paths, settle: .milliseconds(50), retry: { retries.value += 1 }, cameBack: { returns.value += 1 }
@@ -183,7 +174,7 @@ struct AssistantFix1105D {
     @Test("W10: a real move between Wi-Fi and cellular is still a move, even straight back", .timeLimit(.minutes(1)))
     func realMovesStillCount() async {
         typealias Path = AssistantNetworkWatch.PathState
-        let returns = Fix1105Count()
+        let returns = ParentLockerSendCount()
         let (paths, feed) = AsyncStream.makeStream(of: Path.self)
         let watch = AssistantNetworkWatch(
             paths: paths, settle: .milliseconds(50), retry: {}, cameBack: { returns.value += 1 }

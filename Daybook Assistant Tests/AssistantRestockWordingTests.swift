@@ -7,7 +7,7 @@ import Testing
 // something: her name as it is now, another assistant, the hold menu's header.
 @Suite("Assistant Restock: who and what")
 @MainActor
-struct AssistantRestockWordingTests {
+struct AssistantRestockWordingTests: AssistantRestockFixture {
 
     private let stack: CoreDataStack
     private static let guide = AssistantRestockTestSupport.guide
@@ -16,25 +16,7 @@ struct AssistantRestockWordingTests {
         stack = try AssistantTestSupport.makeStack()
     }
 
-    private var context: NSManagedObjectContext { stack.viewContext }
-
-    @discardableResult
-    private func staple(
-        _ name: String,
-        place: String = "Bathrooms",
-        source: RestockSource = .office,
-        level: RestockLevel = .stocked
-    ) throws -> CDSupply {
-        try AssistantRestockTestSupport.staple(name, place: place, source: source, level: level, in: context)
-    }
-
-    private func model(
-        now: Date = Date(),
-        author: RestockAuthor = AssistantRestockTestSupport.ana,
-        save: AssistantRestockModel.Save? = nil
-    ) -> AssistantRestockModel {
-        AssistantRestockTestSupport.model(in: context, now: now, author: author, save: save)
-    }
+    var context: NSManagedObjectContext { stack.viewContext }
 
     // MARK: - What she types
 
