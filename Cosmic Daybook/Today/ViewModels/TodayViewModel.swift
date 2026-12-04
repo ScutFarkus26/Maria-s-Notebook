@@ -119,7 +119,16 @@ final class TodayViewModel {
     /// "Check first: …" for each child on a lesson not yet given, by
     /// presentation id then child, decided once per reload
     /// (`TodayViewModel+CheckFirst.swift`).
-    private(set) var checkFirstLines: [UUID: [UUID: String]] = [:]
+    private(set) var checkFirstLines: [UUID: [UUID: TodayCheckFirst]] = [:]
+
+    /// The end-of-day sweep's line (plan "Lessons essentials", step 4):
+    /// unanswered plans from earlier days, and with today's, while Today shows
+    /// the real today. Zero on any other day.
+    private(set) var sweep = TodaySweepCount()
+
+    /// Next up (step 5): every undated plan, longest wait first, while Today
+    /// shows the real today; empty on any other day.
+    private(set) var nextUpRows: [NextUpList.Row] = []
 
     // New Outputs for recent notes and their students
     private(set) var recentNotes: [CDNote] = []
@@ -367,6 +376,13 @@ final class TodayViewModel {
         lessonIDsWithPlan = TodayLessonsLoader.lessonIDsWithPlan(for: filteredLessons, lessonsByID: lessonsByID)
         let checkFirst = Self.checkFirstLines(for: filteredLessons, lessons: lessonCatalog?.all, in: context)
         if checkFirst != checkFirstLines { checkFirstLines = checkFirst }
+        let showsToday = AppCalendar.shared.isDateInToday(day)
+        let sweepNow = showsToday ? TodaySweepCount.read(today: day, context: context) : TodaySweepCount()
+        if sweepNow != sweep { sweep = sweepNow }
+        let nextUp = showsToday ? NextUpList.rows(
+            subject: { [upNext] in upNext.subject(lessonID: $0)?.title }, context: context
+        ) : []
+        if nextUp != nextUpRows { nextUpRows = nextUp }
         upNext.updateDayCheck(
             lessons: filteredLessons,
             lessonName: { [cacheManager] in cacheManager.lessonName(for: $0.resolvedLessonID) },

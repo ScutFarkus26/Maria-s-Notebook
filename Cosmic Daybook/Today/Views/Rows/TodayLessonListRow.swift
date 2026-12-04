@@ -4,11 +4,15 @@
 // - `.open`, the Next lesson (the first not yet given): time, subject chip,
 //   strand place ("Lines · 3 of 7"), Target / Big group tags and the plan
 //   button; the title; one line per child with what to check first, absent
-//   children struck through; Up next's suggestion lines; then one Given
-//   button (⌘↩), Move absent and the … menu.
+//   children struck through, and Still going / Done / Mastered on each
+//   piece of earlier practice to look at first; Up next's suggestion lines;
+//   then one Given button (⌘↩), Move absent and the … menu.
 // - `.compact`, every other lesson of the day: time (or a small "PM" from
 //   Up next's half), chip, title, an orange dot when a child has work to
-//   check, one line of names, "6 of 7 here", the plan button and the … menu.
+//   check, one line of names, "6 of 7 here", the plan button, Given (on a
+//   lesson not yet given; plan "Lessons essentials", step 3) and the … menu.
+//
+// On iPhone and iPad every button on the row is at least 44 pt to tap.
 // - `.standard`, the older chip layout, for the Done Today list.
 //
 // The Up next parts (`LessonRowUpNext`) are optional: a lesson outside the
@@ -118,7 +122,11 @@ struct LessonListRow: View {
     var upNext: LessonRowUpNext?
     /// child → "Check first: Bead frame practice" (`WorkToShowFirst`).
     var checkFirst: [UUID: String] = [:]
-    /// The open row's Given button; nil on the other forms.
+    /// child → her earlier open practice, answered on the open row.
+    var earlierPractice: [UUID: [UpNextEarlierPractice]] = [:]
+    /// Still going / Done / Mastered on a piece of earlier practice.
+    var onPractice: ((UpNextEarlierPractice, PracticeAnswer) -> Void)?
+    /// Given, on a lesson not yet given (open and compact rows).
     var onGiven: (() -> Void)?
     var givenShortcut: KeyboardShortcut?
     /// The … menu; none drawn when empty.
@@ -152,7 +160,7 @@ struct LessonListRow: View {
         return label
     }
 
-    private var hasSomethingToCheck: Bool {
+    var hasSomethingToCheck: Bool {
         children.contains { checkFirst[$0.id] != nil }
     }
 
@@ -220,35 +228,6 @@ struct LessonListRow: View {
         }
     }
 
-    /// One line per child: her name, and what to check first or that she's absent.
-    private var childLines: some View {
-        let anyToCheck = hasSomethingToCheck
-        return VStack(alignment: .leading, spacing: 4) {
-            ForEach(children) { child in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(child.name)
-                        .font(AppTheme.ScaledFont.captionSemibold)
-                        .strikethrough(child.isAbsent)
-                        .foregroundStyle(child.isAbsent ? .tertiary : .primary)
-                    if child.isAbsent {
-                        Text(isPresented ? "absent" : "absent, stays planned")
-                            .font(AppTheme.ScaledFont.caption)
-                            .foregroundStyle(.tertiary)
-                    } else if let check = checkFirst[child.id] {
-                        Label(check, systemImage: WorkToShowFirst.glyph)
-                            .font(AppTheme.ScaledFont.caption)
-                            .foregroundStyle(.orange)
-                    } else if anyToCheck {
-                        Text("Nothing to check")
-                            .font(AppTheme.ScaledFont.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-
     @ViewBuilder
     private var openActionLine: some View {
         if onMoveAbsent != nil || onGiven != nil || !menuActions.isEmpty {
@@ -261,7 +240,9 @@ struct LessonListRow: View {
                     Button(moveAbsentTitle, action: onMoveAbsent)
                         .buttonStyle(.borderless)
                         .font(AppTheme.ScaledFont.caption)
-                        .help("Moves the children who are absent onto this lesson on the next school day; the others stay")
+                        .help(
+                            "Moves the children who are absent onto this lesson on the next school day; the others stay"
+                        )
                 }
                 Spacer(minLength: 0)
                 moreMenu
@@ -273,6 +254,14 @@ struct LessonListRow: View {
 
     /// Width of the compact row's time column.
     private static let timeColumn: CGFloat = 58
+
+    /// The smallest tap area for a row's buttons: 44 pt on iPhone and iPad
+    /// (Apple's minimum for touch), the drawn size with a pointer.
+    #if os(iOS)
+    static let tapSide: CGFloat = 44
+    #else
+    static let tapSide: CGFloat = 28
+    #endif
 
     private var compactBody: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -299,6 +288,14 @@ struct LessonListRow: View {
                 Spacer(minLength: 8)
                 trailingStatus
                 planButton
+                if let onGiven, !isPresented {
+                    Button("Given", action: onGiven)
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .frame(minHeight: Self.tapSide)
+                        .help("Record this lesson as given")
+                        .accessibilityLabel("Given: \(lessonName)")
+                }
                 moreMenu
             }
             if upNext?.subject != nil || upNext?.strandPosition != nil || !children.isEmpty {
@@ -412,7 +409,7 @@ struct LessonListRow: View {
         Image(systemName: "ellipsis")
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(.secondary)
-            .frame(width: 28, height: 28)
+            .frame(width: Self.tapSide, height: Self.tapSide)
             .contentShape(Rectangle())
     }
 

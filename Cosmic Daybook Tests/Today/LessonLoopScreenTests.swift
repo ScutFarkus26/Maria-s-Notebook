@@ -5,7 +5,7 @@ import Testing
 @testable import CosmicDaybook
 
 /// The lesson loop on screen (plan "Cut unused features and close the lesson
-/// loop", Phase 4): Today's "Given — Quick Note" records the lesson and saves
+/// loop", Phase 4): Today's Given records the lesson (`LessonRecorder`) and saves
 /// a quick note through `QuickNote.save`; the menu command's lesson; the
 /// practice warnings' words on Today and in the pickers.
 @Suite("Lesson loop on screen")
@@ -52,6 +52,15 @@ struct LessonLoopScreenTests {
         )
     }
 
+    /// Given today with the defaults, as Today's Given and one-click Presented record it.
+    @discardableResult
+    func give(_ assignment: CDLessonAssignment, in kids: Class) throws -> LessonRecorder.Receipt {
+        try LessonRecorder.give(
+            assignment, on: AppCalendar.startOfDay(Date()), choices: LessonRecorder.Choices(),
+            lessons: [kids.first, kids.second], context: kids.context, saveCoordinator: kids.coordinator
+        ).receipt
+    }
+
     func notes(in context: NSManagedObjectContext) -> [CDNote] {
         context.safeFetch(CDFetchRequest(CDNote.self))
     }
@@ -65,10 +74,8 @@ struct LessonLoopScreenTests {
         try kids.context.save()
         let id = try #require(assignment.id)
 
-        let result = try LessonQuickNote.markGiven(
-            assignment, context: kids.context, saveCoordinator: kids.coordinator
-        )
-        #expect(result.keptOnPlan.isEmpty)
+        let result = try give(assignment, in: kids)
+        #expect(result.absent.isEmpty)
         #expect(assignment.isPresented)
         #expect(LessonQuickNoteTarget.shared.lastGivenID == id)
 
@@ -104,7 +111,7 @@ struct LessonLoopScreenTests {
         let given = planToday(kids.first, [kids.maya], hour: 9, in: kids)
         let later = planToday(kids.second, [kids.theo], hour: 11, in: kids)
         try kids.context.save()
-        _ = try TodayMarkPresented.record(given, context: kids.context, saveCoordinator: kids.coordinator)
+        try give(given, in: kids)
         let givenID = try #require(given.id)
         let laterID = try #require(later.id)
 
@@ -114,7 +121,7 @@ struct LessonLoopScreenTests {
         #expect(LessonQuickNote.target(lastGivenID: UUID(), context: kids.context) == laterID)
 
         // Both given: the one changed last.
-        _ = try TodayMarkPresented.record(later, context: kids.context, saveCoordinator: kids.coordinator)
+        try give(later, in: kids)
         later.modifiedAt = Date().addingTimeInterval(60)
         try kids.context.save()
         #expect(LessonQuickNote.target(lastGivenID: nil, context: kids.context) == laterID)
@@ -166,7 +173,7 @@ struct LessonLoopScreenTests {
         let pending = planToday(kids.second, [kids.maya, kids.theo], in: kids)
         let alreadyGiven = planToday(kids.second, [kids.maya], hour: 8, in: kids)
         try kids.context.save()
-        _ = try TodayMarkPresented.record(alreadyGiven, context: kids.context, saveCoordinator: kids.coordinator)
+        try give(alreadyGiven, in: kids)
 
         let lines = TodayViewModel.checkFirstLines(
             for: [pending, alreadyGiven],
@@ -175,7 +182,8 @@ struct LessonLoopScreenTests {
         )
         let pendingID = try #require(pending.id)
         let pendingLines = try #require(lines[pendingID])
-        #expect(pendingLines[kids.mayaID]?.hasPrefix("Check first: Bead Addition") == true)
+        #expect(pendingLines[kids.mayaID]?.line.hasPrefix("Check first: Bead Addition") == true)
+        #expect(pendingLines[kids.mayaID]?.practice.map(\.workObjectID) == [work.objectID])
         #expect(pendingLines[kids.theoID] == nil)
         #expect(lines[try #require(alreadyGiven.id)] == nil)
         // Without the library nothing is read.

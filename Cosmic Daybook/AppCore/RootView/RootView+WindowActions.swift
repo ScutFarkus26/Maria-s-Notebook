@@ -55,6 +55,10 @@ extension RootView {
     /// opens (another classroom's id, a deleted or not yet synced record).
     /// A link only opens; it never changes data.
     private func openLinkInThisWindow(_ target: NotebookLink.Target) {
+        if target == .sweep {
+            askInThisWindow(.endOfDaySweep)
+            return
+        }
         switch NotebookLink.landing(for: target, in: dependencies.viewContext) {
         case .handoff(let destination):
             continueHandoffInThisWindow(destination)

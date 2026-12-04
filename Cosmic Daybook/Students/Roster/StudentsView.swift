@@ -341,7 +341,7 @@ extension StudentsView {
         switch windowCreateRequests?.consumeStudentRequest() {
         case .newStudent: showingAddStudent = true
         case .importStudents: showingStudentCSVImporter = true
-        case .newLesson, nil: break
+        case .newLesson, .endOfDaySweep, nil: break
         }
     }
 

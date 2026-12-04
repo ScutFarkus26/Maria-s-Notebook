@@ -1,18 +1,39 @@
 // TodayView+QuickNote.swift
-// Given on Today's lesson rows (the record sheet, `UpNextRecordSheet`, whose
-// note is a quick note), Not ready / Not today on a row with an Up next pick,
-// and the quick note on a lesson already given — the Quick Note window on
-// the Mac, a sheet on the iPad and iPhone.
+// Given on Today's lesson rows (the one Given sheet, `GivenSheet`, whose
+// note is a quick note), the end-of-day sweep (`LessonSweepSheet`), Not
+// ready / Not today on a row with an Up next pick, and the quick note on a
+// lesson already given — the Quick Note window on the Mac, a sheet on the
+// iPad and iPhone.
 
+import CoreData
 import SwiftUI
 
 extension TodayView {
 
     /// Given on a lesson row (the Next row's button, ⌘↩, or a menu): the
-    /// record sheet, for any planned lesson.
-    func openGiven(_ sl: CDLessonAssignment) {
+    /// Given sheet, for any planned lesson. `day` is the day to record it
+    /// on (the sweep: the plan's own day); nil is today.
+    func openGiven(_ sl: CDLessonAssignment, on day: Date? = nil) {
         activeSheet = .given(viewModel.upNext.given(
-            for: sl, name: { displayNameForID($0) }, checkFirst: viewModel.checkFirst(for: sl), context: viewContext
+            for: sl, name: { displayNameForID($0) }, checkFirst: viewModel.checkFirst(for: sl),
+            earlierPractice: viewModel.earlierPractice(for: sl), on: day, context: viewContext
+        ))
+    }
+
+    /// "Before you go": every lesson not yet answered, today's and earlier.
+    func openSweep() {
+        activeSheet = .sweep
+    }
+
+    /// Given… on a sweep row: the Given sheet, set to the plan's own day.
+    func openSweepGiven(_ row: LessonSweep.Row) {
+        guard let plan = viewContext.existing(CDLessonAssignment.self, row.objectID), !plan.isDeleted else {
+            activeSheet = .sweep
+            return
+        }
+        activeSheet = .sweepGiven(viewModel.upNext.given(
+            for: plan, name: { displayNameForID($0) }, checkFirst: viewModel.checkFirst(for: plan),
+            earlierPractice: viewModel.earlierPractice(for: plan), on: row.day, context: viewContext
         ))
     }
 

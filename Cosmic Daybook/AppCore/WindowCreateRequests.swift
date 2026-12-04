@@ -2,7 +2,8 @@
 //  WindowCreateRequests.swift
 //  Cosmic Daybook
 //
-//  New Lesson, New Student and Import Students asked for in one main window.
+//  New Lesson, New Student and Import Students asked for in one main window,
+//  and the end-of-day sweep (a `cosmicdaybook://sweep` link).
 //
 
 import SwiftUI
@@ -23,12 +24,15 @@ final class WindowCreateRequests {
         case newLesson(defaultArea: String?, defaultSequence: String?)
         case newStudent
         case importStudents
+        /// "Before you go" on Today (plan "Lessons essentials").
+        case endOfDaySweep
 
         /// The section that shows the request's sheet.
         var answeringSection: RootView.NavigationItem {
             switch self {
             case .newLesson: .lessons
             case .newStudent, .importStudents: .students
+            case .endOfDaySweep: .today
             }
         }
     }
@@ -44,6 +48,13 @@ final class WindowCreateRequests {
         guard case .newLesson(let area, let sequence) = pending else { return nil }
         pending = nil
         return AppRouter.NewLessonRequest(defaultArea: area, defaultSequence: sequence)
+    }
+
+    /// Takes a pending end-of-day sweep request; true when there was one.
+    func consumeSweep() -> Bool {
+        guard pending == .endOfDaySweep else { return false }
+        pending = nil
+        return true
     }
 
     /// Takes a pending New Student or Import Students request, leaving a New

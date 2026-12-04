@@ -5,7 +5,9 @@
 // with its Up next pick's parts when it has one and a … menu
 // (`lessonRowActions`). Scheduled meetings and quiet work have sections
 // of their own (TodayViewMeetingsSection.swift,
-// TodayViewGoneQuietSection.swift). The header and the absent-children move
+// TodayViewGoneQuietSection.swift). The end-of-day sweep's line sits on top
+// and Next up below (plan "Lessons essentials", `TodaySweepViews.swift`).
+// The header and the absent-children move
 // live in TodayView+AbsentMove.swift. The retrospective halves it used to
 // carry (Lessons Presented, Work Checked) live in
 // TodayViewDoneTodaySection.swift, beside the disclosure that shows them.
@@ -26,7 +28,12 @@ extension TodayView {
             if case .lesson = item { return item.id }
             return nil
         }
+        let sweepCount = viewModel.sweep.shown()
         return Section {
+            if sweepCount > 0 {
+                TodaySweepLine(count: sweepCount) { openSweep() }
+                    .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
+            }
             nextCheckInCard
             if viewModel.agendaItems.isEmpty {
                 // The agenda never hides: on macOS it is a whole column, and
@@ -43,6 +50,11 @@ extension TodayView {
                 .onMove { source, destination in
                     viewModel.moveAgendaItem(from: source, to: destination)
                 }
+            }
+            if !viewModel.nextUpRows.isEmpty {
+                TodayNextUpList(rows: viewModel.nextUpRows) { addNextUpToToday($0) }
+                    .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                    .moveDisabled(true)
             }
         } header: {
             lessonsSectionHeader
@@ -154,13 +166,17 @@ extension TodayView {
             form: isNext ? .open : .compact,
             upNext: lessonRowUpNext(sl, hasSetTime: startTime != nil),
             checkFirst: sl.isPresented ? [:] : viewModel.checkFirst(for: sl),
-            onGiven: isNext && !sl.isPresented ? { openGiven(sl) } : nil,
-            givenShortcut: nextCardShortcut,
+            earlierPractice: sl.isPresented ? [:] : viewModel.earlierPractice(for: sl),
+            onPractice: { practice, answer in settlePractice(practice, answer) },
+            onGiven: sl.isPresented ? nil : { openGiven(sl) },
+            givenShortcut: isNext ? nextCardShortcut : nil,
             menuActions: actions
         )
         .contentShape(Rectangle())
         .onTapGesture {
-            selectedLessonAssignment = sl
+            // A lesson not yet given opens the Given sheet; one given opens
+            // the presentation window, to edit it (plan "Lessons essentials").
+            if sl.isPresented { selectedLessonAssignment = sl } else { openGiven(sl) }
         }
         .contextMenu {
             ForEach(actions) { item in
@@ -190,7 +206,8 @@ extension TodayView {
         return parts.isEmpty ? nil : parts
     }
 
-    /// A lesson row's … menu and context menu: Given (the record sheet),
+    /// A lesson row's … menu and context menu: Given (the Given sheet), Open
+    /// Lesson (the plan's own window),
     /// Not ready and Not today (a row with an Up next pick), bump it, move the
     /// absent children, add a note.
     func lessonRowActions(_ sl: CDLessonAssignment, movesAbsent: Bool) -> [LessonRowAction] {
@@ -198,6 +215,10 @@ extension TodayView {
         if !sl.isPresented {
             actions.append(LessonRowAction(title: "Given…", systemImage: "checkmark.circle") {
                 openGiven(sl)
+            })
+            // The row's tap opens Given now, so the plan's own window is here.
+            actions.append(LessonRowAction(title: "Open Lesson…", systemImage: "doc.text.magnifyingglass") {
+                selectedLessonAssignment = sl
             })
             if let card = viewModel.upNext.card(for: sl), !card.pick.isGiven {
                 actions.append(LessonRowAction(title: "Not Ready…", systemImage: "hand.raised") {
@@ -231,6 +252,37 @@ extension TodayView {
             })
         }
         return actions
+    }
+
+    /// Next up's Add to Today: the lesson goes on today, in the morning.
+    func addNextUpToToday(_ row: NextUpList.Row) {
+        do {
+            try NextUpList.addToToday(row, context: viewContext, saveCoordinator: saveCoordinator)
+            viewModel.reload()
+            toast("\(row.lessonName) added to today")
+        } catch {
+            dependencies.toastService.showError(
+                (error as? LocalizedError)?.errorDescription ?? "Couldn't add the lesson to today. Try again."
+            )
+        }
+    }
+
+    /// Still going / Done / Mastered on a piece of earlier practice under a
+    /// child on a lesson row, saved at once (`LessonRecorder.settle`).
+    func settlePractice(_ practice: UpNextEarlierPractice, _ answer: PracticeAnswer) {
+        do {
+            try LessonRecorder.settle(
+                [practice.workObjectID: answer], context: viewContext, saveCoordinator: saveCoordinator
+            )
+            viewModel.reload()
+            switch answer {
+            case .stillGoing: toast("\(practice.title): still going")
+            case .done: toast("\(practice.title): done")
+            case .mastered: toast("\(practice.title): mastered")
+            }
+        } catch {
+            dependencies.toastService.showError("Couldn't save that. Try again.")
+        }
     }
 
     func bumpLessonToTomorrow(_ sl: CDLessonAssignment) {

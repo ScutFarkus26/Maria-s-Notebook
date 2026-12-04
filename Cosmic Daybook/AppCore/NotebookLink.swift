@@ -1,7 +1,8 @@
 // NotebookLink.swift
 // The app's own address for one item, `cosmicdaybook://<kind>/<id>`, so a
 // link elsewhere (a Tide to-do's `link:` field) can open a child, a lesson or
-// a follow-up in the main window.
+// a follow-up in the main window. `cosmicdaybook://sweep` opens Today's
+// end-of-day sweep ("Before you go"), for the 3:45 chat to hand over.
 //
 // A link only opens: it never changes data. Anything malformed, of a kind
 // this doesn't know, or naming an id that isn't in this notebook opens
@@ -27,6 +28,8 @@ nonisolated enum NotebookLink {
         /// A todo, a goal or a flagged observation: the three kinds Claude's
         /// tools call a follow-up (`resolve_follow_up`).
         case followUp(UUID)
+        /// Today's end-of-day sweep; no id.
+        case sweep
 
         /// The address's host for each kind.
         var host: String {
@@ -34,6 +37,7 @@ nonisolated enum NotebookLink {
             case .student: "student"
             case .lesson: "lesson"
             case .followUp: "follow-up"
+            case .sweep: "sweep"
             }
         }
     }
@@ -60,6 +64,7 @@ nonisolated enum NotebookLink {
         else { return nil }
 
         let path = parts.path
+        if host == "sweep" { return path.isEmpty || path == "/" ? .sweep : nil }
         guard path.hasPrefix("/") else { return nil }
         let rest = path.dropFirst()
         guard !rest.isEmpty, !rest.contains("/"),
@@ -98,6 +103,8 @@ nonisolated enum NotebookLink {
             return .handoff(.lesson(destination.id ?? id))
         case .followUp(let id):
             return followUpLanding(id, in: context)
+        case .sweep:
+            return .section(.today)
         }
     }
 

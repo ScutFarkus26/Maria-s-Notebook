@@ -186,7 +186,9 @@ struct TodayView: View {
                 viewContext: viewContext,
                 upNext: viewModel.upNext,
                 onReload: { viewModel.reload() },
-                onToast: { toast($0) }
+                onToast: { toast($0) },
+                name: { displayNameForID($0) },
+                onSweepGiven: { openSweepGiven($0) }
             ))
             .overlay(alignment: .top) {
                 // A binding, not the value: only the overlay's own body reads

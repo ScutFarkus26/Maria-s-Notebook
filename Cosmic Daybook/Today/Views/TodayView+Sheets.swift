@@ -17,12 +17,17 @@ extension TodayView {
         /// A new to-do, starting on the day Today lists (`TodayTodoDay.newTodoDate`,
         /// bug hunt 2026-11-03 #54).
         case newTodo(defaultDate: Date)
-        /// Given on a lesson row: the record sheet (`UpNextRecordSheet`), for
+        /// Given on a lesson row: the one Given sheet (`GivenSheet`), for
         /// any planned lesson. Opened here, not from the row, so a reload
         /// that redraws the list doesn't close it.
         case given(UpNextGiven)
         /// Not ready… or Not today… on a row with an Up next pick.
         case takeOff(UpNextTakeOff)
+        /// "Before you go": the end-of-day sweep (`LessonSweepSheet`).
+        case sweep
+        /// Given… from the sweep (someone was absent): the Given sheet set to
+        /// the plan's day, back to the sweep after it.
+        case sweepGiven(UpNextGiven)
 
         var id: String {
             switch self {
@@ -31,6 +36,8 @@ extension TodayView {
             case .newTodo: return "newTodo"
             case .given(let given): return "given-\(given.id)"
             case .takeOff(let request): return "takeOff-\(request.id)"
+            case .sweep: return "sweep"
+            case .sweepGiven(let given): return "sweepGiven-\(given.id)"
             }
         }
     }
@@ -53,6 +60,18 @@ struct TodayViewSheets: ViewModifier {
     let onReload: () -> Void
     /// Shows a line after the record sheet's Done.
     let onToast: (String) -> Void
+    /// A child's name, for the sweep.
+    let name: (UUID) -> String
+    /// Given… on a sweep row: opens `.sweepGiven`.
+    let onSweepGiven: (LessonSweep.Row) -> Void
+
+    @Environment(\.windowCreateRequests) private var windowCreateRequests
+
+    /// A `cosmicdaybook://sweep` link (the 3:45 chat) asked this window for
+    /// Before you go.
+    private func openSweepIfAsked() {
+        if windowCreateRequests?.consumeSweep() == true { activeSheet = .sweep }
+    }
 
     func body(content: Content) -> some View {
         content
@@ -72,6 +91,8 @@ struct TodayViewSheets: ViewModifier {
             .sheet(item: $activeSheet) { sheet in
                 sheetContent(for: sheet)
             }
+            .onAppear { openSweepIfAsked() }
+            .onChange(of: windowCreateRequests?.pending) { openSweepIfAsked() }
 #if os(iOS)
             .sheet(item: $selectedTodoItem) { todo in
                 editTodoSheet(todo)
@@ -102,7 +123,7 @@ struct TodayViewSheets: ViewModifier {
         case .newTodo(let defaultDate):
             newTodoSheet(defaultDate: defaultDate)
         case .given(let given):
-            UpNextRecordSheet(model: upNext, given: given) { line in
+            GivenSheet(model: upNext, given: given) { line in
                 activeSheet = nil
                 onReload()
                 if let line { onToast(line) }
@@ -111,6 +132,18 @@ struct TodayViewSheets: ViewModifier {
             UpNextTakeOffSheet(model: upNext, request: request) {
                 activeSheet = nil
                 onReload()
+            }
+        case .sweep:
+            LessonSweepSheet(today: Date(), name: name, onGiven: onSweepGiven) { line in
+                activeSheet = nil
+                onReload()
+                if let line { onToast(line) }
+            }
+        case .sweepGiven(let given):
+            GivenSheet(model: upNext, given: given) { line in
+                activeSheet = .sweep
+                onReload()
+                if let line { onToast(line) }
             }
         }
     }
