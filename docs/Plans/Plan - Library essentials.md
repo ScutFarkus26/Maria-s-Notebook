@@ -1,6 +1,6 @@
 # Library essentials
 
-> **Working on it.** (building from 2026-12-04 on branch `library-essentials`, from `today-one-list` with main merged in; not merged, no TestFlight)
+> **Working on it.** (built 2026-12-04 on branch `library-essentials`, from `today-one-list` with main merged in; every step built and the whole suites pass; waiting on Danny: not merged, no TestFlight)
 > In short: the lesson library cut to its essentials: remade pages open where Danny teaches and print, library checks, strands as real records, the old pages slot / album guesser / AI planner / Parsha-in-the-library retired, a pages-first library screen, cultural strands children ask for, and a Class Grid by strand.
 
 This file is the handoff: a fresh session reads it and continues from the first unticked box in the Progress list at the bottom.
@@ -223,4 +223,4 @@ A per-subject screen of strands with who asked (the existing mark ready) and a P
 - [x] Step 5: library screen (2026-12-04; no schema change; 81a41575d, 6a3479afa, 52148e6fd; 465 tests in 58 suites pass on the last commit (Lessons, Up next, navigation, the new library suites); iOS and Mac builds; no screen looked at on a device, see As built)
 - [x] Step 6: cultural strands children ask for (2026-12-04; no schema change; 20 tests in 4 suites pass (the new two plus the library's); iOS build; no screen looked at on a device; "Split in two" not built, and Plan group plans the step's first lesson only, see As built)
 - [x] Step 7: Class Grid by strand (2026-12-04; no schema change; b8d80b0b0 and the fold after it; 245 tests in 39 suites pass; iOS and Mac builds; Three Years and Children removed, Sequence Recap kept, see As built; no screen looked at on a device)
-- [ ] Full suites, push, report
+- [x] Full suites, push, report (2026-12-04 on 4f7be6db0: whole notebook suite 5,328 tests in 869 suites and Daybook Assistant 663 tests in 93 suites pass on the leased simulators; branch pushed; not merged, no TestFlight)
