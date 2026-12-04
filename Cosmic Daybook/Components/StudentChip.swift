@@ -1,5 +1,5 @@
 // StudentChip.swift
-// The two student chips the app draws, written once each.
+// The rounded student chip the app draws, written once.
 //
 // `StudentChip` is the rounded, area-tinted chip: 16 pt continuous corners,
 // footnote-semibold text, 10 × 6 padding, the area color at 0.15. Before
@@ -7,12 +7,6 @@
 // PresentationDetailComponents and WorkCard+Compact, each with one extra:
 // a "(Removed)" state, a record caption, a remove button, a leading icon.
 // Those are the parameters here.
-//
-// `StudentCapsuleChip` is the small capsule chip a presentation pill shows
-// per child: caption2-semibold text, 8 × 4 padding, the area color at 0.15
-// (0.06 while absent), with a red / amber / orange ring for absent /
-// double-booked / not-yet-had. It was `ChipView` in Students/Selection and
-// a private `StudentChipView` in WorkCard+Pill (the absent-only subset).
 
 import SwiftUI
 
@@ -128,68 +122,5 @@ extension StudentChip where Accessory == EmptyView {
         ) {
             EmptyView()
         }
-    }
-}
-
-// MARK: - Capsule chip
-
-struct StudentCapsuleChip: View {
-    let label: String
-    let tint: Color
-    var isMissing = false
-    var isAbsent = false
-    var isDoubleBooked = false
-    /// Orange ring: the child has not had this lesson yet.
-    var isHighlighted = false
-    /// Hourglass before the name; the chip becomes a button that calls
-    /// `onTap` (a blocking work item the guide can open).
-    var isWaiting = false
-    var onTap: (() -> Void)?
-
-    var body: some View {
-        if isWaiting {
-            Button {
-                onTap?()
-            } label: {
-                content
-            }
-            .buttonStyle(.plain)
-        } else {
-            content
-        }
-    }
-
-    private var fill: Color {
-        isMissing
-            ? Color.primary.opacity(UIConstants.OpacityConstants.veryFaint)
-            : tint.opacity(isAbsent ? 0.06 : 0.15)
-    }
-
-    /// Priority: red (absent) > amber (scheduled more than once today)
-    /// > orange (highlight) > clear.
-    private var ring: Color {
-        isAbsent ? Color.red
-            : (isDoubleBooked ? AppColors.attention
-                : (isHighlighted ? Color.orange : Color.clear))
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        HStack(spacing: 4) {
-            if isWaiting {
-                Image(systemName: "hourglass")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(AppColors.warning)
-            }
-            Text(label)
-                .font(AppTheme.ScaledFont.captionSmallSemibold)
-        }
-        .foregroundStyle(isMissing || isAbsent ? .secondary : .primary)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .capsuleFill(fill)
-        .overlay(
-            Capsule().stroke(ring, lineWidth: 1)
-        )
     }
 }
