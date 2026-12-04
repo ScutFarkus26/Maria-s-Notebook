@@ -123,20 +123,31 @@ extension TodayView {
     /// both columns. Attached to the columns alone, the inspector made the
     /// Mac draw a toolbar-height grey band across the top of both lists,
     /// covering their first rows, even while it was closed.
+    /// The same panel shows a lesson's album page (`albumPanelPage`) when no
+    /// todo is open: one inspector, so the two never stack.
     func todoInspector(on content: some View) -> some View {
         content.inspector(isPresented: isTodoInspectorPresented) {
-            todoInspectorContent
-                .inspectorColumnWidth(min: 280, ideal: 320, max: 400)
+            if selectedTodoItem == nil, let albumPanelPage {
+                AlbumPagePanel(page: albumPanelPage) { self.albumPanelPage = nil }
+                    .inspectorColumnWidth(min: 320, ideal: 420, max: 640)
+            } else {
+                todoInspectorContent
+                    .inspectorColumnWidth(min: 280, ideal: 320, max: 400)
+            }
         }
     }
 
-    /// Whether the todo inspector is open: exactly when a todo is selected.
-    /// Closing it (Done, or the system's own close) clears the selection.
+    /// Whether the inspector is open: exactly when a todo is selected or an
+    /// album page asked for. Closing it (Done, or the system's own close)
+    /// clears both.
     private var isTodoInspectorPresented: Binding<Bool> {
         Binding(
-            get: { selectedTodoItem != nil },
+            get: { selectedTodoItem != nil || albumPanelPage != nil },
             set: { isPresented in
-                if !isPresented { selectedTodoItem = nil }
+                if !isPresented {
+                    selectedTodoItem = nil
+                    albumPanelPage = nil
+                }
             }
         )
     }

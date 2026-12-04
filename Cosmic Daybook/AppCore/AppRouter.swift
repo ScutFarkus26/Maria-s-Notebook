@@ -277,6 +277,11 @@ final class AppRouter {
         return albumPageRequest
     }
 
+    /// The album page the Lessons screen shows in its side panel
+    /// (`albumPagePanel`): Show in Album from a lesson's context menu, which
+    /// reads no environment, opens it here instead of leaving for Albums.
+    var albumPanelPage: AlbumPanelPage?
+
     /// Opens the Lessons section with one lesson's detail pane showing.
     func navigateToLesson(_ lessonID: UUID) {
         pendingLessonID = lessonID

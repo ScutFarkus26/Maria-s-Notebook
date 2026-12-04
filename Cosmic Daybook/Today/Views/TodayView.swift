@@ -76,6 +76,7 @@ struct TodayView: View {
 
     // MARK: - Todo State
     @State var selectedTodoItem: CDTodoItem?
+    @State var albumPanelPage: AlbumPanelPage? // a lesson's Album page, beside the day
 
     // MARK: - Done Today / Day Cards State
     @AppStorage(UserDefaultsKeys.todayDoneTodayExpanded) var isDoneTodayExpanded: Bool = false
@@ -242,7 +243,7 @@ struct TodayView: View {
         #if os(macOS)
         todoInspector(on: stack)
         #else
-        stack
+        stack.albumPagePanel($albumPanelPage) // on band and list together (see `albumPagePanel`)
         #endif
     }
 

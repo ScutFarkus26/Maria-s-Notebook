@@ -213,6 +213,8 @@ struct LessonsRootView: View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = dependencies.lessonCatalog.version
         lessonsLiveLayout
+        // Show in Album's page, beside the screen (on its root, see `albumPagePanel`).
+        .albumPagePanel(Binding(get: { appRouter.albumPanelPage }, set: { appRouter.albumPanelPage = $0 }))
         .sheet(item: $lessonToSchedule) { lesson in lessonScheduleSheet(lesson) }
         .sheet(item: $sequenceRulesItem) { item in
             SequenceRulesSheet(area: item.area, sequence: item.sequence)
