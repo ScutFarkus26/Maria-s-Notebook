@@ -98,8 +98,10 @@ final class StudentsViewModel {
                 if !ids.contains(id) { return false }
             }
             if let query {
-                let names = [student.firstName, student.lastName, student.fullName].map { $0.lowercased() }
-                if !names.contains(where: { $0.contains(query) }) { return false }
+                // The names she's known by, nickname included, folded as the query is.
+                let names = [student.firstName, student.lastName, student.fullName, student.nickname ?? ""]
+                    .map { $0.normalizedForComparison() }
+                if !names.contains(where: { !$0.isEmpty && $0.contains(query) }) { return false }
             }
             return true
         }

@@ -59,6 +59,25 @@ struct StudentsRosterSignalsTests {
         #expect(list(.dueForLesson, .alphabetical, due: [cy, ben]) == ["Ben", "Cy"])
     }
 
+    @Test("Search matches a nickname as well as the names")
+    func searchMatchesNickname() throws {
+        let context = try CoreDataTestHelpers.makeContext()
+        let elizabeth = CoreDataTestHelpers.seedStudent(in: context, firstName: "Elizabeth", lastName: "Moss")
+        elizabeth.nickname = "Libby"
+        CoreDataTestHelpers.seedStudent(in: context, firstName: "Ben", lastName: "Hart")
+        #expect(CoreDataTestHelpers.save(context))
+        let all = context.safeFetch(CDFetchRequest(CDStudent.self))
+        func search(_ text: String) -> [String] {
+            names(StudentsViewModel.filteredStudents(all, filter: .all, sortOrder: .alphabetical, searchString: text))
+        }
+
+        #expect(search("libby") == ["Elizabeth"])
+        #expect(search("  LIB ") == ["Elizabeth"])
+        #expect(search("eliz") == ["Elizabeth"])
+        #expect(search("hart") == ["Ben"])
+        #expect(search("zz").isEmpty)
+    }
+
     @Test("An attendance change reloads attendance alone unless a table input moved")
     func refreshGate() throws {
         let context = try CoreDataTestHelpers.makeContext()
