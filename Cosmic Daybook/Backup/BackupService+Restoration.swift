@@ -264,8 +264,9 @@ extension BackupService {
     }
 
     /// Everything the restore changes before its save: the replace-mode clear,
-    /// every type imported, then notes relinked.
-    private func importEverything(
+    /// every type imported, then notes relinked. Also a rehearsal's import
+    /// (`importRecordsOnly`).
+    func importEverything(
         from source: any BackupRestoreSource,
         into viewContext: NSManagedObjectContext,
         mode: RestoreMode,
