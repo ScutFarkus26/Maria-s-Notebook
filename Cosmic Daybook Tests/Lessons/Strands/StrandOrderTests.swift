@@ -109,6 +109,36 @@ struct StrandOrderTests {
             == ["Decimal System", "Introduction", "Algebra", "Ungrouped"], "older builds read the same order")
     }
 
+    @Test("reorder_lessons' sub_areas saves the strands' places, twice in a row on one notebook")
+    func mcpReorderSavesThePlaces() async throws {
+        defer { clearStoredOrders() }
+        clearStoredOrders()
+        let context = try CoreDataTestHelpers.makeInMemoryStack().viewContext
+        file([("Cube", "Algebra"), ("Beads", "Decimal System"), ("Ratio", "Fractions"), ("Story", "")], in: context)
+        #expect(CoreDataTestHelpers.save(context))
+        let tools = MCPNotebookTools.makeTools(context: { context })
+        let reorder = try #require(tools.first { $0.name == "reorder_lessons" })
+        let key = FilterOrderStore.sequenceOrderKeyPrefix + area.normalizedForComparison()
+
+        _ = try await reorder.handler([
+            "area": .string(area), "sub_areas": .array([.string("Fractions"), .string("Ungrouped")])
+        ])
+        #expect(StrandService.orderedNames(inArea: area, in: context) == ["Fractions", "Algebra", "Decimal System"])
+        #expect(!context.hasChanges, "the places are saved")
+        #expect(SyncedPreferencesStore.shared.get(key: key) as? [String]
+            == ["Fractions", "Ungrouped", "Algebra", "Decimal System"])
+
+        // A second call on the same notebook, after the first one's save.
+        FilterOrderStore.resetCache()
+        _ = try await reorder.handler([
+            "area": .string(area), "sub_areas": .array([.string("Decimal System")])
+        ])
+        #expect(StrandService.orderedNames(inArea: area, in: context) == ["Decimal System", "Fractions", "Algebra"])
+        #expect(!context.hasChanges)
+        #expect(SyncedPreferencesStore.shared.get(key: key) as? [String]
+            == ["Decimal System", "Fractions", "Ungrouped", "Algebra"])
+    }
+
     @Test("A failed save puts the strands back and writes no key-value order")
     func failedSaveWritesNothing() throws {
         defer { clearStoredOrders() }

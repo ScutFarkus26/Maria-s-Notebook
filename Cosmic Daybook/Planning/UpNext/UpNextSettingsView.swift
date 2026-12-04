@@ -134,13 +134,19 @@ final class UpNextLessonMarks {
     /// step; a failed save leaves the lesson as it was.
     private func mark(_ id: String, _ isNote: Bool) {
         guard let context, let objectID = objectIDs[id],
-              let lesson = try? context.existingObject(with: objectID) as? CDLesson,
-              TeacherNoteMark.set(isNote, on: lesson, ledger: ledger)
+              let lesson = try? context.existingObject(with: objectID) as? CDLesson
         else { return }
-        guard save(context) else {
-            context.refresh(lesson, mergeChanges: false)
+        // Takes back only this mark on a failed save, leaving other unsaved edits.
+        let transaction = ContextMutationTransaction(context: context)
+        guard TeacherNoteMark.set(isNote, on: lesson, ledger: ledger) else {
+            transaction.commit()
             return
         }
+        guard save(context) else {
+            transaction.rollback()
+            return
+        }
+        transaction.commit()
         TeacherNoteMark.keepLedgerInStep(isNote, lessonID: lesson.id, ledger: ledger)
         if isNote { notes.insert(id) } else { notes.remove(id) }
     }
@@ -222,12 +228,15 @@ private struct UpNextStrandSwitches: View {
         rows = grouped
     }
 
-    /// Switches the strands and saves; a failed save puts them back.
+    /// Switches the strands and saves; a failed save puts back only this switch.
     private func set(_ isWholeClass: Bool, _ ids: [NSManagedObjectID]) {
         let strands = ids.compactMap { try? viewContext.existingObject(with: $0) as? CDStrand }
+        let transaction = ContextMutationTransaction(context: viewContext)
         let changed = StrandService.setWholeClassForNow(isWholeClass, for: strands)
         if !changed.isEmpty, !saveCoordinator.save(viewContext, reason: "Whole class for now") {
-            for strand in changed { viewContext.refresh(strand, mergeChanges: false) }
+            transaction.rollback()
+        } else {
+            transaction.commit()
         }
         load()
     }
