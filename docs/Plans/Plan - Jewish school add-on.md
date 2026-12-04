@@ -3,7 +3,7 @@
 > **Working on it.**
 > In short: everything Jewish in Cosmic Daybook sits behind one synced "Jewish school" add-on switch, and Danny's own Montessori lessons get linked to the parshiyot and chagim ("Through a Jewish lens"), with adapted lessons, a This week card and sheet on Today, a Parsha year map, and Claude tools to read and set the links.
 
-Approved by Danny 2026-12-03 ("love it", then "Yes, build it after the library"). Mockups: https://claude.ai/artifact/NJP3qxUARV365ZwhoFGMev (proposal, Settings › Add-ons, Today, This week sheet, an album lesson through a Jewish lens, Parsha year map). Branch `judaic-addon`, off the pushed `library-essentials` (cd5ab0f5c, schema 26 / backup 48).
+Approved by Danny 2026-12-03 ("love it", then "Yes, build it after the library"). Mockups: https://claude.ai/artifact/NJP3qxUARV365ZwhoFGMev (proposal, Settings › Add-ons, Today, This week sheet, an album lesson through a Jewish lens, Parsha year map). Branch `judaic-addon`, begun off the pushed `library-essentials` (cd5ab0f5c, schema 26 / backup 48) and rebased onto main ac0dc002b on 2026-12-04 at Danny's go-ahead.
 
 ## Rules for this build
 
@@ -60,7 +60,7 @@ Danny: "The judaic add-on is where the kodesh teacher's schedule should be." No 
 - A fifth part, "Kodesh teacher's schedule", and a picker in Settings › Add-ons for which Schedules person lane is hers (`JudaicAddOn.kodeshLaneID`, synced). Unpicked, it is the person who teaches blocks named Kodesh, else a person lane named Devora (`KodeshTeacher`). A button opens Schedules to edit her blocks.
 - The This week sheet gets a "Kodesh with <name>" section: each school day, her groups with their times and children (from `ScheduleDayResolver`, so one-day changes count), who is out, and a note when she is out (`KodeshWeek`).
 - With the add-on or this part off, her lane leaves the Schedules page (columns, pickers and week view; `SchedulesPageModel.hiddenLaneIDs`). Her data stays, and the day is still worked out with her in it, so Up next's "away" warnings and the guide's lesson clashes are the same either way.
-- Not done: the Assistant's Schedule tab still shows her lane (it reads the share and has no add-on settings screen); open question for Danny.
+- The Daybook Assistant's Schedule tab leaves her lane off the same way (`KodeshLaneRule`, shared with the notebook's `KodeshTeacher`), reading the add-on's iCloud key-value settings. On an assistant's own iCloud nothing is stored, so there she stays, as the Hebrew date line does (Danny's call, 2026-12-04: no change).
 
 ## Progress
 
@@ -82,10 +82,18 @@ Danny: "The judaic add-on is where the kodesh teacher's schedule should be." No 
 - Tests: the suites this touches, 230 tests in 36 suites, pass. The whole notebook suite ran 5,345 tests in 871 suites with one failure: the pinned list of Settings categories didn't have Add-ons yet. That test is fixed and rerun. The Assistant suite (iPhone SE, iOS 26.5): 663 tests in 93 suites pass.
 - New tests: `JewishSchoolAddOnTests` (the switch and its parts, synced keys, Hebrew-data default, header line, chag dates, links, adapted lessons, This week, the Claude tool, and the Kodesh teacher: found by her blocks or by name, her week, her lane hidden with the warnings unchanged) and `JewishSchoolPictureTests`.
 - Pictures (light and dark, drawn from the real views over the Sample Class on Wednesday, December 17, 2025): `docs/Pictures/Jewish school add-on/` 1 Settings Add-ons, 2 Today This week card, 3 This week sheet, 4 Lesson Jewish lens, 5 Parsha year map, 6 This week Kodesh. The picture renderer can't draw system switches and pickers, so in picture 1 they show as yellow placeholder boxes; the words around them are the real ones.
-- Not in this build: the report's "Fill in holidays…" and a parsha note on giving records; the Assistant's Schedule tab still shows the Kodesh teacher's lane; the Parsha exception in the duplicate-name rule and the days-since-last-lesson Parsha skip stay for a later clean-up.
+- Not in this build: the report's "Fill in holidays…" and a parsha note on giving records; the Parsha exception in the duplicate-name rule and the days-since-last-lesson Parsha skip stay for a later clean-up.
 
-## Open questions for Danny
+## Onto main (2026-12-04)
 
-1. Should the Daybook Assistant's Schedule tab hide the Kodesh teacher's lane when the add-on's Kodesh part is off? It reads the classroom share and has no add-on screen, so today it always shows her.
-2. The Hebrew date line on an assistant's phone follows the assistant's own iCloud, not Danny's switch (it reads iCloud key-value settings). Fine as is?
-3. Merging: this branch grew from `library-essentials`, and main has since taken the essentials merge (students, library, lessons and Today's one list). Bringing this in means rebasing onto main, with care where both touch Today, the roster and Settings.
+Danny chose "Yes, move it onto main". The four add-on commits were rebased onto main ac0dc002b (which has the essentials merge); nothing was merged into main.
+
+- Clashes: Today's sheets kept both main's "Before you go" sweep sheets and the This week sheet (the sweep pair now sits in a helper of its own). Main's new roster replaced Class Glance and the table's Hebrew Birthday column, so main's side was kept there, and its own Hebrew birthday tags ("Hebrew birthday Tue" beside a name, in the list and the table) now follow the add-on's Hebrew birthdays part. Main changed `ScheduleParshaLessonSheet`, which the add-on retires; it stays retired.
+- The two small calls: the Assistant's Schedule tab hides the Kodesh teacher's lane when that part is off; the assistant's Hebrew date line keeps following her own iCloud.
+- Tests: `JewishSchoolKodeshTests` (split out of `JewishSchoolAddOnTests`) adds the Assistant's rule.
+
+## Answered questions
+
+1. The Assistant's Schedule tab hides the Kodesh lane when that part is off: done.
+2. The assistant's Hebrew date line follows her own iCloud: kept.
+3. Onto main: done (above).

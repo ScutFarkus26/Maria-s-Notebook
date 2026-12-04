@@ -52,7 +52,7 @@ struct KodeshWeek {
         )
         let levels = ScheduleLessonPlan.studentLevels(in: context)
         let away = ScheduleChildrenAway.days(from: first, through: last, in: context, calendar: calendar)
-        let names = SchedulesView.names(DataQueryService(context: context).fetchAllStudents(excludeTest: false))
+        let names = SchedulesView.names(DataQueryService(context: context).fetchAllStudents())
         let days = SchedulesPageModel.weekDays(containing: week.sunday, calendar: calendar)
             .filter { !nonSchool.contains(calendar.startOfDay(for: $0)) }
             .compactMap { date -> Day? in

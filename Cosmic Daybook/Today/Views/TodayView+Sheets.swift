@@ -137,20 +137,28 @@ struct TodayViewSheets: ViewModifier {
                 activeSheet = nil
                 onReload()
             }
-        case .sweep:
-            LessonSweepSheet(today: Date(), name: name, onGiven: onSweepGiven) { line in
-                activeSheet = nil
-                onReload()
-                if let line { onToast(line) }
-            }
-        case .sweepGiven(let given):
+        case .sweep, .sweepGiven:
+            sweepSheetContent(for: sheet)
+        case .thisWeek(let date, let opensYearMap):
+            ThisWeekSheet(startingDate: date, opensYearMap: opensYearMap)
+        }
+    }
+
+    /// "Before you go" and its Given sheet, back to the sweep after it.
+    @ViewBuilder
+    private func sweepSheetContent(for sheet: TodayView.ActiveSheet) -> some View {
+        if case .sweepGiven(let given) = sheet {
             GivenSheet(model: upNext, given: given) { line in
                 activeSheet = .sweep
                 onReload()
                 if let line { onToast(line) }
             }
-        case .thisWeek(let date, let opensYearMap):
-            ThisWeekSheet(startingDate: date, opensYearMap: opensYearMap)
+        } else {
+            LessonSweepSheet(today: Date(), name: name, onGiven: onSweepGiven) { line in
+                activeSheet = nil
+                onReload()
+                if let line { onToast(line) }
+            }
         }
     }
 

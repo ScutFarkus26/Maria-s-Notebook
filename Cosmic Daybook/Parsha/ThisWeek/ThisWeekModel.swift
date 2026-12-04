@@ -140,7 +140,7 @@ struct ThisWeekModel {
     @MainActor
     static func birthdays(in week: JewishWeek, context: NSManagedObjectContext) -> [Birthday] {
         let calendar = AppCalendar.shared
-        let students = DataQueryService(context: context).fetchAllStudents(excludeTest: true)
+        let students = DataQueryService(context: context).fetchAllStudents()
         return students.compactMap { student -> Birthday? in
             guard let id = student.id, let birthday = student.birthday,
                   let hebrew = HebrewBirthday(birthday: birthday, bornAfterSunset: student.bornAfterSunset),

@@ -81,8 +81,7 @@ struct JewishSchoolPictureTests {
                     ThisWeekSheetSections(
                         model: model, kodesh: kodesh, onPages: { _ in }, onPlan: { _ in }, onYearMap: {}
                     )
-                }
-                .padding(24),
+                }.padding(24),
                 named: "3 This week sheet", scheme: scheme, width: 700, context: sample.context
             )
             try save(

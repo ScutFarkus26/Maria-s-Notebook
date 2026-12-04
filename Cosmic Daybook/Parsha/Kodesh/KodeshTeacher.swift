@@ -22,17 +22,28 @@ enum KodeshTeacher {
 
     /// Her lane: the picked one when this notebook has it, else the one found.
     static func lane(picked: String?, in context: NSManagedObjectContext) -> CDTimetableLane? {
-        let people = candidates(in: context)
-        if let picked, let lane = people.first(where: { $0.id?.uuidString == picked }) { return lane }
-        return found(among: people, in: context)
+        pick(picked, among: candidates(in: context), in: context)
     }
 
     /// The person lane teaching a block titled Kodesh, else one named Devora.
     static func found(among people: [CDTimetableLane], in context: NSManagedObjectContext) -> CDTimetableLane? {
+        pick(nil, among: people, in: context)
+    }
+
+    /// The upper-cased lane ids of whoever teaches a block titled Kodesh.
+    static func kodeshTeacherIDs(in context: NSManagedObjectContext) -> Set<String> {
         let request = CDFetchRequest(CDTimetableBlock.self)
         request.predicate = NSPredicate(format: "title CONTAINS[cd] %@ AND teacherLaneID != nil", "kodesh")
-        let teachers = Set(context.safeFetch(request).compactMap { $0.teacherLaneID?.uppercased() })
-        return people.first { lane in lane.id.map { teachers.contains($0.uuidString.uppercased()) } ?? false }
-            ?? people.first { $0.name.range(of: "devora", options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        return Set(context.safeFetch(request).compactMap { $0.teacherLaneID?.uppercased() })
+    }
+
+    private static func pick(
+        _ picked: String?, among people: [CDTimetableLane], in context: NSManagedObjectContext
+    ) -> CDTimetableLane? {
+        let snapshots = people.compactMap(TimetableLaneSnapshot.init)
+        guard let lane = KodeshLaneRule.lane(
+            among: snapshots, picked: picked, kodeshTeacherIDs: kodeshTeacherIDs(in: context)
+        ) else { return nil }
+        return people.first { $0.id == lane.id }
     }
 }
