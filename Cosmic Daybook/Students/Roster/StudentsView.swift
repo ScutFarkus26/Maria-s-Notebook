@@ -107,7 +107,7 @@ struct StudentsView: View {
         }
         .onChange(of: windowCreateRequests?.pending) { handleWindowCreateRequest() }
         .onAppear {
-            ensureInitialManualOrderIfNeeded()
+            repairManualOrder()
             refreshSignals()
             // A request made before this tab first appeared (a Handoff from
             // another device switches to it and asks in one step).
@@ -127,12 +127,7 @@ struct StudentsView: View {
         // Left open overnight (a Mac), today's marks, birthdays and counts
         // move to the new day; the view model's day stamp makes this a rebuild.
         .onCalendarDayChange { refreshSignals() }
-        .onChange(of: uniqueStudentIDs) { _, _ in
-            ensureInitialManualOrderIfNeeded()
-            if viewModel.repairManualOrderUniquenessIfNeeded(uniqueStudents) {
-                dependencies.saveCoordinator.save(viewContext, reason: "Repair student order")
-            }
-        }
+        .onChange(of: uniqueStudentIDs) { _, _ in repairManualOrder() }
     }
 
     // MARK: - Detail Column (iPhone, iPad)
@@ -274,31 +269,20 @@ struct StudentsView: View {
 
     // MARK: - Manual Order
 
-    private func ensureInitialManualOrderIfNeeded() {
-        if viewModel.ensureInitialManualOrderIfNeeded(uniqueStudents) {
-            dependencies.saveCoordinator.save(viewContext, reason: "Initialize student order")
-        }
-    }
-
-    private func assignManualOrder(from orderedIDs: [UUID]) {
-        for (idx, id) in orderedIDs.enumerated() {
-            dependencies.roster.student(id: id)?.moveInRoster(to: Int64(idx))
-        }
+    /// The view model numbers and separates the places; the view only asks.
+    private func repairManualOrder() {
+        viewModel.repairManualOrderIfNeeded(
+            uniqueStudents, in: viewContext, saveCoordinator: dependencies.saveCoordinator
+        )
     }
 
     /// Moves a child within `subset`, the rows of one level section.
     func handleManualReorder(from source: IndexSet, to destination: Int, in subset: [CDStudent]) {
-        guard sortOrder == .manual, let fromIndex = source.first, subset.indices.contains(fromIndex) else { return }
-        let movingStudent = subset[fromIndex]
-        let newAllIDs = viewModel.mergeReorderedSubsetIntoAll(
-            movingID: movingStudent.id ?? UUID(),
-            from: fromIndex,
-            to: destination,
-            current: subset,
-            allStudents: uniqueStudents
+        guard sortOrder == .manual else { return }
+        viewModel.moveInManualOrder(
+            from: source, to: destination, in: subset, allStudents: uniqueStudents,
+            context: viewContext, saveCoordinator: dependencies.saveCoordinator
         )
-        assignManualOrder(from: newAllIDs)
-        dependencies.saveCoordinator.save(viewContext, reason: "Reorder students")
     }
 }
 
@@ -322,14 +306,5 @@ extension StudentsView {
             selectedStudentID = studentID
             appRouter.clearNavigation()
         }
-    }
-}
-
-private extension CDStudent {
-    /// The guide's reorder: a child whose place changed is stamped as edited (`modifiedAt`).
-    func moveInRoster(to order: Int64) {
-        guard manualOrder != order else { return }
-        manualOrder = order
-        modifiedAt = Date()
     }
 }

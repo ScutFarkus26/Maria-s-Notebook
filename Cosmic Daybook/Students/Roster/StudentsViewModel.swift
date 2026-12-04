@@ -150,46 +150,73 @@ final class StudentsViewModel {
 
     // MARK: - Manual Order
 
-    func ensureInitialManualOrderIfNeeded(_ students: [CDStudent]) -> Bool {
-        let all = students
-        guard !all.isEmpty else { return false }
-        let allZero = all.allSatisfy { $0.manualOrder == 0 }
-        if allZero {
-            let sorted = all.sorted(by: StudentSortComparator.byFirstName)
-            var changed = false
-            for (idx, s) in sorted.enumerated() where s.manualOrder != Int64(idx) {
-                s.manualOrder = Int64(idx); changed = true
-            }
-            return changed
-        }
-        return false
+    /// Gives every child a place in the manual order, and a place of her own:
+    /// a class whose places are all zero is numbered A–Z by first name, and a
+    /// child sharing a place with another (one just added, at 0) moves to the
+    /// end. Saves once when anything moved. The roster calls this on appearing
+    /// and when its children change; the view itself writes nothing. A second
+    /// call finds nothing to do, so its own save can't set off another.
+    @discardableResult
+    func repairManualOrderIfNeeded(
+        _ students: [CDStudent], in context: NSManagedObjectContext, saveCoordinator: SaveCoordinator
+    ) -> Bool {
+        let numbered = Self.numberManualOrderIfUnset(students)
+        let separated = Self.separateSharedManualOrders(students)
+        guard numbered || separated else { return false }
+        saveCoordinator.save(context, reason: "Repair student order")
+        return true
     }
 
-    func repairManualOrderUniquenessIfNeeded(_ students: [CDStudent]) -> Bool {
-        let all = students
-        guard !all.isEmpty else { return false }
+    /// Moves a child within `subset` (the rows of one level section) and
+    /// renumbers the whole class around the move, then saves.
+    func moveInManualOrder(
+        from source: IndexSet, to destination: Int, in subset: [CDStudent], allStudents: [CDStudent],
+        context: NSManagedObjectContext, saveCoordinator: SaveCoordinator
+    ) {
+        guard let fromIndex = source.first, subset.indices.contains(fromIndex),
+              let movingID = subset[fromIndex].id else { return }
+        let orderedIDs = mergeReorderedSubsetIntoAll(
+            movingID: movingID, from: fromIndex, to: destination, current: subset, allStudents: allStudents
+        )
+        let byID = Dictionary(
+            allStudents.compactMap { student in student.id.map { ($0, student) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        for (index, id) in orderedIDs.enumerated() {
+            byID[id]?.moveInRoster(to: Int64(index))
+        }
+        saveCoordinator.save(context, reason: "Reorder students")
+    }
+
+    /// Numbers a class whose places are all zero A–Z by first name.
+    private static func numberManualOrderIfUnset(_ students: [CDStudent]) -> Bool {
+        guard !students.isEmpty, students.allSatisfy({ $0.manualOrder == 0 }) else { return false }
+        var changed = false
+        for (index, student) in students.sorted(by: StudentSortComparator.byFirstName).enumerated()
+        where student.manualOrder != Int64(index) {
+            student.manualOrder = Int64(index)
+            changed = true
+        }
+        return changed
+    }
+
+    /// Keeps the first child at each place and moves the others to the end.
+    private static func separateSharedManualOrders(_ students: [CDStudent]) -> Bool {
         var seen = Set<Int64>()
         var duplicates: [CDStudent] = []
-        // Keep first occurrence of each order and collect duplicates (e.g., newly added with default 0)
-        for s in all.sorted(by: { $0.manualOrder < $1.manualOrder }) {
-            if seen.contains(s.manualOrder) {
-                duplicates.append(s)
-            } else {
-                seen.insert(s.manualOrder)
-            }
+        for student in students.sorted(by: { $0.manualOrder < $1.manualOrder }) {
+            if !seen.insert(student.manualOrder).inserted { duplicates.append(student) }
         }
-        if !duplicates.isEmpty {
-            var maxOrder: Int64 = seen.max() ?? -1
-            for s in duplicates {
-                maxOrder += 1
-                if s.manualOrder != maxOrder { s.manualOrder = maxOrder }
-            }
-            return true
+        guard !duplicates.isEmpty else { return false }
+        var next = (seen.max() ?? -1) + 1
+        for student in duplicates {
+            student.manualOrder = next
+            next += 1
         }
-        return false
+        return true
     }
 
-    func mergeReorderedSubsetIntoAll(
+    private func mergeReorderedSubsetIntoAll(
         movingID: UUID, from fromIndex: Int, to toIndex: Int,
         current: [CDStudent], allStudents: [CDStudent]
     ) -> [UUID] {
@@ -326,5 +353,14 @@ final class StudentsViewModel {
 
         let latest = Self.latestObservationDates(for: Set(students.compactMap(\.id)), in: viewContext)
         if latest != cachedLastObservationDates { cachedLastObservationDates = latest }
+    }
+}
+
+private extension CDStudent {
+    /// The guide's reorder: a child whose place changed is stamped as edited (`modifiedAt`).
+    func moveInRoster(to order: Int64) {
+        guard manualOrder != order else { return }
+        manualOrder = order
+        modifiedAt = Date()
     }
 }
