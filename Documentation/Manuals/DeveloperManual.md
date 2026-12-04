@@ -254,7 +254,7 @@ RootView
 ### State Persistence
 
 - `@SceneStorage("selectedNavItem")` — persists the selected tab across app launches
-- `@AppStorage` — user preferences (test student visibility, agenda ordering)
+- `@AppStorage` — user preferences (agenda ordering)
 
 ## Quick Action System
 
@@ -1154,7 +1154,7 @@ Teacher task management with:
 | Calendar | Calendar display settings |
 | AI | Private Cloud Compute opt-in; lesson-planning prompt, temperature and timeout |
 | CloudKit | Sync enable/disable, status, deduplication |
-| Data | Statistics, export, import, test student filtering |
+| Data | Statistics, export, import |
 
 Settings has five categories (`SettingsCategory`: school year, classroom, look and feel, sync and backup, intelligence). A saved "templates" selection maps to `.schoolYear` through `SettingsCategory.aliases`. Meetings read only the built-in template (`BuiltInTemplateSeeder.meetingTemplate(from:)`: the active built-in, else any built-in).
 

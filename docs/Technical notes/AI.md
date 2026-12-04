@@ -202,7 +202,6 @@ notebook only through the MCP server.
   through the MCP server, which the guide turns on in Settings → AI.
 - `AppleIntelligenceSheet` has an **anonymize** toggle that strips student names
   from the context before drafting (`SmartNoteFormatter(anonymize:)`).
-- Test/sample students are filtered out of AI context (`TestStudentsFilter`).
 - AI proposals expose their status and supporting records, remain editable, and
   require guide confirmation before they create or change classroom records.
 - The model may organize evidence and draft language, but it may not diagnose a
