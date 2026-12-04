@@ -79,7 +79,7 @@ struct SyncHistoryLogView: View {
         }
     }
 
-    /// The pill's name for a logged sync type ("cloudkit" reads as "iCloud").
+    /// The name for a logged sync type ("cloudkit" reads as "iCloud").
     private func typeName(_ type: String) -> String {
         switch type {
         case "cloudkit": return "iCloud"
@@ -99,6 +99,7 @@ struct SyncHistoryLogView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(event.shownMessage)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(event.status == "error" ? "Problem: \(event.shownMessage)" : event.shownMessage)
                 Text(eventSubtitle(event))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
@@ -107,8 +108,6 @@ struct SyncHistoryLogView: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(event.status == "error" ? "Problem: \(event.shownMessage)" : event.shownMessage)
     }
 
     /// "iCloud · 5 minutes ago · 3 times".

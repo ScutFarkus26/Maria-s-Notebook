@@ -751,29 +751,30 @@ Meetings use the app's built-in prompts. Custom meeting templates can no longer 
 
 # Backup & Restore
 
-Protect your data by creating regular backups.
+Settings › **Sync and backup** is one short page. At the top, one line tells you whether your notebook is safe: a green dot when it's synced and backed up, grey while something is running or needs a moment, orange or red when something needs you. Only one problem shows at a time, with at most one button to fix it (**Back Up Now** or **Try Again**).
 
 ## Creating a Backup
 
-1. Go to **Settings**
-2. Tap **Backup & Restore**
-3. Tap **Create Backup**
-4. Choose where to save the file (Files app, iCloud Drive, or local storage)
-5. Optionally set a password to encrypt the backup
-6. A confirmation toast appears when the backup is complete
+1. Go to **Settings › Sync and backup**
+2. Choose **Back Up Now** (on the Mac it's beside **Last backup**)
+3. The status line shows **Backing up…** with a bar, then **Backed up just now**
 
-The backup file is a JSON document containing all your students, lessons, presentations, work items, notes, and settings.
+Backups go to the **backup folder** (iCloud Drive › Cosmic Daybook › Backups unless you change it on the **Backup folder** row). With **Back up automatically** on, the app also backs up when you leave it (when you quit it on the Mac). Lesson files and PDFs aren't in backups.
 
 ## Restoring from a Backup
 
-1. Go to **Settings**
-2. Tap **Backup & Restore**
-3. Tap **Restore from Backup**
-4. Select your backup file
-5. Choose restore mode:
-   - **Merge** — Adds missing data from the backup while keeping your current data
-   - **Replace** — Replaces all current data with the backup contents
-6. Wait for the restore to complete (a progress bar shows status)
+1. Go to **Settings › Sync and backup** and choose **Restore from a Backup…**
+2. Pick one of the automatic backups (the newest is marked **Latest**; **Show All** lists the rest), or **Choose a Backup File…** for one you saved somewhere else. On the Mac you can also drag a backup file onto the page. Nothing changes yet.
+3. The next step shows what restoring would change. Choose how it should come back:
+   - **Add what's missing** — brings back anything deleted since. Lessons, work and to-dos go back to the backup's version.
+   - **Replace my notebook** — this device goes back to exactly how it was when the backup was made. You're asked once more before it starts.
+4. Choose **Restore**. The sheet closes and the status line shows **Restoring…**.
+
+A restore can't be undone, so back up first if you might want today's notebook back. If a Replace stops partway, your notebook is put back as it was.
+
+## Advanced and troubleshooting
+
+The last row on the page opens everything you rarely need: **Sync details** and **Sync history**, the **Backup schedule** (an extra backup every few hours, how many to keep, and whether to include note photos), **Move settings to another device**, **Library check**, and **Repairs** (**Clean Up Leftovers…** on the Mac, and **Re-download from iCloud…** for a device that looks out of date).
 
 ## iCloud Sync
 

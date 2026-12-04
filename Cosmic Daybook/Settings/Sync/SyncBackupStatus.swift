@@ -78,8 +78,9 @@ nonisolated struct SyncBackupStatus: Equatable, Sendable {
         var now = Date()
     }
 
-    /// A backup this many days old asks for a fresh one (as the status rows do).
-    static let backupOldAfterDays = SettingsAttention.backupStaleAfterDays
+    /// A backup this many days old asks for a fresh one, as the status rows'
+    /// `SettingsAttention.backupStaleAfterDays` does.
+    static let backupOldAfterDays = 7
 
     // MARK: - Deciding
 
