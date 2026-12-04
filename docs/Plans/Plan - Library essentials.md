@@ -76,6 +76,12 @@ A per-subject screen of strands with who asked (the existing mark ready) and a P
 
 (Collected as the build goes; the report repeats them.)
 
+- Store "teacher note, not a lesson" and "big group OK" on the lesson itself (asked 2026-12-04, explained in plain English; recommended yes)? Planned into schema 26 unless he says no.
+
+## Album order (Danny, 2026-12-04)
+
+"Use my albums to confirm lesson order": the library check (step 2) gains "lessons whose strand order differs from their album page order" (lessons with an album link only). A read-only comparison of the live library against the albums is shown to Danny before any reorder; reorders happen only by chat with his OK.
+
 ## Progress
 
 - [x] Branch `library-essentials` from `today-one-list`, main merged in
