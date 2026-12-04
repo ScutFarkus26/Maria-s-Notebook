@@ -4,9 +4,8 @@ import SwiftUI
 // MARK: - Intelligence Pane
 
 /// Settings › Intelligence: Apple Intelligence (with the Private Cloud choice
-/// when this build may use it), lesson planning, Siri, the connections to
-/// Calendar and Tide, and on the Mac Claude Desktop; debug builds
-/// add a Developer card.
+/// when this build may use it), Siri, the connections to Calendar and Tide,
+/// and on the Mac Claude Desktop; debug builds add a Developer card.
 struct SettingsIntelligencePane: View {
     @AppStorage(UserDefaultsKeys.aiAllowAutomaticPrivateCloud)
     private var allowAutomaticPrivateCloud = false
