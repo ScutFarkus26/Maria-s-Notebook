@@ -149,6 +149,14 @@ nonisolated struct CurriculumMapInput: Sendable {
     var work: [CurriculumWorkRef] = []
     var practice: [CurriculumPracticeRef] = []
     var recalls: [CurriculumRecallRef] = []
+    /// Each area's strands with their places, by `StrandService.areaKey`: the
+    /// sub-areas' order (schema 26), read with the rest so the maps don't go
+    /// back to the store for it.
+    var strandPlaces: [String: [StrandPlace]] = [:]
+
+    func strandPlaces(inArea area: String) -> [StrandPlace]? {
+        strandPlaces[StrandService.areaKey(area)]
+    }
 }
 
 // MARK: - Outputs

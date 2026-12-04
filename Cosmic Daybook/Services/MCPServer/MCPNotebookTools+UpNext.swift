@@ -19,7 +19,10 @@ import Foundation
 extension MCPNotebookTools {
 
     static func upNextTools(context: @escaping MCPContextProvider) -> [MCPToolDefinition] {
-        [upNextTool(context: context), setTargetTool(context: context), markReadyTool(context: context)]
+        [
+            upNextTool(context: context), setTargetTool(context: context), markReadyTool(context: context),
+            setStrandTool(context: context)
+        ]
     }
 
     // MARK: - up_next

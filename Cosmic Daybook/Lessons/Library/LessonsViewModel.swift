@@ -28,7 +28,10 @@ struct LessonsViewModel {
                 .filter { !$0.isEmpty }
         )
         let existing = Array(unique).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
-        return FilterOrderStore.loadSequenceOrder(for: trimmedArea, existing: existing)
+        // The order is the area's strands' (schema 26), read where the lessons live.
+        return FilterOrderStore.loadSequenceOrder(
+            for: trimmedArea, existing: existing, in: lessons.first?.managedObjectContext
+        )
     }
 
     // MARK: - Private Helpers

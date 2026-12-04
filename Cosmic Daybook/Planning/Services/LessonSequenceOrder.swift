@@ -106,7 +106,7 @@ nonisolated struct LessonSequenceOrder: Sendable, Equatable {
 
     /// The area's sequences, alphabetically (case-insensitive area match). The
     /// guide's saved order is a view concern
-    /// (`FilterOrderStore.loadSequenceOrder(for:existing:)`).
+    /// (`FilterOrderStore.loadSequenceOrder(for:existing:strands:)`).
     func sequences(inArea area: String) -> [String] {
         let wanted = area.trimmed()
         return subAreas

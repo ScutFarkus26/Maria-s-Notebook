@@ -51,9 +51,11 @@ extension MCPNotebookTools {
             lines.append("")
             lines.append(areaHeadline(area, summary: summary))
             guard granularity != .area else { continue }
+            let sequences = ClassGridYearsModel.orderedSequences(
+                in: area, lessons: areaLessons, strands: input.strandPlaces(inArea: area)
+            )
             lines.append(contentsOf: areaLessonLines(
-                shown.filter { sameFiling($0.area, area) }, area: area, areaLessons: areaLessons,
-                cells: cells, since: since
+                shown.filter { sameFiling($0.area, area) }, sequences: sequences, cells: cells, since: since
             ))
         }
         lines.append("")
@@ -63,17 +65,16 @@ extension MCPNotebookTools {
         return lines.joined(separator: "\n")
     }
 
-    /// One line per lesson in curriculum order — sub-areas in the album order
-    /// the class map uses (`ClassGridYearsModel.orderedSequences`), not
-    /// alphabetically (bug hunt 2026-10-12, #27); `since` keeps only lessons
-    /// with activity on or after the day.
+    /// One line per lesson in curriculum order — `sequences`, the area's
+    /// sub-areas in the album order the class map uses
+    /// (`ClassGridYearsModel.orderedSequences`), not alphabetically (bug hunt
+    /// 2026-10-12, #27); `since` keeps only lessons with activity on or after
+    /// the day.
     private static func areaLessonLines(
-        _ lessons: [CurriculumLessonRef], area: String, areaLessons: [CurriculumLessonRef],
-        cells: [UUID: CurriculumCell], since: Date?
+        _ lessons: [CurriculumLessonRef], sequences: [String], cells: [UUID: CurriculumCell], since: Date?
     ) -> [String] {
         let sequenceRank: [String: Int] = Dictionary(
-            ClassGridYearsModel.orderedSequences(in: area, lessons: areaLessons)
-                .enumerated().map { ($0.element.trimmed().lowercased(), $0.offset) },
+            sequences.enumerated().map { ($0.element.trimmed().lowercased(), $0.offset) },
             uniquingKeysWith: { first, _ in first }
         )
         let rank: (CurriculumLessonRef) -> Int = { sequenceRank[$0.sequence.trimmed().lowercased()] ?? Int.max }

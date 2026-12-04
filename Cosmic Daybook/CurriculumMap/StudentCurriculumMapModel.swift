@@ -96,8 +96,8 @@ final class StudentCurriculumMapModel {
         self.timeline = timeline
 
         let builder = RowBuilder(
-            lessons: input.lessons, cells: cells, timeline: timeline, settings: settings,
-            granularity: granularity, today: today, calendar: calendar
+            lessons: input.lessons, strandPlaces: input.strandPlaces, cells: cells, timeline: timeline,
+            settings: settings, granularity: granularity, today: today, calendar: calendar
         )
         allRows = builder.greatLessonRows() + builder.areaRows()
         untouchedAreaCount = allRows.filter { $0.untouched != nil }.count
@@ -146,6 +146,7 @@ final class StudentCurriculumMapModel {
 
 private struct RowBuilder {
     let lessons: [CurriculumLessonRef]
+    let strandPlaces: [String: [StrandPlace]]
     let cells: [UUID: CurriculumCell]
     let timeline: CurriculumTimeline
     let settings: CurriculumMapSettings
@@ -324,7 +325,9 @@ private struct RowBuilder {
     private func orderedSequences(in area: String, lessons: [CurriculumLessonRef]) -> [String] {
         let unique = Set(lessons.map(\.sequence).filter { !$0.isEmpty })
         let existing = Array(unique).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
-        var ordered = FilterOrderStore.loadSequenceOrder(for: area, existing: existing)
+        var ordered = FilterOrderStore.loadSequenceOrder(
+            for: area, existing: existing, strands: strandPlaces[StrandService.areaKey(area)]
+        )
         if lessons.contains(where: { $0.sequence.isEmpty }) { ordered.append("") }
         return ordered
     }

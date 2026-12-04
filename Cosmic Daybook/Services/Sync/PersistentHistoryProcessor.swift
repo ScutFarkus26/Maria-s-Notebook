@@ -77,7 +77,9 @@ actor PersistentHistoryProcessor {
         "AttendanceRecord", "AttendanceDayLock", "AttendanceEmailSend", "AttendanceEmailSettings",
         "YearPlanEntry", "WorkParticipantEntity", "LessonRecallCheck", "LessonSequenceSettings",
         "Supply", "SupplyTransaction", "OrderItem", "ClassroomPerson",
-        "TimetableLane", "TimetableBlock", "TimetableChange", "TimetableBooking"
+        "TimetableLane", "TimetableBlock", "TimetableChange", "TimetableBooking",
+        // A sub-area's place among its area's (schema 26, `FilterOrderStore`).
+        "Strand"
     ]
 
     /// `userInfo` key of `.presentationDataDidChange`: the `Set<String>` of

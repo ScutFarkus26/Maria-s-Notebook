@@ -5,7 +5,9 @@
 //  Whole class for now (plan "Library essentials", decision 2): a strand
 //  switched to it (`CDStrand.wholeClassForNow`) has its next lesson planned
 //  as one card for every child who hasn't had it, whatever her own strand in
-//  the subject. The card counts once toward the day's limit and fills the
+//  the subject, before any other lesson that day (`UpNextPlanner.Rank`, so
+//  another lesson doesn't take the subject from some of its children first).
+//  The card counts once toward the day's limit and fills the
 //  subject for its children (`record`), but takes no child's day, so she can
 //  still have a lesson in another subject. A child who is away is left off
 //  and has it another day; a child resting in the subject, off today's line
@@ -27,7 +29,7 @@ nonisolated extension UpNextPlanner {
 
     /// The subject a whole-class strand fills: its area's, or Geography for History.
     func wholeClassSubject(_ strand: UpNextStrand) -> UpNextSubject? {
-        UpNextSubject.subject(forArea: strand.area) ?? (UpNextSubject.isHistory(strand.area) ? .geography : nil)
+        UpNextSubject.strandSubject(forArea: strand.area)
     }
 
     /// lesson → the children a whole-class card for it would take: each

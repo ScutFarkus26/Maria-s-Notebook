@@ -141,11 +141,15 @@ final class ClassGridYearsModel {
             .sorted(by: Self.cohortOrder)
         (yearBlocks, blockStartIDs) = Self.blocks(for: columns)
         areas = Self.orderedAreas(input.lessons)
-        let builder = RowBuilder(lessons: input.lessons, cells: all, students: columns.map(\.student))
+        let builder = RowBuilder(
+            lessons: input.lessons, cells: all, students: columns.map(\.student), strandPlaces: input.strandPlaces
+        )
         var built: [ClassRow]
         if let area, areas.contains(where: { Self.sameArea($0, area) }) {
             let areaLessons = input.lessons.filter { Self.sameArea($0.area, area) }
-            sequences = Self.orderedSequences(in: area, lessons: areaLessons)
+            sequences = Self.orderedSequences(
+                in: area, lessons: areaLessons, strands: input.strandPlaces(inArea: area)
+            )
             built = builder.sequenceRows(
                 area: area, areaLessons: areaLessons, only: sequence, granularity: granularity
             )
@@ -239,14 +243,18 @@ final class ClassGridYearsModel {
         return FilterOrderStore.loadAreaOrder(existing: existing)
     }
 
-    static func orderedSequences(in area: String, lessons: [CurriculumLessonRef]) -> [String] {
+    /// The area's sub-areas in the guide's order; `strands` are its strand places
+    /// (`CurriculumMapInput.strandPlaces`), nil when it has none.
+    static func orderedSequences(
+        in area: String, lessons: [CurriculumLessonRef], strands: [StrandPlace]?
+    ) -> [String] {
         let unique = Set(lessons.map(\.sequence).filter { !$0.isEmpty })
         let existing = Array(unique).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
         // The unfiled lessons' band sits where the guide put it, as on the Checklist.
         return SubAreaOrder.withUngrouped(
-            FilterOrderStore.loadSequenceOrder(for: area, existing: existing),
+            FilterOrderStore.loadSequenceOrder(for: area, existing: existing, strands: strands),
             hasUngrouped: lessons.contains { $0.sequence.isEmpty },
-            area: area
+            area: area, strands: strands
         )
     }
 }
@@ -257,6 +265,7 @@ private struct RowBuilder {
     let lessons: [CurriculumLessonRef]
     let cells: [UUID: [UUID: CurriculumCell]]
     let students: [CurriculumStudentRef]
+    let strandPlaces: [String: [StrandPlace]]
 
     func greatLessonRows() -> [ClassRow] {
         let byRaw = ClassGridEngine.greatLessonLessons(in: lessons)
@@ -304,7 +313,8 @@ private struct RowBuilder {
         let tint = AppColors.color(forArea: area)
         let shownIDs = Set(ClassGridEngine.lessons(lessons, at: granularity).map(\.id))
         var rows: [ClassRow] = []
-        for seq in ClassGridYearsModel.orderedSequences(in: area, lessons: areaLessons) {
+        let strands = strandPlaces[StrandService.areaKey(area)]
+        for seq in ClassGridYearsModel.orderedSequences(in: area, lessons: areaLessons, strands: strands) {
             if let sequence, ClassGridEngine.filingKey(sequence) != ClassGridEngine.filingKey(seq) { continue }
             let inSequence = areaLessons
                 .filter { ClassGridEngine.filingKey($0.sequence) == ClassGridEngine.filingKey(seq) }

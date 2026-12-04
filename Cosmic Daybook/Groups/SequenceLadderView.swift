@@ -120,7 +120,9 @@ struct SequenceLadderView: View {
 
     /// The area's sequences in the guide's saved order, as the rest of the app shows them.
     private var orderedSequences: [String] {
-        FilterOrderStore.loadSequenceOrder(for: area, existing: snapshot.order.sequences(inArea: area))
+        FilterOrderStore.loadSequenceOrder(
+            for: area, existing: snapshot.order.sequences(inArea: area), in: viewContext
+        )
     }
 
     /// The sequence `offset` places from the current one; nil at either end or when the current one is unknown.

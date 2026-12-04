@@ -1,6 +1,7 @@
 // Cosmic Daybook/Components/FilterOrderStore.swift
 
 import Combine
+import CoreData
 import Foundation
 
 /// Helper responsible for persisting and retrieving the order of areas and of each area's
@@ -14,6 +15,13 @@ import Foundation
 /// an order saved earlier is kept and goes up to iCloud the next time it's changed.
 /// Another device's change resets the cache here (`noteExternalChange`) and is
 /// announced by `remoteSequenceOrderChanges()` for the screens to reload.
+///
+/// Since schema 26 an area's order is its strands' (`CDStrand.orderIndex`, read through
+/// `StrandService.orderedPlaces`), which sync as records and keep their place through a
+/// rename; the key-value order is the fallback for an area with no strands, is still
+/// written for older builds, and keeps the place of the names that aren't strands (the
+/// unfiled band, "Ungrouped"). Every reader passes the strands or the context to read
+/// them from, so no screen reads the key-value order where another reads the strands.
 enum FilterOrderStore {
 
     /// Every area's sub-area order is stored under this prefix plus the area's name.
@@ -48,21 +56,73 @@ enum FilterOrderStore {
 
     // MARK: Groups (Tracks)
 
-    static func loadSequenceOrder(for area: String, existing: [String]) -> [String] {
-        let key = groupOrderPrefix + normalized(area)
-        if let cached = cachedSequenceOrders[key] {
-            return mergeOrder(saved: cached, existing: existing)
-        }
-        let saved = SyncedPreferencesStore.shared.get(key: key) as? [String] ?? []
-        cachedSequenceOrders[key] = saved
-        return mergeOrder(saved: saved, existing: existing)
+    /// The area's sub-areas in the guide's order, narrowed to `existing` (the names the
+    /// caller has), with any the order doesn't hold after it in the caller's order.
+    /// `strands` are the area's strand places (`StrandService.orderedPlaces`), nil when
+    /// it has none.
+    static func loadSequenceOrder(for area: String, existing: [String], strands: [StrandPlace]?) -> [String] {
+        mergeOrder(saved: savedSequenceOrder(for: area, strands: strands), existing: existing)
     }
 
+    /// The same, with the area's strands read from `context`.
+    static func loadSequenceOrder(
+        for area: String, existing: [String], in context: NSManagedObjectContext?
+    ) -> [String] {
+        loadSequenceOrder(
+            for: area, existing: existing,
+            strands: context.flatMap { StrandService.orderedPlaces(inArea: area, in: $0) }
+        )
+    }
+
+    /// The area's whole saved order. With strands, each at its place, and every name the
+    /// key-value order holds that isn't a strand (the unfiled band's "Ungrouped", a
+    /// sub-area an older build filed with no strand yet) back among them at its slot
+    /// there: a strand's place is its slot in that same whole order. With none, the
+    /// key-value order.
+    static func savedSequenceOrder(for area: String, strands: [StrandPlace]?) -> [String] {
+        let stored = storedSequenceOrder(for: area)
+        guard let strands, !strands.isEmpty else { return stored }
+        let strandNames = Set(strands.map { normalized($0.name) })
+        var others = stored.enumerated().filter { !strandNames.contains(normalized($0.element)) }[...]
+        var result: [String] = []
+        result.reserveCapacity(strands.count + others.count)
+        for strand in strands {
+            // A name in slot n goes before the strands placed at n or later.
+            while let next = others.first, Int64(next.offset) <= strand.place {
+                result.append(next.element)
+                others = others.dropFirst()
+            }
+            result.append(strand.name)
+        }
+        result.append(contentsOf: others.map(\.element))
+        return result
+    }
+
+    /// The key-value order alone, as an older build reads it.
+    private static func storedSequenceOrder(for area: String) -> [String] {
+        let key = groupOrderPrefix + normalized(area)
+        if let cached = cachedSequenceOrders[key] { return cached }
+        let saved = SyncedPreferencesStore.shared.get(key: key) as? [String] ?? []
+        cachedSequenceOrders[key] = saved
+        return saved
+    }
+
+    /// Writes the key-value order. `SubAreaOrder.save` calls it once the strands' places
+    /// are saved.
     static func saveSequenceOrder(_ order: [String], for area: String) {
         let key = groupOrderPrefix + normalized(area)
         cachedSequenceOrders[key] = order
         SyncedPreferencesStore.shared.set(order as Any?, forKey: key)
         revision += 1
+    }
+
+    /// Renames `old` to `new` in the area's key-value order, so an older build keeps a
+    /// renamed strand's place.
+    static func renameStoredSequence(_ old: String, to new: String, in area: String) {
+        var stored = storedSequenceOrder(for: area)
+        guard let slot = stored.firstIndex(where: { normalized($0) == normalized(old) }) else { return }
+        stored[slot] = new
+        saveSequenceOrder(stored, for: area)
     }
 
     // MARK: Cache control
@@ -73,17 +133,29 @@ enum FilterOrderStore {
     }
 
     /// Another device changed an area's sub-area order, settled for a moment so a burst
-    /// of moves reloads once. The cache is already reset when this fires.
+    /// of moves reloads once: its key-value order (the cache is already reset when this
+    /// fires) or, since schema 26, its strands (call `resetCache()` so a layout built from
+    /// the order builds again).
     static func remoteSequenceOrderChanges() -> some Publisher<Void, Never> {
-        NotificationCenter.default.publisher(for: .syncedPreferencesDidChange)
+        let keyValue = NotificationCenter.default.publisher(for: .syncedPreferencesDidChange)
             // @Sendable: filter closures run on the posting thread.
             .filter { @Sendable note in
                 let changed = note.userInfo?["changedKeys"] as? [String] ?? []
                 return changed.contains(where: isSequenceOrderKey)
             }
             .map { @Sendable _ in () }
+        let strands = NotificationCenter.default.publisher(for: .presentationDataDidChange)
+            .filter { @Sendable note in
+                let changed = note.userInfo?[PersistentHistoryProcessor.changedEntityNamesKey] as? Set<String>
+                return changed?.contains(strandEntityName) ?? false
+            }
+            .map { @Sendable _ in () }
+        return keyValue.merge(with: strands)
             .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
     }
+
+    /// The entity whose records hold the order (schema 26).
+    nonisolated static let strandEntityName = "Strand"
 
     /// Called by `SyncedPreferencesStore` when iCloud brings in another device's
     /// preferences: drops the cached orders those keys may have changed. Nil keys

@@ -74,6 +74,27 @@ extension UpNextLedger {
         if ledger.picks == nil { ledger.picks = .records(in: context) }
         return ledger
     }
+
+    /// Renames a strand in the children's key-value picks after
+    /// `StrandService.rename`, so an older build, which reads them by name,
+    /// keeps following it. The records need nothing: they name it by id.
+    func renameStrandInStoredPicks(area: String, from oldName: String, to newName: String, childIDs: [String]) {
+        guard let oldKey = StrandService.key(area: area, name: oldName) else { return }
+        for child in childIDs {
+            let key = Self.strandsKeyPrefix + child
+            let entries = read(key)
+            var renamed = false
+            let updated = entries.map { entry in
+                let parts = entry.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
+                guard parts.count == 3, StrandService.key(area: parts[1], name: parts[2]) == oldKey else {
+                    return entry
+                }
+                renamed = true
+                return "\(parts[0])|\(parts[1])|\(newName)"
+            }
+            if renamed { write(key, updated) }
+        }
+    }
 }
 
 /// The records `PickRecords.records(in:)` read, kept until it writes.

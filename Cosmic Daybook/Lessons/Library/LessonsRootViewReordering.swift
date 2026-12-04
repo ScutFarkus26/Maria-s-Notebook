@@ -18,7 +18,9 @@ extension LessonsRootView {
         if let area = selectedArea, !area.trimmed().isEmpty {
             // Include "Ungrouped" in existing groups so its position is preserved by mergeOrder
             let existingWithUngrouped = hasUngrouped ? (baseSequences + [ungroupedLabel]) : baseSequences
-            let orderedSequences = FilterOrderStore.loadSequenceOrder(for: area, existing: existingWithUngrouped)
+            let orderedSequences = FilterOrderStore.loadSequenceOrder(
+                for: area, existing: existingWithUngrouped, in: viewContext
+            )
             reorderableSequences = orderedSequences
         } else {
             let allSequences = hasUngrouped ? (baseSequences + [ungroupedLabel]) : baseSequences
@@ -39,10 +41,14 @@ extension LessonsRootView {
 
         // Through SubAreaOrder so the unfiled band keeps the place it was given.
         let named = helper.groups(for: trimmedArea, lessons: lessons)
-        guard let full = SubAreaOrder.applying(visibleOrder: visibleOrder, toNamed: named, area: trimmedArea)
-        else { return }
+        guard let full = SubAreaOrder.applying(
+            visibleOrder: visibleOrder, toNamed: named, area: trimmedArea, in: viewContext
+        ) else { return }
 
-        SubAreaOrder.save(full, area: trimmedArea)
+        // The strands' places save first; the key-value copy follows only if they did.
+        guard SubAreaOrder.save(full, area: trimmedArea, in: viewContext, using: {
+            saveCoordinator.save($0, reason: "Reorder sub-areas")
+        }) else { return }
         FilterOrderStore.resetCache()
         syncReorderableSequences()
         // The saved sequence order feeds the map's sort.

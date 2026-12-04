@@ -54,6 +54,12 @@ nonisolated enum UpNextSubject: String, CaseIterable, Sendable, Codable, Hashabl
         area.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(historyArea) == .orderedSame
     }
 
+    /// The subject a strand filed under `area` fills when it is whole class
+    /// for now: its area's, or Geography for History.
+    static func strandSubject(forArea area: String) -> UpNextSubject? {
+        subject(forArea: area) ?? (isHistory(area) ? .geography : nil)
+    }
+
     private var order: Int { Self.allCases.firstIndex(of: self) ?? 0 }
 
     static func < (lhs: UpNextSubject, rhs: UpNextSubject) -> Bool { lhs.order < rhs.order }

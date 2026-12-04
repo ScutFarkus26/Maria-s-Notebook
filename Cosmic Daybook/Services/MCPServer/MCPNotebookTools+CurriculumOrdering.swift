@@ -11,9 +11,9 @@
 //
 //  With `sub_areas` instead, it sets the order of the area's sub-areas — the
 //  order the Class Grid, the Lessons map and find_lessons draw them in, the
-//  same one the Class Grid's Move Up / Move Down saves (`SubAreaOrder`). It is
-//  a synced preference, like a drag in the map, so the guide's other devices
-//  follow it; nothing in the notebook changes.
+//  same one the Class Grid's Move Up / Move Down saves (`SubAreaOrder`): each
+//  strand's place (schema 26), saved, then the synced key-value copy older
+//  builds read, so the guide's other devices follow it.
 //
 
 import CoreData
@@ -79,7 +79,7 @@ extension MCPNotebookTools {
                         + "(to order one sub-area's lessons), not both."
                 )
             }
-            return try reorderSubAreas(subAreas, inArea: area, from: lessons)
+            return try reorderSubAreas(subAreas, inArea: area, from: lessons, in: modelContext)
         }
         guard let subArea else {
             throw MCPToolError(
@@ -124,10 +124,11 @@ extension MCPNotebookTools {
     }
 
     /// The area's sub-areas in a new order: the listed ones from the top, the rest
-    /// after them in the order they had. Saved where the Class Grid's Move Up /
-    /// Move Down saves it, so nothing in the notebook is written.
+    /// after them in the order they had. Saved the way the Class Grid's Move Up /
+    /// Move Down saves it: the strands' places, then the key-value copy.
     private static func reorderSubAreas(
-        _ references: [String], inArea area: String, from lessons: [CDLesson]
+        _ references: [String], inArea area: String, from lessons: [CDLesson],
+        in modelContext: NSManagedObjectContext
     ) throws -> String {
         let current = orderedSequences(inArea: area, from: lessons)
         var listed: [String] = []
@@ -139,7 +140,9 @@ extension MCPNotebookTools {
             listed.append(sequence)
         }
         let ordered = listed + current.filter { sequence in !listed.contains { sameFiling($0, sequence) } }
-        SubAreaOrder.save(ordered, area: area)
+        guard SubAreaOrder.save(ordered, area: area, in: modelContext, using: { $0.safeSave() }) else {
+            throw MCPToolError("The new order could not be saved.")
+        }
 
         let carried = ordered.count - listed.count
         let note = carried > 0 ? " (\(carried) unlisted sub-area(s) kept their order after them)" : ""

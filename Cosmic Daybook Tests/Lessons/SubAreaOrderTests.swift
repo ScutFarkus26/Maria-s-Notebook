@@ -19,6 +19,12 @@ struct SubAreaOrderTests {
 
     private var key: String { FilterOrderStore.sequenceOrderKeyPrefix + area.normalizedForComparison() }
 
+    /// Saves `order` in an empty notebook: no strands, so the key-value order alone.
+    private func save(_ order: [String]) throws {
+        let context = try CoreDataTestHelpers.makeInMemoryStack().viewContext
+        #expect(SubAreaOrder.save(order, area: area, in: context, using: { $0.safeSave() }))
+    }
+
     private func clearStoredOrders() {
         let store = SyncedPreferencesStore.shared
         for key in store.storedKeys(withPrefix: FilterOrderStore.sequenceOrderKeyPrefix)
@@ -31,12 +37,12 @@ struct SubAreaOrderTests {
     // MARK: - Syncing
 
     @Test("The order is kept where it syncs to the guide's other devices")
-    func orderIsSynced() {
+    func orderIsSynced() throws {
         defer { clearStoredOrders() }
         clearStoredOrders()
         #expect(SyncedPreferencesStore.shared.isSynced(key: key))
 
-        SubAreaOrder.save(["B", "A"], area: area)
+        try save(["B", "A"])
         #expect(SyncedPreferencesStore.shared.get(key: key) as? [String] == ["B", "A"])
         #expect(NSUbiquitousKeyValueStore.default.array(forKey: key) as? [String] == ["B", "A"])
     }
@@ -48,15 +54,15 @@ struct SubAreaOrderTests {
         UserDefaults.standard.set(["B", "A"], forKey: key)
         FilterOrderStore.resetCache()
 
-        #expect(FilterOrderStore.loadSequenceOrder(for: area, existing: ["A", "B"]) == ["B", "A"])
+        #expect(FilterOrderStore.loadSequenceOrder(for: area, existing: ["A", "B"], strands: nil) == ["B", "A"])
     }
 
     @Test("Another device's change replaces the cached order")
-    func externalChangeResetsTheCache() {
+    func externalChangeResetsTheCache() throws {
         defer { clearStoredOrders() }
         clearStoredOrders()
-        SubAreaOrder.save(["A", "B"], area: area)
-        #expect(FilterOrderStore.loadSequenceOrder(for: area, existing: ["A", "B"]) == ["A", "B"])
+        try save(["A", "B"])
+        #expect(FilterOrderStore.loadSequenceOrder(for: area, existing: ["A", "B"], strands: nil) == ["A", "B"])
 
         // What iCloud does when another device moves a band: the value lands, then the notice.
         NSUbiquitousKeyValueStore.default.set(["B", "A"], forKey: key)
@@ -65,7 +71,7 @@ struct SubAreaOrderTests {
         #expect(FilterOrderStore.revision == before, "an unrelated key leaves the cache alone")
         SyncedPreferencesStore.shared.handleExternalChange(reason: 0, changedKeys: [key])
         #expect(FilterOrderStore.revision != before)
-        #expect(FilterOrderStore.loadSequenceOrder(for: area, existing: ["A", "B"]) == ["B", "A"])
+        #expect(FilterOrderStore.loadSequenceOrder(for: area, existing: ["A", "B"], strands: nil) == ["B", "A"])
     }
 
     // MARK: - Moving
@@ -91,39 +97,40 @@ struct SubAreaOrderTests {
     // MARK: - The unfiled band
 
     @Test("The unfiled band trails until it is given a place, then keeps it")
-    func ungroupedKeepsItsPlace() {
+    func ungroupedKeepsItsPlace() throws {
         defer { clearStoredOrders() }
         clearStoredOrders()
-        #expect(SubAreaOrder.withUngrouped(["A", "B"], hasUngrouped: true, area: area) == ["A", "B", ""])
-        #expect(SubAreaOrder.withUngrouped(["A", "B"], hasUngrouped: false, area: area) == ["A", "B"])
+        #expect(SubAreaOrder.withUngrouped(["A", "B"], hasUngrouped: true, area: area, strands: nil) == ["A", "B", ""])
+        #expect(SubAreaOrder.withUngrouped(["A", "B"], hasUngrouped: false, area: area, strands: nil) == ["A", "B"])
 
-        SubAreaOrder.save(["", "B", "A"], area: area)
+        try save(["", "B", "A"])
         FilterOrderStore.resetCache()
-        #expect(SubAreaOrder.withUngrouped(["A", "B"], hasUngrouped: true, area: area) == ["", "B", "A"])
-        #expect(FilterOrderStore.loadSequenceOrder(for: area, existing: ["A", "B"]) == ["B", "A"])
+        #expect(SubAreaOrder.withUngrouped(["A", "B"], hasUngrouped: true, area: area, strands: nil) == ["", "B", "A"])
+        #expect(FilterOrderStore.loadSequenceOrder(for: area, existing: ["A", "B"], strands: nil) == ["B", "A"])
     }
 
     @Test("A drag in the Lessons map leaves the unfiled band where it was put")
     func mapDragKeepsUngroupedPlace() throws {
         defer { clearStoredOrders() }
         clearStoredOrders()
-        SubAreaOrder.save(["A", "", "B", "C"], area: area)
+        try save(["A", "", "B", "C"])
         FilterOrderStore.resetCache()
 
         // The map drags only the named rows: C is dropped above A.
-        let named = FilterOrderStore.loadSequenceOrder(for: area, existing: ["A", "B", "C"])
+        let named = FilterOrderStore.loadSequenceOrder(for: area, existing: ["A", "B", "C"], strands: nil)
         let full = try #require(
-            SubAreaOrder.applying(visibleOrder: ["C", "A", "B"], toNamed: named, area: area)
+            SubAreaOrder.applying(visibleOrder: ["C", "A", "B"], toNamed: named, area: area, in: nil)
         )
-        SubAreaOrder.save(full, area: area)
+        try save(full)
         FilterOrderStore.resetCache()
 
         #expect(
-            SubAreaOrder.withUngrouped(["A", "B", "C"], hasUngrouped: true, area: area) == ["C", "", "A", "B"]
+            SubAreaOrder.withUngrouped(["A", "B", "C"], hasUngrouped: true, area: area, strands: nil)
+                == ["C", "", "A", "B"]
         )
         // With a filter hiding B, the two rows on screen swap and B keeps its slot.
         #expect(
-            SubAreaOrder.applying(visibleOrder: ["A", "C"], toNamed: ["C", "A", "B"], area: area)
+            SubAreaOrder.applying(visibleOrder: ["A", "C"], toNamed: ["C", "A", "B"], area: area, in: nil)
                 == ["A", SubAreaOrder.ungroupedName, "C", "B"]
         )
     }

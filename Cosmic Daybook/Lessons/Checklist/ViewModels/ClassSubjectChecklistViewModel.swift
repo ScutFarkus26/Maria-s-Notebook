@@ -237,7 +237,7 @@ final class ClassAreaChecklistViewModel {
         SubAreaOrder.withUngrouped(
             lessonsLogic.groups(for: area, lessons: lessons),
             hasUngrouped: lessons.contains { $0.sequence.trimmed().isEmpty },
-            area: area
+            area: area, in: lessons.first?.managedObjectContext
         )
     }
 

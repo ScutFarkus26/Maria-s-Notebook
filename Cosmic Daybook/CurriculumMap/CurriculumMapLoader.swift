@@ -23,6 +23,7 @@ nonisolated enum CurriculumMapLoader {
         input.work = work(in: context)
         input.practice = practice(in: context)
         input.recalls = recalls(in: context)
+        input.strandPlaces = StrandService.allPlaces(in: context)
         return input
     }
 

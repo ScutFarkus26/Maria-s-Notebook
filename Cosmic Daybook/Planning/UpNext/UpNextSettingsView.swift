@@ -4,9 +4,10 @@
 //
 //  Settings › School year › Up next (trial): how many lessons a day, how big
 //  a group, how long a lone child waits for one, how often a group moves for
-//  a missing child, when not ready asks a question, and, per lesson, Big
-//  group OK and Not a lesson (teacher notes the line skips), and how each
-//  subject is planned (In order, Whole class, When ready).
+//  a missing child, when not ready asks a question, how each subject is
+//  planned (In order, Whole class, When ready), each strand's Small groups or
+//  Whole class for now (schema 26), and, per lesson, Not a lesson (a note for
+//  the guide, which nothing gives, plans or counts).
 //
 
 import CoreData
@@ -23,6 +24,7 @@ struct UpNextSettingsView: View {
     private var notReadyFlag = UpNextSettings.standard.notReadyFlag
 
     @Environment(\.managedObjectContext) private var viewContext
+    @Environment(SaveCoordinator.self) private var saveCoordinator
     @State private var search = ""
     @State private var marks = UpNextLessonMarks()
 
@@ -45,15 +47,20 @@ struct UpNextSettingsView: View {
             Divider()
             UpNextModesSettings()
             Divider()
+            UpNextStrandSwitches()
+            Divider()
             lessonMarks
         }
-        .onAppear { marks.load(in: viewContext) }
+        .onAppear {
+            marks.load(in: viewContext) { saveCoordinator.save($0, reason: "Mark a note for you") }
+        }
     }
 
     private var lessonMarks: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Lessons").font(.subheadline.weight(.semibold))
-            Text("Big group OK gives a lesson to everyone ready at once. Not a lesson skips teacher notes.")
+            Text("Not a lesson marks a note for you, such as an introduction: it stays to read, and nothing "
+                + "gives, plans or counts it.")
                 .font(.caption2).foregroundStyle(.secondary)
             TextField("Find a lesson", text: $search)
                 .textFieldStyle(.roundedBorder)
@@ -67,9 +74,7 @@ struct UpNextSettingsView: View {
                         Text(lesson.place).font(.caption2).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Toggle("Big group OK", isOn: marks.binding(lesson.id, .bigGroup))
-                        .toggleStyle(.button).controlSize(.small)
-                    Toggle("Not a lesson", isOn: marks.binding(lesson.id, .notALesson))
+                    Toggle("Not a lesson", isOn: marks.binding(lesson.id))
                         .toggleStyle(.button).controlSize(.small)
                 }
             }
@@ -77,7 +82,9 @@ struct UpNextSettingsView: View {
     }
 }
 
-/// The per-lesson marks, read from and written to the Up next ledger.
+/// Which lessons are notes for the guide (`CDLesson.isTeacherNote`), marked
+/// through `TeacherNoteMark`, which keeps the Up next ledger's older mark in
+/// step once the lesson is saved.
 @Observable
 @MainActor
 final class UpNextLessonMarks {
@@ -88,41 +95,141 @@ final class UpNextLessonMarks {
     }
 
     private(set) var lessons: [Lesson] = []
-    private var bigGroup: Set<String> = []
-    private var notALesson: Set<String> = []
+    private var notes: Set<String> = []
     @ObservationIgnored private let ledger: UpNextLedger = .synced
+    @ObservationIgnored private var context: NSManagedObjectContext?
+    @ObservationIgnored private var objectIDs: [String: NSManagedObjectID] = [:]
+    @ObservationIgnored private var save: (NSManagedObjectContext) -> Bool = { $0.safeSave() }
 
-    enum Mark { case bigGroup, notALesson }
-
-    func load(in context: NSManagedObjectContext) {
+    func load(in context: NSManagedObjectContext, save: @escaping (NSManagedObjectContext) -> Bool) {
+        self.context = context
+        self.save = save
         let areas = Set(UpNextSubject.allCases.flatMap(\.areas).map { $0.lowercased() })
-        lessons = DataQueryService(context: context).fetchAllLessons()
+        let fetched = DataQueryService(context: context).fetchAllLessons()
             .filter { areas.contains($0.area.lowercased()) }
-            .compactMap { lesson in
-                lesson.id.map {
-                    Lesson(id: $0.uuidString, name: lesson.name, place: "\(lesson.area) · \(lesson.sequence)")
-                }
-            }
-            .sorted { ($0.place, $0.name) < ($1.place, $1.name) }
-        bigGroup = ledger.bigGroupLessons
-        notALesson = ledger.notALessons
+        // A mark made before the launch pass turned the marks into the flag counts too.
+        let marked = ledger.notALessons
+        var lessons: [Lesson] = []
+        objectIDs = [:]
+        notes = []
+        for lesson in fetched {
+            guard let id = lesson.id?.uuidString else { continue }
+            lessons.append(Lesson(id: id, name: lesson.name, place: "\(lesson.area) · \(lesson.sequence)"))
+            objectIDs[id] = lesson.objectID
+            if lesson.isTeacherNote || marked.contains(id) { notes.insert(id) }
+        }
+        self.lessons = lessons.sorted { ($0.place, $0.name) < ($1.place, $1.name) }
     }
 
-    func isMarked(_ id: String) -> Bool { bigGroup.contains(id) || notALesson.contains(id) }
+    func isMarked(_ id: String) -> Bool { notes.contains(id) }
 
-    func binding(_ id: String, _ which: Mark) -> Binding<Bool> {
+    func binding(_ id: String) -> Binding<Bool> {
         Binding(
-            get: { which == .bigGroup ? self.bigGroup.contains(id) : self.notALesson.contains(id) },
-            set: { on in
-                if which == .bigGroup {
-                    self.ledger.setBigGroup(on, lessonID: id)
-                    if on { self.bigGroup.insert(id) } else { self.bigGroup.remove(id) }
-                } else {
-                    self.ledger.setNotALesson(on, lessonID: id)
-                    if on { self.notALesson.insert(id) } else { self.notALesson.remove(id) }
+            get: { self.notes.contains(id) },
+            set: { on in self.mark(id, on) }
+        )
+    }
+
+    /// Marks the lesson, saves it, and only then brings the ledger's mark in
+    /// step; a failed save leaves the lesson as it was.
+    private func mark(_ id: String, _ isNote: Bool) {
+        guard let context, let objectID = objectIDs[id],
+              let lesson = try? context.existingObject(with: objectID) as? CDLesson,
+              TeacherNoteMark.set(isNote, on: lesson, ledger: ledger)
+        else { return }
+        guard save(context) else {
+            context.refresh(lesson, mergeChanges: false)
+            return
+        }
+        TeacherNoteMark.keepLedgerInStep(isNote, lessonID: lesson.id, ledger: ledger)
+        if isNote { notes.insert(id) } else { notes.remove(id) }
+    }
+}
+
+/// Each subject's strands, Small groups or Whole class for now (plan "Library
+/// essentials", decision 2), with Set all strands for a subject. Whole class
+/// for now gives a strand's next lesson to every child who hasn't had it as
+/// one card. Saved on the strand (`CDStrand.wholeClassForNow`) through
+/// `StrandService`.
+private struct UpNextStrandSwitches: View {
+    @Environment(\.managedObjectContext) private var viewContext
+    @Environment(SaveCoordinator.self) private var saveCoordinator
+    @State private var rows: [UpNextSubject: [Row]] = [:]
+
+    struct Row: Identifiable {
+        let id: NSManagedObjectID
+        let name: String
+        let area: String
+        let isWholeClass: Bool
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Strands").font(.subheadline.weight(.semibold))
+            Text("Whole class for now gives a strand's next lesson to every child who hasn't had it, as one "
+                + "card. Small groups is the usual way.")
+                .font(.caption2).foregroundStyle(.secondary)
+            ForEach(UpNextSubject.allCases, id: \.self) { subject in
+                if let strands = rows[subject], !strands.isEmpty {
+                    DisclosureGroup {
+                        ForEach(strands) { row in
+                            Toggle(isOn: Binding(
+                                get: { row.isWholeClass },
+                                set: { set($0, [row.id]) }
+                            )) {
+                                VStack(alignment: .leading) {
+                                    Text(row.name).font(.callout)
+                                    if row.area.caseInsensitiveCompare(subject.title) != .orderedSame {
+                                        Text(row.area).font(.caption2).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Text(subject.title)
+                            Text(summary(strands)).font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            Menu("Set all strands") {
+                                Button("Small groups") { set(false, strands.map(\.id)) }
+                                Button("Whole class for now") { set(true, strands.map(\.id)) }
+                            }
+                            .fixedSize()
+                        }
+                    }
                 }
             }
-        )
+        }
+        .onAppear(perform: load)
+    }
+
+    private func summary(_ strands: [Row]) -> String {
+        let whole = strands.filter(\.isWholeClass).count
+        return whole == 0 ? "all small groups" : "\(whole) of \(strands.count) whole class for now"
+    }
+
+    private func load() {
+        var grouped: [UpNextSubject: [Row]] = [:]
+        let strands = StrandService.fetchAll(in: viewContext).sorted {
+            ($0.area.lowercased(), $0.orderIndex, $0.name) < ($1.area.lowercased(), $1.orderIndex, $1.name)
+        }
+        for strand in strands {
+            guard let subject = UpNextSubject.strandSubject(forArea: strand.area) else { continue }
+            grouped[subject, default: []].append(
+                Row(id: strand.objectID, name: strand.name, area: strand.area, isWholeClass: strand.wholeClassForNow)
+            )
+        }
+        rows = grouped
+    }
+
+    /// Switches the strands and saves; a failed save puts them back.
+    private func set(_ isWholeClass: Bool, _ ids: [NSManagedObjectID]) {
+        let strands = ids.compactMap { try? viewContext.existingObject(with: $0) as? CDStrand }
+        let changed = StrandService.setWholeClassForNow(isWholeClass, for: strands)
+        if !changed.isEmpty, !saveCoordinator.save(viewContext, reason: "Whole class for now") {
+            for strand in changed { viewContext.refresh(strand, mergeChanges: false) }
+        }
+        load()
     }
 }
 

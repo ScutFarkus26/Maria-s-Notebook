@@ -202,7 +202,9 @@ struct FilterOrderStoreCachingTests {
         FilterOrderStore.saveSequenceOrder(["Chains", "Beads"], for: Self.area)
         FilterOrderStore.resetCache()
 
-        let order = FilterOrderStore.loadSequenceOrder(for: Self.area, existing: ["Beads", "Chains", "Fractions"])
+        let order = FilterOrderStore.loadSequenceOrder(
+            for: Self.area, existing: ["Beads", "Chains", "Fractions"], strands: nil
+        )
         #expect(order == ["Chains", "Beads", "Fractions"])
     }
 
@@ -214,7 +216,7 @@ struct FilterOrderStoreCachingTests {
         FilterOrderStore.resetCache()
 
         let order = FilterOrderStore.loadSequenceOrder(
-            for: Self.area, existing: ["Addition", "equivalence", "Introduction"]
+            for: Self.area, existing: ["Addition", "equivalence", "Introduction"], strands: nil
         )
         #expect(order == ["Introduction", "equivalence", "Addition"])
     }
@@ -226,7 +228,9 @@ struct FilterOrderStoreCachingTests {
         FilterOrderStore.saveSequenceOrder(["Equivalence"], for: Self.area)
         FilterOrderStore.resetCache()
 
-        let order = FilterOrderStore.loadSequenceOrder(for: Self.area, existing: ["Equivalence", "equivalence"])
+        let order = FilterOrderStore.loadSequenceOrder(
+            for: Self.area, existing: ["Equivalence", "equivalence"], strands: nil
+        )
         #expect(order == ["Equivalence"], "a band would have been drawn twice")
     }
 
@@ -238,9 +242,9 @@ struct FilterOrderStoreCachingTests {
         FilterOrderStore.saveSequenceOrder(saved, for: Self.area)
         FilterOrderStore.resetCache()
 
-        _ = FilterOrderStore.loadSequenceOrder(for: Self.area, existing: ["Preliminary"])
+        _ = FilterOrderStore.loadSequenceOrder(for: Self.area, existing: ["Preliminary"], strands: nil)
         let full = FilterOrderStore.loadSequenceOrder(
-            for: Self.area, existing: ["Early Work", "Preliminary", "Ungrouped"]
+            for: Self.area, existing: ["Early Work", "Preliminary", "Ungrouped"], strands: nil
         )
         #expect(full == saved)
     }

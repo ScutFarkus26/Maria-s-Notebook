@@ -32,7 +32,8 @@ extension LessonRepository {
         let hasUngrouped = lessons.contains { sameFiling($0.area, area) && $0.sequence.trimmed().isEmpty }
         guard hasUngrouped else { return sequences }
         return FilterOrderStore.loadSequenceOrder(
-            for: area.trimmed(), existing: sequences + [ungroupedSequenceLabel]
+            for: area.trimmed(), existing: sequences + [ungroupedSequenceLabel],
+            in: lessons.first?.managedObjectContext
         )
         // A sub-area once typed as "ungrouped" folds into the label; spell it one way.
         .map { isUngroupedLabel($0) ? ungroupedSequenceLabel : $0 }

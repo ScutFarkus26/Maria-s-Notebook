@@ -266,6 +266,8 @@ struct LessonsRootView: View {
         }
         // A sub-area moved on another device: the map and its lists read the new order.
         .onReceiveWhenVisible(FilterOrderStore.remoteSequenceOrderChanges(), catchUpOnAppear: false) {
+            // A strand's new place arrives as a record; the map's layout reads the revision.
+            FilterOrderStore.resetCache()
             syncReorderableSequences()
             refreshLessonsForArea()
         }
