@@ -88,10 +88,11 @@ struct GroupMasteryIsolationTests {
         let group = try makeGroup()
         let viewModel = viewModel(for: group)
 
+        // Practicing is no longer written (schema 27): it reaches the group as Presented.
         viewModel.proficiencyState = .practicing
         save(viewModel, group)
 
-        #expect(row(for: group.ada, lesson: group.lesson, in: group.context)?.state == .practicing)
-        #expect(row(for: group.ben, lesson: group.lesson, in: group.context)?.state == .practicing)
+        #expect(row(for: group.ada, lesson: group.lesson, in: group.context)?.state == .presented)
+        #expect(row(for: group.ben, lesson: group.lesson, in: group.context)?.state == .presented)
     }
 }

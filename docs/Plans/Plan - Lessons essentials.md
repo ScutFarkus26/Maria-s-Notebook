@@ -1,6 +1,6 @@
 # Lessons essentials
 
-> **Working on it.** Steps 1–7 built and checked; step 8 waits on library-essentials (started 2026-12-04 on branch `lessons-essentials`, based on `today-one-list`; not merged)
+> **Working on it.** Steps 1–8 built and checked on branch `lessons-essentials` (rebased onto `library-essentials` 1ef80f878 on 2026-12-04; not merged). Up next's load off the main thread (step 7) is still open.
 > In short: one way to record a lesson as given, one Given sheet everywhere, Given on every Today row, an end-of-day sweep that never closes a plan for you, Next up kept undated, a weekly look at who is being missed, and one shared next-lesson rule.
 
 This file is the handoff: a fresh session reads it and continues from the first unticked box in Status.
@@ -84,7 +84,15 @@ In the Up next week grid, not a screen of its own. A "This week / Days since" sw
 
 ### 8. Schema
 
-Not started: `library-essentials` has no model version (its branch changes no `.xcdatamodel` against `today-one-list`), so the brief's rule is to stop before this step and report. The design stays as the brief gave it: an `outcome` on the per-child `LessonPresentation`, Up next marks as synced records, and then no more writing of the old practice states, group flags, automatic check-ins (Claude's calls still make them) and Keep Practicing spawns.
+Built 2026-12-04 as schema 27 / backup format 49, on top of `library-essentials`' schema 26 (commits c058575ee and 06547fdcb).
+
+- **Outcome.** `LessonPresentation.outcome` (optional string): `hadIt` or `practising`, written by `LessonRecorder` on each child's own row. Not ready and absent children get no row, so those two are never stored. Old rows stay empty. `floorState` reads a Practising outcome as the Practicing rung, so `LadderEvidence` and `CurriculumMapLoader` (and so the Class Grid, the curriculum map and, after the merge, `students-essentials`' strand squares) see it without the old state. The weekly look reads practice from open practice work, which Practising always makes, so it needed no change.
+- **Up next marks.** New private entity `UpNextMark` (key, entry, removedAt, stamps; stable id from key and entry). Kept as records: `notReady.<child>`, `notGiven`, `held`, `postponed`, `countsAs`, `written.<day>`. Left in key-value storage, as not on the list: `notToday.<day>`, `topUp.<day>`, `returned`, `resting`. `bigGroup` is dead, Not a lesson is already the lesson's `isTeacherNote`, and the strand picks are already `StrandPick`. `UpNextLedger.withRecords(in:)` reads records over key-value storage and writes both; every writer saves. A cleared mark keeps a tombstone; the newest stamp wins and a removal wins a tie.
+- **Copying once.** `UpNextMarkRecordsPass` runs at launch behind `upNextMarkRecordsDone` (cleared by a restore and by Re-download), never during the first download. It copies each key-value entry that has no record, unstamped so the guide's own marks win, and never writes or removes a key. Two Macs' copies share an id and the dedup folds them.
+- **Backup.** Format 49 carries the outcome and the marks, cleared ones too. A format-48 backup leaves a row's own outcome and makes no marks; the pass looks again after it.
+- **Stopped writing** (old data still reads): the Practicing and Ready for assessment states (`LessonPresentationState.written`, and the recap picker shows Presented and Mastered only); automatic check-ins from Given and from Claude's `record_presentation` (practice work gets no check-in day; a follow-up row keeps the day it had). The group-level practice flags have no writer, and no code makes new work from Keep Practicing, so neither needed stopping.
+- **Not changed:** the presentation window's own check-in day (`PresentationSessionCommit`), which the guide picks herself.
+- **CloudKit.** The Development schema needs one Debug `-InitializeCloudKitSchema` run for schema 27 before the Production deploy; it can't be run from here (Debug opens the real notebook).
 
 ## Status
 
@@ -95,7 +103,7 @@ Not started: `library-essentials` has no model version (its branch changes no `.
 - [x] 5. Today holds what's accepted; Next up panel; daily limit on Up next's adds
 - [x] 6. Weekly look in the Up next week grid
 - [ ] 7. One next-lesson rule and one shared cached record index: done. Up next's load off the main thread: not done (see Design › 7)
-- [ ] 8. Schema: outcome on the per-child record; Up next marks as synced records. **Stopped:** `library-essentials` has no model version yet (see Design › 8)
+- [x] 8. Schema 27: outcome on the per-child record; Up next marks as synced records; old states and automatic check-ins no longer written (see Design › 8)
 - [x] Builds, full suites, pictures, summary (below)
 
 ## Summary (2026-12-04)
@@ -110,7 +118,14 @@ What changed, in plain words:
 - **Weekly look** in the Up next week grid: days since each child's last lesson per subject, practice older than three weeks, and "Mastered?" questions.
 - **One next-lesson rule and shared reads.** The lesson queued after a record is the one Up next names. Up next no longer reads every lesson and the whole record again on every refresh.
 
-Checked:
+Step 8 (schema 27), 2026-12-04:
+
+- **How it went, kept per child.** Given now writes Had it or Practising on each child's own record, so the ladder and the curriculum map read Practising as the Practicing rung without the old state.
+- **Up next's marks sync as records.** Not ready, Not given, Held, Postponed, Counts as and each morning's written plans copy once from iCloud key-value storage into records, which then sync with the notebook and go into backups (format 49). Key-value storage is still written, so an older build sees the same.
+- **Stopped writing:** the Practicing and Ready for assessment states, and automatic check-ins from Given and from Claude. Old data still reads.
+- Checked: the whole notebook suite (5357 tests in 878 suites; one timing test failed once and passed when rerun on its own, and one test was updated for the change), the Daybook Assistant's whole suite (663 tests in 93 suites) on its iPhone SE, the Mac build with no warnings, and the iOS build.
+
+Checked (steps 1–7):
 
 - Mac (Debug and Release) and iOS builds have no new warnings.
 - The whole notebook suite passed on 2026-12-04: 5218 tests in 854 suites.
@@ -119,7 +134,7 @@ Checked:
 
 Not done:
 
-- Step 8 (schema) waits for `library-essentials`' model version.
+- Schema 27 needs its CloudKit Development schema initialized before the Production deploy (see Design › 8).
 - Up next still loads on the main thread (step 7 is partial there).
 - Add to Today has no daily limit of its own; the limit lives in Up next's engine and the day check line, which still say when a day is over it.
 - The 3:45 chat's prompt (outside this repo) needs the `cosmicdaybook://sweep` link added ([Tide row](tide://box/Areas/App%20Development/Cosmic%20Daybook/To%20do.md?text=Add%20the%20cosmicdaybook%3A%2F%2Fsweep%20link%20to%20the%203%3A45%20End%20of%20the%20school%20day%20chat%2C%20so%20it%20opens%20Before%20you%20go)).
