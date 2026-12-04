@@ -31,7 +31,10 @@ extension LessonsViewModel {
             selectedArea: selectedArea, selectedSequence: selectedSequence, searchText: searchText
         )
         let descriptor = CDFetchRequest(CDLesson.self)
-        if let predicate { descriptor.predicate = predicate }
+        // A lesson merged into its twin stays out of the library (LessonRetirement).
+        descriptor.predicate = NSCompoundPredicate(
+            andPredicateWithSubpredicates: [predicate, LessonRetirement.notRetiredPredicate].compactMap { $0 }
+        )
         descriptor.sortDescriptors = lessonSortDescriptors(
             selectedSequence: selectedSequence, selectedArea: selectedArea
         )

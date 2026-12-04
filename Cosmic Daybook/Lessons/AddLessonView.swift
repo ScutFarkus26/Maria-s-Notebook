@@ -144,7 +144,9 @@ struct AddLessonView: View {
                         let storyRaw = LessonFormat.story.rawValue
                         let storyLessons: [CDLesson] = {
                             let descriptor = CDFetchRequest(CDLesson.self)
-        descriptor.predicate = NSPredicate(format: "lessonFormatRaw == %@", storyRaw as CVarArg)
+        descriptor.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "lessonFormatRaw == %@", storyRaw as CVarArg), LessonRetirement.notRetiredPredicate
+        ])
                             return viewContext.safeFetch(descriptor)
                         }()
                         Picker("Parent Story", selection: $parentStoryID) {

@@ -182,6 +182,13 @@ struct LessonMergeServiceTests {
         #expect(!LessonRepository.participatesInNameUniqueness(fixture.retired))
         #expect(SearchIndexService.entry(for: fixture.retired) == nil, "search finds the kept twin instead")
         #expect(SearchIndexService.entry(for: fixture.kept) != nil)
+        for (area, text) in [("Math", ""), (nil, "Long division")] {
+            let shown = LessonsViewModel().filteredLessons(
+                viewContext: context, sourceFilter: nil, personalKindFilter: nil, searchText: text,
+                selectedArea: area, selectedSequence: nil
+            )
+            #expect(shown.contains(fixture.kept) && !shown.contains(fixture.retired), "the library screen")
+        }
 
         let retiredUUID = try #require(fixture.retired.id)
         guard case .handoff(.lesson(let opened))? = NotebookLink.landing(for: .lesson(retiredUUID), in: context)
