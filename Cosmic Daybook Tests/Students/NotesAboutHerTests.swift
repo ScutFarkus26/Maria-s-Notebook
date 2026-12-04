@@ -1,6 +1,6 @@
 // NotesAboutHerTests.swift
 // Domain logic review 2026-11-20, R9 and A11: which notes are about a child.
-// A one-child lesson note counts in her sequence card; whole-class context
+// (The sequence card's note count left with the Progress tab, 2026-12-04.) Whole-class context
 // notes (a community meeting's lines, a calendar day's note) stay off her
 // Notes tab; "last observed" is when a note was written, and a note the app
 // writes itself isn't an observation.
@@ -16,31 +16,6 @@ struct NotesAboutHerTests {
 
     private func day(_ year: Int, _ month: Int, _ dayOfMonth: Int) -> Date {
         AppCalendar.shared.date(from: DateComponents(year: year, month: month, day: dayOfMonth, hour: 10)) ?? Date()
-    }
-
-    @Test("A one-child lesson note counts in her sequence card")
-    func oneChildLessonNote() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let maya = CoreDataTestHelpers.seedStudent(in: context, firstName: "Maya", lastName: "Sela")
-        let leo = CoreDataTestHelpers.seedStudent(in: context, firstName: "Leo", lastName: "Katz")
-        let lesson = CoreDataTestHelpers.seedLesson(in: context)
-        let lessonID = try #require(lesson.id).uuidString
-        let mayaID = try #require(maya.id)
-
-        let hers = CoreDataTestHelpers.seedNote(in: context, body: "Carried the bead bars with care.")
-        hers.scope = .student(mayaID)
-        hers.lessonID = lessonID
-        let group = CoreDataTestHelpers.seedNote(in: context, body: "Worked the stamp game together.")
-        group.scope = .students([mayaID, try #require(leo.id)])
-        group.lessonID = lessonID
-        group.syncStudentLinks(in: context)
-        let leos = CoreDataTestHelpers.seedNote(in: context, body: "Leo alone.")
-        leos.scope = .student(try #require(leo.id))
-        leos.lessonID = lessonID
-        #expect(CoreDataTestHelpers.save(context))
-
-        let found = SequenceActivityFetches.notes(studentID: mayaID.uuidString, lessonIDs: [lessonID], in: context)
-        #expect(Set(found.compactMap(\.id)) == Set([hers.id, group.id].compactMap { $0 }))
     }
 
     @Test("A typo fix doesn't move \"last observed\"")
