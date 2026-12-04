@@ -10,7 +10,6 @@ struct SettingsDashboardView: View {
     @Environment(\.dependencies) private var dependencies
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.scenePhase) private var scenePhase
-    @TestStudentVisibility private var testStudents
     /// Opens another category: selects it beside the sidebar, or pushes its pane on iPhone.
     var onOpen: (SettingsCategory) -> Void
     /// Opens the category that holds a card, scrolled to that card and outlined.
@@ -65,11 +64,7 @@ struct SettingsDashboardView: View {
         let model = self.model ?? SettingsDashboardViewModel(dependencies: dependencies)
         model.refreshLastBackup()
         model.refreshConnections()
-        model.refreshCarriedOverPlans(
-            context: viewContext,
-            showTestStudents: testStudents.show,
-            testStudentNames: testStudents.namesRaw
-        )
+        model.refreshCarriedOverPlans(context: viewContext)
         self.model = model
         await model.refreshUnsharedClassroomRecords()
     }
@@ -81,11 +76,7 @@ struct SettingsDashboardView: View {
         carriedOverRefresh = Task {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, let model else { return }
-            model.refreshCarriedOverPlans(
-                context: viewContext,
-                showTestStudents: testStudents.show,
-                testStudentNames: testStudents.namesRaw
-            )
+            model.refreshCarriedOverPlans(context: viewContext)
         }
     }
 

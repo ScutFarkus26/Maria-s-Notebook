@@ -123,7 +123,6 @@ extension ImmediatePresentationRecordingTests {
         let assignments = try fixture.context.fetch(CDFetchRequest(CDLessonAssignment.self))
         #expect(work.isEmpty)
         #expect(assignments.count == 1)
-        #expect(fixture.students.allSatisfy { $0.nextLessonUUIDs.isEmpty })
         #expect(!fixture.context.hasChanges)
     }
 

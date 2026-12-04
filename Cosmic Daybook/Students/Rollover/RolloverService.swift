@@ -80,7 +80,7 @@ struct RolloverSummary: Equatable {
         var parts: [String] = []
         for level in CDStudent.Level.allCases {
             if let count = promoted[level], count > 0 {
-                parts.append("\(count) promoted to \(level.rawValue)")
+                parts.append("\(count) promoted to \(level.shortTitle)")
             }
         }
         if transferred > 0 { parts.append("\(transferred) transferred") }
@@ -314,7 +314,7 @@ enum RolloverService {
             return nil
         case .promote(let target):
             guard target != student.level else { return nil }
-            return "Promoted from \(student.level.rawValue) to \(target.rawValue) "
+            return "Promoted from \(student.level.shortTitle) to \(target.shortTitle) "
                 + "for the \(incomingYearLabel) school year."
         case .transfer:
             return "Transferred to another class at the end of the school year "

@@ -73,10 +73,6 @@ final class WorkDetailViewModel {
     var newPlanPurpose: String = "progressCheck"
     var newPlanNote: String = ""
 
-    /// The test-student setting the peer lists hide by; nil reads the
-    /// guide's own setting. Tests pin it.
-    var testStudentSettings: (show: Bool, names: String)?
-
     // MARK: - Dependencies
     private let workID: UUID
     @ObservationIgnored private var modelContext: NSManagedObjectContext?

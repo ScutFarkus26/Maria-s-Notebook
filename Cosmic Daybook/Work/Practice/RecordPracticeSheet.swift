@@ -12,10 +12,9 @@ struct RecordPracticeSheet: View {
     @Environment(SaveCoordinator.self) var saveCoordinator
 
     @Environment(\.dependencies) private var dependencies
-    @TestStudentVisibility private var testStudents
 
     var allStudents: [CDStudent] {
-        WorkSheetRoster.students(enrolled: dependencies.roster.enrolled, testStudents: testStudents)
+        WorkSheetRoster.students(enrolled: dependencies.roster.enrolled)
     }
     var allLessons: [CDLesson] { dependencies.lessonCatalog.all }
     @FetchRequest(sortDescriptors: []) private var allWork: FetchedResults<CDWorkModel>

@@ -15,7 +15,5 @@ extension AppDependencies {
         aiRouter
     }
 
-    var studentAnalysisService: StudentAnalysisService { _studentAnalysisService }
-
     var meetingInsightsService: MeetingInsightsService { _meetingInsightsService }
 }

@@ -99,7 +99,7 @@ struct RolloverCarryOverOnlyFix1012S {
         #expect(CoreDataTestHelpers.save(context))
 
         let viewModel = CarriedOverPlanSweepViewModel()
-        viewModel.load(context: context, showTestStudents: true, testStudentNames: "")
+        viewModel.load(context: context)
         viewModel.setChoice(.skip, for: try #require(ora.id))
         let poison = CDNoteStudentLink(context: context)
         poison.setValue(nil, forKey: "noteID")
@@ -112,24 +112,5 @@ struct RolloverCarryOverOnlyFix1012S {
         #expect(viewModel.applyErrorMessage == nil)
         #expect(viewModel.phase == .done)
         #expect(viewModel.skippedEntries == 1)
-    }
-
-    @Test("#51 Watching's roster takes the test-student setting it is given")
-    func watchingRosterTakesSetting() throws {
-        let context = try makeContext()
-        let real = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ada", lastName: "Lovelace")
-        let test = CoreDataTestHelpers.seedStudent(in: context, firstName: "Testy", lastName: "McTest")
-        #expect(CoreDataTestHelpers.save(context))
-        let realID = try #require(real.id)
-        let testID = try #require(test.id)
-
-        let hidden = WatchListFetcher.enrolledIDs(
-            in: context, showTestStudents: false, testStudentNames: "Testy McTest"
-        )
-        #expect(hidden == [realID])
-        let shown = WatchListFetcher.enrolledIDs(
-            in: context, showTestStudents: true, testStudentNames: "Testy McTest"
-        )
-        #expect(shown == [realID, testID])
     }
 }

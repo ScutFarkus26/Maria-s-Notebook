@@ -221,6 +221,12 @@ nonisolated struct CurriculumCell: Sendable, Hashable, Identifiable {
     var isPresentedNeverChosen: Bool { state == .presented }
 }
 
+/// What one Three Years cell draws: the rung reached and the latest recall.
+struct CurriculumGlyphSpec: Hashable {
+    let state: ChecklistDisplayStatus
+    let recall: RecallOutcome?
+}
+
 /// A row's worth of cells folded together — an area, a sequence, or a Great
 /// Lesson's story lessons — for the collapsed rows and the untouched flag.
 nonisolated struct CurriculumAggregate: Sendable, Hashable {

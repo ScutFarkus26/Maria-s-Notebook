@@ -180,7 +180,7 @@ struct StudentProgressFix1103S2 {
 
     // MARK: - #29 The Progress card's Next Lesson
 
-    @Test("#29: the Progress card's Next Lesson is the timeline's Next, not a lesson she's practicing")
+    @Test("#29: the timeline's Next is not a lesson she's practicing or has planned")
     func progressCardNextIsTheTimelinesNext() throws {
         let fixture = try makeFixture { fixture in
             let context = fixture.context
@@ -202,13 +202,10 @@ struct StudentProgressFix1103S2 {
             _ = PresentationFactory.makeDraft(lessonID: try fixture.lessonID(1), studentIDs: [maya], context: context)
         }
 
+        // The Progress card that read it left with the Progress tab (2026-12-04);
+        // the strand sheet's timeline still marks it.
         let timelineNext = try #require(firstNext(in: fixture.timeline()))
         #expect(timelineNext.lesson.objectID == fixture.chains[2].objectID)
-
-        let viewModel = StudentProgressTabViewModel()
-        viewModel.configure(for: fixture.maya, context: fixture.context)
-        let standing = try #require(viewModel.standings.first { $0.sequence == "Chains" })
-        #expect(viewModel.nextLessonByStanding[standing.id]?.objectID == fixture.chains[2].objectID)
     }
 
     // MARK: - #32 A child who has left

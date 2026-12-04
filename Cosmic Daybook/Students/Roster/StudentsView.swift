@@ -7,18 +7,19 @@ import UniformTypeIdentifiers
 // Top-level view for managing and browsing students.
 //
 // - iPhone and iPad: a NavigationSplitView. The sidebar is the roster (search,
-//   scope chips with counts, rows grouped by level, a collapsible Former
-//   Students section); the detail is the selected child's record, or on iPad
-//   the class at a glance when nobody is selected.
-// - Mac: a resizable two-pane workspace — the roster table under a scope bar,
-//   and beside it the record or the class at a glance.
+//   the level filter with counts, compact rows grouped by level, and at the
+//   foot the warning legend and the one way to former students); the detail
+//   is the selected child's record.
+// - Mac: a resizable two-pane workspace — the roster table (child, today, last
+//   lesson, up next, observed, work) under the level filter, and beside it the
+//   open record.
 //
-// Every row shows the same signals in every sort (`RosterSignals`); the sort
-// only orders.
+// Every row shows the same signals in every sort (`RosterSignals`), with one
+// overdue rule; the sort only orders.
 struct StudentsView: View {
     @Environment(\.managedObjectContext) var viewContext
     @Environment(\.appRouter) private var appRouter
-    /// This window's New Student / Import Students (File menu, sidebar).
+    /// This window's New Student (File menu, sidebar).
     @Environment(\.windowCreateRequests) private var windowCreateRequests
     @Environment(\.calendar) var calendar
     @Environment(\.dependencies) var dependencies
@@ -36,34 +37,18 @@ struct StudentsView: View {
     // MARK: - Persisted Display Options
     @AppStorage(UserDefaultsKeys.studentsViewSortOrder) var studentsSortOrderRaw: String = "alphabetical"
     @AppStorage(UserDefaultsKeys.studentsViewSelectedFilter) var studentsFilterRaw: String = "all"
-    @TestStudentVisibility var testStudents
 
     // MARK: - State
     @State var searchText: String = ""
     @State var showingAddStudent = false
     @State var showingRollover = false
     @State var selectedStudentID: UUID?
-    @State var isWithdrawnExpanded = false
+    /// Former students in place of the class (Mac), or opened at the foot of the list.
+    @State var isShowingFormerStudents = false
     @State var rosterSheet: RosterSheet?
     /// The sheet `rosterSheet` held, for its `onDismiss` (which runs after it is cleared).
     @State private var lastRosterSheet: RosterSheet?
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
-    #if os(macOS)
-    /// The Mac table shows former students in place of the class, chosen
-    /// from the scope bar. iPhone and iPad keep a collapsible section.
-    @State var isShowingWithdrawnRoster = false
-    #endif
-
-    // MARK: - State for CSV Import
-    @State var showingStudentCSVImporter: Bool = false
-    @State var importAlert: StudentsCSVImportHandler.ImportAlert?
-    @State var mappingHeaders: [String] = []
-    @State var pendingMapping: StudentCSVImporter.Mapping?
-    @State var pendingFileURL: URL?
-    @State var pendingParsedImport: StudentCSVImporter.Parsed?
-    @State var showingMappingSheet: Bool = false
-    @State var isParsing: Bool = false
-    @State var parsingTask: Task<Void, Never>?
 
     /// A quick action started from a roster row.
     enum RosterSheet: Identifiable {
@@ -90,7 +75,7 @@ struct StudentsView: View {
             NavigationSplitView(columnVisibility: $columnVisibility) {
                 sidebarColumn(snapshot)
             } detail: {
-                detailColumn(snapshot)
+                detailColumn
             }
             .navigationSplitViewStyle(.balanced)
             #endif
@@ -114,33 +99,12 @@ struct StudentsView: View {
                     .largeSheetSizing()
             }
         }
-        .alert(item: $importAlert) { alert in
-            Alert(title: Text(alert.title), message: Text(alert.message), dismissButton: .default(Text("OK")))
-        }
-        .modifier(CSVImportSheets(
-            showingImporter: $showingStudentCSVImporter,
-            showingMappingSheet: $showingMappingSheet,
-            mappingHeaders: mappingHeaders,
-            pendingParsedImport: $pendingParsedImport,
-            pendingFileURL: $pendingFileURL,
-            onFileImport: handleFileImport,
-            onMappingCancel: {
-                showingMappingSheet = false
-                pendingFileURL = nil
-            },
-            onMappingConfirm: handleMappingConfirm,
-            onImportCancel: {
-                pendingParsedImport = nil
-                pendingFileURL = nil
-            },
-            onImportConfirm: handleImportCommit
-        ))
         .onChange(of: appRouter.navigationDestination) { _, destination in
             handleNavigationDestinationChange(destination)
         }
         .onChange(of: windowCreateRequests?.pending) { handleWindowCreateRequest() }
         .onAppear {
-            ensureInitialManualOrderIfNeeded()
+            repairManualOrder()
             refreshSignals()
             // A request made before this tab first appeared (a Handoff from
             // another device switches to it and asks in one step).
@@ -160,12 +124,7 @@ struct StudentsView: View {
         // Left open overnight (a Mac), today's marks, birthdays and counts
         // move to the new day; the view model's day stamp makes this a rebuild.
         .onCalendarDayChange { refreshSignals() }
-        .onChange(of: uniqueStudentIDs) { _, _ in
-            ensureInitialManualOrderIfNeeded()
-            if viewModel.repairManualOrderUniquenessIfNeeded(uniqueStudents) {
-                dependencies.saveCoordinator.save(viewContext, reason: "Repair student order")
-            }
-        }
+        .onChange(of: uniqueStudentIDs) { _, _ in repairManualOrder() }
     }
 
     // MARK: - Detail Column (iPhone, iPad)
@@ -176,38 +135,27 @@ struct StudentsView: View {
     }
 
     @ViewBuilder
-    private func detailColumn(_ snapshot: RosterSnapshot) -> some View {
+    private var detailColumn: some View {
         if let student = selectedStudent {
             studentRecord(student)
                 .navigationTitle(student.fullName)
                 .inlineNavigationTitle()
-                .toolbar {
-                    // On iPhone the record is pushed, and Back already does this.
-                    if showsGlance {
-                        ToolbarItem(placement: .primaryAction) {
-                            Button {
-                                selectedStudentID = nil
-                            } label: {
-                                Label("Class at a Glance", systemImage: "rectangle.grid.1x2")
-                            }
-                            .help("Back to the class at a glance")
-                        }
-                    }
-                }
         } else {
-            classGlance(snapshot)
-                .navigationTitle("Class at a Glance")
-                .inlineNavigationTitle()
+            noChildOpen
         }
     }
 
-    /// Whether the detail column can show the class at a glance (regular width).
-    private var showsGlance: Bool {
-        #if os(iOS)
-        horizontalSizeClass == .regular
-        #else
-        true
-        #endif
+    /// The detail pane with no child open (iPad, Mac).
+    var noChildOpen: some View {
+        ContentUnavailableView {
+            Label("No Child Open", systemImage: "person.crop.circle")
+        } description: {
+            #if os(macOS)
+            Text("Click a child to open their page.")
+            #else
+            Text("Tap a child to open their page.")
+            #endif
+        }
     }
 
     func studentRecord(_ student: CDStudent) -> some View {
@@ -216,24 +164,6 @@ struct StudentsView: View {
             // row is replaced by a copy with the same id (`ClassroomShareRelease`), and a
             // view kept for the old object would read a deleted row.
             .id(student.objectID)
-    }
-
-    func classGlance(_ snapshot: RosterSnapshot) -> some View {
-        ClassGlanceView(
-            glance: ClassGlance.make(
-                students: snapshot.enrolled,
-                signals: { viewModel.signals(for: $0) },
-                attendanceTaken: viewModel.attendanceTaken,
-                calendar: calendar
-            ),
-            onSelect: { selectedStudentID = $0 },
-            onShowScope: { filter in
-                #if os(macOS)
-                isShowingWithdrawnRoster = false
-                #endif
-                studentsFilterRaw = filter.storageValue
-            }
-        )
     }
 
     // MARK: - Signals
@@ -261,12 +191,14 @@ struct StudentsView: View {
     }
 
     func refreshSignals() {
+        viewModel.readsUpNext = !dependencies.isSampleClassroom
         viewModel.refreshIfNeeded(viewContext: viewContext, calendar: calendar, students: uniqueStudents)
     }
 
     /// `refreshSignals()` once a burst of saves has settled, with the roster
     /// as it is by then.
     private func requestSignalsRefresh() {
+        viewModel.readsUpNext = !dependencies.isSampleClassroom
         let roster = dependencies.roster
         viewModel.requestRefresh(viewContext: viewContext, calendar: calendar) { roster.all }
     }
@@ -305,31 +237,21 @@ struct StudentsView: View {
 
     // MARK: - Manual Order
 
-    private func ensureInitialManualOrderIfNeeded() {
-        if viewModel.ensureInitialManualOrderIfNeeded(uniqueStudents) {
-            dependencies.saveCoordinator.save(viewContext, reason: "Initialize student order")
-        }
-    }
-
-    private func assignManualOrder(from orderedIDs: [UUID]) {
-        for (idx, id) in orderedIDs.enumerated() {
-            dependencies.roster.student(id: id)?.moveInRoster(to: Int64(idx))
-        }
+    /// The view model numbers and separates the places; the view only asks.
+    private func repairManualOrder() {
+        viewModel.repairManualOrderIfNeeded(uniqueStudents, saver: rosterSaver)
     }
 
     /// Moves a child within `subset`, the rows of one level section.
     func handleManualReorder(from source: IndexSet, to destination: Int, in subset: [CDStudent]) {
-        guard sortOrder == .manual, let fromIndex = source.first, subset.indices.contains(fromIndex) else { return }
-        let movingStudent = subset[fromIndex]
-        let newAllIDs = viewModel.mergeReorderedSubsetIntoAll(
-            movingID: movingStudent.id ?? UUID(),
-            from: fromIndex,
-            to: destination,
-            current: subset,
-            allStudents: uniqueStudents
+        guard sortOrder == .manual else { return }
+        viewModel.moveInManualOrder(
+            from: source, to: destination, in: subset, allStudents: uniqueStudents, saver: rosterSaver
         )
-        assignManualOrder(from: newAllIDs)
-        dependencies.saveCoordinator.save(viewContext, reason: "Reorder students")
+    }
+
+    private var rosterSaver: RosterSaver {
+        RosterSaver(context: viewContext, coordinator: dependencies.saveCoordinator)
     }
 }
 
@@ -340,7 +262,6 @@ extension StudentsView {
     private func handleWindowCreateRequest() {
         switch windowCreateRequests?.consumeStudentRequest() {
         case .newStudent: showingAddStudent = true
-        case .importStudents: showingStudentCSVImporter = true
         case .newLesson, .endOfDaySweep, nil: break
         }
     }
@@ -350,21 +271,9 @@ extension StudentsView {
         if case .newStudent = destination {
             showingAddStudent = true
             appRouter.clearNavigation()
-        } else if case .importStudents = destination {
-            showingStudentCSVImporter = true
-            appRouter.clearNavigation()
         } else if case .openStudentDetail(let studentID) = destination {
             selectedStudentID = studentID
             appRouter.clearNavigation()
         }
-    }
-}
-
-private extension CDStudent {
-    /// The guide's reorder: a child whose place changed is stamped as edited (`modifiedAt`).
-    func moveInRoster(to order: Int64) {
-        guard manualOrder != order else { return }
-        manualOrder = order
-        modifiedAt = Date()
     }
 }

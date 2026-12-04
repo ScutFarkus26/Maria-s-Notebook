@@ -83,6 +83,8 @@ nonisolated enum UserDefaultsKeys {
     static let workAgeOverdueColorHex = "WorkAge.overdueColorHex"
     
     // MARK: - General
+    // The retired test-student setting (removed 2026-12-03); kept because
+    // settings backups list these keys.
     static let generalShowTestStudents = "General.showTestStudents"
     static let generalTestStudentNames = "General.testStudentNames"
     

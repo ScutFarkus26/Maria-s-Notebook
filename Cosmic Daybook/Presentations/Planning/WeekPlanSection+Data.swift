@@ -212,18 +212,13 @@ extension WeekPlanSection {
     ///
     /// Withdrawn children stay in the array on purpose: a card that still
     /// carries a departed girl's name should keep showing it rather than
-    /// silently drop her chip. Test children obey the same setting they obey
-    /// everywhere else.
+    /// silently drop her chip.
     func refreshCardData() {
         cachedLessons = viewContext.safeFetch(CDFetchRequest(CDLesson.self))
         showFirstSequences = WorkToShowFirst.Sequences(lessons: cachedLessons)
         let allStudents: [CDStudent] = viewContext.safeFetch(CDFetchRequest(CDStudent.self))
         // DEDUPLICATION: CloudKit sync can leave two rows carrying one id.
-        cachedStudents = TestStudentsFilter.filterVisible(
-            allStudents,
-            show: testStudents.show,
-            namesRaw: testStudents.namesRaw
-        ).uniqueByID
+        cachedStudents = allStudents.uniqueByID
         // The marks read the lessons just loaded.
         showFirstVersion &+= 1
     }

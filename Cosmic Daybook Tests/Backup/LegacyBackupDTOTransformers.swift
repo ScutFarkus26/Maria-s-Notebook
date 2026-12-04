@@ -44,7 +44,7 @@ enum LegacyBackupDTOTransformers { // swiftlint:disable:this type_body_length
                 birthday: s.birthday,
                 dateStarted: s.dateStarted,
                 level: level,
-                nextLessons: s.nextLessonUUIDs,
+                nextLessons: ((s.nextLessons as? [String]) ?? []).compactMap(UUID.init(uuidString:)),
                 manualOrder: Int(s.manualOrder),
                 createdAt: nil,
                 updatedAt: nil,

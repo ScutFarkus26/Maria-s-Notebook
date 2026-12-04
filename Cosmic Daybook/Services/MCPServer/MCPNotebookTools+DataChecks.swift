@@ -274,10 +274,13 @@ enum DataChecks {
         }
     }
 
+    /// The first year a birthday can plausibly fall in.
+    static let earliestBirthdayYear = 1900
+
     /// Children whose birthday falls before 1 January 1900, by name.
     static func earlyBirthdays(in context: NSManagedObjectContext) -> [CDStudent] {
         guard let cutoff = AppCalendar.shared.date(
-            from: DateComponents(year: DateParser.earliestYear, month: 1, day: 1)
+            from: DateComponents(year: earliestBirthdayYear, month: 1, day: 1)
         ) else { return [] }
         let request = CDFetchRequest(CDStudent.self)
         request.predicate = NSPredicate(format: "birthday != nil AND birthday < %@", cutoff as NSDate)

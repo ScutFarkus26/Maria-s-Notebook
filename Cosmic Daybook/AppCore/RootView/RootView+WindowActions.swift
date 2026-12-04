@@ -19,7 +19,6 @@ extension RootView {
             openCommandBar: { activeSheet = .commandBar },
             newLesson: { askInThisWindow(.newLesson(defaultArea: nil, defaultSequence: nil)) },
             newStudent: { askInThisWindow(.newStudent) },
-            importStudents: { askInThisWindow(.importStudents) },
             printTomorrowsPages: { Task { await NextDayPages.printAndTell(context: dependencies.viewContext) } },
             goTo: { goInThisWindow($0) },
             openLessonsAndWork: { openLessonsAndWorkInThisWindow($0) },

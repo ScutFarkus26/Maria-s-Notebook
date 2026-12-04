@@ -51,24 +51,18 @@ struct PresentationsView: View {
     struct ViewModelDependencies: Equatable {
         let changeToken: Int
         let assignmentChangeToken: Int
-        let showTestStudents: Bool
-        let testStudentNamesRaw: String
     }
 
     var viewModelDependencies: ViewModelDependencies {
         ViewModelDependencies(
             changeToken: changeToken,
-            assignmentChangeToken: assignmentChangeToken,
-            showTestStudents: testStudents.show,
-            testStudentNamesRaw: testStudents.namesRaw
+            assignmentChangeToken: assignmentChangeToken
         )
     }
 
     // NOTE: CDWorkModel fetching is handled by the ViewModel
 
     @AppStorage(UserDefaultsKeys.planningInboxOrder) var inboxOrderRaw: String = ""
-
-    @TestStudentVisibility var testStudents
 
     /// Debounces `updateViewModel()` calls triggered by `viewModelDependencies`
     /// changes. A single CloudKit import can bump `changeToken` several times

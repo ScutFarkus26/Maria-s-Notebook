@@ -29,7 +29,7 @@ final class ClassGridScope {
     var checklistLens: ChecklistLens = .allMarks
     /// Empty shows every child.
     var childFilterIDs: Set<UUID> = []
-    /// The enrolled children the filter offers, test students left out.
+    /// The enrolled children the filter offers.
     private(set) var roster: [CDStudent] = []
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -105,12 +105,11 @@ final class ClassGridScope {
 
     /// The areas and the roster, read once when the grid opens: one distinct
     /// fetch of lesson areas and one of the enrolled children.
-    func load(context: NSManagedObjectContext, showTestStudents: Bool, testNamesRaw: String) {
+    func load(context: NSManagedObjectContext) {
         areas = Self.orderedAreas(in: context)
         let request = CDFetchRequest(CDStudent.self)
         request.predicate = CDStudent.enrolledPredicate
-        let enrolled = context.safeFetch(request).sorted(by: ClassAreaChecklistViewModel.rosterOrder)
-        roster = TestStudentsFilter.filterVisible(enrolled, show: showTestStudents, namesRaw: testNamesRaw)
+        roster = context.safeFetch(request).sorted(by: ClassAreaChecklistViewModel.rosterOrder)
         let known = Set(roster.compactMap(\.id))
         if !childFilterIDs.isSubset(of: known) { childFilterIDs.formIntersection(known) }
     }

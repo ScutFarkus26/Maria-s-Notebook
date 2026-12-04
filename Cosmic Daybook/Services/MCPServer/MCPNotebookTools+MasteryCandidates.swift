@@ -133,7 +133,7 @@ extension MCPNotebookTools {
         _ arguments: [String: JSONValue], in modelContext: NSManagedObjectContext
     ) throws -> [CDStudent] {
         let enrolled = DataQueryService(context: modelContext)
-            .fetchAllStudents(excludeTest: true, excludeWithdrawn: true)
+            .fetchAllStudents(excludeWithdrawn: true)
             .filter { $0.id != nil }
             .sorted { ($0.lastName, $0.firstName) < ($1.lastName, $1.firstName) }
         guard let reference = arguments["student"]?.stringValue?.trimmed(), !reference.isEmpty else {

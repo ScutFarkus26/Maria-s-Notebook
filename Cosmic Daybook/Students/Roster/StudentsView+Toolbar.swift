@@ -75,7 +75,6 @@ extension StudentsView {
     var addStudentMenu: some View {
         AddStudentMenu(
             onAddStudent: { showingAddStudent = true },
-            onImportCSV: { showingStudentCSVImporter = true },
             onRollover: { showingRollover = true }
         )
     }

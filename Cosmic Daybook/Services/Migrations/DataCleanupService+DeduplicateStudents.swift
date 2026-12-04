@@ -54,9 +54,10 @@ nonisolated extension DataCleanupService {
 
     /// The duplicate's next lessons and documents, onto the canonical copy.
     private static func mergeStudentLinks(canonical: CDStudent, duplicate: CDStudent) {
-        // nextLessons is a Transformable [String] stored as NSObject
-        let canonicalNext = canonical.nextLessonsArray
-        let duplicateNext = duplicate.nextLessonsArray
+        // nextLessons is a Transformable [String] stored as NSObject. Nothing
+        // on screen reads it any more; it is merged so backups keep it.
+        let canonicalNext = (canonical.nextLessons as? [String]) ?? []
+        let duplicateNext = (duplicate.nextLessons as? [String]) ?? []
         if canonicalNext.isEmpty && !duplicateNext.isEmpty {
             canonical.nextLessons = duplicateNext as NSObject
         } else if !canonicalNext.isEmpty && !duplicateNext.isEmpty {
@@ -65,8 +66,8 @@ nonisolated extension DataCleanupService {
         }
 
         // Re-point duplicate's documents to canonical student via FK
-        let existingDocIDs = Set(canonical.documents.compactMap(\.id))
-        for doc in duplicate.documents where doc.id == nil || !existingDocIDs.contains(doc.id!) {
+        let existingDocIDs = Set(canonical.fetchDocuments().compactMap(\.id))
+        for doc in duplicate.fetchDocuments() where doc.id == nil || !existingDocIDs.contains(doc.id!) {
             doc.student = canonical
         }
     }

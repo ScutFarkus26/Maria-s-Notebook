@@ -30,12 +30,11 @@ final class QuickCaptureActions {
         let newNote: () -> Void
         /// The command bar; Today's `+` menu offers it beside the five.
         var openCommandBar: () -> Void = {}
-        /// File › New Lesson… / New Student… / Import Students… and the
+        /// File › New Lesson… / New Student… and the
         /// sidebar's menus: this window goes to Lessons or Students and opens
         /// the sheet there, never another window (`WindowCreateRequests`).
         var newLesson: () -> Void = {}
         var newStudent: () -> Void = {}
-        var importStudents: () -> Void = {}
         /// File > Print Tomorrow's Pages, from this window's notebook.
         var printTomorrowsPages: () -> Void = {}
         /// The Go menu: this window switches section, never another window
@@ -67,7 +66,6 @@ final class QuickCaptureActions {
     func openCommandBar() { handlers?.openCommandBar() }
     func newLesson() { handlers?.newLesson() }
     func newStudent() { handlers?.newStudent() }
-    func importStudents() { handlers?.importStudents() }
     func printTomorrowsPages() { handlers?.printTomorrowsPages() }
     func go(to item: RootView.NavigationItem) { handlers?.goTo(item) }
     func openLessonsAndWork(_ request: AppRouter.LessonsAndWorkRequest) {

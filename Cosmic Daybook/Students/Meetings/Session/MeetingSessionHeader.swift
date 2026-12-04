@@ -92,7 +92,7 @@ struct MeetingSessionHeader<MoreMenu: View>: View {
     }
 
     private var detailText: String {
-        var parts = [student.level.rawValue]
+        var parts = [student.level.shortTitle]
         if let birthday = student.birthday {
             parts.append("\(AgeUtils.quarterRoundedAgeComponents(birthday: birthday).years)")
         }

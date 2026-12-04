@@ -44,17 +44,12 @@ final class CarriedOverPlanSweepViewModel {
 
     // MARK: - Loading
 
-    func load(
-        context: NSManagedObjectContext,
-        showTestStudents: Bool,
-        testStudentNames: String
-    ) {
+    func load(context: NSManagedObjectContext) {
         yearStart = YearPlanStaleness.currentYearStart()
         let request = CDFetchRequest(CDStudent.self)
         request.predicate = CDStudent.enrolledPredicate
         request.sortDescriptors = CDStudent.sortByName
-        let roster = context.safeFetch(request)
-            .visibleRoster(showTest: showTestStudents, testNames: testStudentNames)
+        let roster = context.safeFetch(request).visibleRoster()
         surveys = YearPlanCarryOver.survey(roster, in: context, yearStart: yearStart)
         choices = [:]
         landing = YearPlanPacing.schoolDay(
@@ -181,18 +176,13 @@ final class CarriedOverPlanSweepViewModel {
 
     /// How many carried-over entries the whole roster holds, for the Settings
     /// badge. Nil once this year's sweep has been run.
-    static func badgeCount(
-        context: NSManagedObjectContext,
-        showTestStudents: Bool,
-        testStudentNames: String
-    ) -> Int? {
+    static func badgeCount(context: NSManagedObjectContext) -> Int? {
         let year = YearPlanStaleness.schoolYear(containing: Date())
         let swept = UserDefaults.standard.object(forKey: UserDefaultsKeys.yearPlanCarryOverSweepYear) as? Int
         guard swept != year.beginYear else { return nil }
         let request = CDFetchRequest(CDStudent.self)
         request.predicate = CDStudent.enrolledPredicate
-        let roster = context.safeFetch(request)
-            .visibleRoster(showTest: showTestStudents, testNames: testStudentNames)
+        let roster = context.safeFetch(request).visibleRoster()
         let total = YearPlanCarryOver
             .survey(roster, in: context, yearStart: year.start)
             .reduce(0) { $0 + $1.count }

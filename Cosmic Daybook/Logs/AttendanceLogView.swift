@@ -9,9 +9,6 @@ struct AttendanceLogView: View {
     @Environment(\.dependencies) var dependencies
     @Environment(\.calendar) private var calendar
 
-    // Test student filtering
-    @TestStudentVisibility private var testStudents
-
     @FetchRequest(
         sortDescriptors: [NSSortDescriptor(keyPath: \CDAttendanceRecord.date, ascending: false)]
     )
@@ -136,9 +133,7 @@ struct AttendanceLogView: View {
             criteria: AttendanceLogFilter.Criteria(
                 bounds: dateRangeBounds, studentIDs: selectedStudentIDs,
                 statuses: selectedStatuses, searchText: searchText
-            ),
-            show: testStudents.show,
-            namesRaw: testStudents.namesRaw
+            )
         )
         let studentsByID = listing.studentsByID
         let records = listing.records

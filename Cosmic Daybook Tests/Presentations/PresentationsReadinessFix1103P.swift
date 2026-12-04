@@ -174,26 +174,4 @@ struct PresentationsReadinessFix1103PTests {
         #expect(vm.readyLessons.contains(next))
         #expect(!vm.blockedLessons.contains(next))
     }
-
-    @Test("A hidden test child neither holds a plan up nor counts in N of M ready")
-    func hiddenTestChildIsNotJudged() async throws {
-        let room = try Fix1103PRoom()
-        let tester = CoreDataTestHelpers.seedStudent(in: room.context, firstName: "Test", lastName: "Kid")
-        _ = try room.given([room.ada], confirmed: [room.ada])
-        let next = try room.plan([room.ada, room.maya, tester])
-        #expect(CoreDataTestHelpers.save(room.context))
-
-        let vm = PresentationsViewModel()
-        await room.update(vm, showTestStudents: false, testNames: "Test Kid")
-        #expect(vm.blockedLessons.contains(next))
-        let nextID = try #require(next.id)
-        let result = try #require(vm.blockingResults[nextID])
-        #expect(Set(result.perStudentReadiness.keys) == [try room.id(room.ada), try room.id(room.maya)])
-        #expect(result.readyStudentIDs == [try room.id(room.ada)])
-
-        let alone = try room.plan([room.ada, tester])
-        #expect(CoreDataTestHelpers.save(room.context))
-        await room.update(vm, showTestStudents: false, testNames: "Test Kid")
-        #expect(vm.readyLessons.contains(alone))
-    }
 }

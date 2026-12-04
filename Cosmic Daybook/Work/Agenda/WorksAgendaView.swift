@@ -83,7 +83,6 @@ struct WorksAgendaView: View {
     /// What the Before a Lesson pill lists, built with `partition`.
     @State var beforeLesson = BeforeLessonWork()
 
-    @TestStudentVisibility var testStudents
     @AppStorage(UserDefaultsKeys.workAgendaHideScheduled) var hideScheduled: Bool = false
     @AppStorage(UserDefaultsKeys.workAgendaVisibleKinds)
     var visibleKindsRaw: String = WorkKind.allCases.map(\.rawValue).joined(separator: ",")
@@ -179,8 +178,6 @@ struct WorksAgendaView: View {
         hasher.combine(openWork.count)
         hasher.combine(lessonChangeToken)
         hasher.combine(studentChangeToken)
-        hasher.combine(testStudents.show)
-        hasher.combine(testStudents.namesRaw)
         return hasher.finalize()
     }
 

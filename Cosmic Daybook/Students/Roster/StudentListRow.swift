@@ -1,19 +1,13 @@
 import SwiftUI
 import CoreData
-#if os(macOS)
-import AppKit
-#else
-import UIKit
-#endif
 
-/// A row in the roster list.
+/// A row in the iPhone and iPad roster.
 ///
-/// Every enrolled row reads the same whatever the sort: the child's name, any
-/// mark worth seeing today (absent, left early, a birthday this week), and a
-/// second line with the two signals a guide scans for — school days since the
-/// last lesson and when the child was last observed, in orange when either
-/// has gone stale. The sort only adds a labeled trailing value (an age, a
-/// birthday) when it orders by one; it never changes what the other text means.
+/// The child's avatar and name, "Upper · 2nd year" under it, and one line
+/// that puts today and her lessons together: "Here · Next: Bead chains Thu",
+/// or "Absent · ⚠ Last lesson 7 days ago" when she is overdue. The warning
+/// rule is the Mac table's (`RosterSignalRules`). The sort adds a labeled
+/// trailing value (an age, a birthday) only when it orders by one.
 struct StudentListRow: View {
     let student: CDStudent
     let sortOrder: SortOrder
@@ -21,15 +15,13 @@ struct StudentListRow: View {
     let signals: StudentSignals?
     var onAddObservation: (() -> Void)?
     var onGiveLesson: (() -> Void)?
+    /// The moment the row is read at; a parameter so pictures and tests can fix it.
+    var now = Date()
 
     @Environment(\.calendar) private var calendar
 
-    private var presence: StudentSignals.Presence { signals?.presence ?? .unmarked }
-    private var isAway: Bool { presence == .absent || presence == .leftEarly }
-
-    private var soonBirthdayDays: Int? {
-        guard !student.hasLeft() else { return nil }
-        return RosterSignalRules.daysUntilSoonBirthday(student.birthday, calendar: calendar)
+    private var birthdays: [String] {
+        RosterSignalText.soonBirthdays(of: student, calendar: calendar, today: now)
     }
 
     // MARK: - Body
@@ -37,15 +29,6 @@ struct StudentListRow: View {
     var body: some View {
         HStack(spacing: 12) {
             StudentAvatarView(student: student, size: 40)
-                .opacity(isAway ? 0.55 : 1)
-                .overlay(alignment: .bottomTrailing) {
-                    if presence == .here {
-                        Circle()
-                            .fill(.green)
-                            .frame(width: 11, height: 11)
-                            .overlay(Circle().stroke(.background, lineWidth: 1.5))
-                    }
-                }
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
@@ -54,16 +37,19 @@ struct StudentListRow: View {
                         .foregroundStyle(student.hasLeft() ? .secondary : .primary)
                         .lineLimit(1)
                         .layoutPriority(1)
-                    if let tag = presenceTag {
-                        RosterTag(text: tag, tint: .secondary)
-                    }
-                    if let days = soonBirthdayDays {
-                        RosterTag(text: RosterSignalText.birthday(inDays: days, calendar: calendar), tint: .orange)
+                    ForEach(birthdays, id: \.self) { birthday in
+                        RosterTag(text: birthday, tint: .orange)
                     }
                 }
-                secondLine
+                Text(student.levelAndYearShort(on: now, calendar: calendar))
                     .font(AppTheme.ScaledFont.caption)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
+                // Two lines on a narrow phone, so an overdue mark at the end is never cut off.
+                signalLine
+                    .font(AppTheme.ScaledFont.caption)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 8)
@@ -79,43 +65,50 @@ struct StudentListRow: View {
         .padding(.horizontal, 8)
         .contentShape(Rectangle())
         .hoverableRow()
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityDescription)
-        .contextMenu { contextMenu }
+        .contextMenu {
+            StudentRowMenu(student: student, onAddObservation: onAddObservation, onGiveLesson: onGiveLesson)
+        }
     }
 
     // MARK: - Pieces
 
-    private var presenceTag: String? {
-        switch presence {
-        case .absent: return "Absent"
-        case .leftEarly: return "Left Early"
-        case .here, .unmarked: return nil
-        }
-    }
-
+    /// "Here · Next: Bead chains Thu · ⚠ Never observed".
     @ViewBuilder
-    private var secondLine: some View {
+    private var signalLine: some View {
         if let signals {
-            let lesson = Text(RosterSignalText.lesson(signals.schoolDaysSinceLesson))
-                .foregroundStyle(signals.isDueForLesson ? Color.orange : Color.secondary)
-                .fontWeight(signals.isDueForLesson ? .semibold : .regular)
-            let observed = Text(RosterSignalText.observed(signals.lastObserved, calendar: calendar))
-                .foregroundStyle(signals.isObservationStale(calendar: calendar) ? Color.orange : Color.secondary)
-            // One line where it fits; in a narrow sidebar, one signal per line
-            // rather than cutting the second off.
-            ViewThatFits(in: .horizontal) {
-                Text("\(lesson)\(Text(" · ").foregroundStyle(.tertiary))\(observed)")
-                    .fixedSize()
-                VStack(alignment: .leading, spacing: 1) {
-                    lesson
-                    observed
-                }
-            }
+            signalText(signals)
         } else {
             Text(student.isTransferred ? "Transferred" : "Withdrawn")
                 .foregroundStyle(.tertiary)
         }
+    }
+
+    private func signalText(_ signals: StudentSignals) -> Text {
+        let parts = RosterSignalText.compactParts(signals, now: now, calendar: calendar)
+        var pieces: [Text] = []
+        if let today = parts.today {
+            pieces.append(
+                Text(today)
+                    .foregroundStyle(RosterStyle.color(RosterSignalText.tone(signals.presence)))
+                    .fontWeight(.semibold)
+            )
+        }
+        pieces.append(overdueText(parts.lesson, overdue: parts.lessonOverdue))
+        if let observation = parts.observation {
+            pieces.append(overdueText(observation, overdue: true))
+        }
+        let separator = Text(" · ").foregroundStyle(.tertiary)
+        return pieces.dropFirst().reduce(pieces[0]) { line, piece in Text("\(line)\(separator)\(piece)") }
+    }
+
+    private func overdueText(_ text: String, overdue: Bool) -> Text {
+        guard overdue else { return Text(text).foregroundStyle(.secondary) }
+        // A word joiner and a no-break space keep the mark on the same line as its words.
+        return Text("\(Image(systemName: "exclamationmark.triangle.fill"))\u{2060}\u{00A0}\(text)")
+            .foregroundStyle(RosterStyle.overdue)
+            .fontWeight(.semibold)
     }
 
     /// The labeled value of the active sort, when it sorts by one.
@@ -133,8 +126,35 @@ struct StudentListRow: View {
         }
     }
 
-    @ViewBuilder
-    private var contextMenu: some View {
+    private var accessibilityDescription: String {
+        var parts = [student.fullName, student.levelAndYearShort(on: now, calendar: calendar)]
+        parts.append(contentsOf: birthdays)
+        if let signals {
+            parts.append(RosterSignalText.todaySpoken(signals.presence))
+            parts.append(RosterSignalText.lastLessonSpoken(
+                signals.lastLesson, overdue: signals.isLessonOverdue, now: now, calendar: calendar
+            ))
+            parts.append(RosterSignalText.upNextSpoken(signals.nextLesson, now: now, calendar: calendar))
+            parts.append(RosterSignalText.observedSpoken(
+                signals.lastObserved, overdue: signals.isObservationOverdue(now: now, calendar: calendar),
+                now: now, calendar: calendar
+            ))
+            parts.append(RosterSignalText.workSpoken(signals.openWorkCount))
+        } else {
+            parts.append(student.isTransferred ? "transferred" : "withdrawn")
+        }
+        if let sortAccessory { parts.append(sortAccessory) }
+        return parts.joined(separator: ", ")
+    }
+}
+
+/// A child's quick actions, the same from the Mac table and the list rows.
+struct StudentRowMenu: View {
+    let student: CDStudent
+    var onAddObservation: (() -> Void)?
+    var onGiveLesson: (() -> Void)?
+
+    var body: some View {
         if let onAddObservation {
             Button("Add Observation", systemImage: "square.and.pencil", action: onAddObservation)
         }
@@ -153,27 +173,6 @@ struct StudentListRow: View {
             Pasteboard.copy(student.fullName)
         }
     }
-
-    private var accessibilityDescription: String {
-        var parts = [student.fullName]
-        switch presence {
-        case .here: parts.append("here today")
-        case .absent: parts.append("absent today")
-        case .leftEarly: parts.append("left early today")
-        case .unmarked: break
-        }
-        if let days = soonBirthdayDays {
-            parts.append(RosterSignalText.birthday(inDays: days, calendar: calendar))
-        }
-        if let signals {
-            parts.append(RosterSignalText.lesson(signals.schoolDaysSinceLesson))
-            parts.append(RosterSignalText.observed(signals.lastObserved, calendar: calendar))
-        } else {
-            parts.append(student.isTransferred ? "transferred" : "withdrawn")
-        }
-        if let sortAccessory { parts.append(sortAccessory) }
-        return parts.joined(separator: ", ")
-    }
 }
 
 // The `#Preview` closure is expanded and type-checked in every compiler job
@@ -191,11 +190,15 @@ private struct StudentListRowPreview: View {
         return List {
             StudentListRow(
                 student: student, sortOrder: .alphabetical,
-                signals: StudentSignals(presence: .here, schoolDaysSinceLesson: 2, lastObserved: Date())
+                signals: StudentSignals(
+                    presence: .here,
+                    lastLesson: .init(name: "Clauses", area: "Language", date: Date(), schoolDays: 0),
+                    lastObserved: Date()
+                )
             )
             StudentListRow(
                 student: student, sortOrder: .age,
-                signals: StudentSignals(presence: .absent, schoolDaysSinceLesson: 11, lastObserved: nil)
+                signals: StudentSignals(presence: .absent, lastLesson: nil, lastObserved: nil)
             )
         }
         .previewEnvironment(using: stack)

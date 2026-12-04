@@ -44,9 +44,8 @@ extension MCPNotebookTools {
     ) throws -> String {
         let area = try resolveArea(try requireString(arguments, "area"), from: allCurriculumLessons(in: modelContext))
         let input = CurriculumMapLoader.snapshot(in: modelContext)
-        let hidden = TestStudentsFilter.normalizedHiddenNames()
         let students = input.students
-            .filter { $0.isEnrolled && !hidden.contains($0.fullName.normalizedForComparison()) }
+            .filter(\.isEnrolled)
             .sorted(by: enrollmentOrder)
         guard !students.isEmpty else { return "No enrolled students." }
         let areaLessons = input.lessons.filter { sameFiling($0.area, area) }

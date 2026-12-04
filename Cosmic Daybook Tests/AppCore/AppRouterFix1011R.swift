@@ -53,19 +53,14 @@ struct AppRouterFix1011R {
         #endif
     }
 
-    // MARK: - #3 New Student / Import Students
+    // MARK: - #3 New Student
 
-    @Test("New Student and Import Students go to Students as well as asking for their sheet")
+    @Test("New Student goes to Students as well as asking for its sheet")
     func studentRequestsNavigate() {
         let router = AppRouter()
         router.requestNewStudent()
         #expect(router.selectedNavItem == .students)
         #expect(router.navigationDestination == .newStudent)
-
-        let other = AppRouter()
-        other.requestImportStudents()
-        #expect(other.selectedNavItem == .students)
-        #expect(other.navigationDestination == .importStudents)
     }
 
     // MARK: - #4 Requests made while the app is still opening

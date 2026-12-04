@@ -9,8 +9,7 @@ import Testing
 // old order number, so it tied with or jumped ahead of lessons already there.
 // It now lands last, as Add Lesson and a drag place it.
 //
-// #16: the Lesson Journey named and counted hidden test students and
-// children who left.
+// #16: the Lesson Journey named and counted children who left.
 //
 // #17's tests (the form's Pages file Import… and Remove) went with the form's
 // Pages file, retired in plan "Library essentials", Step 4.
@@ -94,8 +93,8 @@ struct LessonPageFix1103LTests {
 
     // MARK: - #16 The Lesson Journey's roster
 
-    @Test("The Lesson Journey shows enrolled, visible children only")
-    func journeyShowsEnrolledVisibleChildren() throws {
+    @Test("The Lesson Journey shows enrolled children only")
+    func journeyShowsEnrolledChildren() throws {
         let context = try CoreDataTestHelpers.makeContext()
         let maya = CoreDataTestHelpers.seedStudent(in: context, firstName: "Maya", lastName: "Stein")
         let left = CoreDataTestHelpers.seedStudent(
@@ -104,11 +103,7 @@ struct LessonPageFix1103LTests {
         let moved = CoreDataTestHelpers.seedStudent(
             in: context, firstName: "Noa", lastName: "Katz", enrollmentStatus: .transferred
         )
-        let test = CoreDataTestHelpers.seedStudent(in: context, firstName: "Lil Dan", lastName: "D")
-
-        let shown = LessonJourneyTimeline.shownStudents(
-            [maya, left, moved, test], showTestStudents: false, testStudentNames: "Lil Dan D"
-        )
+        let shown = LessonJourneyTimeline.shownStudents([maya, left, moved])
         #expect(shown.map(\.shortName) == ["Maya S"])
     }
 }

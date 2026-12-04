@@ -78,13 +78,14 @@ struct WorkCheckInFollowUp: Identifiable {
 
 enum TodayFollowUpLoader {
 
-    /// Every former student — withdrawn or transferred — in `roster`, keyed
-    /// by id. Pure: the roster is the view model's snapshot
-    /// (`TodayCacheManager.departedStudents`), not a fetch of its own.
-    static func departedStudents(in roster: [CDStudent]) -> [UUID: CDStudent] {
-        let enrolled = CDStudent.EnrollmentStatus.enrolled.rawValue
+    /// Every former student in `roster` — one who had left by `now`
+    /// (`CDStudent.hasLeft(by:)`) — keyed by id. A child whose last day is
+    /// still ahead is in the enrolled cache instead. Pure: the roster is the
+    /// view model's snapshot (`TodayCacheManager.departedStudents`), not a
+    /// fetch of its own.
+    static func departedStudents(in roster: [CDStudent], now: Date = Date()) -> [UUID: CDStudent] {
         var byID: [UUID: CDStudent] = [:]
-        for student in roster where student.enrollmentStatusRaw != enrolled {
+        for student in roster where student.hasLeft(by: now) {
             guard let id = student.id else { continue }
             byID[id] = student
         }
@@ -134,9 +135,9 @@ enum TodayFollowUpLoader {
                 guard let student = studentsByID[id] ?? departedStudentsByID[id] else { return nil }
                 return (id, student)
             }
-            // No child the notebook knows (a hidden test id, or garbage) —
-            // the same rule the agenda applies. A copy is its owner's, so a
-            // hidden test child's copy goes even when it names classmates.
+            // No child the notebook knows (a garbage id) — the same rule the
+            // agenda applies. A copy is its owner's, so an unknown child's
+            // copy goes even when it names classmates.
             guard !named.isEmpty else { continue }
             guard levelFilter == .all || named.contains(where: { levelFilter.matches($0.student.level) }) else {
                 continue

@@ -37,7 +37,6 @@ enum SettingsCopy {
         case maintenance
         case cleanUp
         case libraryCheck
-        case testStudents
 
         var id: String { rawValue }
 
@@ -52,8 +51,7 @@ enum SettingsCopy {
                 return .lookAndFeel
             case .appleIntelligence, .siri, .appleCalendar, .tide, .claudeDesktop:
                 return .intelligence
-            case .iCloud, .backups, .settingsTransfer, .syncHistory, .maintenance, .cleanUp, .libraryCheck,
-                 .testStudents:
+            case .iCloud, .backups, .settingsTransfer, .syncHistory, .maintenance, .cleanUp, .libraryCheck:
                 return .syncBackup
             }
         }
@@ -81,7 +79,6 @@ enum SettingsCopy {
             case .maintenance: return "If sync gets stuck"
             case .cleanUp: return "Clean up leftovers"
             case .libraryCheck: return "Library check"
-            case .testStudents: return "Test students"
             }
         }
 
@@ -108,7 +105,6 @@ enum SettingsCopy {
             case .maintenance: return "wrench.and.screwdriver.fill"
             case .cleanUp: return "sparkles"
             case .libraryCheck: return "checklist"
-            case .testStudents: return "person.2.slash"
             }
         }
 
@@ -171,22 +167,14 @@ enum SettingsCopy {
             case .libraryCheck:
                 return ["Lessons", "Duplicate lessons", "Same name", "Untitled", "Album order", "No pages", "Strands",
                         "Check the library"]
-            case .testStudents:
-                return ["Show test students", "Debug"]
             }
         }
 
-        /// Whether this build shows the card: Claude Desktop is Mac-only, test students debug-only.
+        /// Whether this build shows the card: Claude Desktop and Clean Up are Mac-only.
         var isAvailable: Bool {
             switch self {
             case .claudeDesktop, .cleanUp:
                 #if os(macOS)
-                return true
-                #else
-                return false
-                #endif
-            case .testStudents:
-                #if DEBUG
                 return true
                 #else
                 return false

@@ -1,5 +1,6 @@
 // ParentCommunicationEntity.swift
-// Core Data entity for tracking parent communications (drafts and sent).
+// Core Data entity for parent communications (drafts and sent). Nothing in the
+// app makes or shows these any more; the entity stays for sync and backups.
 
 import Foundation
 import CoreData
@@ -25,38 +26,6 @@ nonisolated public class CDParentCommunication: NSManagedObject {
     @NSManaged public var includeStudentReflection: Bool
     @NSManaged public var attachPDF: Bool
 
-    // MARK: - Computed Properties
-
-    var communicationType: CommunicationType {
-        get { CommunicationType(rawValue: communicationTypeRaw) ?? .custom }
-        set { communicationTypeRaw = newValue.rawValue }
-    }
-
-    /// Review status; `sentAt` remains the authoritative sent marker.
-    var status: MonthlyReportStatus {
-        get {
-            if sentAt != nil { return .sent }
-            return MonthlyReportStatus(rawValue: statusRaw) ?? .draft
-        }
-        set { statusRaw = newValue.rawValue }
-    }
-
-    /// Evidence references ("kind:uuid") backing the narrative, stored as a JSON string array.
-    var includedRefs: [String] {
-        get {
-            guard let data = includedItemRefs.data(using: .utf8), !includedItemRefs.isEmpty else { return [] }
-            return (try? JSONDecoder().decode([String].self, from: data)) ?? []
-        }
-        set {
-            guard let data = try? JSONEncoder().encode(newValue),
-                  let json = String(data: data, encoding: .utf8) else {
-                includedItemRefs = ""
-                return
-            }
-            includedItemRefs = json
-        }
-    }
-
     // MARK: - Convenience Initializer
 
     @discardableResult
@@ -68,45 +37,17 @@ nonisolated public class CDParentCommunication: NSManagedObject {
         self.templateName = ""
         self.subject = ""
         self.body = ""
-        self.communicationTypeRaw = CommunicationType.custom.rawValue
+        self.communicationTypeRaw = "custom"
         self.sentAt = nil
         self.createdAt = Date()
         self.modifiedAt = Date()
         self.notes = ""
         self.monthKey = nil
-        self.statusRaw = MonthlyReportStatus.draft.rawValue
+        self.statusRaw = "draft"
         self.recipientsSnapshot = ""
         self.includedItemRefs = ""
         self.aiGenerated = false
         self.includeStudentReflection = false
         self.attachPDF = false
-    }
-
-    // MARK: - Fetching
-
-    /// The monthly report row for one student and month, if it exists.
-    nonisolated static func monthlyReportRequest(studentID: String, monthKey: String) -> NSFetchRequest<CDParentCommunication> {
-        let request = CDFetchRequest(CDParentCommunication.self)
-        request.predicate = NSPredicate(
-            format: "studentID == %@ AND monthKey == %@ AND communicationTypeRaw == %@",
-            studentID, monthKey, CommunicationType.monthlyReport.rawValue
-        )
-        request.fetchLimit = 1
-        return request
-    }
-}
-
-/// Lifecycle of a monthly parent report draft.
-enum MonthlyReportStatus: String, CaseIterable, Sendable {
-    case draft
-    case reviewed
-    case sent
-
-    var displayName: String {
-        switch self {
-        case .draft: return "Draft"
-        case .reviewed: return "Reviewed"
-        case .sent: return "Sent"
-        }
     }
 }

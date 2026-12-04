@@ -25,7 +25,7 @@ extension MCPNotebookTools {
             title: "List Guardians",
             description: "The guardians on file: name, relationship, email, and whether they "
                 + "receive reports. For one student (any child, including one who has left), or "
-                + "the whole class (the children enrolled now, less hidden test students).",
+                + "the whole class (the children enrolled now).",
             inputSchema: [
                 "type": "object",
                 "properties": [

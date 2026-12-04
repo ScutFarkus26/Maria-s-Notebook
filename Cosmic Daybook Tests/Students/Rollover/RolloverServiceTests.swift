@@ -205,7 +205,7 @@ struct FormerStudentRosterTests {
         let active = StudentsViewModel.filteredStudents(all, filter: .all, sortOrder: .alphabetical)
         #expect(active.map(\.firstName) == ["Active"])
 
-        let former = StudentsViewModel.filteredStudents(all, filter: .withdrawn, sortOrder: .alphabetical)
+        let former = StudentsViewModel.filteredStudents(all, filter: .all, sortOrder: .alphabetical, former: true)
         #expect(Set(former.map(\.firstName)) == ["Trans", "With"])
     }
 
@@ -227,15 +227,5 @@ struct FormerStudentRosterTests {
         #expect(LevelFilter.adolescent.matches(.adolescent))
         #expect(!LevelFilter.adolescent.matches(.upper))
         #expect(LevelFilter.all.matches(.adolescent))
-    }
-
-    @Test("CSV level parsing accepts adolescent synonyms")
-    func parseLevelAdolescent() {
-        #expect(StudentCSVImporter.parseLevel(from: "Adolescent") == .adolescent)
-        #expect(StudentCSVImporter.parseLevel(from: "adol") == .adolescent)
-        #expect(StudentCSVImporter.parseLevel(from: "12-15") == .adolescent)
-        #expect(StudentCSVImporter.parseLevel(from: "Erdkinder") == .adolescent)
-        #expect(StudentCSVImporter.parseLevel(from: "lower el") == .lower)
-        #expect(StudentCSVImporter.parseLevel(from: "nonsense") == nil)
     }
 }

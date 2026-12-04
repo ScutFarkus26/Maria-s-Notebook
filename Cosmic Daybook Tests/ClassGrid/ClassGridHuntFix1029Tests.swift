@@ -65,7 +65,7 @@ struct ClassGridHuntFix1029Tests {
         viewModel.collapsedSequencesDefaults = defaults
         viewModel.selectedArea = "Math"
         viewModel.loadData(context: context)
-        viewModel.applyVisibilityFilter(context: context, show: true, namesRaw: "")
+        viewModel.applyVisibilityFilter(context: context)
         return Fixture(
             viewModel: viewModel, context: context,
             ada: students[0], bruno: students[1], chava: students[2], decimal: decimal

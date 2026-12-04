@@ -50,9 +50,6 @@ extension PresentationDetailContentView {
                 showRescheduleSheet = true
             }
         }
-        Button("Find Students…", systemImage: "person.badge.plus") {
-            vm.showingFindStudentsSheet = true
-        }
         if selectedStudentsList.count > 1 && !vm.isPresented {
             Button("Split Off to a Different Group…", systemImage: "person.2.slash") {
                 openMoveStudentsSheet()
@@ -239,9 +236,6 @@ extension PresentationDetailContentView {
             onSplit: { openMoveStudentsSheet(preselecting: $0) },
             addButton: { addChildrenButton }
         )
-        .sheet(isPresented: $vm.showingFindStudentsSheet) {
-            findStudentsSheet
-        }
     }
 
     var addChildrenButton: some View {
@@ -286,15 +280,11 @@ extension PresentationDetailContentView {
             onOpenPicker: { vm.showingStudentPickerPopover = true },
             onOpenMove: { openMoveStudentsSheet() },
             canMoveStudents: false,
-            onOpenFindStudents: { vm.showingFindStudentsSheet = true },
             onOpenMoveAbsent: {},
             canMoveAbsentStudents: false
         )
         .popover(isPresented: $vm.showingStudentPickerPopover, arrowEdge: .top) {
             studentPickerPopover
-        }
-        .sheet(isPresented: $vm.showingFindStudentsSheet) {
-            findStudentsSheet
         }
     }
 
@@ -314,24 +304,6 @@ extension PresentationDetailContentView {
         )
         .padding(12)
         .frame(minWidth: 320)
-    }
-
-    var findStudentsSheet: some View {
-        LiveLessonAssignments { allLessonAssignments in
-            FindStudentsSheet(
-                lessonID: vm.editingLessonID,
-                existingStudentIDs: vm.selectedStudentIDs,
-                allStudents: studentsAll,
-                allLessonAssignments: allLessonAssignments,
-                onAdd: { newIDs in
-                    vm.selectedStudentIDs.formUnion(newIDs)
-                    vm.showingFindStudentsSheet = false
-                },
-                onCancel: { vm.showingFindStudentsSheet = false }
-            )
-        }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
     }
 
     func openMoveStudentsSheet(preselecting id: UUID? = nil) {

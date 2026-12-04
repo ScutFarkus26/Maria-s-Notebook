@@ -43,24 +43,23 @@ enum SiriHost {
     }
 
     /// The children Siri can name: enrolled, or leaving but still on today's
-    /// roll (`SiriAttendance.nameable`), with test students hidden.
+    /// roll (`SiriAttendance.nameable`).
     static func roster(in context: NSManagedObjectContext) -> [CDStudent] {
         let students = DataQueryService(context: context)
-            .fetchAllStudents(excludeTest: true, excludeWithdrawn: false, sortBy: CDStudent.sortByName)
+            .fetchAllStudents(excludeWithdrawn: false, sortBy: CDStudent.sortByName)
         return SiriAttendance.nameable(students, in: context)
     }
 
     /// Who Siri looks through when no one on the roll has the name: "Open
-    /// Leah" still finds a child who has left, test students aside (the roll
-    /// hides them too). Not on a locked iPhone, where here and late run:
-    /// "Leah isn't in the class anymore" would tell anyone nearby that she
-    /// has left, which is why the Assistant never looks.
+    /// Leah" still finds a child who has left. Not on a locked iPhone, where
+    /// here and late run: "Leah isn't in the class anymore" would tell anyone
+    /// nearby that she has left, which is why the Assistant never looks.
     static func formerStudents(in context: NSManagedObjectContext) -> [CDStudent] {
         #if os(iOS)
         guard UIApplication.shared.isProtectedDataAvailable else { return [] }
         #endif
         return DataQueryService(context: context)
-            .fetchAllStudents(excludeTest: true, excludeWithdrawn: false, sortBy: CDStudent.sortByName)
+            .fetchAllStudents(excludeWithdrawn: false, sortBy: CDStudent.sortByName)
     }
 
     /// A child who has left is refused by name ("isn't in the class

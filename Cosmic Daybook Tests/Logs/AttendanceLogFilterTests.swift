@@ -8,8 +8,6 @@ import Testing
 private struct OldAttendanceLog {
     let allRecords: [CDAttendanceRecord]
     let roster: [CDStudent]
-    let show: Bool
-    let namesRaw: String
     let selectedStudentIDs: Set<UUID>
     let selectedStatuses: Set<AttendanceStatus>
     let selectedDateRange: AttendanceLogView.DateRangeFilter
@@ -20,13 +18,10 @@ private struct OldAttendanceLog {
     let now: Date
 
     var students: [CDStudent] {
-        let scoped: [CDStudent]
         if let bounds = dateRangeBounds {
-            scoped = roster.filterActive(in: DateRange(start: bounds.start, end: bounds.end))
-        } else {
-            scoped = roster
+            return roster.filterActive(in: DateRange(start: bounds.start, end: bounds.end))
         }
-        return TestStudentsFilter.filterVisible(scoped, show: show, namesRaw: namesRaw)
+        return roster
     }
 
     var studentsByID: [UUID: CDStudent] {
@@ -117,9 +112,8 @@ private struct LogCase: CustomStringConvertible {
     let search: String
     let studentIDs: Set<UUID>
     let statuses: Set<AttendanceStatus>
-    let show: Bool
     var description: String {
-        "\(range.rawValue) search=\(search) students=\(studentIDs.count) statuses=\(statuses) show=\(show)"
+        "\(range.rawValue) search=\(search) students=\(studentIDs.count) statuses=\(statuses)"
     }
 }
 
@@ -194,18 +188,14 @@ struct AttendanceLogFilterTests {
     }
 
     /// Every timeframe, with and without a search (either case, a full short
-    /// name, a miss), a student filter, a status filter, and test students.
+    /// name, a miss), a student filter and a status filter.
     private func allCases(mayaID: UUID) -> [LogCase] {
         var cases: [LogCase] = []
         for range in AttendanceLogView.DateRangeFilter.allCases {
             for search in ["", "ma", "MA", "avi c", "zzz"] {
                 for studentIDs in [Set<UUID>(), [mayaID]] {
                     for statuses in [Set<AttendanceStatus>(), [.absent, .tardy]] {
-                        for show in [false, true] {
-                            cases.append(LogCase(
-                                range: range, search: search, studentIDs: studentIDs, statuses: statuses, show: show
-                            ))
-                        }
+                        cases.append(LogCase(range: range, search: search, studentIDs: studentIDs, statuses: statuses))
                     }
                 }
             }
@@ -216,9 +206,8 @@ struct AttendanceLogFilterTests {
     /// Runs one case both ways and compares; returns whether it listed anything.
     private func compare(_ testCase: LogCase, _ fixture: Fixture, window custom: (Date, Date)) -> Bool {
         let calendar = AppCalendar.shared
-        let namesRaw = TestStudentsFilter.defaultNames
         let old = OldAttendanceLog(
-            allRecords: fixture.records, roster: fixture.roster, show: testCase.show, namesRaw: namesRaw,
+            allRecords: fixture.records, roster: fixture.roster,
             selectedStudentIDs: testCase.studentIDs, selectedStatuses: testCase.statuses,
             selectedDateRange: testCase.range, customStartDate: custom.0, customEndDate: custom.1,
             searchText: testCase.search, calendar: calendar, now: fixture.now
@@ -226,9 +215,7 @@ struct AttendanceLogFilterTests {
         let bounds = AttendanceLogFilter.bounds(
             for: testCase.range, customStart: custom.0, customEnd: custom.1, calendar: calendar, now: fixture.now
         )
-        let students = AttendanceLogFilter.students(
-            from: fixture.roster, bounds: bounds, show: testCase.show, namesRaw: namesRaw
-        )
+        let students = AttendanceLogFilter.students(from: fixture.roster, bounds: bounds)
         let byID = AttendanceLogFilter.studentsByID(students)
         let records = AttendanceLogFilter.records(
             fixture.records,
@@ -265,7 +252,7 @@ struct AttendanceLogFilterTests {
         let fixture = try seed(in: context)
         let custom = try (CoreDataTestHelpers.day("2026-08-15"), CoreDataTestHelpers.day("2026-09-02"))
         let cases = allCases(mayaID: try #require(fixture.maya.id))
-        #expect(cases.count == 200)
+        #expect(cases.count == 100)
         let listed = cases.filter { compare($0, fixture, window: custom) }.count
         // The fixture exercises real rows, not just empty results.
         #expect(listed >= 40)

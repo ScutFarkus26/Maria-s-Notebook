@@ -38,7 +38,7 @@ enum ClassGridStrandPicks {
         let subjects = subjects(forArea: area)
         guard !subjects.isEmpty else { return Current() }
         let loader = UpNextLoader(context: context, ledger: ledger)
-        let students = DataQueryService(context: context).fetchAllStudents(excludeTest: true, excludeWithdrawn: true)
+        let students = DataQueryService(context: context).fetchAllStudents(excludeWithdrawn: true)
         let line = students.filter { $0.level == .upper }.compactMap { $0.id?.uuidString }
         let library = loader.lineLibrary()
         let index = PresentationRecordIndex(students: Set(line), in: context)

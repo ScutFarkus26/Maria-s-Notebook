@@ -34,19 +34,14 @@ final class CurriculumMapStore {
         generation += 1
         let myGeneration = generation
         isLoading = input == nil
-        let hiddenNames = TestStudentsFilter.normalizedHiddenNames()
 
         let background = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
         background.persistentStoreCoordinator = coordinator
         background.undoManager = nil
-        var snapshot = await background.perform {
+        let snapshot = await background.perform {
             CurriculumMapLoader.snapshot(in: background)
         }
         guard myGeneration == generation else { return }
-
-        if !hiddenNames.isEmpty {
-            snapshot.students.removeAll { hiddenNames.contains($0.fullName.normalizedForComparison()) }
-        }
         input = snapshot
         cellsByStudent = [:]
         allCells = nil

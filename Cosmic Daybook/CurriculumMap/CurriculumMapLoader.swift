@@ -27,6 +27,34 @@ nonisolated enum CurriculumMapLoader {
         return input
     }
 
+    /// One child's snapshot: every lesson, and only her records, for a screen
+    /// about her alone (the Learning tab). `ClassGridEngine.cells(for:input:)`
+    /// over it gives the cells the classroom snapshot gives her. The roster of
+    /// a presentation is an encoded list, so the given presentations are read
+    /// whole and narrowed in memory; her work brings the rows beside it that
+    /// tell a classmate's copy from a row she shares
+    /// (`WorkOwnership.Reader(covering:in:)`). Call inside `context.perform`.
+    static func snapshot(forStudent studentID: UUID, in context: NSManagedObjectContext) -> CurriculumMapInput {
+        let key = studentID.uuidString
+        var input = CurriculumMapInput()
+        input.lessons = lessons(in: context)
+        input.students = students(matching: NSPredicate(format: "id == %@", studentID as CVarArg), in: context)
+        input.presentations = presentations(in: context).filter { $0.studentIDs.contains(studentID) }
+        input.masteries = masteries(matching: NSPredicate(format: "studentID ==[c] %@", key), in: context)
+        let request = workRequest()
+        request.predicate = NSPredicate(format: "studentID ==[c] %@ OR ANY participants.studentID ==[c] %@", key, key)
+        let rows = context.safeFetch(request)
+        input.work = workRefs(rows, ownership: WorkOwnership.Reader(covering: rows, in: context))
+        var ownerByWork: [String: UUID] = [:]
+        for row in rows {
+            guard let id = row.id?.uuidString, let owner = UUID(uuidString: row.studentID) else { continue }
+            ownerByWork[id] = owner
+        }
+        input.practice = practice(onWork: ownerByWork, in: context)
+        input.recalls = recalls(matching: NSPredicate(format: "studentID ==[c] %@", key), in: context)
+        return input
+    }
+
     // MARK: - Tables
 
     /// The lessons a child can be given: a note for the guide
@@ -58,8 +86,11 @@ nonisolated enum CurriculumMapLoader {
         )
     }
 
-    private static func students(in context: NSManagedObjectContext) -> [CurriculumStudentRef] {
+    private static func students(
+        matching predicate: NSPredicate? = nil, in context: NSManagedObjectContext
+    ) -> [CurriculumStudentRef] {
         let request = CDFetchRequest(CDStudent.self)
+        request.predicate = predicate
         return context.safeFetch(request).compactMap { student in
             guard let id = student.id else { return nil }
             return CurriculumStudentRef(
@@ -93,8 +124,11 @@ nonisolated enum CurriculumMapLoader {
         }
     }
 
-    private static func masteries(in context: NSManagedObjectContext) -> [CurriculumMasteryRef] {
+    private static func masteries(
+        matching predicate: NSPredicate? = nil, in context: NSManagedObjectContext
+    ) -> [CurriculumMasteryRef] {
         let request = CDFetchRequest(CDLessonPresentation.self)
+        request.predicate = predicate
         request.fetchBatchSize = 200
         return context.safeFetch(request).compactMap { record in
             guard let id = record.id,
@@ -128,11 +162,14 @@ nonisolated enum CurriculumMapLoader {
 
     private static func work(in context: NSManagedObjectContext) -> [CurriculumWorkRef] {
         let rows = context.safeFetch(workRequest())
-        // Whose each row is: the one ownership rule's two facts about a row,
-        // read here so the engine can apply it to the snapshot
-        // (`WorkOwnership.work(of:among:)`).
-        let ownership = WorkOwnership.Reader(rows: rows)
-        return rows.compactMap { work in
+        return workRefs(rows, ownership: WorkOwnership.Reader(rows: rows))
+    }
+
+    /// Whose each row is: the one ownership rule's two facts about a row,
+    /// read here so the engine can apply it to the snapshot
+    /// (`WorkOwnership.work(of:among:)`).
+    private static func workRefs(_ rows: [CDWorkModel], ownership: WorkOwnership.Reader) -> [CurriculumWorkRef] {
+        rows.compactMap { work in
             guard let id = work.id, let lessonID = UUID(uuidString: work.lessonID) else { return nil }
             let participants = (work.participants?.allObjects as? [CDWorkParticipantEntity]) ?? []
             var studentIDs: [UUID] = participants.compactMap { UUID(uuidString: $0.studentID) }
@@ -172,8 +209,34 @@ nonisolated enum CurriculumMapLoader {
         }
     }
 
-    private static func recalls(in context: NSManagedObjectContext) -> [CurriculumRecallRef] {
+    /// Practice on the rows in `ownerByWork` (work id → its owner), counted
+    /// for the owner as `practice(in:)` counts it, without a fetch per row.
+    private static func practice(
+        onWork ownerByWork: [String: UUID], in context: NSManagedObjectContext
+    ) -> [CurriculumPracticeRef] {
+        guard !ownerByWork.isEmpty else { return [] }
+        let request = CDFetchRequest(CDWorkCheckIn.self)
+        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            CDWorkCheckIn.practicePredicate,
+            NSPredicate(format: "workID IN[c] %@", Array(ownerByWork.keys))
+        ])
+        return context.safeFetch(request).compactMap { checkIn in
+            guard let id = checkIn.id, let workID = UUID(uuidString: checkIn.workID) else { return nil }
+            let owner = ownerByWork[workID.uuidString]
+            return CurriculumPracticeRef(
+                id: id,
+                date: checkIn.date,
+                studentIDs: owner.map { [$0] } ?? [],
+                workIDs: [workID]
+            )
+        }
+    }
+
+    private static func recalls(
+        matching predicate: NSPredicate? = nil, in context: NSManagedObjectContext
+    ) -> [CurriculumRecallRef] {
         let request = CDFetchRequest(CDLessonRecallCheck.self)
+        request.predicate = predicate
         request.fetchBatchSize = 200
         return context.safeFetch(request).compactMap { check in
             guard let id = check.id,

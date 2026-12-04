@@ -31,19 +31,12 @@ struct SchedulePresentationSheet: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dependencies) private var dependencies
 
-    // Test student filtering
-    @TestStudentVisibility private var testStudents
-
-    // Filter out test students when setting is disabled.
     // A child who has left the classroom is deliberately NOT filtered out here:
     // `StudentPickerModel` lists her disabled with the reason, which is the
     // whole point — a departure should be visible where the group is formed,
     // not a silent gap in the roster.
     private var allStudents: [CDStudent] {
-        TestStudentsFilter.filterVisible(
-            dependencies.roster.all, show: testStudents.show,
-            namesRaw: testStudents.namesRaw
-        )
+        dependencies.roster.all
     }
 
     @State private var selectedStudentIDs: Set<UUID> = []

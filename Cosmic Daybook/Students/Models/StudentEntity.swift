@@ -43,7 +43,10 @@ nonisolated public class CDStudent: NSManagedObject {
         self.nickname = nil
         // No birthday until one is known: today's date read as a newborn.
         self.birthday = nil
-        self.levelRaw = Level.lower.rawValue
+        // Upper: the class is upper elementary and adolescent since the lower
+        // elementary children transferred out (2026-27). The getter's fallback
+        // stays Lower, so a record with no level reads as it always did.
+        self.levelRaw = Level.upper.rawValue
         self.nextLessons = [] as NSArray
         self.manualOrder = 0
         self.dateStarted = nil
@@ -121,20 +124,10 @@ nonisolated extension CDStudent {
         }
     }
 
-    /// Access nextLessons as a Swift [String] array
-    var nextLessonsArray: [String] {
-        get { (nextLessons as? [String]) ?? [] }
-        set { nextLessons = newValue as NSArray }
-    }
-
-    /// Convenience computed property to get nextLessons as UUIDs
-    var nextLessonUUIDs: [UUID] {
-        get { nextLessonsArray.compactMap { UUID(uuidString: $0) } }
-        set { nextLessonsArray = newValue.map(\.uuidString) }
-    }
-
-    /// Cross-store inverse: fetches Documents whose studentID matches this student.
-    var documents: [CDDocument] {
+    /// Cross-store inverse: fetches Documents whose studentID matches this
+    /// student. A fetch on every call, so it is a function, not a property:
+    /// a view reads her files through its own fetch request (`StudentFilesTab`).
+    func fetchDocuments() -> [CDDocument] {
         guard let id, let ctx = managedObjectContext else { return [] }
         let req = CDFetchRequest(CDDocument.self)
         req.predicate = NSPredicate(format: "studentID == %@", id.uuidString)

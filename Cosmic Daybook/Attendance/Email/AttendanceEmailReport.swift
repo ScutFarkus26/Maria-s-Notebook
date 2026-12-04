@@ -33,11 +33,17 @@ public enum AttendanceEmailLevel: String, CaseIterable, Sendable {
     case adolescent = "Adolescent"
     case lower = "Lower"
 
-    public var title: String {
+    /// The student level's own names (`CDStudent.Level.title`, `shortTitle`),
+    /// so a level reads the same in the report as everywhere else.
+    public var title: String { studentLevel.title }
+
+    public var shortTitle: String { studentLevel.shortTitle }
+
+    private var studentLevel: CDStudent.Level {
         switch self {
-        case .upper: return "Upper Elementary"
-        case .adolescent: return "Adolescent"
-        case .lower: return "Lower Elementary"
+        case .upper: return .upper
+        case .adolescent: return .adolescent
+        case .lower: return .lower
         }
     }
 }

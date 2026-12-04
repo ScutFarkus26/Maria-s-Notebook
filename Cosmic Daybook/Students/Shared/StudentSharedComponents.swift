@@ -156,14 +156,14 @@ struct LevelBadge: View {
             Circle()
                 .fill(backgroundColor)
                 .frame(width: 6, height: 6)
-            Text(level.rawValue)
+            Text(level.shortTitle)
                 .font(AppTheme.ScaledFont.captionSmallSemibold)
                 .foregroundStyle(backgroundColor)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .capsuleFill(bgColor)
-        .accessibilityLabel("Level: \(level.rawValue)")
+        .accessibilityLabel("Level: \(level.shortTitle)")
     }
 }
 

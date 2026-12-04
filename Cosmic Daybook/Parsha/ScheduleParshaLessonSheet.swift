@@ -14,8 +14,6 @@ struct ScheduleParshaLessonSheet: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(SaveCoordinator.self) private var saveCoordinator
 
-    @TestStudentVisibility private var testStudents
-
     @Environment(\.dependencies) private var dependencies
 
     @State private var selectedStudentIDs: Set<UUID> = []
@@ -26,11 +24,7 @@ struct ScheduleParshaLessonSheet: View {
     @State private var includeDate: Bool = false
 
     private var allStudents: [CDStudent] {
-        TestStudentsFilter.filterVisible(
-            dependencies.roster.enrolled,
-            show: testStudents.show,
-            namesRaw: testStudents.namesRaw
-        )
+        dependencies.roster.enrolled
     }
 
     private var filteredStudents: [CDStudent] {

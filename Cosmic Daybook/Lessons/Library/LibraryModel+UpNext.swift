@@ -13,7 +13,7 @@ extension LibraryModel {
     /// The enrolled children the counts are taken over (test students and
     /// those who left are out).
     func reloadRoster(in context: NSManagedObjectContext) {
-        let students = DataQueryService(context: context).fetchAllStudents(excludeTest: true, excludeWithdrawn: true)
+        let students = DataQueryService(context: context).fetchAllStudents(excludeWithdrawn: true)
         let fresh = Dictionary(
             students.compactMap { student in student.id.map { ($0.uuidString, student.shortName) } },
             uniquingKeysWith: { first, _ in first }

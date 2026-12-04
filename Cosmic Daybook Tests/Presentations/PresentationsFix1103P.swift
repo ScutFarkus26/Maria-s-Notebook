@@ -89,14 +89,12 @@ struct Fix1103PRoom {
         return !context.safeFetch(request).isEmpty
     }
 
-    func update(_ vm: PresentationsViewModel, showTestStudents: Bool = true, testNames: String = "") async {
+    func update(_ vm: PresentationsViewModel) async {
         context.processPendingChanges()
         vm.update(
             viewContext: context,
             calendar: AppCalendar.shared,
             inboxOrderRaw: "",
-            showTestStudents: showTestStudents,
-            testStudentNamesRaw: testNames,
             lessons: context.safeFetch(CDFetchRequest(CDLesson.self)),
             students: context.safeFetch(CDFetchRequest(CDStudent.self))
         )

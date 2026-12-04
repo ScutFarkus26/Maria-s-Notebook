@@ -96,50 +96,6 @@ struct RosterStoreEditNotifiesTests {
     }
 }
 
-/// The state layer review's B5 (2026-11-22). The Progress tab calls
-/// `reportTitle(for:)` while it draws, and a lesson looked up for the first
-/// time is remembered in `lessonsByID`. That cache was tracked, so each first
-/// lookup invalidated whatever had already read it in the same pass.
-@Suite("Student Progress tab: a lesson lookup while drawing notifies no one")
-@MainActor
-struct StudentProgressTabLookupTests {
-
-    @Test("A first lookup of a report's lesson fires nothing")
-    func cacheMissFiresNothing() throws {
-        let stack = try CoreDataTestHelpers.makeInMemoryStack()
-        let context = stack.viewContext
-        let student = CoreDataTestHelpers.seedStudent(in: context, firstName: "Maya", lastName: "S")
-        let studentID = try #require(student.id)
-        let chains = CoreDataTestHelpers.seedLesson(in: context, name: "Bead Chains", area: "Math", sequence: "Chains")
-        let squares = CoreDataTestHelpers.seedLesson(
-            in: context, name: "Bead Squares", area: "Math", sequence: "Chains"
-        )
-        // Two untitled reports, so each title comes from its lesson.
-        let first = CoreDataTestHelpers.seedWorkModel(
-            in: context, title: "", studentID: studentID, lessonID: try #require(chains.id)
-        )
-        first.kind = .report
-        let second = CoreDataTestHelpers.seedWorkModel(
-            in: context, title: "", studentID: studentID, lessonID: try #require(squares.id)
-        )
-        second.kind = .report
-        #expect(CoreDataTestHelpers.save(context))
-
-        let model = StudentProgressTabViewModel()
-        model.configure(for: student, context: context)
-        #expect(model.activeReports.count == 2)
-
-        // A write made inside the tracked closure is never reported (the
-        // observers are installed when it returns), so the first title is
-        // read under tracking and the second lesson is looked up after it.
-        let fired = Fired()
-        let firstTitle = withObservationTracking { model.reportTitle(for: first) } onChange: { fired.set() }
-        #expect(firstTitle == "Bead Chains")
-        #expect(model.reportTitle(for: second) == "Bead Squares")
-        #expect(!fired.value, "looking up a lesson for a title invalidated a reader")
-    }
-}
-
 /// The state layer review's "debounced publishers rebuilt on every draw"
 /// (2026-11-22): the roster's 300 ms wait now lives on the model, which
 /// outlives a redraw, as `MeetingQueueModel.requestRefresh` does.

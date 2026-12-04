@@ -31,7 +31,7 @@ struct DaysSinceLastLessonFix1017StTests {
         #expect(CoreDataTestHelpers.save(context))
         let mayaID = try #require(maya.id)
 
-        #expect(DaysSinceLastLessonView.lastLessonDate(studentID: mayaID, in: context) == mathDay)
+        #expect(DaysSinceLastLesson.lastLessons(in: context)[mayaID]?.date == mathDay)
         let roster = StudentsViewModel.computeDaysSinceLastLessonCache(
             for: [maya], using: context, calendar: AppCalendar.shared
         )
@@ -44,6 +44,7 @@ struct DaysSinceLastLessonFix1017StTests {
         let context = try CoreDataTestHelpers.makeContext()
         let noa = CoreDataTestHelpers.seedStudent(in: context, firstName: "Noa", lastName: "C")
         #expect(CoreDataTestHelpers.save(context))
-        #expect(DaysSinceLastLessonView.lastLessonDate(studentID: try #require(noa.id), in: context) == nil)
+        let noaID = try #require(noa.id)
+        #expect(DaysSinceLastLesson.lastLessons(in: context)[noaID]?.date == nil)
     }
 }

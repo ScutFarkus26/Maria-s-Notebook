@@ -117,46 +117,6 @@ struct CurriculumMapFix1012ReviewShared {
 
 // Both maps redraw by the school-year start they are given, so a change to
 // the setting reaches them (#33).
-@Suite("Curriculum map fixes 2026-10-12: review, school-year start")
-@MainActor
-struct CurriculumMapFix1012ReviewSchoolYearStart {
 
-    private let calendar = Calendar(identifier: .gregorian)
-
-    private func day(_ iso: String) -> Date {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.date(from: iso)!
-    }
-
-    private func loadedStore(started: String) async throws -> (store: CurriculumMapStore, studentID: UUID) {
-        let context = try CoreDataTestHelpers.makeContext()
-        let student = CoreDataTestHelpers.seedStudent(
-            in: context, firstName: "Maya", lastName: "Sloane", dateStarted: day(started)
-        )
-        let lesson = CoreDataTestHelpers.seedLesson(in: context, name: "The Cell", area: "Biology", sequence: "Life")
-        lesson.isKeyLesson = true
-        #expect(CoreDataTestHelpers.save(context))
-        let store = CurriculumMapStore()
-        await store.load(from: context)
-        return (store, try #require(student.id))
-    }
-
-    @Test("The child's grid follows the school-year start it is given")
-    func studentGridFollowsStart() async throws {
-        let (store, studentID) = try await loadedStore(started: "2025-09-01")
-        let model = StudentCurriculumMapModel()
-        func firstColumnStart(month: Int, startDay: Int) -> Date? {
-            model.rebuild(
-                studentID: studentID, store: store, settings: CurriculumMapSettings(), zoom: .years,
-                granularity: .keyLessons, startMonth: month, startDay: startDay,
-                today: day("2026-10-12"), calendar: calendar
-            )
-            return model.timeline?.columns.first?.start
-        }
-        #expect(firstColumnStart(month: 9, startDay: 1) == day("2025-09-01"))
-        #expect(firstColumnStart(month: 8, startDay: 25) == day("2025-08-25"))
-    }
-}
+// The school-year-start suite went with both views it tested: the child's Three-Year
+// View (replaced by Learning) and the class Three Years view (folded into By Strand), 2026-12-04.

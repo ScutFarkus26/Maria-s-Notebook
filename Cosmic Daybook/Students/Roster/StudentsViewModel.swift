@@ -7,8 +7,9 @@ import SwiftUI
 /// The students themselves come from `RosterStore` (already live and
 /// observable), so this model never fetches the Student table: it filters and
 /// sorts the store's array in memory. What it caches is what the store does
-/// not know: today's attendance, and the lesson and observation facts behind
-/// each row's signals (`StudentsViewModel+Caches`). Each is rebuilt only when
+/// not know, each read for the whole class in a handful of fetches, never per
+/// row: today's attendance, the lesson and observation facts behind each row
+/// (`StudentsViewModel+Caches`), and the open work. Each is rebuilt only when
 /// one of its own inputs changed, or the day turned over.
 @Observable
 final class StudentsViewModel {
@@ -21,12 +22,16 @@ final class StudentsViewModel {
     private(set) var attendanceTaken = false
     /// Whether today is a school day, read with today's attendance.
     private(set) var isSchoolDayToday = true
-    /// True on a school day before anyone has a mark.
-    var showsAttendanceNotTaken: Bool { isSchoolDayToday && !attendanceTaken }
-    /// School days since the last presented lesson; -1 when there is none in a year.
-    private(set) var cachedDaysSinceLastLesson: [UUID: Int] = [:]
-    private(set) var cachedNextLessonNames: [UUID: String] = [:]
+    /// Each child's last given lesson in the last year.
+    private(set) var cachedLastLessons: [UUID: StudentSignals.LastLesson] = [:]
+    /// Each child's next lesson (`StudentUpNext`).
+    private(set) var cachedNextLessons: [UUID: StudentUpNext.NextLesson] = [:]
     private(set) var cachedLastObservationDates: [UUID: Date] = [:]
+    /// Each child's open work, by the one ownership rule.
+    private(set) var cachedOpenWorkCounts: [UUID: Int] = [:]
+    /// Whether the next-lesson column reads the Up next line; off in the
+    /// Sample Class, as the line's marks are app-wide (`StudentUpNext`).
+    @ObservationIgnored var readsUpNext = true
 
     // MARK: - Change Detection (see StudentsViewModel+Caches.swift)
 
@@ -42,6 +47,12 @@ final class StudentsViewModel {
     @ObservationIgnored private(set) var tableCachesBuiltFor: TableCacheStamp?
     /// Full table-cache builds actually run (for tests pinning the gate).
     @ObservationIgnored private(set) var tableCacheBuildCount = 0
+    /// Flips when a work row or its children change (`workInputEntities`).
+    @ObservationIgnored var workInputs: ManagedObjectChangeFlag?
+    /// Whether the open work has been counted since its last change.
+    @ObservationIgnored private(set) var workCounted = false
+    /// Open-work counts actually run (for tests pinning the gate).
+    @ObservationIgnored private(set) var workLoadCount = 0
     /// The refresh waiting out a burst of saves (`requestRefresh`).
     @ObservationIgnored private var pendingRefresh: Task<Void, Never>?
 
@@ -49,60 +60,48 @@ final class StudentsViewModel {
 
     func signals(for studentID: UUID?) -> StudentSignals {
         guard let studentID else { return StudentSignals() }
-        let days = cachedDaysSinceLastLesson[studentID]
         return StudentSignals(
             presence: presenceByStudent[studentID] ?? .unmarked,
-            schoolDaysSinceLesson: days.flatMap { $0 >= 0 ? $0 : nil },
+            lastLesson: cachedLastLessons[studentID],
             lastObserved: cachedLastObservationDates[studentID],
-            nextLessonName: cachedNextLessonNames[studentID]
+            nextLesson: cachedNextLessons[studentID],
+            openWorkCount: cachedOpenWorkCounts[studentID] ?? 0
         )
     }
 
-    /// Children marked here today (present or tardy; left-early children have gone home).
-    var presentNowIDs: Set<UUID> {
-        Set(presenceByStudent.compactMap { $0.value == .here ? $0.key : nil })
-    }
-
-    /// Children due for a lesson among `students`.
-    func dueIDs(among students: [CDStudent]) -> Set<UUID> {
-        Set(students.compactMap { student in
-            guard let id = student.id, signals(for: id).isDueForLesson else { return nil }
-            return id
-        })
+    /// The header's and the level filter's numbers over `enrolled`.
+    func counts(for enrolled: [CDStudent]) -> RosterCounts {
+        RosterCounts.make(
+            enrolled: enrolled,
+            presence: { self.presenceByStudent[$0] ?? .unmarked },
+            attendanceTaken: attendanceTaken,
+            isSchoolDay: isSchoolDayToday
+        )
     }
 
     // MARK: - Filtering & Sorting
 
     /// The roster narrowed and ordered for display. Pure: `students` is the
     /// workspace roster (`RosterStore.all`), filtered and sorted in memory.
+    /// `former` lists the children who have left (withdrawn or transferred)
+    /// instead of the class.
     static func filteredStudents(
         _ students: [CDStudent],
         filter: StudentsFilter,
         sortOrder: SortOrder,
         searchString: String = "",
-        today: Date = Date(),
-        presentNowIDs: Set<UUID> = [],
-        dueIDs: Set<UUID> = [],
-        showTestStudents: Bool = true,
-        testStudentNames: String = ""
+        former: Bool = false,
+        today: Date = Date()
     ) -> [CDStudent] {
         let query = searchString.trimmed().isEmpty ? nil : searchString.normalizedForComparison()
-        let isVisible = TestStudentsFilter.buildTestStudentFilter(
-            showTestStudents: showTestStudents, testStudentNames: testStudentNames
-        )
         let matching = students.filter { student in
-            // Former students (withdrawn or transferred) only in their own list.
-            guard !student.hasLeft() == (filter != .withdrawn) else { return false }
+            guard student.hasLeft() == former else { return false }
             if let level = filter.level, student.level != level { return false }
-            if filter == .presentNow || filter == .dueForLesson {
-                guard let id = student.id else { return false }
-                let ids = filter == .presentNow ? presentNowIDs : dueIDs
-                if !ids.contains(id) { return false }
-            }
-            guard isVisible(student) else { return false }
             if let query {
-                let names = [student.firstName, student.lastName, student.fullName].map { $0.lowercased() }
-                if !names.contains(where: { $0.contains(query) }) { return false }
+                // The names she's known by, nickname included, folded as the query is.
+                let names = [student.firstName, student.lastName, student.fullName, student.nickname ?? ""]
+                    .map { $0.normalizedForComparison() }
+                if !names.contains(where: { !$0.isEmpty && $0.contains(query) }) { return false }
             }
             return true
         }
@@ -149,80 +148,6 @@ final class StudentsViewModel {
         AgeUtils.nextBirthday(for: birthday, today: today, calendar: AppCalendar.shared) ?? .distantFuture
     }
 
-    // MARK: - Manual Order
-
-    func ensureInitialManualOrderIfNeeded(_ students: [CDStudent]) -> Bool {
-        let all = students
-        guard !all.isEmpty else { return false }
-        let allZero = all.allSatisfy { $0.manualOrder == 0 }
-        if allZero {
-            let sorted = all.sorted(by: StudentSortComparator.byFirstName)
-            var changed = false
-            for (idx, s) in sorted.enumerated() where s.manualOrder != Int64(idx) {
-                s.manualOrder = Int64(idx); changed = true
-            }
-            return changed
-        }
-        return false
-    }
-
-    func repairManualOrderUniquenessIfNeeded(_ students: [CDStudent]) -> Bool {
-        let all = students
-        guard !all.isEmpty else { return false }
-        var seen = Set<Int64>()
-        var duplicates: [CDStudent] = []
-        // Keep first occurrence of each order and collect duplicates (e.g., newly added with default 0)
-        for s in all.sorted(by: { $0.manualOrder < $1.manualOrder }) {
-            if seen.contains(s.manualOrder) {
-                duplicates.append(s)
-            } else {
-                seen.insert(s.manualOrder)
-            }
-        }
-        if !duplicates.isEmpty {
-            var maxOrder: Int64 = seen.max() ?? -1
-            for s in duplicates {
-                maxOrder += 1
-                if s.manualOrder != maxOrder { s.manualOrder = maxOrder }
-            }
-            return true
-        }
-        return false
-    }
-
-    func mergeReorderedSubsetIntoAll(
-        movingID: UUID, from fromIndex: Int, to toIndex: Int,
-        current: [CDStudent], allStudents: [CDStudent]
-    ) -> [UUID] {
-        // Full list ordered by current manualOrder
-        let allOrdered = allStudents.sorted { $0.manualOrder < $1.manualOrder }
-
-        // IDs of the currently visible (filtered) subset
-        let subsetIDs: [UUID] = current.compactMap(\.id)
-        var subset = subsetIDs
-        // Reorder within the subset
-        if let sFrom = subset.firstIndex(of: movingID) {
-            subset.move(fromOffsets: IndexSet(integer: sFrom), toOffset: toIndex)
-        }
-
-        // Merge: replace the positions of subset items in the full list with the new subset order
-        let subsetSet = Set(subsetIDs)
-        var subsetQueue = subset
-        var newAllIDs: [UUID] = []
-        for s in allOrdered {
-            guard let sID = s.id else { continue }
-            if subsetSet.contains(sID) {
-                // Take next from the reordered subset
-                if !subsetQueue.isEmpty {
-                    newAllIDs.append(subsetQueue.removeFirst())
-                }
-            } else {
-                newAllIDs.append(sID)
-            }
-        }
-        return newAllIDs
-    }
-
     // MARK: - Data Loading
 
     /// Rebuilds everything now (first appearance, tests).
@@ -233,6 +158,7 @@ final class StudentsViewModel {
     ) {
         loadAttendance(viewContext: viewContext, calendar: calendar)
         buildTableCaches(viewContext: viewContext, calendar: calendar, students: students)
+        countOpenWork(viewContext: viewContext, students: students)
     }
 
     /// Refreshes 300 ms after the last request, so a burst of saves reloads
@@ -254,7 +180,8 @@ final class StudentsViewModel {
     /// Reloads only what moved since the last call: today's attendance when an
     /// attendance row changed or the day turned over; the lesson and
     /// observation caches when one of their inputs changed, or the day (or
-    /// counter epoch) turned over. An attendance tap rebuilds nothing else.
+    /// counter epoch) turned over; the open work when a work row changed. An
+    /// attendance tap or a check-in rebuilds nothing else.
     func refreshIfNeeded(
         viewContext: NSManagedObjectContext,
         calendar: Calendar,
@@ -268,6 +195,10 @@ final class StudentsViewModel {
         let inputsMoved = tableCacheFlag(for: viewContext).consume(pendingIn: viewContext)
         if inputsMoved || tableCachesBuiltFor != stamp {
             buildTableCaches(viewContext: viewContext, calendar: calendar, students: students)
+        }
+        let workMoved = workFlag(for: viewContext).consume(pendingIn: viewContext)
+        if workMoved || !workCounted {
+            countOpenWork(viewContext: viewContext, students: students)
         }
     }
 
@@ -289,7 +220,8 @@ final class StudentsViewModel {
 
     /// Today's mark per child. A child with two rows for the day (a CloudKit
     /// duplicate) takes the one the attendance grid and the Meetings queue
-    /// show (`deduplicatedPerStudentDay`).
+    /// show (`deduplicatedPerStudentDay`). Late carries the time she was
+    /// marked in (`markedAt`), and left early the time she went (`leftAt`).
     static func presence(
         from records: [CDAttendanceRecord]
     ) -> (byStudent: [UUID: StudentSignals.Presence], taken: Bool) {
@@ -297,13 +229,7 @@ final class StudentsViewModel {
         var taken = false
         for record in records.deduplicatedPerStudentDay() {
             guard let id = UUID(uuidString: record.studentID) else { continue }
-            let presence: StudentSignals.Presence
-            switch record.status {
-            case .present, .tardy: presence = .here
-            case .absent: presence = .absent
-            case .leftEarly: presence = .leftEarly
-            case .unmarked: presence = .unmarked
-            }
+            let presence = presence(of: record)
             if presence != .unmarked { taken = true }
             if byStudent[id] == nil || byStudent[id] == .unmarked {
                 byStudent[id] = presence
@@ -312,18 +238,38 @@ final class StudentsViewModel {
         return (byStudent, taken)
     }
 
+    static func presence(of record: CDAttendanceRecord) -> StudentSignals.Presence {
+        switch record.status {
+        case .present: return .here
+        case .tardy: return .late(arrived: record.markedAt)
+        case .absent: return .absent
+        case .leftEarly: return .leftEarly(at: record.leftAt)
+        case .unmarked: return .unmarked
+        }
+    }
+
     private func buildTableCaches(viewContext: NSManagedObjectContext, calendar: Calendar, students: [CDStudent]) {
         // Cleared before the build, so a change that lands during it counts.
         _ = tableCacheFlag(for: viewContext).consume(pendingIn: viewContext)
         tableCachesBuiltFor = TableCacheStamp(calendar: calendar)
         tableCacheBuildCount += 1
-        let days = Self.computeDaysSinceLastLessonCache(for: students, using: viewContext, calendar: calendar)
-        if days != cachedDaysSinceLastLesson { cachedDaysSinceLastLesson = days }
+        let ids = Set(students.compactMap(\.id))
 
-        let nextNames = Self.nextLessonNames(for: Set(students.compactMap(\.id)), in: viewContext)
-        if nextNames != cachedNextLessonNames { cachedNextLessonNames = nextNames }
+        let lastLessons = Self.lastLessons(for: ids, using: viewContext, calendar: calendar)
+        if lastLessons != cachedLastLessons { cachedLastLessons = lastLessons }
 
-        let latest = Self.latestObservationDates(for: Set(students.compactMap(\.id)), in: viewContext)
+        let next = StudentUpNext.nextLessons(for: ids, in: viewContext, readsUpNext: readsUpNext)
+        if next != cachedNextLessons { cachedNextLessons = next }
+
+        let latest = Self.latestObservationDates(for: ids, in: viewContext)
         if latest != cachedLastObservationDates { cachedLastObservationDates = latest }
+    }
+
+    private func countOpenWork(viewContext: NSManagedObjectContext, students: [CDStudent]) {
+        _ = workFlag(for: viewContext).consume(pendingIn: viewContext)
+        workCounted = true
+        workLoadCount += 1
+        let counts = Self.openWorkCounts(for: Set(students.compactMap(\.id)), in: viewContext)
+        if counts != cachedOpenWorkCounts { cachedOpenWorkCounts = counts }
     }
 }

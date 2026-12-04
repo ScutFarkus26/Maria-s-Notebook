@@ -180,7 +180,7 @@ extension WorkDetailView {
 
     /// Everyone a Group Meeting books: this work's child and the classmates
     /// it is with, on a shared row or on their own linked copies. Children
-    /// who have left and hidden test students aren't among them (#36).
+    /// who have left aren't among them (#36).
     private var groupMeetingParticipantIDs: [UUID] {
         var ids: [UUID] = []
         if let primaryID = viewModel.resolvedStudentID {

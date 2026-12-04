@@ -25,8 +25,8 @@ struct NotebookCommands: Commands {
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
     #endif
-    /// The key main window's actions, so Import Students… and the Go menu act
-    /// in that window.
+    /// The key main window's actions, so the Go and Classroom menus act in
+    /// that window.
     @FocusedValue(\.quickCapture) private var quickCapture
 
     var body: some Commands {
@@ -41,12 +41,6 @@ struct NotebookCommands: Commands {
         // 2. STANDARD "IMPORT/EXPORT" ITEMS (File > Import)
         // Moves Imports, Backups, and Restores here
         CommandGroup(replacing: .importExport) {
-            Section {
-                Button("Import Students…") { quickCapture?.importStudents() }
-                    .keyboardShortcut("i", modifiers: [.command, .shift])
-                    .disabled(quickCapture == nil)
-            }
-
             Section {
                 // Backing up and restoring are Settings › Sync and backup's
                 // job (its Back Up Now shows how it went); nothing handled the

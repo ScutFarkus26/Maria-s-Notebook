@@ -113,14 +113,14 @@ struct PresentationDetailScopedReadsTests {
         presentation(math, [studentIDs[1]], day: 6)
 
         for studentID in studentIDs {
-            let scoped = DaysSinceLastLessonView.lastLessonDate(studentID: studentID, in: context)
+            let scoped = DaysSinceLastLesson.lastLessons(in: context)[studentID]?.date
             let legacy = try legacyLastLessonDate(studentID: studentID, context: context)
             #expect(scoped == legacy)
         }
-        #expect(DaysSinceLastLessonView.lastLessonDate(studentID: studentIDs[0], in: context)
+        #expect(DaysSinceLastLesson.lastLessons(in: context)[studentIDs[0]]?.date
                 == Date(timeIntervalSince1970: base + 5 * 86_400))
-        #expect(DaysSinceLastLessonView.lastLessonDate(studentID: studentIDs[1], in: context)
+        #expect(DaysSinceLastLesson.lastLessons(in: context)[studentIDs[1]]?.date
                 == Date(timeIntervalSince1970: base + 6 * 86_400))
-        #expect(DaysSinceLastLessonView.lastLessonDate(studentID: studentIDs[3], in: context) == nil)
+        #expect(DaysSinceLastLesson.lastLessons(in: context)[studentIDs[3]]?.date == nil)
     }
 }

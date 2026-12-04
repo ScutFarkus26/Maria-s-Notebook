@@ -349,7 +349,7 @@ extension SearchIndexService {
         case let student as CDStudent:
             guard let id = student.id else { return nil }
             return .init(
-                result: SearchResult(id: id, entityType: .student, title: student.fullName, snippet: student.level.rawValue),
+                result: SearchResult(id: id, entityType: .student, title: student.fullName, snippet: student.level.shortTitle),
                 text: "\(student.fullName) \(student.nickname ?? "")",
                 objectURI: uri
             )

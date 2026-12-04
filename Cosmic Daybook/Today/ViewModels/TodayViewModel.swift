@@ -314,9 +314,7 @@ final class TodayViewModel {
         )
         cacheManager.loadStudentsIfNeeded(ids: completedMeetingsResult.neededStudentIDs, context: context)
         let meetingStudentIDs = meetingsResult.neededStudentIDs.union(completedMeetingsResult.neededStudentIDs)
-        // Hidden test students' meetings and notes stay off Today (#55).
-        let hiddenIDs = cacheManager.hiddenStudentIDs(context: context)
-        let meetingDeparted = departed.filter { meetingStudentIDs.contains($0.key) && !hiddenIDs.contains($0.key) }
+        let meetingDeparted = departed.filter { meetingStudentIDs.contains($0.key) }
         let meetingStudents = cacheManager.enrolledStudents(ids: meetingStudentIDs, context: context)
             .merging(meetingDeparted) { enrolled, _ in enrolled }
 
@@ -332,7 +330,7 @@ final class TodayViewModel {
         // 7. Fetch recent notes; their children resolve against the roster snapshot
         let notesResult = TodayDataFetcher.fetchRecentNotes(context: context, errorCollector: errorCollector)
         let missingStudentIDs = notesResult.neededStudentIDs.subtracting(recentNoteStudentsByID.keys)
-        let updatedRecentNoteStudents = recentNoteStudentsByID.filter { !hiddenIDs.contains($0.key) }.merging(
+        let updatedRecentNoteStudents = recentNoteStudentsByID.merging(
             cacheManager.enrolledStudents(ids: missingStudentIDs, context: context)
         ) { _, new in new }
 
@@ -356,14 +354,12 @@ final class TodayViewModel {
         todaysCalendarEvents = calendarEvents
         scheduledMeetings = TodayAgendaBuilder.orderMeetings(
             TodayMeetingRows.filter(
-                TodayHiddenStudents.meetings(meetingsResult.meetings, hiding: hiddenIDs),
-                studentsByID: studentsByID, levelFilter: levelFilter
+                meetingsResult.meetings, studentsByID: studentsByID, levelFilter: levelFilter
             ),
             day: day, context: context
         )
         completedMeetings = TodayMeetingRows.filterCompleted(
-            TodayHiddenStudents.completedMeetings(completedMeetingsResult.meetings, hiding: hiddenIDs),
-            studentsByID: studentsByID, levelFilter: levelFilter
+            completedMeetingsResult.meetings, studentsByID: studentsByID, levelFilter: levelFilter
         )
         meetingStudentsByID = meetingStudents
         scheduleRows = TodayScheduleRows.rows(scheduleDay, students: studentsByID)
@@ -388,7 +384,7 @@ final class TodayViewModel {
             lessonName: { [cacheManager] in cacheManager.lessonName(for: $0.resolvedLessonID) },
             name: { [cacheManager] id in UUID(uuidString: id).map { cacheManager.displayName(for: $0) } }
         )
-        recentNotes = TodayHiddenStudents.notes(notesResult.notes, hiding: hiddenIDs)
+        recentNotes = notesResult.notes
         recentNoteStudentsByID = updatedRecentNoteStudents
         followUpCheckIns = followUps
         departedStudentsByID = departed

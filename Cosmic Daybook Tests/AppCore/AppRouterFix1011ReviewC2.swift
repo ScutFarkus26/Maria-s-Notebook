@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import CosmicDaybook
 
-/// Bug hunt 2026-10-11, review c #2: File › New Lesson…, New Student…,
-/// Import Students… and the sidebar's menus act on the window they were
+/// Bug hunt 2026-10-11, review c #2: File › New Lesson…, New Student…
+/// and the sidebar's menus act on the window they were
 /// chosen in, through that window's own requests, not the shared router that
 /// every window's Lessons and Students observe.
 @Suite("Per-window New Lesson and New Student 2026-10-11")
@@ -15,7 +15,7 @@ struct AppRouterFix1011ReviewC2 {
         var names: [String] = []
     }
 
-    @Test("Each window's New Lesson, New Student and Import Students reach that window's handlers only")
+    @Test("Each window's New Lesson and New Student reach that window's handlers only")
     func quickCaptureReachesItsOwnWindow() {
         let calls = Calls()
         func window(_ tag: String) -> QuickCaptureActions {
@@ -23,8 +23,7 @@ struct AppRouterFix1011ReviewC2 {
             actions.setHandlers(QuickCaptureActions.Handlers(
                 newPresentation: {}, newWork: {}, recordPractice: {}, newTodo: {}, newNote: {},
                 newLesson: { calls.names.append("\(tag).newLesson") },
-                newStudent: { calls.names.append("\(tag).newStudent") },
-                importStudents: { calls.names.append("\(tag).importStudents") }
+                newStudent: { calls.names.append("\(tag).newStudent") }
             ))
             return actions
         }
@@ -33,9 +32,9 @@ struct AppRouterFix1011ReviewC2 {
 
         windowB.newLesson()
         windowB.newStudent()
-        windowA.importStudents()
+        windowA.newStudent()
 
-        #expect(calls.names == ["B.newLesson", "B.newStudent", "A.importStudents"])
+        #expect(calls.names == ["B.newLesson", "B.newStudent", "A.newStudent"])
     }
 
     @Test("A request asked in one window is not seen by another, and leaves the shared router alone")
@@ -66,24 +65,20 @@ struct AppRouterFix1011ReviewC2 {
     @Test("Lessons leaves a Students request for Students, and Students leaves a New Lesson for Lessons")
     func eachScreenTakesOnlyItsOwn() {
         let requests = WindowCreateRequests()
-        requests.ask(.importStudents)
+        requests.ask(.newStudent)
         #expect(requests.consumeNewLesson() == nil)
-        #expect(requests.pending == .importStudents)
-        #expect(requests.consumeStudentRequest() == .importStudents)
+        #expect(requests.pending == .newStudent)
+        #expect(requests.consumeStudentRequest() == .newStudent)
         #expect(requests.consumeStudentRequest() == nil)
 
         requests.ask(.newLesson(defaultArea: nil, defaultSequence: nil))
         #expect(requests.consumeStudentRequest() == nil)
         #expect(requests.pending == .newLesson(defaultArea: nil, defaultSequence: nil))
-
-        requests.ask(.newStudent)
-        #expect(requests.consumeStudentRequest() == .newStudent)
     }
 
     @Test("Each request names the section that shows its sheet")
     func answeringSections() {
         #expect(Request.newLesson(defaultArea: nil, defaultSequence: nil).answeringSection == .lessons)
         #expect(Request.newStudent.answeringSection == .students)
-        #expect(Request.importStudents.answeringSection == .students)
     }
 }

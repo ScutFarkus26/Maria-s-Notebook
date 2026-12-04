@@ -57,16 +57,10 @@ enum AttendanceLogFilter {
     }
 
     /// The students the log offers and names: active in the window (not
-    /// enrolled-only, so former students' history stays visible), with test
-    /// students hidden unless the teacher shows them.
-    static func students(from base: [CDStudent], bounds: Bounds?, show: Bool, namesRaw: String) -> [CDStudent] {
-        let scoped: [CDStudent]
-        if let bounds {
-            scoped = base.filterActive(in: DateRange(start: bounds.start, end: bounds.end))
-        } else {
-            scoped = base
-        }
-        return TestStudentsFilter.filterVisible(scoped, show: show, namesRaw: namesRaw)
+    /// enrolled-only, so former students' history stays visible).
+    static func students(from base: [CDStudent], bounds: Bounds?) -> [CDStudent] {
+        guard let bounds else { return base }
+        return base.filterActive(in: DateRange(start: bounds.start, end: bounds.end))
     }
 
     /// Students by id; the first of any CloudKit duplicate wins.
@@ -84,7 +78,7 @@ enum AttendanceLogFilter {
 
     /// What one render of the log shows.
     struct Listing {
-        /// The Students menu (`students(from:bounds:show:namesRaw:)`).
+        /// The Students menu (`students(from:bounds:)`).
         let students: [CDStudent]
         /// Who each row is named by, searched by and sorted by.
         let studentsByID: [UUID: CDStudent]
@@ -97,29 +91,22 @@ enum AttendanceLogFilter {
     ///
     /// Rows are named, searched and sorted by the whole roster, not the
     /// window's: a start date typed in after a child's first marks left
-    /// those rows "Unknown Student", and unsearchable. A hidden test
-    /// student's rows aren't listed or counted, as the menu doesn't offer
-    /// her (bug hunt 2026-10-17, #3).
+    /// those rows "Unknown Student", and unsearchable (bug hunt 2026-10-17, #3).
     static func listing(
         _ all: some Sequence<CDAttendanceRecord>,
         roster: [CDStudent],
-        criteria: Criteria,
-        show: Bool,
-        namesRaw: String
+        criteria: Criteria
     ) -> Listing {
-        let students = students(from: roster, bounds: criteria.bounds, show: show, namesRaw: namesRaw)
+        let students = students(from: roster, bounds: criteria.bounds)
         let byID = studentsByID(roster)
-        let visible = Set(TestStudentsFilter.filterVisible(roster, show: show, namesRaw: namesRaw).compactMap(\.id))
-        let hidden = Set(roster.compactMap(\.id)).subtracting(visible)
         return Listing(
             students: students, studentsByID: byID,
-            records: records(all, matching: criteria, studentsByID: byID, hiding: hidden)
+            records: records(all, matching: criteria, studentsByID: byID)
         )
     }
 
     /// The records the log lists, in fetch order: one per child per day,
-    /// marked, inside the window, not a hidden student's (`hidden`), for the
-    /// chosen students and statuses, and whose student's short name contains
+    /// marked, inside the window, for the chosen students and statuses, and whose student's short name contains
     /// the search text (case-insensitively).
     ///
     /// A day two devices marked before syncing holds a copy from each; the
@@ -132,8 +119,7 @@ enum AttendanceLogFilter {
     static func records(
         _ all: some Sequence<CDAttendanceRecord>,
         matching criteria: Criteria,
-        studentsByID: [UUID: CDStudent],
-        hiding hidden: Set<UUID> = []
+        studentsByID: [UUID: CDStudent]
     ) -> [CDAttendanceRecord] {
         let query = criteria.searchText.isEmpty ? nil : criteria.searchText.lowercased()
         let inside = all.filter { isInside($0, criteria.bounds) }
@@ -142,15 +128,9 @@ enum AttendanceLogFilter {
             // Unmarked records are never listed.
             (record.date == nil || shown.contains(ObjectIdentifier(record)))
                 && record.status != .unmarked
-                && !isHidden(record, hidden)
                 && matchesSelection(record, criteria)
                 && matchesSearch(record, query: query, studentsByID: studentsByID)
         }
-    }
-
-    private static func isHidden(_ record: CDAttendanceRecord, _ hidden: Set<UUID>) -> Bool {
-        guard !hidden.isEmpty, let studentID = record.studentIDUUID else { return false }
-        return hidden.contains(studentID)
     }
 
     private static func isInside(_ record: CDAttendanceRecord, _ bounds: Bounds?) -> Bool {

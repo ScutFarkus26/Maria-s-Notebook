@@ -99,8 +99,6 @@ enum AttendanceMarkRefusal: Error, Equatable {
         case notStarted
         /// She left the class before the day (or has no id to mark).
         case departed
-        /// A test student this device hides (`TestStudentsFilter`).
-        case testStudent
     }
 
     /// This role may not write attendance (added as View only).

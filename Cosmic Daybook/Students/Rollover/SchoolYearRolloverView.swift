@@ -13,8 +13,6 @@ struct SchoolYearRolloverView: View {
     /// Enrolled students from the workspace's live roster.
     private var enrolledStudents: [CDStudent] { dependencies.roster.enrolled }
 
-    @TestStudentVisibility private var testStudents
-
     @State private var viewModel = SchoolYearRolloverViewModel()
     /// Asking before a rollover dated inside the year still under way (#35).
     @State private var confirmingYearInProgress = false
@@ -36,7 +34,7 @@ struct SchoolYearRolloverView: View {
         }
         .onAppear {
             viewModel.load(
-                students: testStudents.visible(enrolledStudents),
+                students: enrolledStudents.visibleRoster(),
                 store: store
             )
         }
@@ -127,7 +125,7 @@ struct SchoolYearRolloverView: View {
                     }
                 } header: {
                     HStack {
-                        Text(group.level.rawValue)
+                        Text(group.level.shortTitle)
                         Spacer()
                         bulkMenu(for: group.level)
                     }
@@ -255,7 +253,7 @@ struct SchoolYearRolloverView: View {
         for level in CDStudent.Level.allCases {
             let promoted = viewModel.students(with: .promote(to: level))
             if !promoted.isEmpty {
-                buckets.append(("Promote to \(level.rawValue)", promoted))
+                buckets.append(("Promote to \(level.shortTitle)", promoted))
             }
         }
         buckets.append(("Transfer Out", viewModel.students(with: .transfer)))

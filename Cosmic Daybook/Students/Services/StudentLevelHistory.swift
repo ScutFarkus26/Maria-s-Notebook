@@ -29,6 +29,22 @@ enum StudentLevelHistory {
             let order = CDStudent.Level.allCases
             return (order.firstIndex(of: to) ?? 0) > (order.firstIndex(of: from) ?? 0)
         }
+
+        /// The profile row's title: "Promoted", or "Level Changed" for a
+        /// step back down.
+        var title: String { isPromotion ? "Promoted" : "Level Changed" }
+
+        /// One short line: "Promoted Sep 1, 2026", or "Moved to Lower
+        /// Sep 1, 2026" for a step back down.
+        var summary: String {
+            let day = DateFormatters.mediumDate.string(from: on)
+            return isPromotion ? "Promoted \(day)" : "Moved to \(to.shortTitle) \(day)"
+        }
+
+        /// What changed and when: "Lower → Upper on Sep 1, 2026".
+        var detail: String {
+            "\(from.shortTitle) → \(to.shortTitle) on \(DateFormatters.mediumDate.string(from: on))"
+        }
     }
 
     /// Moves her to `level`, effective `day`, and records the step. A second
@@ -77,11 +93,19 @@ enum StudentLevelHistory {
     /// Her latest step: the newest `CDLevelChange`, or her own two fields
     /// when she has none. Nil when no change was ever recorded.
     static func latestStep(of student: CDStudent, calendar: Calendar = AppCalendar.shared) -> Step? {
-        guard let context = student.managedObjectContext, let studentID = student.id?.uuidString else {
-            return legacyStep(of: student, calendar: calendar)
+        history(of: student, calendar: calendar).last
+    }
+
+    /// Every step she has taken, oldest first: her `CDLevelChange` rows. A
+    /// child whose only change came before schema 25 has no rows until her
+    /// next change (`change` turns it into one then), so her own two fields
+    /// stand in as one step. Empty when no change was ever recorded.
+    static func history(of student: CDStudent, calendar: Calendar = AppCalendar.shared) -> [Step] {
+        if let context = student.managedObjectContext, let studentID = student.id?.uuidString {
+            let rows = steps(for: studentID, in: context).compactMap(step(of:))
+            if !rows.isEmpty { return rows }
         }
-        let rows = steps(for: studentID, in: context)
-        return rows.last.flatMap(step(of:)) ?? legacyStep(of: student, calendar: calendar)
+        return legacyStep(of: student, calendar: calendar).map { [$0] } ?? []
     }
 
     /// The level she had on `day`: the step in effect then, or before her
@@ -90,11 +114,7 @@ enum StudentLevelHistory {
     static func level(
         of student: CDStudent, on day: Date, calendar: Calendar = AppCalendar.shared
     ) -> CDStudent.Level {
-        var history: [Step] = []
-        if let context = student.managedObjectContext, let studentID = student.id?.uuidString {
-            history = steps(for: studentID, in: context).compactMap(step(of:))
-        }
-        if history.isEmpty, let legacy = legacyStep(of: student, calendar: calendar) { history = [legacy] }
+        let history = history(of: student, calendar: calendar)
         let start = calendar.startOfDay(for: day)
         if let inEffect = history.last(where: { $0.on <= start }) { return inEffect.to }
         return history.first?.from ?? student.level

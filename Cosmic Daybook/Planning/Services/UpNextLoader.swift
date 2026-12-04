@@ -50,7 +50,7 @@ struct UpNextLoader {
         }
         let upcoming = previewDays.filter(\.isSchoolDay).map(\.day)
 
-        let students = DataQueryService(context: context).fetchAllStudents(excludeTest: true, excludeWithdrawn: true)
+        let students = DataQueryService(context: context).fetchAllStudents(excludeWithdrawn: true)
         let children = students.filter { $0.level == .upper }
         let childIDs = children.compactMap { $0.id?.uuidString }
         let adolescentIDs = Set(students.filter { $0.level == .adolescent }.compactMap { $0.id?.uuidString })

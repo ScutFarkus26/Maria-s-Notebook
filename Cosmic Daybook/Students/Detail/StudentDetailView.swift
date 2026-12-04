@@ -1,4 +1,6 @@
 // StudentDetailView.swift
+// A child's page (students essentials 2026-12-03): one header
+// (`StudentPageHeader`) over three tabs, Overview, Learning and Notes.
 
 import OSLog
 import SwiftUI
@@ -10,63 +12,40 @@ struct StudentDetailView: View {
     // MARK: - Inputs
     let student: CDStudent
     /// True when shown inside the students split view detail column
-    /// (no sheet sizing; Done clears the selection via onDone).
+    /// (no sheet sizing; a delete clears the selection via onDone).
     var isInline: Bool = false
     var onDone: (() -> Void)?
 
     // MARK: - Environment
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) var viewContext
-    @Environment(\.managedObjectContext) private var managedObjectContext
     @Environment(SaveCoordinator.self) private var saveCoordinator
     @Environment(\.isSampleClassroom) private var isSampleClassroom
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
     #endif
 
-    private var repository: StudentRepository {
-        StudentRepository(context: managedObjectContext, saveCoordinator: saveCoordinator)
-    }
-
     // MARK: - State
     @State private var vm: StudentDetailViewModel
-
-    @State private var isEditing = false
-    @State private var draftFirstName = ""
-    @State private var draftLastName = ""
-    @State private var draftNickname = ""
-    @State private var draftBirthday = Date()
-    @State private var draftBornAfterSunset = false
-    @State private var draftLevel: CDStudent.Level = .lower
-    @State private var draftStartDate = Date()
-    /// The picker's stand-in when the child has no start date: saved only if
-    /// the guide changes it. Committing it unchanged used to give every
-    /// edited child a start date of the edit day, which later hid them from
-    /// earlier days' attendance.
-    @State private var placeholderStartDate: Date?
-    /// The same stand-in for a child with no birthday. Saving it unchanged
-    /// gave her today as a birthday: age 0, and a birthday badge on the
-    /// wrong day every year.
-    @State private var placeholderBirthday: Date?
-    // Not private: StudentDetailView+Departure reads it to decide whether this
-    // edit is a departure, as it does with pendingDeparture.
-    @State var draftEnrollmentStatus: CDStudent.EnrollmentStatus = .enrolled
-    @State var draftDateWithdrawn: Date?
-    @State private var showDeleteAlert = false
-    /// What a child being withdrawn or transferred is still planned for, held
-    /// while the guide decides whether to take her off it. The alert presents
-    /// it, and its binding clears only `showsDepartureAlert` (G1, #58).
-    @State var pendingDeparture: PendingDeparture?
-    @State var showsDepartureAlert = false
+    @State private var summary = StudentOverviewSummary()
 
     // The stored key is retained so existing installations migrate cleanly.
-    // Its old tab values are translated into the four guide-facing sections.
+    // Its old tab values are translated into the three tabs.
     @AppStorage(UserDefaultsKeys.studentDetailViewActiveTab)
     private var selectedSectionRaw = StudentWorkspaceSection.overview.rawValue
+    /// What Notes shows; opens where an old stored Meetings or Developmental
+    /// Traits tab pointed.
+    @State private var notesMode: StudentNotesWorkspace.Mode = StudentWorkspaceSection.notesMode(
+        storedValue: UserDefaults.standard.string(forKey: UserDefaultsKeys.studentDetailViewActiveTab) ?? ""
+    )
 
     @State private var selectedWorkID: UUID?
     @State private var workCache: [CDWorkModel] = []
+    /// The lessons her open work comes from, for the work cards' names.
+    @State private var workLessons: [UUID: CDLesson] = [:]
     @State var activeSheet: ActiveSheet?
+    /// The Give a lesson draft last shown, checked when its sheet closes.
+    @State private var lastLessonDraftID: UUID?
 
     private var selectedSection: StudentWorkspaceSection {
         StudentWorkspaceSection.migrating(storedValue: selectedSectionRaw)
@@ -85,95 +64,44 @@ struct StudentDetailView: View {
         case .overview:
             StudentOverviewTab(
                 student: student,
-                isEditing: isEditing,
-                draftFirstName: $draftFirstName,
-                draftLastName: $draftLastName,
-                draftNickname: $draftNickname,
-                draftBirthday: $draftBirthday,
-                draftBornAfterSunset: $draftBornAfterSunset,
-                hasDraftBirthday: Self.editedDate(draftBirthday, placeholder: placeholderBirthday) != nil,
-                draftLevel: $draftLevel,
-                draftStartDate: $draftStartDate,
-                draftEnrollmentStatus: $draftEnrollmentStatus,
-                draftDateWithdrawn: $draftDateWithdrawn,
+                summary: summary,
                 workCache: $workCache,
                 selectedWorkID: $selectedWorkID,
-                lessonsByID: vm.lessonsByID,
-                nextLessonsForStudent: vm.nextLessonsForStudent,
-                onWorkChanged: { workCache = fetchWorkForStudent() }
+                lessonsByID: workLessons,
+                onWorkChanged: { refreshWorkCache() },
+                onNotReady: notReadyAction
             )
-        case .observe:
-            StudentObserveWorkspace(student: student)
         case .learning:
-            StudentLearningWorkspace(student: student)
-        case .meetings:
-            StudentMeetingsTab(student: student)
-                .padding(.top, 36)
+            StudentLearningTab(
+                student: student,
+                upNextLessonID: vm.upNext.flatMap { $0.isUpNextPick ? $0.lessonID : nil }
+            )
+        case .notes:
+            StudentNotesWorkspace(student: student, mode: $notesMode)
         }
     }
 
     private func fetchWorkForStudent() -> [CDWorkModel] {
-        return vm.fetchWorkModelsForStudent(viewContext: viewContext)
+        vm.fetchWorkModelsForStudent(viewContext: viewContext)
     }
 
-    private func handleCancelEdit() { isEditing = false }
-
-    private func handleSaveEdit() {
-        guard !draftFirstName.trimmed().isEmpty, !draftLastName.trimmed().isEmpty,
-              let studentID = student.id else { return }
-        // A departing child is still on lessons planned but not yet given, and
-        // her year plan still pencils in more. Both are named at the point of
-        // departure — see StudentDeparturePlans.
-        if stageDepartureIfNeeded(for: studentID) { return }
-        commitEdit(carryOutDeparture: true)
-    }
-
-    /// Saves the edit. A departure's cascade (plans, year plan, groups, open
-    /// work) runs in the repository unless the guide chose Keep Plans.
-    private func commitEdit(carryOutDeparture: Bool) {
-        let fn = draftFirstName.trimmed()
-        let ln = draftLastName.trimmed()
-        guard !fn.isEmpty, !ln.isEmpty else { return }
-        let nick = draftNickname.trimmed()
-        guard let studentID = student.id else { return }
-        repository.updateStudent(
-            id: studentID,
-            firstName: fn,
-            lastName: ln,
-            birthday: Self.editedDate(draftBirthday, placeholder: placeholderBirthday),
-            nickname: nick.isEmpty ? "" : nick,
-            level: draftLevel,
-            dateStarted: Self.editedDate(draftStartDate, placeholder: placeholderStartDate),
-            enrollmentStatus: draftEnrollmentStatus,
-            dateWithdrawn: .some(draftDateWithdrawn),
-            bornAfterSunset: draftBornAfterSunset,
-            carryOutDeparture: carryOutDeparture
+    /// Her plans and next lesson, then the Overview built on them.
+    private func reload() {
+        vm.loadData(viewContext: viewContext, readsUpNext: !isSampleClassroom)
+        summary = StudentOverviewLoader.load(
+            student: student,
+            plans: .init(
+                upNext: vm.upNext,
+                openPlans: vm.nextLessonsForStudent,
+                plannedLessons: vm.lessonsByID,
+                readsUpNext: !isSampleClassroom
+            ),
+            in: viewContext
         )
-        _ = repository.save(reason: "Edit student details")
-        isEditing = false
     }
 
-    private func handleEdit() {
-        // The editor is part of the Overview section, so editing from anywhere
-        // else would otherwise show a commit bar with no form above it.
-        selectedSectionRaw = StudentWorkspaceSection.overview.rawValue
-        draftFirstName = student.firstName
-        draftLastName = student.lastName
-        draftNickname = student.nickname ?? ""
-        draftBirthday = student.birthday ?? Date()
-        placeholderBirthday = student.birthday == nil ? draftBirthday : nil
-        draftBornAfterSunset = student.bornAfterSunset
-        draftLevel = student.level
-        draftStartDate = student.dateStarted ?? Date()
-        placeholderStartDate = student.dateStarted == nil ? draftStartDate : nil
-        draftEnrollmentStatus = student.enrollmentStatus
-        draftDateWithdrawn = student.dateWithdrawn
-        isEditing = true
-    }
-
-    private func handleDelete() { showDeleteAlert = true }
-
-    private func handleDone() {
+    /// After Edit's Delete: the page closes.
+    func handleDeleted() {
         if let onDone { onDone() } else { dismiss() }
     }
 
@@ -198,88 +126,79 @@ struct StudentDetailView: View {
         #endif
     }
 
-    private var headerRow: some View {
-        StudentRecordHeader(
+    private func giveLesson() {
+        guard let studentID = student.id,
+              let draftID = StudentLessonDraft.start(
+                for: studentID, in: viewContext, saveCoordinator: saveCoordinator
+              ) else { return }
+        lastLessonDraftID = draftID
+        activeSheet = .lessonDraft(draftID)
+    }
+
+    /// The Give a lesson draft closed before a lesson was picked is removed.
+    private func sheetClosed() {
+        guard let draftID = lastLessonDraftID else { return }
+        lastLessonDraftID = nil
+        StudentLessonDraft.discardIfEmpty(draftID, in: viewContext, saveCoordinator: saveCoordinator)
+    }
+
+    /// Not ready on the Up next card: takes her off today's pick the way
+    /// Today's Up next card does (`UpNextTodayModel.takeOff`), so she is first
+    /// in line for it next time.
+    private func markNotReady() {
+        guard let studentID = student.id, let next = summary.upNext, next.isTodaysPick else { return }
+        let line = UpNextTodayModel()
+        line.refresh(context: viewContext)
+        let card = line.cards.first { card in
+            UUID(uuidString: card.pick.lessonID) == next.lessonID
+                && card.children.contains { UUID(uuidString: $0.id) == studentID }
+        }
+        guard let card else {
+            ToastService.shared.showError("Couldn't find this lesson in today's Up next. Try again from Today.")
+            return
+        }
+        do {
+            try line.takeOff([studentID.uuidString], from: card, notReady: true, context: viewContext)
+            if let message = line.message { ToastService.shared.showSuccess(message) }
+        } catch {
+            Self.logger.warning("Not ready from the student page failed: \(error)")
+            ToastService.shared.showError("Couldn't save the change. Try again.")
+        }
+        reload()
+    }
+
+    /// Give a lesson, for a child still in the class.
+    private var giveLessonAction: (() -> Void)? {
+        guard student.isEnrolled else { return nil }
+        return { giveLesson() }
+    }
+
+    /// Not ready, outside the Sample Class (its marks would land in the
+    /// real notebook's ledger) and for a child still in the class.
+    private var notReadyAction: (() -> Void)? {
+        guard !isSampleClassroom, student.isEnrolled else { return nil }
+        return { markNotReady() }
+    }
+
+    private var header: some View {
+        StudentPageHeader(
             student: student,
-            isEditing: isEditing,
-            onAddObservation: { activeSheet = .quickNote },
+            todayStatus: summary.todayStatus,
+            onLogObservation: { activeSheet = .quickNote },
+            onGiveLesson: giveLessonAction,
+            onEdit: { activeSheet = .edit },
             onStartMeeting: startMeeting,
-            onOpenDocuments: openDocuments,
-            onEdit: handleEdit,
-            onDelete: handleDelete
+            onOpenDocuments: openDocuments
         )
     }
 
     var body: some View {
         sizedContent
-        #if os(iOS)
-        .safeAreaInset(edge: .bottom) {
-            StudentDetailBottomBar(
-                isEditing: isEditing,
-                selectedSection: selectedSection,
-                showDeleteAlert: $showDeleteAlert,
-                draftFirstName: draftFirstName,
-                draftLastName: draftLastName,
-                onCancel: handleCancelEdit,
-                onSave: handleSaveEdit,
-                onEdit: handleEdit,
-                onDelete: handleDelete,
-                onDone: handleDone
-            )
-        }
-        #else
-        .safeAreaInset(edge: .bottom) {
-            if isEditing {
-                StudentEditActionBar(
-                    canSave: !draftFirstName.trimmed().isEmpty && !draftLastName.trimmed().isEmpty,
-                    onCancel: handleCancelEdit,
-                    onSave: handleSaveEdit
-                )
-            }
-        }
-        #endif
         // Handoff: the same student on the guide's other devices. Not a
         // Sample Class child, who isn't on them and opened "not found" there
         // (bug hunt 2026-10-17, #38).
         .userActivity(Handoff.ActivityType.student, element: isSampleClassroom ? nil : student.id) { id, activity in
             Handoff.describeStudent(activity, id: id, name: StudentFormatter.displayName(for: student))
-        }
-        .departurePlansAlert(
-            isPresented: $showsDepartureAlert,
-            departure: pendingDeparture,
-            message: departureAlertMessage(for:),
-            onRemove: { _ in
-                pendingDeparture = nil
-                commitEdit(carryOutDeparture: true)
-            },
-            onKeep: {
-                pendingDeparture = nil
-                commitEdit(carryOutDeparture: false)
-            },
-            onCancel: {
-                pendingDeparture = nil
-            }
-        )
-        .alert("Delete Student?", isPresented: $showDeleteAlert) {
-            Button("Delete", role: .destructive) {
-                do {
-                    guard let studentID = student.id else { return }
-                    try repository.deleteStudent(id: studentID)
-                } catch {
-                    Self.logger.warning("Failed to delete student: \(error)")
-                    ToastService.shared.showError(
-                        "Couldn't delete \(StudentFormatter.displayName(for: student)). Nothing was changed. Try again."
-                    )
-                    return
-                }
-                if let onDone { onDone() } else { dismiss() }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(
-                "Their attendance, lessons, meetings, work and notes about only them are deleted too. "
-                    + "Anything shared with other children stays for those children. This can't be undone."
-            )
         }
 #if os(iOS)
         .sheet(isPresented: Binding(
@@ -297,24 +216,28 @@ struct StudentDetailView: View {
             }
         }
 #endif
-        .sheet(item: $activeSheet) { sheet in
+        .sheet(item: $activeSheet, onDismiss: sheetClosed) { sheet in
             sheetContent(for: sheet)
         }
         .task {
-            vm.loadData(viewContext: viewContext)
-            workCache = fetchWorkForStudent()
+            reload()
+            refreshWorkCache()
         }
-        // Next Lessons and Working On follow changes made anywhere: the work sheet, another
-        // window, a sync. They reloaded only when the page's own lists changed, which only
-        // the page's own reload did (bug hunt 2026-11-03 #25).
-        .onPresentationDataChangeWhenVisible(of: ["LessonAssignment"], in: viewContext, catchUpOnAppear: false) {
-            vm.loadData(viewContext: viewContext)
+        // The Overview follows changes made anywhere: the work sheet, another
+        // window, a sync. Its lists reloaded only when the page's own lists
+        // changed, which only the page's own reload did (bug hunt 2026-11-03 #25).
+        .onPresentationDataChangeWhenVisible(
+            of: ["LessonAssignment", "LessonPresentation", "Note", "AttendanceRecord", "Student"],
+            in: viewContext, catchUpOnAppear: false
+        ) {
+            reload()
         }
         .onPresentationDataChangeWhenVisible(
             of: ["WorkModel", "WorkParticipantEntity"], in: viewContext, catchUpOnAppear: false
         ) {
             refreshWorkCache()
         }
+        .onCalendarDayChange { reload() }
         #if os(macOS)
         .onChange(of: selectedWorkID) { _, workID in
             guard let workID else { return }
@@ -332,22 +255,22 @@ struct StudentDetailView: View {
     @ViewBuilder
     private var mainContent: some View {
         VStack(spacing: 0) {
-            headerRow
+            header
 
             StudentWorkspaceSectionPicker(selectedSection: selectedSectionBinding)
+                .frame(maxWidth: 420)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 24)
-                .padding(.top, 12)
+                .padding(.top, 14)
                 .padding(.bottom, 8)
 
-            Divider().padding(.top, 8)
+            Divider().padding(.top, 4)
 
-            if selectedSection == .overview || selectedSection == .meetings {
+            if selectedSection == .overview {
                 ScrollView {
-                    VStack(spacing: 28) {
-                        sectionContent
-                    }
-                    .padding(.horizontal, 32)
-                    .padding(.bottom, 24)
+                    sectionContent
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 24)
                 }
             } else {
                 sectionContent
@@ -368,5 +291,6 @@ private extension StudentDetailView {
     /// sheet closes (closing a row there used to leave it listed).
     func refreshWorkCache() {
         workCache = fetchWorkForStudent()
+        workLessons = vm.lessonsForWork(workCache, viewContext: viewContext)
     }
 }

@@ -198,14 +198,12 @@ struct CalendarSchoolYearSiriFix1011C {
         let left = CoreDataTestHelpers.seedStudent(
             in: context, firstName: "Leah", lastName: "Gold", enrollmentStatus: .withdrawn
         )
-        let test = CoreDataTestHelpers.seedStudent(in: context, firstName: "Lil Dan", lastName: "D")
         #expect(CoreDataTestHelpers.save(context))
 
-        let snapshot = SpotlightIndexer.loadSnapshot(in: context, hiddenStudentNames: ["lil dan d"])
+        let snapshot = SpotlightIndexer.loadSnapshot(in: context)
         let ids = Set(snapshot.studentIDs)
         #expect(ids.contains(try #require(here.id)))
         #expect(!ids.contains(try #require(left.id)))
-        #expect(!ids.contains(try #require(test.id)))
     }
 
     // MARK: - #41 Calendar day notes

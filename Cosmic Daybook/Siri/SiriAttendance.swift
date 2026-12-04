@@ -137,7 +137,6 @@ struct SiriAttendance { // swiftlint:disable:this type_body_length
             } else {
                 .studentNotFound(refusalName(for: student))
             }
-        case .notOnRoll(.testStudent): .studentNotFound(refusalName(for: student))
         case .aheadOfDay, .dayOff: .cannotMark
         }
     }

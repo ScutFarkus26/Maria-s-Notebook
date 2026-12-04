@@ -5,7 +5,7 @@ import Testing
 
 /// Bug hunt 2026-10-17, #5, #6 and #7: an absence reason outlived the
 /// absence; the Mac's Insights counted only the children enrolled on the day
-/// on screen, test students included; Left Early played an arrival's bell,
+/// on screen; Left Early played an arrival's bell,
 /// sparkles and wave; and a Feb 29 birthday fell on Feb 28 on the tile but
 /// Mar 1 on the roster.
 @Suite("Attendance (Fix1017 At)")
@@ -60,7 +60,7 @@ struct AttendanceFix1017AtTests {
 
     // MARK: - #6
 
-    @Test("Insights count the children active anywhere in the timeframe and the one before, without test students")
+    @Test("Insights count the children active anywhere in the timeframe and the one before")
     func insightsStudentsFollowTheTimeframe() throws {
         let reference = try CoreDataTestHelpers.day("2026-10-14")
         let maya = CoreDataTestHelpers.seedStudent(in: context, firstName: "Maya", lastName: "Stone")
@@ -77,19 +77,12 @@ struct AttendanceFix1017AtTests {
             in: context, firstName: "Rina", lastName: "Peretz", enrollmentStatus: .withdrawn,
             dateWithdrawn: AppCalendar.addingDays(-200, to: reference)
         )
-        let danny = CoreDataTestHelpers.seedStudent(in: context, firstName: "Danny", lastName: "De Berry")
-        let roster = [maya, leah, noa, gone, danny]
+        let roster = [maya, leah, noa, gone]
         let range = AttendanceInsightsTimeframe.last30.range(endingAt: reference)
         let prior = AttendanceInsightsTimeframe.last30.priorRange(for: range)
 
-        let counted = AttendanceInsightsService.insightStudents(
-            from: roster, range: range, priorRange: prior, show: false, namesRaw: TestStudentsFilter.defaultNames
-        )
+        let counted = AttendanceInsightsService.insightStudents(from: roster, range: range, priorRange: prior)
         #expect(Set(counted.map(\.objectID)) == Set([maya, leah, noa].map(\.objectID)))
-        let shown = AttendanceInsightsService.insightStudents(
-            from: roster, range: range, priorRange: prior, show: true, namesRaw: TestStudentsFilter.defaultNames
-        )
-        #expect(Set(shown.map(\.objectID)) == Set([maya, leah, noa, danny].map(\.objectID)))
 
         // Leah's absences before she left count toward the rate.
         for offset in [-8, -7] {

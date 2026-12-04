@@ -33,23 +33,15 @@ struct QuickNewWorkItemSheet: View {
     @Environment(SaveCoordinator.self) var saveCoordinator
     @Environment(\.dependencies) var dependencies
 
-    // Test student filtering
-    @TestStudentVisibility var testStudents
-
     // The lesson list below shows the catalog in area / sort-index order.
     var allLessons: [CDLesson] { dependencies.lessonCatalog.sortedByAreaAndSortIndex }
 
-    // Filter out test students when setting is disabled. The selected-student
-    // chips list these as they come, so keep the last-name-first order the
-    // sheet's old `@FetchRequest` sorted by.
+    // The selected-student chips list these as they come, so keep the
+    // last-name-first order the sheet's old `@FetchRequest` sorted by.
     var allStudents: [CDStudent] {
-        TestStudentsFilter.filterVisible(
-            dependencies.roster.enrolled.sorted {
-                ($0.lastName, $0.firstName) < ($1.lastName, $1.firstName)
-            },
-            show: testStudents.show,
-            namesRaw: testStudents.namesRaw
-        )
+        dependencies.roster.enrolled.sorted {
+            ($0.lastName, $0.firstName) < ($1.lastName, $1.firstName)
+        }
     }
 
     @State var selectedLessonID: UUID?
@@ -155,7 +147,7 @@ struct QuickNewWorkItemSheet: View {
         #endif
         .onAppear {
             // A child the Checklist or command bar named who isn't on the
-            // chips' roster (a hidden test student, or one who has left)
+            // chips' roster (one who has left)
             // can't be seen or taken off, so she isn't kept (bug hunt
             // 2026-11-03 #41).
             selectedStudentIDs = WorkSheetRoster.keptPrefill(selectedStudentIDs, roster: allStudents)

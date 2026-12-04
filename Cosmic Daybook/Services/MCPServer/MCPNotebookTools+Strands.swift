@@ -98,7 +98,7 @@ extension MCPNotebookTools {
             // Older builds read the order and the picks by name.
             FilterOrderStore.renameStoredSequence(oldName, to: strand.name, in: strand.area)
             let childIDs = DataQueryService(context: modelContext)
-                .fetchAllStudents(excludeTest: false, excludeWithdrawn: false).compactMap { $0.id?.uuidString }
+                .fetchAllStudents(excludeWithdrawn: false).compactMap { $0.id?.uuidString }
             UpNextLedger.synced.renameStrandInStoredPicks(
                 area: strand.area, from: oldName, to: strand.name, childIDs: childIDs
             )

@@ -104,7 +104,7 @@ extension ClassGridChecklistView {
             ForEach(Array(viewModel.columns.blocks.enumerated()), id: \.element.id) { index, block in
                 ViewThatFits(in: .horizontal) {
                     Text("\(block.level.title.uppercased()) · \(block.count)")
-                    Text("\(block.level.rawValue.uppercased()) · \(block.count)")
+                    Text("\(block.level.shortTitle.uppercased()) · \(block.count)")
                     Text("\(block.count)")
                 }
                 .font(.caption2.weight(.semibold))
@@ -160,7 +160,7 @@ extension ClassGridChecklistView {
     private func compactCorner(metrics: ChecklistGridMetrics) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(viewModel.columns.blocks) { block in
-                Text("\(block.level.rawValue) · \(block.count)")
+                Text("\(block.level.shortTitle) · \(block.count)")
             }
         }
         .font(.caption)

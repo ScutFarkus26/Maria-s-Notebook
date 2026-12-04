@@ -100,7 +100,7 @@ struct WatchListFetcherTests {
             in: seed.context, firstName: "Naomi", lastName: "Levin", enrollmentStatus: .withdrawn
         )
         CoreDataTestHelpers.save(seed.context)
-        let ids = WatchListFetcher.enrolledIDs(in: seed.context, showTestStudents: true)
+        let ids = WatchListFetcher.enrolledIDs(in: seed.context)
         #expect(ids == [seed.alice, seed.ben])
         #expect(!ids.contains(try #require(gone.id)))
     }

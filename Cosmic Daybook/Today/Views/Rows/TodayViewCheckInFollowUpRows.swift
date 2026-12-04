@@ -223,8 +223,7 @@ extension TodayView {
         }
     }
 
-    /// A linked copy's classmates, by short name; a hidden test child or an
-    /// unknown id is left out.
+    /// A linked copy's classmates, by short name; an unknown id is left out.
     private func followUpCompanionNames(for item: WorkCheckInFollowUp) -> [String] {
         item.companionIDs.compactMap { id in
             if viewModel.studentsByID[id] != nil { return viewModel.displayName(for: id) }

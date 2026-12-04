@@ -55,8 +55,8 @@ enum TodayScheduleBuilder {
         for work in workItems {
             // Filter by Level — mirrors TodayLevelFilterService.filterWork:
             // drop the item unless its student is present in studentsByID
-            // (enrolled + visible) AND matches the level filter. Items whose
-            // student is missing (withdrawn, hidden test students, garbage IDs)
+            // (enrolled) AND matches the level filter. Items whose
+            // student is missing (withdrawn, garbage IDs)
             // are excluded, not kept.
             // "Its student" is any child the row counts for (`WorkOwnership`):
             // a shared row used to be read by its owner alone.

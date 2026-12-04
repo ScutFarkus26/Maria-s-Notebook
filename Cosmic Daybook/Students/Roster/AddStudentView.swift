@@ -1,82 +1,54 @@
 import SwiftUI
 import CoreData
 
+/// Add Student: the same grouped form as the student page's Edit
+/// (`StudentProfileForm`), in a sheet that sizes itself to the form.
 struct AddStudentView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var managedObjectContext
     @Environment(SaveCoordinator.self) private var saveCoordinator
 
-    @State private var firstName = ""
-    @State private var lastName = ""
-    @State private var nickname = ""
-    @State private var birthday = Date()
-    @State private var bornAfterSunset = false
-    @State private var startDate = Date()
-    @State private var level: CDStudent.Level = .lower
+    /// A new child starts in Upper (`StudentProfileDraft.level`).
+    @State private var draft = StudentProfileDraft()
 
     private var repository: StudentRepository {
         StudentRepository(context: managedObjectContext, saveCoordinator: saveCoordinator)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-
-            Text("Add Student")
-                .font(AppTheme.ScaledFont.titleLarge)
-
-            Form {
-                Section {
-                    TextField("First Name", text: $firstName)
-                    TextField("Last Name", text: $lastName)
-                    TextField("Nickname (Optional)", text: $nickname)
-                }
-
-                Section {
-                    DatePicker("Birthday", selection: $birthday, displayedComponents: .date)
-                    BornAfterSunsetToggle(isOn: $bornAfterSunset, birthday: birthday)
-                }
-
-                Section {
-                    DatePicker("Start Date", selection: $startDate, displayedComponents: .date)
-                }
-
-                Section {
-                    Picker("Level", selection: $level) {
-                        Text("Lower").tag(CDStudent.Level.lower)
-                        Text("Upper").tag(CDStudent.Level.upper)
-                        Text("Adolescent").tag(CDStudent.Level.adolescent)
+        NavigationStack {
+            StudentProfileForm(draft: $draft)
+                .sheetSizedToForm()
+                .navigationTitle("Add Student")
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Add", action: add)
+                            .keyboardShortcut(.defaultAction)
+                            .disabled(draft.firstName.isEmpty || draft.lastName.isEmpty)
                     }
                 }
-            }
-            .formStyle(.grouped)
-
-            HStack {
-                Spacer()
-
-                Button("Cancel") {
-                    dismiss()
-                }
-
-                Button("Add") {
-                    repository.createStudent(
-                        firstName: firstName,
-                        lastName: lastName,
-                        birthday: birthday,
-                        nickname: nickname.isEmpty ? nil : nickname,
-                        level: level,
-                        dateStarted: startDate,
-                        bornAfterSunset: bornAfterSunset
-                    )
-                    if repository.save(reason: "Adding student") {
-                        dismiss()
-                    }
-                }
-                .keyboardShortcut(.defaultAction)
-                .disabled(firstName.isEmpty || lastName.isEmpty)
-            }
         }
-        .padding(24)
-        .frame(width: 420, height: 490)
         .saveErrorAlert()
+    }
+
+    private func add() {
+        repository.createStudent(
+            firstName: draft.firstName,
+            lastName: draft.lastName,
+            birthday: draft.birthday,
+            nickname: draft.nickname.isEmpty ? nil : draft.nickname,
+            level: draft.level,
+            dateStarted: draft.startDate,
+            bornAfterSunset: draft.bornAfterSunset
+        )
+        if repository.save(reason: "Adding student") {
+            dismiss()
+        }
     }
 }

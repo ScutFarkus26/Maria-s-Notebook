@@ -116,7 +116,7 @@ Cosmic Daybook/
 ├── Components/       # Reusable SwiftUI used by two or more unrelated features (Toast/, WaitingStudents/, Shared/…)
 ├── Utils/            # Extensions/, Formatting/, SwiftUI/, Visibility/, Files/, CoreData/, Platform/, Diagnostics/
 │
-├── Students/         # Student profiles, detail, meetings, progress, notes, import; Guardians/ (guardians, their edit sheet and list)
+├── Students/         # Student roster, the child's page (Overview / Learning / Notes), meetings, notes; Learning/ (strands, recent lessons); Guardians/ (guardians, their edit sheet and list)
 ├── Lessons/          # Lesson library, detail, attachments, scope map (Parsha left the library 2026-12-04)
 │   └── Checklist/    #   The Class Grid's Checklist view: Views/, Model/, ViewModels/
 ├── Work/             # Work items and check-ins (practice is a check-in with minutes)
@@ -132,7 +132,7 @@ Cosmic Daybook/
 │
 ├── Albums/           # Teaching-album PDFs: Library/, Search/, Detail/, LessonLinks/
 ├── ClassGrid/        # The Class Grid: Checklist and By Strand views over one engine (Engine/)
-├── CurriculumMap/    # Per-child Three-Year View (on the student page) and the loader/store/types the Class Grid reads
+├── CurriculumMap/    # The loader/store/types the Class Grid and the child's Learning tab read (the per-child Three-Year View was replaced by Learning, 2026-12-04)
 ├── Logs/             # Attendance and meetings log views (Attendance's List, Meetings' History)
 ├── Orders/           # Restock's needs to order: request email, stages, link titles
 ├── Parsha/           # Weekly parsha calendar, lesson tagging, and the parsha lesson editor and schedule sheets

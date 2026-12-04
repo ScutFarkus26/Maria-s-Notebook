@@ -38,7 +38,7 @@ struct MCPCombinedToolsTests {
         #expect(try #require(two.range(of: "## work")).lowerBound < #require(two.range(of: "## tracks")).lowerBound)
     }
 
-    @Test("student_record refuses a missing or unknown section and names the ones it has")
+    @Test("student_record refuses an unknown section and names the ones it has")
     func badSectionsAreRefused() async throws {
         let (tools, context) = try makeTools()
         CoreDataTestHelpers.seedStudent(in: context, firstName: "Maya", lastName: "Soto")
@@ -46,9 +46,8 @@ struct MCPCombinedToolsTests {
         let record = try tool(named: "student_record", in: tools)
 
         for arguments: [String: JSONValue] in [
-            ["student_name": "Maya"],
-            ["student_name": "Maya", "sections": []],
-            ["student_name": "Maya", "sections": ["birthdays"]]
+            ["student_name": "Maya", "sections": ["birthdays"]],
+            ["student_name": "Maya", "sections": ["work", "birthdays"]]
         ] {
             do {
                 _ = try await record.handler(arguments)
@@ -62,17 +61,17 @@ struct MCPCombinedToolsTests {
         }
     }
 
-    @Test("student_record lists every section in its schema and needs a name and sections")
+    @Test("student_record lists every section in its schema and needs only a name")
     func schemaListsEverySection() throws {
         let (tools, _) = try makeTools()
         let record = try tool(named: "student_record", in: tools)
         let schema = try #require(record.inputSchema.objectValue)
         let required = (schema["required"]?.arrayValue ?? []).compactMap(\.stringValue)
-        #expect(Set(required) == ["student_name", "sections"])
+        #expect(Set(required) == ["student_name"])
         let items = try #require(schema["properties"]?.objectValue?["sections"]?.objectValue?["items"]?.objectValue)
         let listed = (items["enum"]?.arrayValue ?? []).compactMap(\.stringValue)
         #expect(listed == MCPNotebookTools.StudentRecordSection.allCases.map(\.rawValue))
-        #expect(listed.count == 7)
+        #expect(listed.count == 9)
         #expect(record.annotations == .readOnly)
     }
 

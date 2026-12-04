@@ -130,9 +130,8 @@ enum WorkPeers {
 
         let peers = found.compactMap { entry -> WorkPeer? in
             // A child whose name does not resolve is left out rather than
-            // listed as "Student": she is a withdrawn record, a hidden test
-            // child, or a row pointing at a student who no longer exists, and
-            // none of those answer the guide's question.
+            // listed as "Student": she is a row pointing at a student who no
+            // longer exists, which doesn't answer the guide's question.
             guard let name = names[entry.studentID] else { return nil }
             return WorkPeer(
                 id: entry.studentID,
@@ -180,9 +179,8 @@ enum WorkPeers {
         guard !ids.isEmpty else { return [:] }
         let request = CDFetchRequest(CDStudent.self)
         request.predicate = NSPredicate(format: "id IN %@", Array(ids))
-        let visible = TestStudentsFilter.filterVisible(context.safeFetch(request))
         return Dictionary(
-            visible.compactMap { student in
+            context.safeFetch(request).compactMap { student in
                 student.id.map { ($0, student.shortName) }
             },
             // CloudKit sync can leave two rows with one id.

@@ -33,7 +33,7 @@ extension MCPNotebookTools {
             handler: { arguments in
                 let includeWithdrawn = arguments["include_withdrawn"]?.boolValue ?? false
                 let students = DataQueryService(context: context())
-                    .fetchAllStudents(excludeTest: true, excludeWithdrawn: !includeWithdrawn)
+                    .fetchAllStudents(excludeWithdrawn: !includeWithdrawn)
                     .sorted { ($0.lastName, $0.firstName) < ($1.lastName, $1.firstName) }
                 guard !students.isEmpty else { return "No students are enrolled." }
                 let lines = students.map { student -> String in
@@ -185,7 +185,7 @@ extension MCPNotebookTools {
     /// specific record.
     static func classroomSnapshotText(context: NSManagedObjectContext) -> String {
         let queryService = DataQueryService(context: context)
-        let students = queryService.fetchAllStudents(excludeTest: true)
+        let students = queryService.fetchAllStudents()
         // The area names only — one column, not every lesson row.
         let areas = queryService.fetchLessonAreas()
 

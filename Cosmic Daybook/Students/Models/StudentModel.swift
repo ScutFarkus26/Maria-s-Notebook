@@ -10,10 +10,22 @@ nonisolated extension CDStudent {
         case adolescent = "Adolescent"
 
         /// The level's name on screen: "Upper Elementary", "Adolescent".
+        /// Headings and full lines use this; `shortTitle` is the one short
+        /// form. The raw value is what's stored, never what's shown.
         var title: String {
             switch self {
             case .lower: return "Lower Elementary"
             case .upper: return "Upper Elementary"
+            case .adolescent: return "Adolescent"
+            }
+        }
+
+        /// The level's short name on screen: "Upper", "Adolescent". Badges,
+        /// pickers, menus and compact lines ("Upper · 2nd year").
+        var shortTitle: String {
+            switch self {
+            case .lower: return "Lower"
+            case .upper: return "Upper"
             case .adolescent: return "Adolescent"
             }
         }

@@ -30,7 +30,6 @@ struct ClassGridView: View {
     #endif
     @State private var selection: ClassGridViewKind
     @State private var scope = ClassGridScope()
-    @TestStudentVisibility private var testStudents
 
     /// The view the grid opens on; set once, here, rather than on appear.
     let initialView: ClassGridViewKind
@@ -54,8 +53,6 @@ struct ClassGridView: View {
         page
             .environment(scope)
             .onAppear(perform: loadScope)
-            .onChange(of: testStudents.show) { _, _ in loadScope() }
-            .onChange(of: testStudents.namesRaw) { _, _ in loadScope() }
             .onChange(of: selection, initial: true) { _, view in
                 scope.viewDidChange(to: view, isRegular: usesRegularLayout)
             }
@@ -81,7 +78,7 @@ struct ClassGridView: View {
     }
 
     private func loadScope() {
-        scope.load(context: viewContext, showTestStudents: testStudents.show, testNamesRaw: testStudents.namesRaw)
+        scope.load(context: viewContext)
     }
 
     // MARK: - Pages
