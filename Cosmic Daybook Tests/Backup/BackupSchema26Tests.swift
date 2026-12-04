@@ -142,6 +142,66 @@ struct BackupSchema26Tests {
         }
     }
 
+    @Test("A merge restore leaves each child one set of picks in a subject: the newer, here or in the backup")
+    func mergeKeepsOneSetOfPicks() async throws {
+        let older = Date(timeIntervalSince1970: 1_800_000_000)
+        let newer = older.addingTimeInterval(86_400)
+        let (ava, bea) = (UUID().uuidString, UUID().uuidString)
+        let (fractions, decimals) = (UUID().uuidString, UUID().uuidString)
+        func pick(_ child: String, _ strand: String, _ stamp: Date, into context: NSManagedObjectContext) {
+            BackupSchema25Tests.insert("StrandPick", [
+                "id": StrandPickStore.stableID(studentID: child, subject: .math, strandID: strand),
+                "studentID": child, "subjectRaw": "math", "strandID": strand, "orderIndex": Int64(0),
+                "modifiedAt": stamp
+            ], into: context)
+        }
+        // The backup: Ava on Fractions from before her move, Bea on Decimals
+        // after a change this notebook lost.
+        let source = try CoreDataTestHelpers.makeInMemoryStack().viewContext
+        pick(ava, fractions, older, into: source)
+        pick(bea, decimals, newer, into: source)
+        #expect(CoreDataTestHelpers.save(source), "Fixture save failed")
+        let bodies = try BackupGoldenOutputTests.export(source)
+
+        let target = try CoreDataTestHelpers.makeInMemoryStack().viewContext
+        pick(ava, decimals, newer, into: target)
+        pick(bea, fractions, older, into: target)
+        #expect(CoreDataTestHelpers.save(target), "Target save failed")
+
+        try await BackupSchema25Tests.merge(bodies, formatVersion: BackupWriter.formatVersion, into: target)
+        #expect(StrandPickStore.picks(for: ava, in: target)[.math]?.map(\.strandID) == [decimals])
+        #expect(StrandPickStore.picks(for: bea, in: target)[.math]?.map(\.strandID) == [decimals])
+        #expect(try Self.count("StrandPick", in: target) == 2)
+    }
+
+    @Test("A merge restore folds a backup's strand into the one here with its name, and its lessons follow")
+    func mergeFoldsStrandTwins() async throws {
+        let backupStrand = UUID()
+        let source = try CoreDataTestHelpers.makeInMemoryStack().viewContext
+        BackupSchema25Tests.insert("Strand", [
+            "id": backupStrand, "name": "Operations", "area": "Math", "createdAt": Date(timeIntervalSince1970: 1_000)
+        ], into: source)
+        #expect(CoreDataTestHelpers.save(source), "Fixture save failed")
+        let bodies = try BackupGoldenOutputTests.export(source)
+
+        // Here: the same strand under another id, made later, with a lesson on it.
+        let target = try CoreDataTestHelpers.makeInMemoryStack().viewContext
+        let hereStrand = UUID()
+        BackupSchema25Tests.insert("Strand", [
+            "id": hereStrand, "name": "operations", "area": "Math", "createdAt": Date(timeIntervalSince1970: 2_000)
+        ], into: target)
+        BackupSchema25Tests.insert("Lesson", [
+            "id": lessonID, "name": "Long division", "area": "Math", "sequence": "Operations",
+            "strandID": hereStrand.uuidString
+        ], into: target)
+        #expect(CoreDataTestHelpers.save(target), "Target save failed")
+
+        try await BackupSchema25Tests.merge(bodies, formatVersion: BackupWriter.formatVersion, into: target)
+        #expect(StrandService.fetchAll(in: target).map(\.id) == [backupStrand])
+        let lesson = try BackupSchema25Tests.record("Lesson", lessonID, in: target)
+        #expect(lesson.value(forKey: "strandID") as? String == backupStrand.uuidString)
+    }
+
     // MARK: - Format 47
 
     @Test("A format-47 backup restores with no strands, and leaves a lesson's own strand and note flag")

@@ -43,11 +43,12 @@ nonisolated enum StrandService {
 
     static func key(of strand: CDStrand) -> String? { key(area: strand.area, name: strand.name) }
 
-    /// Which of two records of one strand is kept: the older, then the lower
-    /// id, so every device keeps the same one.
+    /// Which of two records of one strand is kept: the older, to the whole
+    /// millisecond as CloudKit keeps it (`DataCleanupService.millisecondKey`),
+    /// then the lower id, so every device keeps the same one.
     static func keeperPrecedes(_ lhs: CDStrand, _ rhs: CDStrand) -> Bool {
-        let left = lhs.createdAt ?? .distantFuture
-        let right = rhs.createdAt ?? .distantFuture
+        let left = DataCleanupService.millisecondKey(lhs.createdAt) ?? .max
+        let right = DataCleanupService.millisecondKey(rhs.createdAt) ?? .max
         if left != right { return left < right }
         return (lhs.id?.uuidString ?? "") < (rhs.id?.uuidString ?? "")
     }
@@ -294,12 +295,24 @@ nonisolated enum StrandService {
     /// Folds every pair of strand records with one key (one name in one
     /// area, two ids) into the one `keeperPrecedes` keeps: lessons, picks
     /// and "needs first" links move to it, its switches take the other's
-    /// (`fold`), and the other is deleted. Returns how many were folded.
+    /// (`fold`), and the other is deleted. Runs in the launch pass, after
+    /// every import and after a restore. Never the reserved strand
+    /// merged-away lessons are kept in (`LessonRetirement`): a merge's undo
+    /// list names its id, and its twins hide the same lessons. `mayFold` can
+    /// leave a group for a later pass (the duplicate cleanup waits until
+    /// every copy is in iCloud, `DedupSyncState.mayFoldNameGroup`). Doesn't
+    /// save. Returns how many were folded.
     @discardableResult
-    static func mergeTwins(in context: NSManagedObjectContext) -> Int {
+    static func mergeTwins(
+        in context: NSManagedObjectContext, mayFold: ([CDStrand]) -> Bool = { _ in true }
+    ) -> Int {
         let groups = Dictionary(grouping: fetchAll(in: context).filter { key(of: $0) != nil }) { key(of: $0) ?? "" }
         var folded = 0
         for twins in groups.values where twins.count > 1 {
+            // Two copies of one record are the id cleanup's to fold first.
+            let ids = twins.compactMap(\.id)
+            guard Set(ids).count == ids.count, !twins.contains(where: { LessonRetirement.isRetiredSequence($0.name) }),
+                  mayFold(twins) else { continue }
             let ordered = twins.sorted(by: keeperPrecedes)
             guard let keeper = ordered.first, let keeperID = keeper.id?.uuidString else { continue }
             for twin in ordered.dropFirst() {
@@ -328,7 +341,9 @@ nonisolated enum StrandService {
     }
 
     /// Everything that names strand `old` by id, moved to `new`. A child
-    /// with a pick of both keeps one.
+    /// with a pick of both keeps the one written later (`StrandPickStore`'s
+    /// stamp), so her newest set of picks keeps the strand. A moved pick
+    /// keeps its stamp: it is still the write it was.
     private static func repoint(from old: String, to new: String, in context: NSManagedObjectContext) {
         let lessons = CDFetchRequest(CDLesson.self)
         lessons.predicate = NSPredicate(format: "strandID == %@", old)
@@ -337,13 +352,19 @@ nonisolated enum StrandService {
         let picks = CDFetchRequest(CDStrandPick.self)
         picks.predicate = NSPredicate(format: "strandID == %@ OR strandID == %@", old, new)
         let all = context.safeFetch(picks).filter { !$0.isDeleted }
-        let kept = Set(all.filter { $0.strandID == new }.map { "\($0.studentID)|\($0.subjectRaw)" })
+        func slot(_ pick: CDStrandPick) -> String { "\(pick.studentID.uppercased())|\(pick.subjectRaw)" }
+        var onNew = Dictionary(all.filter { $0.strandID == new }.map { (slot($0), $0) }) { first, _ in first }
         for pick in all where pick.strandID == old {
-            if kept.contains("\(pick.studentID)|\(pick.subjectRaw)") {
-                context.delete(pick)
-            } else {
+            guard let other = onNew[slot(pick)] else {
                 pick.strandID = new
-                pick.modifiedAt = Date()
+                continue
+            }
+            if StrandPickStore.stampKey(pick) > StrandPickStore.stampKey(other) {
+                pick.strandID = new
+                context.delete(other)
+                onNew[slot(pick)] = pick
+            } else {
+                context.delete(pick)
             }
         }
 

@@ -189,7 +189,11 @@ nonisolated enum StrandRecordsPass {
             }
             for (subject, ids) in bySubject.sorted(by: { $0.key < $1.key })
             where existing[child.uppercased()]?[subject] == nil {
-                StrandPickStore.set(strandIDs: ids, subject: subject, studentID: child, in: context, now: now)
+                // Unstamped: a set Danny makes, here or on a device whose
+                // records haven't arrived yet, wins over this copy.
+                StrandPickStore.set(
+                    strandIDs: ids, subject: subject, studentID: child, in: context, now: now, stamped: false
+                )
                 made += max(ids.count, 1)
             }
         }

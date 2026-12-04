@@ -117,4 +117,116 @@ struct StrandReviewFixTests {
         #expect(pointNine.sequence == "Decimals ")
         #expect(try StrandService.rename(fractions, to: "FRACTIONS") == 1, "only the capitals: the same strand")
     }
+
+    // MARK: - 3. Twins folded after every import
+
+    private struct Twins {
+        let keeper: CDStrand
+        let twin: CDStrand
+        let onTwin: CDLesson
+    }
+
+    /// Two records of Math › `name` under two ids, a lesson on each, as two
+    /// devices' records arrive after the launch pass ran.
+    @discardableResult
+    private func seedTwins(in context: NSManagedObjectContext, name: String = "Operations") -> Twins {
+        let keeper = CDStrand(context: context)
+        keeper.area = "Math"
+        keeper.name = name
+        keeper.createdAt = Date(timeIntervalSince1970: 1_000)
+        let twin = CDStrand(context: context)
+        twin.area = " math"
+        twin.name = name.lowercased()
+        twin.createdAt = Date(timeIntervalSince1970: 2_000)
+        let onKeeper = CoreDataTestHelpers.seedLesson(in: context, name: "A", area: "Math", sequence: name)
+        onKeeper.strandID = keeper.id?.uuidString
+        let onTwin = CoreDataTestHelpers.seedLesson(in: context, name: "B", area: "Math", sequence: name)
+        onTwin.strandID = twin.id?.uuidString
+        return Twins(keeper: keeper, twin: twin, onTwin: onTwin)
+    }
+
+    @Test("Twins that arrive after the launch pass are folded by the dedup after the import")
+    func importFoldsTwins() throws {
+        let context = try makeContext()
+        let twins = seedTwins(in: context)
+        #expect(CoreDataTestHelpers.save(context))
+
+        DataCleanupService.deduplicateAllModels(
+            using: context, scope: DeduplicationScope(insertedEntities: ["Strand"])
+        )
+
+        #expect(twins.twin.isDeleted || twins.twin.managedObjectContext == nil)
+        #expect(StrandService.fetchAll(in: context).count == 1)
+        #expect(twins.onTwin.strandID == twins.keeper.id?.uuidString)
+        #expect(!context.hasChanges, "the fold is saved")
+    }
+
+    @Test("Twins wait while their copies aren't in iCloud yet")
+    func twinsWaitForICloud() throws {
+        let context = try makeContext()
+        seedTwins(in: context)
+        #expect(CoreDataTestHelpers.save(context))
+
+        let scope = DeduplicationScope(insertedEntities: ["Strand"])
+        DedupSyncState.$recordNameOverride.withValue({ _ in nil }, operation: {
+            DataCleanupService.deduplicateAllModels(using: context, scope: scope)
+        })
+        #expect(StrandService.fetchAll(in: context).count == 2, "waiting deletes nothing")
+    }
+
+    @Test("The reserved Retired (merged) strand's twins are never folded, so a merge's undo still finds its strand")
+    func reservedTwinsLeftAlone() throws {
+        let context = try makeContext()
+        let twins = seedTwins(in: context, name: LessonRetirement.strandName)
+        let twinID = twins.onTwin.strandID
+        #expect(CoreDataTestHelpers.save(context))
+
+        #expect(StrandService.mergeTwins(in: context) == 0)
+        DataCleanupService.deduplicateAllModels(
+            using: context, scope: DeduplicationScope(insertedEntities: ["Strand"])
+        )
+        #expect(StrandService.fetchAll(in: context).count == 2)
+        #expect(twins.onTwin.strandID == twinID)
+        #expect(twins.onTwin.isRetired)
+    }
+
+    @Test("Twins made within one millisecond keep the lower id, as on a device that reads them from iCloud")
+    func twinKeeperToTheMillisecond() throws {
+        let context = try makeContext()
+        let twins = seedTwins(in: context)
+        let made = Date(timeIntervalSince1970: 1_800_000_000.123)
+        // The lower id made a fraction of a millisecond later: CloudKit keeps
+        // both times as .123, so every device must keep the lower id.
+        let ids = [UUID(), UUID()].sorted { $0.uuidString < $1.uuidString }
+        twins.keeper.id = ids[0]
+        twins.keeper.createdAt = made.addingTimeInterval(0.0004)
+        twins.twin.id = ids[1]
+        twins.twin.createdAt = made
+        #expect(CoreDataTestHelpers.save(context))
+
+        #expect(StrandService.mergeTwins(in: context) == 1)
+        #expect(StrandService.fetchAll(in: context).map(\.id) == [ids[0]])
+    }
+
+    @Test("Whole class for now turned off stays off through a twin, before the fold and after it")
+    func switchOffHoldsThroughTwins() throws {
+        let context = try makeContext()
+        let twins = seedTwins(in: context, name: "Intro")
+        twins.keeper.wholeClassForNow = true
+        twins.twin.wholeClassForNow = true
+        #expect(CoreDataTestHelpers.save(context))
+        let loader = UpNextLoader(context: context, ledger: .inMemory())
+        let intro = UpNextStrand(area: "Math", sequence: "Intro")
+        #expect(loader.wholeClassStrands(library: loader.lineLibrary()) == [intro])
+
+        // Settings' row and set_strand both reach the strand the index keeps.
+        StrandService.setWholeClassForNow(false, for: [twins.keeper])
+        #expect(CoreDataTestHelpers.save(context))
+        #expect(loader.wholeClassStrands(library: loader.lineLibrary()).isEmpty, "off for the planner")
+
+        StrandService.mergeTwins(in: context)
+        #expect(CoreDataTestHelpers.save(context))
+        #expect(!twins.keeper.wholeClassForNow, "and still off once the twins are one")
+        #expect(loader.wholeClassStrands(library: loader.lineLibrary()).isEmpty)
+    }
 }

@@ -48,13 +48,17 @@ extension UpNextLedger {
             )
         }
 
-        /// A child's records as strands. A subject whose records name only
-        /// strands no longer here reads as unset, so her picks fall back.
+        /// A child's records as strands: in each subject, the set written
+        /// last (`StrandPickStore.currentSet`), so a set another device or
+        /// a backup left beside it reads as it isn't there. A subject whose
+        /// records name only strands no longer here reads as unset, so her
+        /// picks fall back.
         private static func resolve(
             _ records: [UpNextSubject: [CDStrandPick]], strands: StrandService.Index
         ) -> [UpNextSubject: [UpNextStrand]] {
             var result: [UpNextSubject: [UpNextStrand]] = [:]
-            for (subject, picks) in records {
+            for (subject, all) in records {
+                let picks = StrandPickStore.currentSet(all)
                 // Two copies of one pick (two devices, before the dedup) read once.
                 var chosen: [UpNextStrand] = []
                 for strand in picks.compactMap({ strands.strand(id: $0.strandID) }) {

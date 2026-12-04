@@ -219,11 +219,17 @@ private struct UpNextStrandSwitches: View {
         let strands = StrandService.fetchAll(in: viewContext).sorted {
             ($0.area.lowercased(), $0.orderIndex, $0.name) < ($1.area.lowercased(), $1.orderIndex, $1.name)
         }
+        // One row per strand: twins (one name in one area under two ids,
+        // before the duplicate cleanup folds them) read as on while either is,
+        // as the planner reads them, and switch together.
+        let onKeys = Set(strands.filter(\.wholeClassForNow).compactMap(StrandService.key(of:)))
+        var listed = Set<String>()
         // The strand merged-away lessons are kept in is never planned (`LessonRetirement`).
         for strand in strands where !LessonRetirement.isRetiredSequence(strand.name) {
-            guard let subject = UpNextSubject.strandSubject(forArea: strand.area) else { continue }
+            guard let subject = UpNextSubject.strandSubject(forArea: strand.area),
+                  let key = StrandService.key(of: strand), listed.insert(key).inserted else { continue }
             grouped[subject, default: []].append(
-                Row(id: strand.objectID, name: strand.name, area: strand.area, isWholeClass: strand.wholeClassForNow)
+                Row(id: strand.objectID, name: strand.name, area: strand.area, isWholeClass: onKeys.contains(key))
             )
         }
         rows = grouped

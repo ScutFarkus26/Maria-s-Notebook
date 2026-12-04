@@ -371,9 +371,18 @@ nonisolated extension DataCleanupService {
         results["LevelChange"] = deduplicate(CDLevelChange.self, using: context, container: c, scope: s)
         // Strands as records (schema 26): two devices building the same
         // strand or pick make the same id. Twins under two ids (one name in
-        // one area) are folded by `StrandService.mergeTwins`.
+        // one area) are folded as the launch pass folds them, and a child
+        // keeps the set of picks written last — see +DeduplicateStrands.
         results["Strand"] = deduplicate(CDStrand.self, using: context, container: c, scope: s, merge: mergeStrand)
-        results["StrandPick"] = deduplicate(CDStrandPick.self, using: context, container: c, scope: s)
+        if s.includes(CDStrand.self) {
+            results["Strand (twins)"] = foldStrandTwins(using: context, container: c)
+        }
+        results["StrandPick"] = deduplicate(
+            CDStrandPick.self, using: context, container: c, scope: s, merge: mergeStrandPick
+        )
+        if s.includes(CDStrandPick.self) {
+            results["StrandPick (older sets)"] = keepOneStrandPickSet(using: context, container: c)
+        }
         results["ParshaConnection"] = deduplicate(CDParshaConnection.self, using: context, container: c, scope: s)
         return results
     }

@@ -63,6 +63,15 @@ extension BackupService {
         // one again (domain logic review A9).
         BackupRestoreFill(name: "guardian people") { context, _ in
             _ = GuardianPeople.fill(in: context)
+        },
+        // A merge restore brings a backup's strands and picks back beside the
+        // ones here, by id: twins of one strand are folded and each child
+        // keeps the set of picks written last, here or in the backup, as the
+        // duplicate cleanup does after an import (plan "Library essentials",
+        // Step 3 review fixes).
+        BackupRestoreFill(name: "strand twins and picks") { context, _ in
+            StrandService.mergeTwins(in: context)
+            StrandPickStore.keepCurrentSets(in: context)
         }
         // Year-plan entries are put right at the next launch and when her plan
         // opens (`YearPlanEntryRepair`), not here, so a restore brings each

@@ -334,7 +334,11 @@ struct UpNextLoader {
 
 extension UpNextLoader {
     /// The line's strands switched to "Whole class for now"
-    /// (`CDStrand.wholeClassForNow`), spelled as the library files them.
+    /// (`CDStrand.wholeClassForNow`), spelled as the library files them. A
+    /// strand with twins (one name in one area under two ids, before the
+    /// duplicate cleanup folds them) is on while any twin is, as the fold
+    /// keeps it; the switch turns every twin off together
+    /// (`StrandService.setWholeClassForNow`).
     func wholeClassStrands(library: Library) -> Set<UpNextStrand> {
         let request = CDFetchRequest(CDStrand.self)
         request.predicate = NSPredicate(format: "wholeClassForNow == YES")
