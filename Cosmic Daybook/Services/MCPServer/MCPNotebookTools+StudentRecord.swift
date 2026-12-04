@@ -28,11 +28,19 @@ extension MCPNotebookTools {
         case presentationHistory = "presentation_history"
         case tracks
         case work
+        case profile
+        case upNext = "up_next"
 
         /// The heading a multi-section reply prints above the section.
         var heading: String { rawValue }
 
         static var allNames: String { allCases.map(\.rawValue).joined(separator: ", ") }
+
+        /// What a call with no sections gets: the essentials, in this order
+        /// (students essentials 2026-12-03, item 10).
+        static let essentials: [StudentRecordSection] = [
+            .profile, .presentationHistory, .upNext, .work, .observations, .attendance
+        ]
     }
 
     static func studentRecordTool(context: @escaping MCPContextProvider) -> MCPToolDefinition {
@@ -49,8 +57,12 @@ extension MCPNotebookTools {
                 + "dates, tags and full text. presentation_history: dated presentations, newest first; "
                 + "pass lesson to ask \"has she ever had X\". tracks: where she stands on the lesson "
                 + "sequences she has started. work: the work she is carrying and what she recently "
-                + "finished; use it rather than inferring work from her presentations. With more than "
-                + "one section each is headed by its name.",
+                + "finished; use it rather than inferring work from her presentations. profile: name, "
+                + "id, level and year in the cycle, birthday and age, start and last day, latest level "
+                + "change. up_next: her next lesson (the Up next line's pick, else her earliest planned "
+                + "lesson). Leave sections out for the essentials: profile, presentation_history, "
+                + "up_next, work, observations, attendance. With more than one section each is headed "
+                + "by its name.",
             inputSchema: studentRecordSchema,
             annotations: .readOnly,
             handler: { arguments in
@@ -78,7 +90,9 @@ extension MCPNotebookTools {
             "sections": [
                 "type": "array",
                 "items": ["type": "string", "enum": .array(StudentRecordSection.allCases.map { .string($0.rawValue) })],
-                "description": "Which parts of the record to return, in the order wanted"
+                "description": .string("Which parts of the record to return, in the order wanted. Leave "
+                    + "out for the essentials: "
+                    + StudentRecordSection.essentials.map(\.rawValue).joined(separator: ", ") + ".")
             ],
             "days_back": [
                 "type": "integer",
@@ -115,20 +129,18 @@ extension MCPNotebookTools {
         return [
             "type": "object",
             "properties": .object(properties),
-            "required": ["student_name", "sections"]
+            "required": ["student_name"]
         ]
     }
 
     /// The sections asked for, in order, each once. A bare string is taken as
-    /// a list of one.
+    /// a list of one; none (left out, or an empty list) is the essentials.
     private static func studentRecordSections(_ arguments: [String: JSONValue]) throws -> [StudentRecordSection] {
         var names = stringArrayArgument(arguments, "sections")
         if names.isEmpty, let single = arguments["sections"]?.stringValue?.trimmed(), !single.isEmpty {
             names = [single]
         }
-        guard !names.isEmpty else {
-            throw MCPToolError("Pass sections: one or more of \(StudentRecordSection.allNames).")
-        }
+        guard !names.isEmpty else { return StudentRecordSection.essentials }
         var seen: Set<StudentRecordSection> = []
         return try names.compactMap { name in
             guard let section = StudentRecordSection(rawValue: name.lowercased()) else {
@@ -150,6 +162,8 @@ extension MCPNotebookTools {
         case .presentationHistory: return try presentationHistorySection(arguments, for: student, in: modelContext)
         case .tracks: return tracksSection(arguments, for: student, in: modelContext)
         case .work: return try workSection(arguments, for: student, in: modelContext)
+        case .profile: return profileSection(for: student)
+        case .upNext: return upNextSection(for: student, in: modelContext)
         }
     }
 }
