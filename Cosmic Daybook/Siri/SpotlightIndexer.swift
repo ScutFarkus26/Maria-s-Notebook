@@ -154,6 +154,7 @@ enum SpotlightIndexer {
         let lessonRequest = NSFetchRequest<NSDictionary>(entityName: "Lesson")
         lessonRequest.resultType = .dictionaryResultType
         lessonRequest.propertiesToFetch = ["id", "name", "area", "sequence"]
+        lessonRequest.predicate = LessonRetirement.notRetiredPredicate
 
         var students: [StudentRow] = []
         var lessons: [LessonRow] = []

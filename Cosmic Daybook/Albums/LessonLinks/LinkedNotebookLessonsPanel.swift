@@ -100,7 +100,9 @@ struct LinkedNotebookLessonsPanel: View {
     /// unlinked, since the matcher does the narrowing itself.
     private func unlinkedCandidates() -> [CDLesson] {
         let request = CDFetchRequest(CDLesson.self)
-        request.predicate = NSPredicate(format: "albumID == nil OR albumID == %@", "")
+        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "albumID == nil OR albumID == %@", ""), LessonRetirement.notRetiredPredicate
+        ])
         request.sortDescriptors = [NSSortDescriptor(keyPath: \CDLesson.name, ascending: true)]
         return context.safeFetch(request)
     }

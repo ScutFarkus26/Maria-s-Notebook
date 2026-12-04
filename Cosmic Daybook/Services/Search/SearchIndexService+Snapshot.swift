@@ -354,7 +354,8 @@ extension SearchIndexService {
                 objectURI: uri
             )
         case let lesson as CDLesson:
-            guard let id = lesson.id else { return nil }
+            // A lesson merged into its twin is found as its twin (LessonRetirement).
+            guard let id = lesson.id, !lesson.isRetired else { return nil }
             return .init(
                 result: SearchResult(id: id, entityType: .lesson, title: lesson.name, snippet: lesson.area),
                 text: "\(lesson.name) \(lesson.area) \(lesson.sequence) \(lesson.section)",

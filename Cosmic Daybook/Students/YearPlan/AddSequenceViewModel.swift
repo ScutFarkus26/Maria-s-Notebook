@@ -46,6 +46,7 @@ final class AddSequenceViewModel {
 
     func loadAreasAndSequences(context: NSManagedObjectContext) {
         let req = CDFetchRequest(CDLesson.self)
+        req.predicate = LessonRetirement.notRetiredPredicate
         let allLessons = context.safeFetch(req)
 
         var groupsMap: [String: Set<String>] = [:]
