@@ -90,6 +90,8 @@ struct LessonRowPagesButton: View {
             RoundedRectangle(cornerRadius: 7)
                 .strokeBorder(prominent ? Color.accentColor.opacity(0.3) : Color.secondary.opacity(0.3))
         )
+        // A 44-point tap area around the 28-point pill.
+        .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
     }
 }

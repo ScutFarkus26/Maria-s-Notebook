@@ -45,6 +45,26 @@ struct LessonRecorderNextLessonTests {
         #expect(try plans(for: note, in: context).isEmpty)
     }
 
+    @Test("A note for the guide (isTeacherNote) is stepped over without any Up next mark")
+    func skipsTeacherNote() throws {
+        let context = try CoreDataTestHelpers.makeContext()
+        let first = CoreDataTestHelpers.seedLesson(in: context, name: "Lines", area: "Geometry", sequence: "Lines")
+        first.orderInSequence = 1
+        let note = CoreDataTestHelpers.seedLesson(in: context, name: "Note", area: "Geometry", sequence: "Lines")
+        note.orderInSequence = 2
+        note.isTeacherNote = true
+        let next = CoreDataTestHelpers.seedLesson(in: context, name: "Rays", area: "Geometry", sequence: "Lines")
+        next.orderInSequence = 3
+        let ava = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ava")
+        try context.save()
+
+        let queued = LessonRecorder.queueNextLesson(
+            after: first, for: [try #require(ava.id)], lessons: nil, skipping: [], context: context
+        )
+        #expect(queued?.lessonID == next.id?.uuidString)
+        #expect(try plans(for: note, in: context).isEmpty)
+    }
+
     @Test("With nobody left to plan, nothing is queued")
     func nothingWhenEveryoneHadIt() throws {
         let context = try CoreDataTestHelpers.makeContext()
