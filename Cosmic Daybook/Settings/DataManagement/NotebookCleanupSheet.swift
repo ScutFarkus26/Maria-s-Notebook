@@ -121,28 +121,3 @@ struct NotebookCleanupSheet: View {
         }
     }
 }
-
-/// Settings › Troubleshooting: the way into `NotebookCleanupSheet`. Mac only.
-struct NotebookCleanupCard: View {
-    @State private var showingCleanup = false
-
-    var body: some View {
-        SettingsGroup(
-            .cleanUp,
-            footer: "Removes bits left over from older versions of the app, blank entries and duplicates. "
-                + "You see the list before anything changes."
-        ) {
-            Button {
-                showingCleanup = true
-            } label: {
-                Label("Clean Up Leftovers…", systemImage: "sparkles")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .frame(maxWidth: .infinity)
-            .sheet(isPresented: $showingCleanup) {
-                NotebookCleanupSheet()
-            }
-        }
-    }
-}

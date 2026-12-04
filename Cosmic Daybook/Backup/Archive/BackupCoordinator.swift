@@ -98,6 +98,20 @@ final class BackupCoordinator {
         mode: BackupService.RestoreMode,
         progress: @escaping BackupService.ProgressCallback
     ) async throws -> RestorePreview {
+        let previews = try await previewImport(viewContext: viewContext, from: url, modes: [mode], progress: progress)
+        guard let preview = previews[mode] else { throw ImportError.legacyManualImportNoLongerSupported }
+        return preview
+    }
+
+    /// The preview for each of `modes`, from one read of the file: the
+    /// restore sheet asks how the backup should come back after the file is
+    /// chosen, so it has both ready.
+    func previewImport(
+        viewContext: NSManagedObjectContext,
+        from url: URL,
+        modes: [BackupService.RestoreMode],
+        progress: @escaping BackupService.ProgressCallback
+    ) async throws -> [BackupService.RestoreMode: RestorePreview] {
         guard BackupArchive.isBackupArchive(at: url) else {
             throw ImportError.legacyManualImportNoLongerSupported
         }
@@ -114,27 +128,32 @@ final class BackupCoordinator {
         // One ID-set fetch per entity type instead of one fetch per record —
         // the index is built lazily for only the types the payload contains.
         let idIndex = EntityIDIndexCache(context: viewContext)
-        let analysis = BackupPreviewAnalyzer.analyze(
-            digest: archive.digest,
-            viewContext: viewContext,
-            mode: mode,
-            formatVersion: archive.manifest.formatVersion,
-            entityExists: { type, id in
-                idIndex.exists(type, id: id)
-            }
-        )
+        var previews: [BackupService.RestoreMode: RestorePreview] = [:]
+        for mode in modes {
+            let analysis = BackupPreviewAnalyzer.analyze(
+                digest: archive.digest,
+                viewContext: viewContext,
+                mode: mode,
+                formatVersion: archive.manifest.formatVersion,
+                entityExists: { type, id in
+                    idIndex.exists(type, id: id)
+                }
+            )
+            previews[mode] = RestorePreview(
+                mode: mode.rawValue,
+                entityInserts: analysis.inserts,
+                entitySkips: analysis.skips,
+                entityDeletes: analysis.deletes,
+                entityKept: analysis.kept,
+                totalInserts: analysis.totalInserts,
+                totalDeletes: analysis.totalDeletes,
+                warnings: analysis.warnings + archive.warnings,
+                backupCreatedAt: archive.manifest.createdAt
+            )
+        }
 
         progress(1.0, "Done")
-        return RestorePreview(
-            mode: mode.rawValue,
-            entityInserts: analysis.inserts,
-            entitySkips: analysis.skips,
-            entityDeletes: analysis.deletes,
-            entityKept: analysis.kept,
-            totalInserts: analysis.totalInserts,
-            totalDeletes: analysis.totalDeletes,
-            warnings: analysis.warnings + archive.warnings
-        )
+        return previews
     }
 
     // MARK: - Import

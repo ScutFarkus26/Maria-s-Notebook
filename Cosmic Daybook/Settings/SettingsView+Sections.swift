@@ -18,7 +18,9 @@ extension SettingsView {
         case .intelligence:
             SettingsIntelligencePane()
         case .syncBackup:
-            syncBackupPane
+            // A grouped form that scrolls itself: SettingsView shows it
+            // outside the panes' scroll view (`syncBackupPage`).
+            SyncBackupPane()
         }
     }
 
@@ -78,53 +80,27 @@ extension SettingsView {
 
     // MARK: - Sync and Backup
 
-    private var syncBackupPane: some View {
-        VStack(spacing: SettingsStyle.groupSpacing) {
-            SettingsGroup(.iCloud) {
-                CloudKitStatusSettingsView()
-                    .frame(maxWidth: .infinity)
-            }
-
-            DataManagementGrid()
-                .settingsAnchor(.backups)
-
-            SettingsTransferView()
-
-            repairCards
+    /// Sync and backup beside the sidebar: its own grouped form, which
+    /// scrolls itself, so it sits outside the panes' scroll view, at a
+    /// readable width.
+    func syncBackupWidePage(focus: SettingsCopy.Group?) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsCategoryHeader(category: .syncBackup)
+                .padding(.horizontal, AppTheme.Spacing.large)
+                .padding(.top, AppTheme.Spacing.medium)
+            SyncBackupPane(focus: focus)
         }
+        .frame(maxWidth: Self.formPaneWidth)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
-    /// Sync history and the repairs, below the everyday cards.
-    @ViewBuilder
-    private var repairCards: some View {
-        SettingsGroup(.syncHistory) {
-            VStack(spacing: 0) {
-                NavigationLink {
-                    SyncHistoryLogView(logger: SyncEventLogger.shared)
-                        .settingsBreadcrumb("Settings › Sync and backup")
-                } label: {
-                    SettingsLinkRow(title: "Sync history", systemImage: "clock.arrow.circlepath")
-                }
-                .buttonStyle(.plain)
-
-                Divider()
-
-                NavigationLink {
-                    SyncConflictResolutionView()
-                        .settingsBreadcrumb("Settings › Sync and backup")
-                } label: {
-                    SettingsLinkRow(title: "Sync problems", systemImage: "exclamationmark.triangle")
-                }
-                .buttonStyle(.plain)
-            }
-        }
-
-        LibraryCheckCard()
-
-        DatabaseMaintenanceCard()
-
+    /// Sync and backup's form: a readable width on the Mac (HIG: Settings),
+    /// wider on an iPad, where rows are taller.
+    private static var formPaneWidth: CGFloat {
         #if os(macOS)
-        NotebookCleanupCard()
+        return 560
+        #else
+        return 700
         #endif
     }
 }

@@ -10,9 +10,6 @@ enum SettingsStyle {
     /// Standard padding for settings cards
     static let padding: CGFloat = 16
 
-    /// Compact padding for grid cards
-    static let compactPadding: CGFloat = 12
-
     /// Standard spacing between sections
     static let sectionSpacing: CGFloat = 24
 

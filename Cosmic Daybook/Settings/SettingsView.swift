@@ -208,6 +208,9 @@ struct SettingsView: View {
         if hasNoResults {
             ContentUnavailableView.search(text: trimmedSearchText)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if selectedCategory == .syncBackup {
+            syncBackupWidePage(focus: paneFocus)
+                .id(selectedCategoryRaw)
         } else {
             // While searching, scrolls to the open category's first matching card.
             SettingsPaneScrollView(focus: paneFocus?.anchorID) {
@@ -257,10 +260,17 @@ struct SettingsView: View {
         }
         .searchable(text: $searchText, prompt: "Search settings")
         .navigationDestination(for: SettingsPaneRoute.self) { route in
-            SettingsPaneScrollView(focus: route.focus?.anchorID) {
-                settingsPaneContent(for: route.category)
-                    .padding(.horizontal, AppTheme.Spacing.medium)
-                    .padding(.vertical, AppTheme.Spacing.compact)
+            Group {
+                if route.category == .syncBackup {
+                    // Its own grouped form, which scrolls itself.
+                    SyncBackupPane(focus: route.focus, opensAdvancedForFocus: true)
+                } else {
+                    SettingsPaneScrollView(focus: route.focus?.anchorID) {
+                        settingsPaneContent(for: route.category)
+                            .padding(.horizontal, AppTheme.Spacing.medium)
+                            .padding(.vertical, AppTheme.Spacing.compact)
+                    }
+                }
             }
             .navigationTitle(route.category.displayName)
             #if os(iOS)

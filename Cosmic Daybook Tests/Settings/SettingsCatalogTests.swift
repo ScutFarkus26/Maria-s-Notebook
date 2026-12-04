@@ -74,7 +74,10 @@ struct SettingsCatalogTests {
 
     @Test("Search doesn't find settings that were removed")
     func searchSkipsRemovedSettings() {
-        for query in ["temperature", "API key", "encrypted", "retention", "dev snapshots", "notebook at a glance"] {
+        for query in [
+            "temperature", "API key", "encrypted", "retention", "dev snapshots", "notebook at a glance",
+            "send changes now", "sync problems", "restore last automatic backup"
+        ] {
             let hits = SettingsCategory.allCases.filter { $0.matches(query) }
             #expect(hits.isEmpty, "\"\(query)\" still finds \(hits)")
         }
