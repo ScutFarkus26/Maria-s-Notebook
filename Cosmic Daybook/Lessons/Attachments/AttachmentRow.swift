@@ -150,6 +150,11 @@ struct AttachmentRow: View {
         Button { shareAttachment() } label: {
             Label("Share", systemImage: "square.and.arrow.up")
         }
+        if LessonPlanDocument.isPDF(attachment) {
+            Button { printAttachment() } label: {
+                Label("Print…", systemImage: "printer")
+            }
+        }
         Button(action: onTogglePrimary) {
             Label(
                 isPrimary ? "Clear Primary Lesson File" : "Set as Primary Lesson File",
@@ -302,4 +307,20 @@ struct AttachmentRow: View {
         presenter.present(controller, animated: true)
     }
     #endif
+}
+
+// MARK: - Print
+
+extension AttachmentRow {
+    /// The system print UI for this PDF (`PDFPrinting`; plan "Library
+    /// essentials", Step 1), once its bytes are on this device.
+    private func printAttachment() {
+        withReadyFile(to: "print") { fileURL in
+            Task {
+                if let message = await PDFPrinting.printFile(at: fileURL, jobName: attachment.title) {
+                    problemMessage = message
+                }
+            }
+        }
+    }
 }

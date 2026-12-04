@@ -127,6 +127,8 @@ extension TodayView {
     private func agendaLessonRow(_ sl: CDLessonAssignment, isNext: Bool) -> some View {
         // Decided once per reload (TodayLessonsLoader.lessonIDsWithPlan).
         let hasPlan = viewModel.lessonIDsWithPlan.contains(sl.resolvedLessonID)
+        // No pages, but an album link: the Album page button opens it beside the day.
+        let albumPage = hasPlan ? nil : lessonForPresentation(sl).flatMap(AlbumPanelPage.init(lesson:))
         let attendance = TodayLessonAttendance(
             studentIDs: sl.resolvedStudentIDs,
             absent: viewModel.absentStudentIDs,
@@ -142,10 +144,11 @@ extension TodayView {
             hereText: attendance.hereText(attendanceTaken: viewModel.attendanceTaken),
             isPresented: sl.isPresented,
             trailingAccessorySystemName: hasPlan ? "doc.richtext" : nil,
-            trailingAccessoryLabel: "Open lesson plan",
+            trailingAccessoryLabel: "Open pages",
             onTrailingAccessoryTap: hasPlan ? {
                 openLessonPlan(for: sl)
             } : nil,
+            onOpenAlbumPage: albumPage.map { page in { albumPanelPage = page } },
             onMoveAbsent: movesAbsent ? { moveAbsentToTomorrow(from: [sl]) } : nil,
             moveAbsentTitle: "Move absent to \(bumpTargetName)",
             form: isNext ? .open : .compact,
@@ -222,6 +225,11 @@ extension TodayView {
         actions.append(LessonRowAction(title: "Add Note About This Lesson", systemImage: "square.and.pencil") {
             quickNoteAboutLesson(sl)
         })
+        if viewModel.lessonIDsWithPlan.contains(sl.resolvedLessonID) {
+            actions.append(LessonRowAction(title: "Print Pages…", systemImage: "printer") {
+                printLessonPages(for: sl)
+            })
+        }
         return actions
     }
 

@@ -80,69 +80,39 @@ extension TodayView {
         viewModel.lessonsByID[presentation.resolvedLessonID]
     }
 
+    /// Opens the lesson's pages (`LessonPlanDocument`: the starred file, the
+    /// newest remade album pages, the first PDF, else the old pages file).
+    /// Access to a bookmarked file isn't started here: `openLessonPlan(at:)`
+    /// holds it while the file is open (review of the 2026-10-17 fixes, a2 #7).
     func openLessonPlan(for presentation: CDLessonAssignment) {
         guard let lesson = lessonForPresentation(presentation) else { return }
-
-        if let attachment = primaryLessonAttachment(for: lesson) {
-            openLessonAttachment(attachment)
+        guard let url = LessonPlanDocument.fileURL(for: lesson) else {
+            ToastService.shared.showError(
+                "Couldn't open the pages. The file may have been moved or deleted. Try again in a moment."
+            )
             return
         }
-
-        if let relativePath = lesson.pagesFileRelativePath, !relativePath.isEmpty {
-            do {
-                let url = try LessonFileStorage.resolve(relativePath: relativePath)
-                openLessonPlan(at: url)
-                return
-            } catch {
-                Logger.app_.warning("Failed to resolve lesson plan path: \(error.localizedDescription)")
-            }
-        }
-
-        guard
-            let bookmark = lesson.pagesFileBookmark,
-            let url = resolveLessonPlanBookmark(bookmark)
-        else {
-            return
-        }
-
         openLessonPlan(at: url)
     }
 
-    private func primaryLessonAttachment(for lesson: CDLesson) -> CDLessonAttachment? {
-        guard let primaryID = lesson.primaryAttachmentIDUUID else { return nil }
-        return LessonFileStorage.getAttachments(forLesson: lesson).first(where: { $0.id == primaryID })
-    }
-
-    private func openLessonAttachment(_ attachment: CDLessonAttachment) {
-        if !attachment.fileRelativePath.isEmpty {
-            do {
-                let url = try LessonFileStorage.resolve(relativePath: attachment.fileRelativePath)
-                openLessonPlan(at: url)
-                return
-            } catch {
-                Logger.app_.warning("Failed to resolve primary lesson attachment path: \(error.localizedDescription)")
-            }
-        }
-
-        guard
-            let bookmark = attachment.fileBookmark,
-            let url = resolveLessonPlanBookmark(bookmark)
-        else {
+    /// Print Pages… in a lesson row's menu: the lesson's pages (the one rule,
+    /// `LessonPlanDocument`) to the system print UI, when they are a PDF.
+    func printLessonPages(for presentation: CDLessonAssignment) {
+        guard let lesson = lessonForPresentation(presentation),
+              let url = LessonPlanDocument.fileURL(for: lesson) else {
+            ToastService.shared.showError(
+                "Couldn't find the pages. The file may have been moved or deleted. Try again in a moment."
+            )
             return
         }
-
-        openLessonPlan(at: url)
-    }
-
-    /// The bookmarked plan. Access isn't started here: `openLessonPlan` holds
-    /// it while the plan is open (it used to start on every tap and never
-    /// stop; review of the 2026-10-17 fixes, a2 #7).
-    private func resolveLessonPlanBookmark(_ bookmark: Data) -> URL? {
-        do {
-            return try SecurityScopedBookmark.resolve(bookmark).url
-        } catch {
-            Logger.app_.warning("Failed to resolve lesson plan bookmark: \(error.localizedDescription)")
-            return nil
+        guard url.pathExtension.lowercased() == "pdf" else {
+            ToastService.shared.showInfo("Only PDF pages can be printed from here. Open the pages to print them.")
+            return
+        }
+        Task {
+            if let message = await PDFPrinting.printFile(at: url, jobName: lesson.name) {
+                ToastService.shared.showError(message)
+            }
         }
     }
 
