@@ -4,13 +4,13 @@
 //
 //  Given, Not ready and Not today on Today's lesson rows.
 //
-//  - Given opens the record sheet on any planned lesson, in the line or not
-//    (an adolescent lesson too; Danny, 2026-12-02). Its Done records the
-//    lesson for the children on the plan who had it (`PresentationRecorder`,
-//    as the presentation sheet does) and applies each child's choice
-//    (`PresentationSessionCommit`). A child attendance marks absent is not
-//    recorded and not marked Not ready: she stays planned. Only children in
-//    the line's pick get ledger marks and `UpNextYearPlanFollow`.
+//  - Given opens the one Given sheet (`GivenSheet`) on any planned lesson, in
+//    the line or not (an adolescent lesson too; Danny, 2026-12-02). Its Done
+//    records it through `LessonRecorder` (plan "Lessons essentials"): each
+//    child Had it, Practising, Not ready or Absent (pre-filled from that
+//    day's attendance), Mastered, earlier practice answered, the next lesson
+//    in the strand queued undated, one save. Only children in the line's
+//    pick get ledger marks and `UpNextYearPlanFollow`.
 //  - Not ready and Not today (rows with a pick) take a child off today's lesson.
 //
 //  A child comes off a plan only when Up next wrote that plan this morning.
@@ -23,23 +23,21 @@
 import CoreData
 import Foundation
 
-/// What Done on the record sheet sends: each child's choice and the words.
+/// What Done on the Given sheet sends (`GivenAnswers.recording`).
 struct UpNextRecording {
-    /// child (a student id string) → her choice.
-    var choices: [String: UpNextRecordChoice]
+    /// The day it was given; nil records it on the sheet's own day (`UpNextGiven.day`).
+    var day: Date?
+    /// child (a student id string) → her outcome.
+    var outcomes: [String: LessonOutcome] = [:]
+    var mastered: Set<String> = []
+    var earlierPractice: [NSManagedObjectID: PracticeAnswer] = [:]
+    /// Saved as a quick note tagged "to fill in" (`QuickNote`), which the
+    /// 3:45 end-of-day chat picks up.
     var note = ""
-    var followUpTitle = ""
-
-    /// Where the sheet's note goes: true saves it as a quick note tagged
-    /// "to fill in" (`QuickNote.save`), which the 3:45 end-of-day chat picks
-    /// up; false saves it as the group's note on the presentation. The quick
-    /// note is a default Danny hasn't confirmed yet (plan "One lesson list
-    /// on Today"); flip this one line to switch.
-    static let notesAreQuickNotes = true
 }
 
-/// One lesson the record sheet records: any planned lesson on Today, with
-/// its Up next card when it has one.
+/// One lesson the Given sheet records: any planned lesson on Today or in the
+/// sweep, with its Up next card when it has one.
 struct UpNextGiven: Identifiable, Hashable {
     var id: String { planObjectID.uriRepresentation().absoluteString }
     let planObjectID: NSManagedObjectID
@@ -50,43 +48,27 @@ struct UpNextGiven: Identifiable, Hashable {
     let children: [UpNextRecordChild]
     /// The pick it stands for, when Up next picked it today.
     let card: UpNextTodayModel.Card?
+    /// "Math · Lines · 3 of 7", when the line knows the strand.
+    var strandLine: String?
+    /// The next lesson in the strand, by name.
+    var nextInStrand: String?
+    /// The day it is recorded on unless the Day chip says otherwise.
+    var day: Date
+    /// The other day the Day chip offers (the plan's day, when that isn't
+    /// `day`), or nil for no choice.
+    var otherDay: Date?
 }
 
-/// One child on the record sheet.
+/// One child on the Given sheet.
 struct UpNextRecordChild: Identifiable, Hashable {
     /// Her student id, as a string.
     let id: String
     let name: String
     let checkFirst: String?
-    /// Marked absent today: not recorded, stays planned.
+    /// Marked absent that day: Absent is pre-filled.
     let isAbsent: Bool
-}
-
-/// One child's choice on the record sheet.
-enum UpNextRecordChoice: String, CaseIterable, Identifiable, Sendable {
-    case practice, followUp, nothing, notReady
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .practice: "Practice"
-        case .followUp: "Follow-up"
-        case .nothing: "Nothing"
-        case .notReady: "Not ready"
-        }
-    }
-
-    /// What the presentation sheet's commit writes for it; nil for Not ready,
-    /// who isn't recorded.
-    var decision: CaptureFollowUp? {
-        switch self {
-        case .practice: .practice
-        case .followUp: .followUpWork
-        case .nothing: .readyForNextLesson
-        case .notReady: nil
-        }
-    }
+    /// Her open practice on earlier lessons of the strand.
+    var earlierPractice: [UpNextEarlierPractice] = []
 }
 
 extension UpNextTodayModel {
@@ -119,16 +101,18 @@ extension UpNextTodayModel {
 
     // MARK: - Given
 
-    /// The record sheet's lesson for a planned lesson on Today. Absent is read
-    /// for `now`'s day; Done reads it again.
+    /// The Given sheet's lesson for a planned lesson. Absent is read for the
+    /// day it would be recorded on: `day` when the caller sets one (the
+    /// sweep: the plan's own day), else `now`'s. Done reads it again.
     func given(
         for assignment: CDLessonAssignment, name: (UUID) -> String, checkFirst: [UUID: String] = [:],
-        now: Date = Date(), context: NSManagedObjectContext
+        earlierPractice: [UUID: [UpNextEarlierPractice]] = [:],
+        on day: Date? = nil, now: Date = Date(), context: NSManagedObjectContext
     ) -> UpNextGiven {
         let card = card(for: assignment)
         let planned = assignment.resolvedStudentIDs
-        let day = recordDay(card: card, now: now)
-        let absent = PresentationRecorder.absentStudentIDs(on: day, among: Set(planned), context: context)
+        let recordDay = day.map(calendar.startOfDay) ?? recordDay(card: card, now: now)
+        let absent = PresentationRecorder.absentStudentIDs(on: recordDay, among: Set(planned), context: context)
         let cardChecks = Dictionary(
             (card?.children ?? []).map { ($0.id.uppercased(), $0.checkFirst) }, uniquingKeysWith: { first, _ in first }
         )
@@ -136,14 +120,24 @@ extension UpNextTodayModel {
             UpNextRecordChild(
                 id: id.uuidString, name: name(id),
                 checkFirst: checkFirst[id] ?? cardChecks[id.uuidString] ?? nil,
-                isAbsent: absent.contains(id)
+                isAbsent: absent.contains(id),
+                earlierPractice: earlierPractice[id] ?? []
             )
         }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         let header = card.map { "\($0.pick.subject.title) · \($0.pick.half.title)" }
+        let lessonID = card?.pick.lessonID ?? assignment.lessonID
+        let strandLine = [subject(lessonID: lessonID)?.title, strandPosition(lessonID: lessonID)]
+            .compactMap { $0 }.joined(separator: " · ")
+        let planDay = assignment.scheduledFor.map(calendar.startOfDay)
         return UpNextGiven(
             planObjectID: assignment.objectID, lessonID: assignment.lessonID,
-            lessonName: card?.lessonName ?? lessonNames[assignment.lessonID] ?? assignment.lesson?.name ?? "This lesson",
-            header: header, children: children, card: card
+            lessonName: card?.lessonName ?? lessonNames[assignment.lessonID]
+                ?? assignment.lesson?.name ?? "This lesson",
+            header: header, children: children, card: card,
+            strandLine: strandLine.isEmpty ? nil : strandLine,
+            nextInStrand: nextInStrandName(after: lessonID),
+            day: recordDay,
+            otherDay: planDay.flatMap { calendar.isDate($0, inSameDayAs: recordDay) ? nil : $0 }
         )
     }
 
@@ -154,10 +148,10 @@ extension UpNextTodayModel {
         return calendar.startOfDay(for: now)
     }
 
-    /// Records the lesson for everyone on it who had it and applies their
-    /// choices. Not ready children aren't recorded: on Up next's own plan they
-    /// come off it and are first in line for it next time; on any other plan
-    /// they stay on a plan of their own. Absent children aren't recorded or
+    /// Records the lesson through `LessonRecorder` with each child's answer.
+    /// Not ready children aren't recorded: on Up next's own plan they come off
+    /// it and are first in line for it next time; on any other plan they stay,
+    /// undated, on a plan of their own. Absent children aren't recorded or
     /// marked: they stay planned. Returns the line to show.
     @discardableResult
     func record(
@@ -165,81 +159,80 @@ extension UpNextTodayModel {
         context: NSManagedObjectContext, saveCoordinator: SaveCoordinator
     ) throws -> String {
         guard let assignment = (try? context.existingObject(with: given.planObjectID)) as? CDLessonAssignment,
-              !assignment.isDeleted, let lesson = assignment.lesson else {
+              !assignment.isDeleted, assignment.lesson != nil else {
             throw ActionError.noPlan
         }
-        let card = given.card
-        let day = recordDay(card: card, now: now)
-        let planned = Set(assignment.resolvedStudentIDs)
-        let absent = PresentationRecorder.absentStudentIDs(on: day, among: planned, context: context)
-        let notReady = planned.subtracting(absent).filter { recording.choices[$0.uuidString] == .notReady }
-        let present = planned.subtracting(absent).subtracting(notReady)
-        guard !present.isEmpty else {
-            throw absent.isEmpty || !planned.subtracting(absent).isEmpty
-                ? ActionError.nobodyHadIt : ActionError.everyoneAbsent
+        let day = calendar.startOfDay(for: recording.day ?? given.day)
+        let planned = assignment.resolvedStudentIDs
+        var choices = Self.choices(recording, planned: planned)
+        choices.skipping = ledger.notALessons
+        let outcomes = LessonRecorder.outcomes(for: planned, choices: choices, on: day, context: context)
+        let notReady = Set(planned.filter { outcomes[$0] == .notReady })
+        let absent = Set(planned.filter { outcomes[$0] == .absent })
+        guard planned.contains(where: { outcomes[$0]?.isRecorded == true }) else {
+            throw absent.count == planned.count && !planned.isEmpty ? ActionError.everyoneAbsent : .nobodyHadIt
         }
-        // Only the line's own children get its marks.
-        let inLine = Set((card?.pick.children ?? []).map { $0.uppercased() })
-        let ownPlan = card != nil && isOwnPlan(assignment)
-        if ownPlan, !notReady.isEmpty {
-            // Off Up next's own plan before it is recorded, so no plan is left behind for them.
-            remove(Set(notReady.map(\.uuidString)), from: assignment, in: context)
-            guard context.safeSave() else { throw ActionError.saveFailed }
-        }
+        let ownPlan = given.card != nil && isOwnPlan(assignment)
 
-        let recorded = try PresentationRecorder.record(
-            assignment, presentIDs: present, on: day, context: context, saveCoordinator: saveCoordinator
-        )
-        var decisions: [UUID: CaptureFollowUp] = [:]
-        for id in present {
-            decisions[id] = recording.choices[id.uuidString]?.decision ?? .readyForNextLesson
-        }
-        let note = recording.note.trimmingCharacters(in: .whitespacesAndNewlines)
-        var input = PresentationSessionCommit.Input(
-            assignment: assignment, lesson: lesson, studentIDs: Array(present),
-            groupNote: UpNextRecording.notesAreQuickNotes ? "" : note,
-            childNotes: [:], decisions: decisions, allDecisions: decisions, checkIn: .nextWorkCycle,
-            lessons: DataQueryService(context: context).fetchAllLessons()
-        )
-        input.alsoReady = Set(decisions.filter { $0.value.createsWork }.map(\.key))
-        input.followUpDetail = recording.followUpTitle
+        let receipt: LessonRecorder.Receipt
         do {
-            _ = try PresentationSessionCommit.apply(input, context: context, saveCoordinator: saveCoordinator)
-        } catch {
-            // All or nothing: a recording without its choices is not what Done promised.
-            try? ImmediatePresentationRecordingService.undo(
-                recorded.undoToken, context: context, saveCoordinator: saveCoordinator
-            )
-            throw error
+            receipt = try LessonRecorder.give(
+                assignment, on: day, choices: choices, context: context, saveCoordinator: saveCoordinator,
+                now: now
+            ) {
+                // Off Up next's own plan first, so no plan is left behind for
+                // them: they are first in line for it next time instead.
+                if ownPlan, !notReady.isEmpty {
+                    self.remove(Set(notReady.map(\.uuidString)), from: assignment, in: context)
+                }
+            }.receipt
+        } catch LessonRecorder.RecordError.saveFailed {
+            throw ActionError.saveFailed
         }
-        var noteSaved = true
-        if UpNextRecording.notesAreQuickNotes, !note.isEmpty {
-            noteSaved = QuickNote.save(
-                text: note, presentation: assignment, students: Array(present), context: context, now: now
-            ) != nil
-        }
-        // The lesson just given, for File › Quick Note on the Lesson.
-        LessonQuickNoteTarget.shared.lastGivenID = assignment.id
 
-        if let card, !isSuspended {
-            for child in notReady where inLine.contains(child.uuidString) {
-                ledger.markNotReady(childID: child.uuidString, lessonID: card.pick.lessonID, on: day)
-            }
-            for child in card.pick.children where !absent.contains(where: { $0.uuidString == child.uppercased() }) {
-                UpNextYearPlanFollow.follow(
-                    childID: child, lessonID: card.pick.lessonID, on: day,
-                    notReady: notReady.contains { $0.uuidString == child.uppercased() }, in: context
-                )
-            }
+        if let card = given.card, !isSuspended {
+            markLine(card, notReady: notReady, absent: absent, on: day, context: context)
         }
-        if context.hasChanges { _ = context.safeSave() }
-        let names = Dictionary(given.children.map { ($0.id.uppercased(), $0.name) }, uniquingKeysWith: { first, _ in first })
+        let names = Dictionary(
+            given.children.map { ($0.id.uppercased(), $0.name) }, uniquingKeysWith: { first, _ in first }
+        )
         let line = Self.recordedLine(
-            given.lessonName, present: present.count, notReady: notReady.count,
-            absent: absent.compactMap { names[$0.uuidString] }.sorted(), inLine: card != nil
-        ) + (noteSaved ? "" : " The note couldn't be saved. Add it again from the lesson.")
+            given.lessonName, present: receipt.recorded.count, notReady: notReady.count,
+            absent: absent.compactMap { names[$0.uuidString] }.sorted(), inLine: ownPlan
+        )
         if isActive, !isSuspended { refresh(context: context) }
         return line
+    }
+
+    /// The sheet's answers, keyed by child id, for the planned children only.
+    private static func choices(_ recording: UpNextRecording, planned: [UUID]) -> LessonRecorder.Choices {
+        var choices = LessonRecorder.Choices(earlierPractice: recording.earlierPractice, note: recording.note)
+        for id in planned {
+            if let outcome = recording.outcomes[id.uuidString] { choices.outcomes[id] = outcome }
+            if recording.mastered.contains(id.uuidString) { choices.mastered.insert(id) }
+        }
+        return choices
+    }
+
+    /// Up next's own marks after a Given, for the children in the pick only:
+    /// Not ready is remembered, and each child there follows on her year plan.
+    private func markLine(
+        _ card: Card, notReady: Set<UUID>, absent: Set<UUID>, on day: Date, context: NSManagedObjectContext
+    ) {
+        let notReadyIDs = Set(notReady.map(\.uuidString))
+        let absentIDs = Set(absent.map(\.uuidString))
+        for child in card.pick.children {
+            let id = child.uppercased()
+            if notReadyIDs.contains(id) {
+                ledger.markNotReady(childID: id, lessonID: card.pick.lessonID, on: day)
+            }
+            guard !absentIDs.contains(id) else { continue }
+            UpNextYearPlanFollow.follow(
+                childID: child, lessonID: card.pick.lessonID, on: day,
+                notReady: notReadyIDs.contains(id), in: context
+            )
+        }
+        if context.hasChanges { _ = context.safeSave() }
     }
 
     static func recordedLine(
@@ -249,7 +242,7 @@ extension UpNextTodayModel {
         if notReady > 0 {
             line += inLine
                 ? " \(UpNextWords.count(notReady, "child", "children")) not ready: first in line for it next time."
-                : " \(UpNextWords.count(notReady, "child", "children")) not ready: still planned for it."
+                : " \(UpNextWords.count(notReady, "child", "children")) not ready: still planned for it, with no date."
         }
         if !absent.isEmpty {
             let verb = absent.count == 1 ? "was absent and stays" : "were absent and stay"
@@ -305,7 +298,7 @@ extension UpNextTodayModel {
 
     /// Takes children off a plan Up next made; one left with nobody goes back
     /// to the Inbox.
-    private func remove(
+    func remove(
         _ children: Set<String>, from assignment: CDLessonAssignment, in context: NSManagedObjectContext
     ) {
         let remaining = assignment.studentIDs.filter { !children.contains($0.uppercased()) }

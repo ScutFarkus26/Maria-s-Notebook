@@ -246,10 +246,9 @@ struct UpNextLedger {
 
     // MARK: - Answers and targets
 
-    /// Earlier plans Danny said were not given.
+    /// Earlier plans Danny said were not given (Up next's old "Given or
+    /// not?"; the end-of-day sweep takes the date off instead). Still read.
     var notGivenPlans: Set<String> { Set(read(Self.notGivenKey)) }
-
-    func answerNotGiven(planID: String) { toggle(planID, on: true, key: Self.notGivenKey) }
 
     /// Plans Up next made and sent back to the Inbox when nobody was left on
     /// them; only these drafts may be brought back to a day.

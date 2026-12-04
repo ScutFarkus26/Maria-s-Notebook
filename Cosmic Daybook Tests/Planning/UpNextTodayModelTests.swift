@@ -107,13 +107,10 @@ struct UpNextTodayModelTests {
         let card = try #require(fixture.model.cards.first)
         let plan = try #require(fixture.model.plan(for: card, in: fixture.context))
         let ava = id(fixture.children[0])
-        let choices = Dictionary(uniqueKeysWithValues: card.children.map {
-            ($0.id, $0.id == ava ? UpNextRecordChoice.notReady : .nothing)
-        })
-
         let given = fixture.model.given(for: plan, name: { $0.uuidString }, context: fixture.context)
         try fixture.model.record(
-            given, UpNextRecording(choices: choices), context: fixture.context, saveCoordinator: SaveCoordinator()
+            given, UpNextRecording(outcomes: [ava.uppercased(): .notReady]),
+            context: fixture.context, saveCoordinator: SaveCoordinator()
         )
 
         #expect(plan.isPresented)
@@ -123,36 +120,6 @@ struct UpNextTodayModelTests {
         let open = fixture.context.safeFetch(CDFetchRequest(CDLessonAssignment.self)).filter { !$0.isPresented }
         #expect(!open.contains { $0.lessonID == card.pick.lessonID && $0.studentIDs.contains(ava) })
         #expect(fixture.model.ledger.notReady(for: ava)[card.pick.lessonID]?.count == 1)
-    }
-
-    @Test("Answering Not given leaves Danny's plan on its day, and today is topped up for her")
-    func notGivenTopsUp() throws {
-        let fixture = try seed()
-        let ava = fixture.children[0]
-        // Bea and Cai are a lesson ahead, so today they have Fractions 3 and Fractions 2 is free for Ava.
-        _ = PresentationFactory.makePresented(
-            lesson: fixture.fractions[1], students: Array(fixture.children.dropFirst()),
-            presentedAt: try CoreDataTestHelpers.day("2026-11-03"), context: fixture.context
-        )
-        let old = PresentationFactory.makeDraft(lesson: fixture.fractions[1], students: [ava], context: fixture.context)
-        let oldDay = try CoreDataTestHelpers.day("2026-11-25")
-        old.schedule(onDay: oldDay)
-        #expect(CoreDataTestHelpers.save(fixture.context))
-
-        fixture.model.refresh(context: fixture.context, now: fixture.today)
-        #expect(!fixture.model.cards.contains { $0.pick.children.contains(id(ava)) })
-        let item = try #require(fixture.model.unrecordedItems.first)
-
-        fixture.model.answerNotGiven(item, context: fixture.context)
-
-        #expect(old.scheduledFor.map { AppCalendar.shared.isDate($0, inSameDayAs: oldDay) } == true)
-        #expect(old.state == .scheduled)
-        #expect(fixture.model.unrecordedItems.isEmpty)
-        let hers = try #require(fixture.model.cards.first { $0.pick.children == [id(ava)] })
-        #expect(hers.lessonName == "Fractions 2")
-        #expect(hers.planObjectID != nil && hers.planObjectID != old.objectID)
-        // The two already on today's line get nothing more.
-        #expect(fixture.model.cards.count == 2)
     }
 
     @Test("The year plan follows: later targets move later by their spacing, never earlier")

@@ -22,6 +22,15 @@ extension UpNextTodayModel {
         return "Next in \(lesson.strand.sequence): \(next.name) joins her line now."
     }
 
+    /// The name of the lesson after `lessonID` in its strand, for the Given
+    /// sheet's "Next: …" line; nil at the end of a strand or before Up next loads.
+    func nextInStrandName(after lessonID: String) -> String? {
+        guard let input = loaded?.input, let lesson = input.lessons[lessonID],
+              let ids = input.strandLessons[lesson.strand], let index = ids.firstIndex(of: lessonID),
+              index + 1 < ids.count else { return nil }
+        return input.lessons[ids[index + 1]]?.name
+    }
+
     /// The strands Pick a strand offers her in a subject: not the ones she
     /// has finished, and the ones needing a prerequisite last (`UpNextStrandOptions`).
     func strandOptions(child: String, subject: UpNextSubject) -> [UpNextStrandOption] {
@@ -100,56 +109,6 @@ extension UpNextTodayModel {
         message = fresh.isEmpty
             ? "\(name) was already ready or planned for them."
             : "\(name) is ready for \(PresentationSessionSummary.list(fresh))."
-        refresh(context: context)
-    }
-
-    // MARK: - Unrecorded plans
-
-    struct UnrecordedItem: Identifiable, Hashable {
-        let id: String
-        let lessonName: String
-        let day: Date
-        let childNames: String
-        let objectID: NSManagedObjectID?
-    }
-
-    var unrecordedItems: [UnrecordedItem] {
-        guard let loaded else { return [] }
-        return loaded.input.unrecordedPlans
-            .filter { $0.day < loaded.input.today }
-            .sorted { $0.day < $1.day }
-            .map { plan in
-                UnrecordedItem(
-                    id: plan.id, lessonName: lessonNames[plan.lessonID] ?? "A lesson", day: plan.day,
-                    childNames: PresentationSessionSummary.list(plan.children.compactMap { names[$0] }.sorted()),
-                    objectID: loaded.plansByID[plan.id]
-                )
-            }
-    }
-
-    /// Danny says it was given: recorded on its planned day for everyone on it.
-    func answerGiven(
-        _ item: UnrecordedItem, context: NSManagedObjectContext, saveCoordinator: SaveCoordinator
-    ) throws {
-        guard let objectID = item.objectID,
-              let plan = (try? context.existingObject(with: objectID)) as? CDLessonAssignment else {
-            throw ActionError.noPlan
-        }
-        _ = try PresentationRecorder.record(
-            plan, presentIDs: Set(plan.resolvedStudentIDs), on: item.day,
-            context: context, saveCoordinator: saveCoordinator
-        )
-        requestTopUp()
-        message = "\(item.lessonName) recorded for \(UpNextWords.weekday(item.day))."
-        refresh(context: context)
-    }
-
-    /// Danny says it wasn't given: the plan stays where it is, and the lesson
-    /// can come back into the line.
-    func answerNotGiven(_ item: UnrecordedItem, context: NSManagedObjectContext) {
-        ledger.answerNotGiven(planID: item.id)
-        requestTopUp()
-        message = "\(item.lessonName) stays on \(UpNextWords.weekday(item.day)) as it was, and goes back in the line."
         refresh(context: context)
     }
 

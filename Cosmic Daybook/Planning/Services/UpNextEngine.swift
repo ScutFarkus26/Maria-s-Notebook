@@ -207,7 +207,7 @@ nonisolated struct UpNextPlanner {
     }
 
     /// Whether an earlier plan for her in the subject was never recorded:
-    /// the subject waits until Danny says whether it was given.
+    /// the subject waits until Danny answers it in the end-of-day sweep.
     func isWaitingOnAnswer(child: String, subject: UpNextSubject) -> Bool {
         input.unrecordedPlans.contains { plan in
             plan.children.contains(child) && self.subject(of: plan) == subject

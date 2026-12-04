@@ -4,59 +4,9 @@ import SwiftUI
 import Testing
 @testable import CosmicDaybook
 
-/// The Up next strip on Today's one lesson list: "Given or not?" records an
-/// earlier day's plan only when Danny taps Given, on its planned day, and
-/// touches no other plan; the day check reads Today's lessons.
+/// The Up next strip on Today's one lesson list: the day check reads Today's
+/// lessons. ("Given or not?" became the end-of-day sweep, `LessonSweepTests`.)
 extension UpNextTodayModelTests {
-
-    @Test("Given or not? › Given records the plan on its planned day and changes no other plan")
-    func answerGivenRecordsOnPlannedDay() throws {
-        let fixture = try seed()
-        let ava = fixture.children[0]
-        let bea = fixture.children[1]
-        let oldDay = try CoreDataTestHelpers.day("2026-11-25")
-        let old = PresentationFactory.makeDraft(lesson: fixture.fractions[1], students: [ava], context: fixture.context)
-        old.schedule(onDay: oldDay)
-        let other = PresentationFactory.makeDraft(
-            lesson: fixture.fractions[1], students: [bea], context: fixture.context
-        )
-        other.schedule(onDay: try CoreDataTestHelpers.day("2026-11-26"))
-        #expect(CoreDataTestHelpers.save(fixture.context))
-
-        fixture.model.refresh(context: fixture.context, now: fixture.today)
-        #expect(fixture.model.unrecordedItems.count == 2)
-        let item = try #require(fixture.model.unrecordedItems.first { $0.objectID == old.objectID })
-
-        try fixture.model.answerGiven(item, context: fixture.context, saveCoordinator: SaveCoordinator())
-
-        #expect(old.isPresented)
-        #expect(old.presentedAt.map { AppCalendar.shared.isDate($0, inSameDayAs: oldDay) } == true)
-        #expect(old.resolvedStudentIDs == [try #require(ava.id)])
-        // The other unrecorded plan is still waiting for its answer, untouched.
-        #expect(!other.isPresented)
-        #expect(other.state == .scheduled)
-        #expect(other.resolvedStudentIDs == [try #require(bea.id)])
-        #expect(!fixture.model.unrecordedItems.contains { $0.id == item.id })
-        #expect(fixture.model.unrecordedItems.count == 1)
-        #expect(fixture.model.message == "Fractions 2 recorded for \(UpNextWords.weekday(oldDay)).")
-    }
-
-    @Test("Nothing in Given or not? is answered by a refresh")
-    func refreshAnswersNothing() throws {
-        let fixture = try seed()
-        let old = PresentationFactory.makeDraft(
-            lesson: fixture.fractions[1], students: [fixture.children[0]], context: fixture.context
-        )
-        old.schedule(onDay: try CoreDataTestHelpers.day("2026-11-25"))
-        #expect(CoreDataTestHelpers.save(fixture.context))
-
-        fixture.model.refresh(context: fixture.context, now: fixture.today)
-        fixture.model.refresh(context: fixture.context, now: fixture.today)
-
-        #expect(!old.isPresented)
-        #expect(old.state == .scheduled)
-        #expect(fixture.model.unrecordedItems.contains { $0.objectID == old.objectID })
-    }
 
     @Test("The day check counts every lesson on Today's list against the limit")
     func dayCheckOverLimit() throws {
@@ -83,7 +33,7 @@ extension UpNextTodayModelTests {
         #expect(model.unplacedLine == nil)
     }
 
-    @Test("Pictures: the strip's Given or not? list and day check, at iPhone and Mac widths")
+    @Test("Pictures: the strip's day check, at iPhone and Mac widths")
     func stripPictures() throws {
         let fixture = try seed()
         for (index, day) in ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"].enumerated() {
@@ -108,7 +58,6 @@ extension UpNextTodayModelTests {
         #expect(!fixture.model.dayCheckLines.isEmpty)
 
         let strip = VStack(alignment: .leading, spacing: 14) {
-            UpNextGivenOrNot(model: fixture.model)
             ForEach(fixture.model.dayCheckLines, id: \.self) { line in
                 UpNextBanner(text: line, tint: .red, button: nil) {}
             }

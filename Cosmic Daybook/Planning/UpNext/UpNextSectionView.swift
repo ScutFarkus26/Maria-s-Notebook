@@ -105,7 +105,6 @@ struct UpNextSectionView: View {
 
     @ViewBuilder
     private var banners: some View {
-        UpNextGivenOrNot(model: model)
         ForEach(model.dayCheckLines, id: \.self) { line in
             UpNextBanner(text: line, tint: .red, button: nil) {}
         }

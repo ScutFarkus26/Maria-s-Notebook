@@ -4,14 +4,14 @@ import Testing
 @testable import CosmicDaybook
 
 /// Given on Today's one lesson list (plan "One lesson list on Today"): the
-/// record sheet works on any planned lesson. An absent child is neither
+/// Given sheet (`GivenSheet`, through `LessonRecorder`) works on any planned lesson. An absent child is neither
 /// recorded nor marked Not ready and stays planned; a lesson outside the line
 /// gets no ledger marks; the note is a quick note; File › Quick Note on the
 /// Lesson finds the lesson just given.
 extension UpNextTodayModelTests {
 
-    private func allChoices(_ given: UpNextGiven, _ choice: UpNextRecordChoice) -> [String: UpNextRecordChoice] {
-        Dictionary(uniqueKeysWithValues: given.children.map { ($0.id, choice) })
+    private func everyone(_ given: UpNextGiven, _ outcome: LessonOutcome) -> [String: LessonOutcome] {
+        Dictionary(uniqueKeysWithValues: given.children.map { ($0.id, outcome) })
     }
 
     @Test("An absent child on Given is not recorded, not marked Not ready, and stays planned")
@@ -28,11 +28,11 @@ extension UpNextTodayModelTests {
 
         let given = fixture.model.given(for: plan, name: { $0.uuidString }, now: fixture.today, context: fixture.context)
         #expect(given.children.first { $0.id == ava.uuidString }?.isAbsent == true)
-        // Even a Not ready choice for her is ignored: she is absent.
-        var choices = allChoices(given, .nothing)
-        choices[ava.uuidString] = .notReady
+        // Left unanswered, she is Absent from attendance.
+        var outcomes = everyone(given, .hadIt)
+        outcomes[ava.uuidString] = nil
         let line = try fixture.model.record(
-            given, UpNextRecording(choices: choices), now: fixture.today,
+            given, UpNextRecording(outcomes: outcomes), now: fixture.today,
             context: fixture.context, saveCoordinator: SaveCoordinator()
         )
 
@@ -58,7 +58,7 @@ extension UpNextTodayModelTests {
 
         #expect(throws: UpNextTodayModel.ActionError.everyoneAbsent) {
             try fixture.model.record(
-                given, UpNextRecording(choices: allChoices(given, .practice)), now: fixture.today,
+                given, UpNextRecording(), now: fixture.today,
                 context: fixture.context, saveCoordinator: SaveCoordinator()
             )
         }
@@ -85,10 +85,9 @@ extension UpNextTodayModelTests {
         let given = fixture.model.given(for: plan, name: { _ in "Dina O" }, now: fixture.today, context: fixture.context)
         #expect(given.card == nil)
         #expect(given.header == nil)
-        var choices = allChoices(given, .notReady)
-        choices[dinaID.uuidString] = .nothing
         let line = try fixture.model.record(
-            given, UpNextRecording(choices: choices, note: "  Solved two on her own. "), now: fixture.today,
+            given, UpNextRecording(outcomes: [dinaID.uuidString: .hadIt], note: "  Solved two on her own. "),
+            now: fixture.today,
             context: fixture.context, saveCoordinator: SaveCoordinator()
         )
 
@@ -120,10 +119,10 @@ extension UpNextTodayModelTests {
         fixture.model.refresh(context: fixture.context, now: fixture.today)
 
         let given = fixture.model.given(for: plan, name: { $0.uuidString }, now: fixture.today, context: fixture.context)
-        var choices = allChoices(given, .practice)
-        choices[ella.uuidString] = .notReady
+        var outcomes = everyone(given, .practising)
+        outcomes[ella.uuidString] = .notReady
         let line = try fixture.model.record(
-            given, UpNextRecording(choices: choices), now: fixture.today,
+            given, UpNextRecording(outcomes: outcomes), now: fixture.today,
             context: fixture.context, saveCoordinator: SaveCoordinator()
         )
 
