@@ -62,10 +62,10 @@ enum ScheduleText {
     }
 
     /// "Week of October 26 · Vayera": the Week view's line, with the parsha
-    /// read that week when there is one.
-    static func weekLine(monday: Date) -> String {
+    /// read that week when there is one and the add-on's Hebrew date part is on.
+    static func weekLine(monday: Date, includesParsha: Bool = true) -> String {
         var parts = ["Week of \(monday.formatted(.dateTime.month(.wide).day()))"]
-        if let key = HebrewParshaService.currentParshaKey(on: monday) {
+        if includesParsha, let key = HebrewParshaService.currentParshaKey(on: monday) {
             parts.append(HebrewParshaService.displayName(forKey: key))
         }
         return parts.joined(separator: " · ")

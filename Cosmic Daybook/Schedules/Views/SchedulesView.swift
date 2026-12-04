@@ -20,6 +20,7 @@ struct SchedulesView: View {
 
     /// Made once the context is known; remade when the classroom changes.
     @State private var model: SchedulesPageModel?
+    @Environment(\.judaicAddOn) private var judaicAddOn
 
     var body: some View {
         Group {
@@ -33,6 +34,7 @@ struct SchedulesView: View {
         .task(id: ObjectIdentifier(viewContext)) {
             let model = SchedulesPageModel(context: viewContext, saveCoordinator: dependencies.saveCoordinator)
             model.studentNames = Self.names(dependencies.roster.enrolled)
+            model.hiddenLaneIDs = JudaicAddOnSettings.shared.hiddenScheduleLaneIDs(in: viewContext)
             model.reload()
             self.model = model
         }
@@ -41,8 +43,16 @@ struct SchedulesView: View {
         }
         .onReceive(SchedulesPageModel.inputChanges()) { _ in
             model?.scheduleReload()
+            hideKodeshLaneIfOff()
         }
+        // The Kodesh teacher's lane shows only with the add-on's Kodesh part on.
+        .onChange(of: judaicAddOn.kodesh) { _, _ in hideKodeshLaneIfOff() }
+        .onChange(of: JudaicAddOnSettings.shared.kodeshLaneID) { _, _ in hideKodeshLaneIfOff() }
         .saveErrorAlert()
+    }
+
+    private func hideKodeshLaneIfOff() {
+        model?.hiddenLaneIDs = JudaicAddOnSettings.shared.hiddenScheduleLaneIDs(in: viewContext)
     }
 
     private var isCompact: Bool {
@@ -216,7 +226,7 @@ struct SchedulesPage: View {
             Picker("Lane", selection: Binding(
                 get: { model.weekLane?.id }, set: { model.weekLaneID = $0 }
             )) {
-                ForEach(model.lanes) { lane in
+                ForEach(model.shownLanes) { lane in
                     Text(lane.name).tag(Optional(lane.id))
                 }
             }
@@ -225,7 +235,7 @@ struct SchedulesPage: View {
         } else if isCompact {
             Picker("Lanes", selection: $laneFilter) {
                 Text("All Lanes").tag(UUID?.none)
-                ForEach(model.lanes) { lane in
+                ForEach(model.shownLanes) { lane in
                     Text(lane.name).tag(Optional(lane.id))
                 }
             }

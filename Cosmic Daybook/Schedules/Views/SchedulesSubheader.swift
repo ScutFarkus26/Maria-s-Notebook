@@ -8,12 +8,15 @@ import SwiftUI
 struct SchedulesSubheader: View {
     let model: SchedulesPageModel
     let onWarning: (ScheduleDay.Warning) -> Void
+    @Environment(\.judaicAddOn) private var addOn
 
     private var title: String {
-        guard model.mode == .week else { return HebrewDateText.headerLine(for: model.day) }
+        guard model.mode == .week else {
+            return HebrewDateText.headerLine(for: model.day, includesHebrew: addOn.hebrewDate)
+        }
         let days = SchedulesPageModel.weekDays(containing: model.day, calendar: model.calendar)
         let first = days.first(where: { Weekday(date: $0, calendar: model.calendar) == .monday }) ?? model.day
-        return ScheduleText.weekLine(monday: first)
+        return ScheduleText.weekLine(monday: first, includesParsha: addOn.hebrewDate)
     }
 
     private var chip: String? {
