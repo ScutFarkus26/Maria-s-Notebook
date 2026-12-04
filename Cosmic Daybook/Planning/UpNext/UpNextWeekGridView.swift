@@ -9,6 +9,11 @@
 //  never picks) or mark a lesson ready in a "When ready" one. "Whole class"
 //  subjects aren't planned per child, so their cells only show when given.
 //
+//  The weekly look (plan "Lessons essentials", step 6, `UpNextWeeklyLook`):
+//  Days since swaps the cells for the school days since each child's last
+//  lesson in the subject, and under the grid are the practice older than
+//  three weeks and the "Mastered?" questions, answered in one tap.
+//
 
 import SwiftUI
 
@@ -18,10 +23,22 @@ struct UpNextWeekGridView: View {
 
     @State private var picking: UpNextStrandPick?
     @State private var markingReady: UpNextStrandPick?
+    @State private var showsDaysSince = false
+    @State private var practice = UpNextWeeklyLook.PracticeLists()
+    @State private var failure: String?
+    @Environment(\.managedObjectContext) private var viewContext
+    @Environment(\.dependencies) private var dependencies
 
     var body: some View {
         NavigationStack {
             ScrollView([.vertical, .horizontal]) {
+                Picker("Show", selection: $showsDaysSince) {
+                    Text("This week").tag(false)
+                    Text("Days since").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 320)
+                .padding([.horizontal, .top])
                 Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 6) {
                     GridRow {
                         Text("Child").font(.caption.weight(.semibold)).frame(width: 120, alignment: .leading)
@@ -38,7 +55,16 @@ struct UpNextWeekGridView: View {
                                     let pick = UpNextStrandPick(child: child, subject: subject)
                                     if mode == .whenReady { markingReady = pick } else { picking = pick }
                                 } label: {
-                                    UpNextGridCellView(cell: model.result?.grid[child.id]?[subject] ?? .pickStrand)
+                                    if showsDaysSince, let input = model.loaded?.input {
+                                        UpNextDaysSinceCell(
+                                            days: UpNextWeeklyLook.daysSince(
+                                                child: child.id, subject: subject, input: input
+                                            ),
+                                            window: input.pastSchoolDays.count
+                                        )
+                                    } else {
+                                        UpNextGridCellView(cell: model.result?.grid[child.id]?[subject] ?? .pickStrand)
+                                    }
                                 }
                                 .buttonStyle(.plain)
                                 .disabled(mode == .wholeClass)
@@ -49,7 +75,13 @@ struct UpNextWeekGridView: View {
                 }
                 .padding()
                 legend.padding(.horizontal)
+                if let failure {
+                    Text(failure).font(.callout).foregroundStyle(.red).padding(.horizontal)
+                }
+                UpNextWeeklyPracticeLists(lists: practice, onAnswer: answer)
+                    .padding([.horizontal, .bottom])
             }
+            .onAppear(perform: loadPractice)
             .navigationTitle("Week grid")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Back to Up next", action: onClose) }
@@ -64,6 +96,24 @@ struct UpNextWeekGridView: View {
         #if os(macOS)
         .frame(minWidth: 720, minHeight: 520)
         #endif
+    }
+
+    private func loadPractice() {
+        guard let input = model.loaded?.input else { return }
+        practice = UpNextWeeklyLook.practice(input: input, context: viewContext)
+    }
+
+    /// Still going / Not yet, Done, Mastered on a practice row, saved at once.
+    private func answer(_ item: UpNextWeeklyLook.Practice, _ answer: PracticeAnswer) {
+        do {
+            try LessonRecorder.settle(
+                [item.workObjectID: answer], context: viewContext, saveCoordinator: dependencies.saveCoordinator
+            )
+            failure = nil
+            loadPractice()
+        } catch {
+            failure = "Couldn't save that. Try again."
+        }
     }
 
     private var legend: some View {
