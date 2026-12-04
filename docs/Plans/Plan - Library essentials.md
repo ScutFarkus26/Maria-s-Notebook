@@ -46,6 +46,7 @@ Standing rule (CLAUDE.md): every feature names a cut.
 
 - `data_checks` gains library checks, also on its Settings screen: same name in two strands, near-duplicate names, placeholder names ("unnamed in the album"), strand names one letter apart, upcoming Up next lessons with no pages.
 - `find_lessons` prints prerequisites.
+- The safe clean-up tools (Danny, 2026-12-04; design in `Plan - Library clean-up safely.md`): read-only `library_census` and `merge_lessons` (dry run, every reference re-pointed, retire not delete, undo list, forwarding of old lesson links). Built after step 3 so they cover strand records too.
 - Renaming a strand carries over its order and children's current Up next strand.
 
 ### Step 3: Strands as real records (schema 26)
