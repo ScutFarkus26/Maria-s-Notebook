@@ -110,7 +110,7 @@ extension PresentationDetailViewModel {
                 lp.studentID = studentID
                 lp.lessonID = lessonID
                 lp.presentationID = lessonAssignment.id?.uuidString
-                lp.state = state == .proficient ? .presented : state
+                lp.state = state == .proficient ? .presented : state.written
                 lp.presentedAt = lessonAssignment.presentedAt
                 lp.lastObservedAt = Date()
             }
@@ -208,7 +208,7 @@ extension PresentationDetailViewModel {
         lp.studentID = studentID
         lp.lessonID = lessonID
         lp.presentationID = presentation?.id?.uuidString
-        lp.state = state == .proficient ? .presented : state
+        lp.state = state == .proficient ? .presented : state.written
         // Set either way: a new row starts dated today.
         lp.presentedAt = presentation?.presentedAt
         lp.lastObservedAt = Date()
@@ -255,7 +255,7 @@ extension PresentationDetailViewModel {
     /// The guide's mastery choice on one record: an existing mastered day is
     /// kept, and anything short of mastered clears it.
     static func apply(_ state: LessonPresentationState, to row: CDLessonPresentation) {
-        row.state = state
+        row.state = state.written
         row.lastObservedAt = Date()
         if state == .proficient && row.masteredAt == nil {
             row.masteredAt = Date()

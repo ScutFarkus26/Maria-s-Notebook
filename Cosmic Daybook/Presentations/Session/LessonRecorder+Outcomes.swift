@@ -15,15 +15,6 @@ extension LessonRecorder {
         var nextLessonQueued = false
     }
 
-    /// Claude's `record_presentation` only: new practice gets a check-in on
-    /// the day `PracticeCheckInTiming` gives it, as it did before. Today's
-    /// Given, the sweep, Siri and the command bar make none.
-    struct CheckInTiming {
-        /// Lessons recorded in the same call, with their children: a plan for
-        /// one of them is being given, so it times nobody's practice.
-        var recordedNow: [UUID: Set<UUID>] = [:]
-    }
-
     /// The outcomes on a lesson already on record, one decision per child.
     /// See `applyOutcomes(entries:)`.
     @discardableResult
@@ -50,12 +41,13 @@ extension LessonRecorder {
     }
 
     /// The outcomes on a lesson already on record, the one way every path
-    /// writes them: each child's decision and her follow-up row
-    /// (`CaptureFollowUpPersistence`), work with no due date and no check-in
-    /// unless `checkIns` asks for one, and the next lesson in the strand
-    /// queued undated for every child who is ready for it, Practising ones
-    /// included. Claude and the command bar, which find the record their own
-    /// way, call this directly. Saves nothing.
+    /// writes them: each child's outcome on her row of the record
+    /// (`CDLessonPresentation.outcome`, schema 27), her decision and
+    /// follow-up row (`CaptureFollowUpPersistence`), work with no due date
+    /// and no check-in (Claude's calls too, since step 8), and the next
+    /// lesson in the strand queued undated for every child who is ready for
+    /// it, Practising ones included. Claude and the command bar, which find
+    /// the record their own way, call this directly. Saves nothing.
     @discardableResult
     static func applyOutcomes(
         _ assignment: CDLessonAssignment,
@@ -63,7 +55,6 @@ extension LessonRecorder {
         entries: [CaptureFollowUpPersistence.Entry],
         lessons: [CDLesson]? = nil,
         skipping: Set<String>? = nil,
-        checkIns: CheckInTiming? = nil,
         context: NSManagedObjectContext,
         now: Date = Date()
     ) throws -> Applied {
@@ -71,26 +62,22 @@ extension LessonRecorder {
             return Applied()
         }
         let catalog = lessons ?? SharedRecordReads.lessons(in: context)
-        let working = Set(entries.filter { $0.followUp.createsWork }.map(\.studentID))
-        let timed = working.isEmpty || checkIns == nil ? [:] : PracticeCheckInTiming.checkInDays(
-            lessonID: lessonID.uuidString, givenOn: assignment.presentedAt ?? now, studentIDs: working,
-            sequences: WorkToShowFirst.Sequences(lessons: catalog), recordedNow: checkIns?.recordedNow ?? [:],
-            in: context, now: now
-        )
-        // Filed again: work that already has a check-in keeps its day, and so
-        // does her follow-up row.
-        let days = PracticeCheckInTiming.keepingDaysAlreadySet(timed, forWorkFrom: presentationID, in: context)
+        stampOutcomes(entries, presentationID: presentationID, context: context)
         let persistence = CapturePersistenceContext(
             lessonID: lessonID, lessonName: lesson.name, presentationID: presentationID, context: context
         )
+        // No new check-in day. Filed again, a follow-up row keeps the day it has.
+        var kept: [UUID: Date] = [:]
+        for row in PresentationFollowUpService.rows(for: presentationID, in: context) {
+            guard let child = UUID(uuidString: row.studentID), let day = row.followUpReviewAt else { continue }
+            kept[child] = AppCalendar.startOfDay(day)
+        }
         var applied = Applied()
-        // One pass per check-in day: each child's follow-up row carries hers.
-        for (day, group) in Dictionary(grouping: entries, by: { days[$0.studentID] }) {
+        for (day, group) in Dictionary(grouping: entries, by: { kept[$0.studentID] }) {
             applied.workCount += try CaptureFollowUpPersistence.persist(
                 group, assignment: assignment, lesson: lesson, persistence: persistence, reviewAt: day, now: now
             )
         }
-        PracticeCheckInTiming.scheduleCheckIns(forWorkFrom: presentationID, on: timed, in: context)
         // Practising is ready for the next lesson too, alongside the practice.
         let ready = Set(entries.filter {
             $0.followUp == .readyForNextLesson || $0.followUp.createsWork
@@ -100,6 +87,25 @@ extension LessonRecorder {
             after: lesson, for: ready, lessons: catalog, skipping: skipping, context: context
         ) != nil
         return applied
+    }
+
+    /// Writes each child's outcome on her row of the record: Practising for
+    /// practice, Had it for every other decision. A row already saying so
+    /// is left alone; a child with no row (not ready, absent) gets none.
+    static func stampOutcomes(
+        _ entries: [CaptureFollowUpPersistence.Entry], presentationID: UUID, context: NSManagedObjectContext
+    ) {
+        var outcomes: [String: LessonOutcome] = [:]
+        for entry in entries {
+            outcomes[entry.studentID.uuidString] = entry.followUp == .practice ? .practising : .hadIt
+        }
+        let request = CDFetchRequest(CDLessonPresentation.self)
+        request.predicate = NSPredicate(format: "presentationID == %@", presentationID.uuidString)
+        for row in context.safeFetch(request) where !row.isDeleted {
+            let child = UUID(uuidString: row.studentID.trimmingCharacters(in: .whitespacesAndNewlines))?.uuidString
+            guard let outcome = child.flatMap({ outcomes[$0] }), row.outcome != outcome.rawValue else { continue }
+            row.outcome = outcome.rawValue
+        }
     }
 
     /// The next lesson in `lesson`'s strand, on one undated plan (Next up)

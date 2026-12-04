@@ -167,7 +167,7 @@ struct SequenceRecapLessonRow: View {
 
 // MARK: - Status Picker
 
-/// Compact three-pill picker (Presented / Practicing / Mastered) shown inside an
+/// Compact two-pill picker (Presented / Mastered) shown inside an
 /// expanded lesson row, the current lesson's included. Drives the per-student
 /// CDLessonPresentation state for any lesson in the sequence.
 struct SequenceRecapStatusPicker: View {
@@ -181,7 +181,6 @@ struct SequenceRecapStatusPicker: View {
                 .foregroundStyle(.secondary)
             HStack(spacing: 8) {
                 pill(state: .presented, title: "Presented", icon: "eye.fill", tint: .blue)
-                pill(state: .practicing, title: "Practicing", icon: "arrow.triangle.2.circlepath", tint: .purple)
                 pill(state: .proficient, title: "Mastered", icon: "checkmark.seal.fill", tint: .green)
             }
         }
@@ -200,7 +199,7 @@ struct SequenceRecapStatusPicker: View {
                 title: title,
                 systemImage: icon,
                 tint: tint,
-                active: currentState == state
+                active: currentState.written == state
             )
         }
         .buttonStyle(.plain)

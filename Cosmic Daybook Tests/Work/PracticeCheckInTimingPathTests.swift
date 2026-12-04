@@ -11,7 +11,7 @@ import Testing
 ///
 /// The planning paths read the wall clock, so their days are in 2030, far
 /// past "never before today".
-@Suite("Practice check-in timing: filing again and the other planning paths")
+@Suite("Practice check-in timing: the other planning paths")
 @MainActor
 struct PracticeCheckInTimingPathTests {
 
@@ -56,38 +56,6 @@ struct PracticeCheckInTimingPathTests {
 
     private func checkDay(_ checkIn: CDWorkCheckIn) -> Date? {
         checkIn.date.map(AppCalendar.startOfDay)
-    }
-
-    // MARK: - Filing the same lesson again
-
-    @Test("Filing again keeps a check-in the guide moved later")
-    func filingAgainKeepsAMovedCheckIn() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let first = lesson("Bead Addition", step: 1, in: context)
-        let presentationID = UUID()
-        let (work, movedLater) = try practice(on: first, presentationID: presentationID, in: context)
-
-        let made = PracticeCheckInTiming.scheduleCheckIns(
-            forWorkFrom: presentationID, on: [ada: try day("2030-01-14")], in: context
-        )
-        #expect(made == 0)
-        #expect(checkDay(movedLater) == (try day("2030-01-21")), "where the guide put it")
-        #expect(WorkLogService.checkIns(of: work, in: context).count == 1)
-    }
-
-    @Test("Filing again adds nothing after a check-in already done")
-    func filingAgainAddsNothingAfterADoneOne() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let first = lesson("Bead Addition", step: 1, in: context)
-        let presentationID = UUID()
-        let (work, done) = try practice(on: first, presentationID: presentationID, in: context)
-        done.status = .completed
-
-        let made = PracticeCheckInTiming.scheduleCheckIns(
-            forWorkFrom: presentationID, on: [ada: try day("2030-01-14")], in: context
-        )
-        #expect(made == 0)
-        #expect(WorkLogService.scheduledCheckIns(of: work, in: context).isEmpty)
     }
 
     // MARK: - The other planning paths

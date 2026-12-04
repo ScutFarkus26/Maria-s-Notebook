@@ -103,7 +103,6 @@ nonisolated enum CurriculumMapLoader {
             // The one mastery rule (`SequenceStanding.isMasteryMark`, what
             // `MasteryMarking.isMastered` reads), and the state the guide
             // stored by hand, which holds the ladder's floor.
-            let state = record.state
             return CurriculumMasteryRef(
                 id: id,
                 studentID: studentID,
@@ -112,7 +111,7 @@ nonisolated enum CurriculumMapLoader {
                 presentedAt: record.presentedAt,
                 masteredAt: record.masteredAt,
                 lastObservedAt: record.lastObservedAt,
-                storedState: ChecklistDisplayStatus.floor(for: state) == nil ? nil : state
+                storedState: record.floorState
             )
         }
     }

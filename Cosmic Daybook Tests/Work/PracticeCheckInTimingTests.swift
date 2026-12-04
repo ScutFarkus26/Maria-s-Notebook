@@ -130,31 +130,6 @@ struct PracticeCheckInTimingTests {
             == (try day("2026-11-26")), "her plan is for an earlier lesson; Ben's isn't hers")
     }
 
-    // MARK: - Filing it
-
-    @Test("Scheduling makes one check-in, and filing again makes no second one")
-    func scheduleCheckInsOnce() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let first = lesson("Bead Addition", step: 1, in: context)
-        let presentationID = UUID()
-        let work = CoreDataTestHelpers.seedWorkModel(
-            in: context, title: "Practice", studentID: ada, lessonID: try #require(first.id)
-        )
-        work.id = UUID()
-        work.status = .active
-        work.presentationID = presentationID.uuidString
-        let thursday = try day("2026-11-26")
-
-        let schedule = {
-            PracticeCheckInTiming.scheduleCheckIns(forWorkFrom: presentationID, on: [self.ada: thursday], in: context)
-        }
-        #expect(schedule() == 1)
-        #expect(schedule() == 0)
-        let scheduled = WorkLogService.scheduledCheckIns(of: work, in: context)
-        #expect(scheduled.count == 1)
-        #expect(scheduled.first?.date.map(AppCalendar.startOfDay) == thursday)
-    }
-
     // MARK: - A later lesson planned
 
     /// Ada's open work on `lesson`, set on Friday 2026-11-20.

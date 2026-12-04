@@ -54,7 +54,7 @@ struct MCPLessonLoopGapTests {
 
     // MARK: - 1. Two lessons of one sequence in one call
 
-    @Test("Recording the next lesson in the same call doesn't time the first one's practice by its plan")
+    @Test("Recording the next lesson in the same call gives the first one's practice no check-in")
     func secondLessonInTheCallIsNotAPlan() async throws {
         let (tools, context) = try makeTools()
         let golden = lesson("Golden Beads", step: 1, in: context)
@@ -65,8 +65,6 @@ struct MCPLessonLoopGapTests {
             .schedule(onDay: try #require(next.last))
         CoreDataTestHelpers.save(context)
 
-        // Golden Beads listed first, on the same day: its practice is timed
-        // while the Stamp Game plan is still waiting.
         _ = try await call("record_presentation", [
             "presentations": .array([
                 .object([
@@ -76,16 +74,14 @@ struct MCPLessonLoopGapTests {
                 .object(["lesson": .string("Stamp Game"), "student_names": .array([.string("Ora")])])
             ])
         ], in: tools)
-        let checkIns = WorkLogService.scheduledCheckIns(of: try oraWork(on: golden, in: context), in: context)
-        #expect(checkIns.count == 1)
-        #expect(checkIns.first?.date.map(AppCalendar.startOfDay) == next[2],
-                "three school days after: the Stamp Game was given in the same call")
+        // Since schema 27 no way of recording makes a check-in.
+        #expect(WorkLogService.scheduledCheckIns(of: try oraWork(on: golden, in: context), in: context).isEmpty)
     }
 
     // MARK: - 2. Filing the same lesson again
 
-    @Test("Filing the same lesson again keeps a check-in moved later, and its follow-up day")
-    func filingAgainKeepsAMovedCheckIn() async throws {
+    @Test("Filing the same lesson again keeps the follow-up day set by hand, and makes no check-in")
+    func filingAgainKeepsTheFollowUpDay() async throws {
         let (tools, context) = try makeTools()
         let golden = lesson("Golden Beads", step: 1, in: context)
         _ = student("Ora", "Levi", in: context)
@@ -95,43 +91,21 @@ struct MCPLessonLoopGapTests {
         ]
         _ = try await call("record_presentation", filing, in: tools)
         let work = try oraWork(on: golden, in: context)
-        let checkIn = try #require(WorkLogService.scheduledCheckIns(of: work, in: context).first)
-        let later = AppCalendar.addingDays(14, to: try #require(checkIn.date))
-        WorkCheckInService.move(checkIn, toDay: AppCalendar.startOfDay(later))
-        CoreDataTestHelpers.save(context)
-
-        _ = try await call("record_presentation", filing, in: tools)
-        let scheduled = WorkLogService.scheduledCheckIns(of: work, in: context)
-        #expect(scheduled.count == 1)
-        #expect(scheduled.first?.date.map(AppCalendar.startOfDay) == AppCalendar.startOfDay(later))
         let presentationID = try #require(work.presentationID.flatMap(UUID.init(uuidString:)))
-        let row = PresentationFollowUpService.rows(for: presentationID, in: context).first
-        #expect(row?.followUpReviewAt.map(AppCalendar.startOfDay) == AppCalendar.startOfDay(later),
-                "her follow-up row keeps the day her check-in kept")
-    }
-
-    @Test("Filing the same lesson again adds no check-in after a done one")
-    func filingAgainAddsNothingAfterADoneOne() async throws {
-        let (tools, context) = try makeTools()
-        let golden = lesson("Golden Beads", step: 1, in: context)
-        _ = student("Ora", "Levi", in: context)
-        let filing: [String: JSONValue] = [
-            "lesson": .string("Golden Beads"), "student_names": .array([.string("Ora")]),
-            "student_observations": practiceForOra
-        ]
-        _ = try await call("record_presentation", filing, in: tools)
-        let work = try oraWork(on: golden, in: context)
-        let first = try #require(WorkLogService.scheduledCheckIns(of: work, in: context).first)
-        first.status = .completed
+        let row = try #require(PresentationFollowUpService.rows(for: presentationID, in: context).first)
+        let later = AppCalendar.startOfDay(AppCalendar.addingDays(14, to: Date()))
+        row.followUpReviewAt = later
         CoreDataTestHelpers.save(context)
 
         _ = try await call("record_presentation", filing, in: tools)
-        #expect(WorkLogService.scheduledCheckIns(of: work, in: context).isEmpty)
-        #expect(WorkLogService.checkIns(of: work, in: context).count == 1)
+        #expect(WorkLogService.checkIns(of: work, in: context).isEmpty)
+        let kept = PresentationFollowUpService.rows(for: presentationID, in: context).first
+        #expect(kept?.followUpReviewAt.map(AppCalendar.startOfDay) == later, "her follow-up row keeps its day")
+        #expect(context.safeFetch(CDFetchRequest(CDWorkModel.self)).count == 1, "no second practice")
     }
 
-    @Test("Filing again with another kind of work times the new work, not by the old row's day")
-    func filingAgainWithOtherWorkTimesTheNewWork() async throws {
+    @Test("Filing again with another kind of work makes that work, with no check-in")
+    func filingAgainWithOtherWorkMakesNoCheckIn() async throws {
         let (tools, context) = try makeTools()
         let golden = lesson("Golden Beads", step: 1, in: context)
         _ = student("Ora", "Levi", in: context)
@@ -139,15 +113,6 @@ struct MCPLessonLoopGapTests {
             "lesson": .string("Golden Beads"), "student_names": .array([.string("Ora")]),
             "student_observations": practiceForOra
         ], in: tools)
-        let practice = try oraWork(on: golden, in: context)
-        let first = try #require(WorkLogService.scheduledCheckIns(of: practice, in: context).first)
-        first.status = .completed
-        let presentationID = try #require(practice.presentationID.flatMap(UUID.init(uuidString:)))
-        let row = try #require(PresentationFollowUpService.rows(for: presentationID, in: context).first)
-        let past = AppCalendar.startOfDay(AppCalendar.addingDays(-10, to: Date()))
-        row.followUpReviewAt = past
-        CoreDataTestHelpers.save(context)
-
         _ = try await call("record_presentation", [
             "lesson": .string("Golden Beads"), "student_names": .array([.string("Ora")]),
             "student_observations": .array([.object([
@@ -158,9 +123,8 @@ struct MCPLessonLoopGapTests {
         let followUp = try #require(context.safeFetch(CDFetchRequest(CDWorkModel.self)).first {
             $0.lessonID == golden.id?.uuidString && $0.kind == .followUpAssignment
         })
-        let day = try #require(WorkLogService.scheduledCheckIns(of: followUp, in: context).first?.date)
-        #expect(AppCalendar.startOfDay(day) > past, "the new work's check-in is timed, not on the old row's day")
-        #expect(AppCalendar.startOfDay(day) >= AppCalendar.startOfDay(Date()))
+        #expect(WorkLogService.checkIns(of: followUp, in: context).isEmpty)
+        #expect(context.safeFetch(CDFetchRequest(CDWorkCheckIn.self)).isEmpty)
     }
 
     // MARK: - 3. A group quick note on a plan given to fewer children

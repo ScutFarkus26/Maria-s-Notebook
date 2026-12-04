@@ -182,10 +182,6 @@ extension MCPNotebookTools {
         /// Every lesson: the next lesson and the warnings both ask.
         let catalog: [CDLesson]
         let sequences: WorkToShowFirst.Sequences
-        /// Every lesson the call records, with its children: a plan for one
-        /// of them is being given now, so it doesn't time another lesson's
-        /// practice.
-        let recordedNow: [UUID: Set<UUID>]
     }
 
     private static func file(
@@ -212,10 +208,7 @@ extension MCPNotebookTools {
         // Every presentation in the call lands, or none does; a refusal or a
         // failed save undoes only this call's rows.
         let reads = FilingReads(
-            catalog: catalog, sequences: WorkToShowFirst.Sequences(lessons: catalog),
-            recordedNow: Dictionary(
-                filings.map { ($0.lessonID, Set($0.studentIDs)) }, uniquingKeysWith: { $0.union($1) }
-            )
+            catalog: catalog, sequences: WorkToShowFirst.Sequences(lessons: catalog)
         )
         let filed: [FiledPresentation] = try undoingOnFailure(modelContext) { modelContext in
             let filed: [FiledPresentation]
@@ -317,7 +310,7 @@ extension MCPNotebookTools {
         // The outcomes the way Today's Given writes them (`LessonRecorder`).
         let applied = try LessonRecorder.applyOutcomes(
             assignment, lesson: filing.lesson, entries: filing.entries(for: resolved.origin),
-            lessons: reads.catalog, checkIns: .init(recordedNow: reads.recordedNow), context: modelContext
+            lessons: reads.catalog, context: modelContext
         )
         let mastered = filing.studentIDs.filter(filing.masteredIDs.contains)
         if !mastered.isEmpty {

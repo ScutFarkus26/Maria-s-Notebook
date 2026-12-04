@@ -252,7 +252,7 @@ struct MCPLessonLoopToolsTests {
 
     // MARK: - Practice timing on a filed presentation
 
-    @Test("Practice filed through chat gets a check-in the school day before the next planned lesson")
+    @Test("Practice filed through chat gets its work and no check-in (since schema 27)")
     func recordedPracticeComesBack() async throws {
         let (tools, context) = try makeTools()
         let golden = lesson("Golden Beads", step: 1, in: context)
@@ -274,17 +274,16 @@ struct MCPLessonLoopToolsTests {
         let work = try #require(context.safeFetch(CDFetchRequest(CDWorkModel.self)).first {
             $0.lessonID == golden.id?.uuidString
         })
-        let checkIns = WorkLogService.scheduledCheckIns(of: work, in: context)
-        #expect(checkIns.count == 1)
-        #expect(checkIns.first?.date.map(AppCalendar.startOfDay) == next[3])
+        #expect(WorkLogService.scheduledCheckIns(of: work, in: context).isEmpty)
         #expect(work.title == "Practice: Golden Beads")
+        _ = next
     }
 
 }
 
 extension MCPLessonLoopToolsTests {
 
-    @Test("Two children filed together get their own check-in days")
+    @Test("Two children filed together each get practice work, no check-in, and a Practising outcome")
     func recordedPracticeDaysPerChild() async throws {
         let (tools, context) = try makeTools()
         let golden = lesson("Golden Beads", step: 1, in: context)
@@ -312,8 +311,14 @@ extension MCPLessonLoopToolsTests {
                 .map(AppCalendar.startOfDay)
         }
         #expect(work.count == 2)
-        #expect(day(ora) == next[3], "the school day before her Stamp Game")
-        #expect(day(maya) == next[2], "three school days after, with nothing planned")
+        #expect(day(ora) == nil)
+        #expect(day(maya) == nil)
+        let rows = context.safeFetch(CDFetchRequest(CDLessonPresentation.self)).filter {
+            $0.lessonID == golden.id?.uuidString
+        }
+        #expect(rows.count == 2)
+        #expect(rows.allSatisfy { $0.outcome == "practising" })
+        _ = next
     }
 
     // MARK: - Quick notes

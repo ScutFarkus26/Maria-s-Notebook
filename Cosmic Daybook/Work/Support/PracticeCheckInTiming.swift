@@ -8,7 +8,10 @@
 //  Practice set after a lesson is checked the school day before the next
 //  lesson planned for that child in the same sequence, so the guide sees how
 //  it went before she gives the next one. With nothing planned it comes back
-//  three school days after the lesson.
+//  three school days after the lesson. Since plan "Lessons essentials", step
+//  8, no way of recording a lesson makes that check-in by itself (Claude's
+//  `record_presentation` was the last); the presentation's own sheet offers
+//  the day, and the guide sets it there.
 //
 //  - A new check-in is never earlier than the next school day after the
 //    lesson, nor earlier than today: a lesson filed a week late still comes
@@ -16,9 +19,6 @@
 //  - A plan being recorded in the same call (a chat call that files two
 //    lessons of one sequence) isn't a lesson still to come, so it doesn't
 //    time the earlier lesson's practice.
-//  - Work that already has a check-in keeps it: filing the same lesson again
-//    leaves a check-in moved later by hand where it is, and adds nothing
-//    after a done one. Only new work gets one.
 //  - When a later lesson in the sequence is planned or moved for a child,
 //    and none of her open work's check-ins on an earlier lesson falls by the
 //    school day before it, the earliest one moves there. Only that one moves
@@ -81,62 +81,6 @@ enum PracticeCheckInTiming {
             days[studentID] = max(schoolDay(before: lessonDay, in: context), floor)
         }
         return days
-    }
-
-    /// Gives each child's open work from `presentationID` a check-in on her
-    /// day in `days`, when the work has none yet. Work that already has one,
-    /// scheduled or done, keeps what it has: filing the same presentation
-    /// again leaves a check-in the guide moved where she put it, and adds
-    /// nothing after one already done. Returns how many check-ins it made.
-    @discardableResult
-    static func scheduleCheckIns(
-        forWorkFrom presentationID: UUID,
-        on days: [UUID: Date],
-        in context: NSManagedObjectContext
-    ) -> Int {
-        guard !days.isEmpty else { return 0 }
-        var count = 0
-        for work in openWork(from: presentationID, in: context) {
-            guard let studentID = UUID(uuidString: work.studentID), let day = days[studentID],
-                  WorkLogService.checkIns(of: work, in: context).isEmpty else { continue }
-            CDWorkCheckIn.make(for: work, on: day, purpose: CheckInReason.progressCheck.rawValue, in: context)
-            count += 1
-        }
-        return count
-    }
-
-    /// `days`, with each child whose work from `presentationID` already has a
-    /// check-in given the day she is already checked instead: her earliest
-    /// one still scheduled, else her follow-up row's day (nothing when it has
-    /// none). Her follow-up row then keeps the day her check-in kept.
-    static func keepingDaysAlreadySet(
-        _ days: [UUID: Date], forWorkFrom presentationID: UUID, in context: NSManagedObjectContext
-    ) -> [UUID: Date] {
-        var kept = days
-        var rows: [String: CDLessonPresentation]?
-        for work in openWork(from: presentationID, in: context) {
-            guard let studentID = UUID(uuidString: work.studentID), days[studentID] != nil else { continue }
-            let checkIns = WorkLogService.checkIns(of: work, in: context)
-            guard !checkIns.isEmpty else { continue }
-            if let scheduled = checkIns.filter({ $0.status == .scheduled }).compactMap(\.date).min() {
-                kept[studentID] = AppCalendar.startOfDay(scheduled)
-                continue
-            }
-            if rows == nil {
-                rows = Dictionary(
-                    PresentationFollowUpService.rows(for: presentationID, in: context).map { ($0.studentID, $0) },
-                    uniquingKeysWith: { first, _ in first }
-                )
-            }
-            kept[studentID] = rows?[work.studentID]?.followUpReviewAt.map(AppCalendar.startOfDay)
-        }
-        return kept
-    }
-
-    private static func openWork(from presentationID: UUID, in context: NSManagedObjectContext) -> [CDWorkModel] {
-        let request = CDFetchRequest(CDWorkModel.self)
-        request.predicate = NSPredicate(format: "presentationID == %@", presentationID.uuidString)
-        return context.safeFetch(request).filter { !$0.isDeleted && $0.status.isOpen }
     }
 
     // MARK: - A later lesson planned or moved
