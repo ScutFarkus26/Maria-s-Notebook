@@ -93,13 +93,19 @@ nonisolated extension LibraryChecks {
 
     /// The checks over every lesson in `context`, with the upcoming plans read
     /// from it. Notes for the guide (`isTeacherNote`) aren't lessons and are
-    /// left out. Read-only.
+    /// left out, but the ones children's records point at are listed.
+    /// Read-only.
     @MainActor static func report(
         in context: NSManagedObjectContext, today: Date = Date(), leaving excluded: (CDLesson) -> Bool = { _ in false }
     ) -> Report {
-        let lessons = context.safeFetch(CDFetchRequest(CDLesson.self)).filter { $0.isGivable && !excluded($0) }
+        let all = context.safeFetch(CDFetchRequest(CDLesson.self)).filter { !$0.isDeleted && !excluded($0) }
+        let lessons = all.filter(\.isGivable)
+        let notes = all.filter { $0.isTeacherNote && !$0.isRetired }
         let upcoming = upcomingLessonsWithoutPages(among: lessons, today: today, in: context)
-        return run(lessons: lessons.map(Item.init), upcomingWithoutPages: upcoming.map(Item.init))
+        return run(
+            lessons: lessons.map(Item.init), upcomingWithoutPages: upcoming.map(Item.init),
+            notesWithRecords: notesWithRecords(among: notes, in: context)
+        )
     }
 
     /// Days the "coming up" check looks ahead, in school days.

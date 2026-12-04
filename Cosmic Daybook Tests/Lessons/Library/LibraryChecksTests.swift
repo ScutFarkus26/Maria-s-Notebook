@@ -199,6 +199,46 @@ struct LibraryChecksTests {
         #expect(section.findings.map(\.summary) == ["Planned bare, in Math › Add"])
     }
 
+    @Test("Notes for you that children's records point at are listed with what points at them, and nothing else")
+    func notesWithRecords() throws {
+        let kind = try #require(LibraryChecks.Kind(rawValue: "notesWithRecords"))
+        let context = try CoreDataTestHelpers.makeContext()
+        let initial = CoreDataTestHelpers.seedLesson(
+            in: context, name: "Initial Notes", area: "Math", sequence: "Fractions"
+        )
+        initial.isTeacherNote = true
+        let final = CoreDataTestHelpers.seedLesson(
+            in: context, name: "Final Notes", area: "Math", sequence: "Fractions"
+        )
+        final.isTeacherNote = true
+        let lesson = CoreDataTestHelpers.seedLesson(in: context, name: "Halves", area: "Math", sequence: "Fractions")
+        let ava = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ava", lastName: "Stone", level: .upper)
+        let bea = CoreDataTestHelpers.seedStudent(in: context, firstName: "Bea", lastName: "Kahn", level: .upper)
+        let noteID = try #require(initial.id?.uuidString)
+        let (avaID, beaID) = (try #require(ava.id), try #require(bea.id))
+        // A presentation record filed under the id in lower case, as a hand edit can.
+        let record = CDLessonPresentation(context: context)
+        record.id = UUID()
+        record.lessonID = noteID.lowercased()
+        record.studentID = avaID.uuidString
+        _ = PresentationFactory.makePresented(
+            lessonID: try #require(initial.id), studentIDs: [avaID, beaID], context: context
+        )
+        CoreDataTestHelpers.seedWorkModel(in: context, studentID: beaID, lessonID: try #require(initial.id))
+        CoreDataTestHelpers.seedWorkModel(in: context, studentID: avaID, lessonID: try #require(lesson.id))
+        #expect(CoreDataTestHelpers.save(context))
+
+        let section = try #require(LibraryChecks.report(in: context).section(kind))
+        #expect(section.title == "Notes for you that already have children's records")
+        let finding = try #require(section.findings.first)
+        #expect(section.count == 1, "Final Notes has nothing, and Halves is a lesson")
+        #expect(finding.lines.map(\.lessonID) == [initial.id])
+        #expect(finding.summary.hasPrefix("\"Initial Notes\", Math › Fractions: "))
+        #expect(finding.summary.contains("Ava S") && finding.summary.contains("Bea K"))
+        #expect(finding.summary.contains("1 work"))
+        #expect(!context.hasChanges, "read-only")
+    }
+
     @Test("The report over a store leaves every lesson as it was")
     func readOnly() throws {
         let context = try CoreDataTestHelpers.makeContext()

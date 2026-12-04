@@ -8,7 +8,9 @@
 //
 //  The checking is pure, over `Item` copies of the lessons, so it is tested
 //  without a store and cannot write. The lesson list is the caller's;
-//  `report(in:)` leaves out the notes for the guide (`isTeacherNote`).
+//  `report(in:)` leaves out the notes for the guide (`isTeacherNote`), and
+//  lists apart the ones children's records already point at
+//  (+Notes).
 //
 
 import CoreData
@@ -83,6 +85,7 @@ nonisolated enum LibraryChecks {
 
     enum Kind: String, CaseIterable, Sendable {
         case sameNameInTwoStrands, similarNames, placeholderNames, similarStrandNames, albumOrder, upcomingNoPages
+        case notesWithRecords
     }
 
     /// One check: a short heading, and what it found.
@@ -100,6 +103,7 @@ nonisolated enum LibraryChecks {
             case .similarStrandNames: "Strands with almost the same name"
             case .albumOrder: "Order differs from the album"
             case .upcomingNoPages: "Coming up with no pages"
+            case .notesWithRecords: "Notes for you that already have children's records"
             }
         }
 
@@ -112,6 +116,7 @@ nonisolated enum LibraryChecks {
             case .similarStrandNames: "No two strands in an area have nearly the same name."
             case .albumOrder: "Every lesson with an album page is in album order."
             case .upcomingNoPages: "Every lesson planned for the next 7 school days has pages."
+            case .notesWithRecords: "No note for you has a child's record on it."
             }
         }
     }
@@ -124,17 +129,22 @@ nonisolated enum LibraryChecks {
 
     // MARK: - Running
 
-    /// All six checks over `lessons`. `upcomingWithoutPages` are the lessons
-    /// planned in the next 7 school days that have no pages; the caller finds
-    /// them (`upcomingLessonsWithoutPages`), since that needs the store.
-    static func run(lessons: [Item], upcomingWithoutPages: [Item] = []) -> Report {
+    /// All seven checks over `lessons`. `upcomingWithoutPages` are the
+    /// lessons planned in the next 7 school days that have no pages, and
+    /// `notesWithRecords` the notes for the guide that children's records
+    /// point at; the caller finds both (`upcomingLessonsWithoutPages`,
+    /// `notesWithRecords(among:in:)`), since they need the store.
+    static func run(
+        lessons: [Item], upcomingWithoutPages: [Item] = [], notesWithRecords notes: [NoteRecords] = []
+    ) -> Report {
         Report(sections: [
             Section(kind: .sameNameInTwoStrands, findings: sameNameInTwoStrands(lessons)),
             Section(kind: .similarNames, findings: similarNames(lessons)),
             Section(kind: .placeholderNames, findings: placeholderNames(lessons)),
             Section(kind: .similarStrandNames, findings: similarStrandNames(lessons)),
             Section(kind: .albumOrder, findings: albumOrder(lessons)),
-            Section(kind: .upcomingNoPages, findings: upcomingNoPages(upcomingWithoutPages))
+            Section(kind: .upcomingNoPages, findings: upcomingNoPages(upcomingWithoutPages)),
+            Section(kind: .notesWithRecords, findings: notesWithRecords(notes))
         ])
     }
 
