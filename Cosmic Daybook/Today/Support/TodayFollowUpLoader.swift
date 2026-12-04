@@ -78,13 +78,14 @@ struct WorkCheckInFollowUp: Identifiable {
 
 enum TodayFollowUpLoader {
 
-    /// Every former student — withdrawn or transferred — in `roster`, keyed
-    /// by id. Pure: the roster is the view model's snapshot
-    /// (`TodayCacheManager.departedStudents`), not a fetch of its own.
-    static func departedStudents(in roster: [CDStudent]) -> [UUID: CDStudent] {
-        let enrolled = CDStudent.EnrollmentStatus.enrolled.rawValue
+    /// Every former student in `roster` — one who had left by `now`
+    /// (`CDStudent.hasLeft(by:)`) — keyed by id. A child whose last day is
+    /// still ahead is in the enrolled cache instead. Pure: the roster is the
+    /// view model's snapshot (`TodayCacheManager.departedStudents`), not a
+    /// fetch of its own.
+    static func departedStudents(in roster: [CDStudent], now: Date = Date()) -> [UUID: CDStudent] {
         var byID: [UUID: CDStudent] = [:]
-        for student in roster where student.enrollmentStatusRaw != enrolled {
+        for student in roster where student.hasLeft(by: now) {
             guard let id = student.id else { continue }
             byID[id] = student
         }

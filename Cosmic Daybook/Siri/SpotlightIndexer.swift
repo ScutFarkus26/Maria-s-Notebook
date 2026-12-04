@@ -137,19 +137,18 @@ enum SpotlightIndexer {
 
     /// Reads just the indexed columns as dictionaries — no managed objects are
     /// faulted in — and orders rows by id so the fingerprint is deterministic.
-    /// Enrolled students only, without the hidden test students
+    /// Children in the class today (`CDStudent.hasLeft(by:)`: one leaving on
+    /// Friday is found until then), without the hidden test students
     /// (`TestStudentsFilter.normalizedHiddenNames`, matched on the full name).
     nonisolated static func loadSnapshot(
         in context: NSManagedObjectContext,
-        hiddenStudentNames: Set<String>
+        hiddenStudentNames: Set<String>,
+        now: Date = Date()
     ) -> Snapshot {
         let studentRequest = NSFetchRequest<NSDictionary>(entityName: "Student")
         studentRequest.resultType = .dictionaryResultType
         studentRequest.propertiesToFetch = ["id", "firstName", "lastName", "nickname"]
-        studentRequest.predicate = NSPredicate(
-            format: "enrollmentStatusRaw == %@",
-            CDStudent.EnrollmentStatus.enrolled.rawValue
-        )
+        studentRequest.predicate = CDStudent.notLeftPredicate(by: now)
 
         let lessonRequest = NSFetchRequest<NSDictionary>(entityName: "Lesson")
         lessonRequest.resultType = .dictionaryResultType
