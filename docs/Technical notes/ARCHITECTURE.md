@@ -104,7 +104,6 @@ Centralized via `AppDependencies` with lazy initialization. See [ADR-004](<Decis
 | `LifecycleService` | Work/Services/ | Work lifecycle state transitions |
 | `BackupService` | Backup/ | Database backup/restore |
 | `ChatService` | Chat/Services/ | AI chat functionality |
-| `LessonPlanningService` | Planning/AIPlanning/LessonPlanning/ | AI-assisted lesson planning |
 | `CloudKitSyncStatusService` | Services/ | CloudKit sync monitoring |
 | `SyncedPreferencesStore` | Services/ | iCloud KVS preference sync |
 

@@ -33,14 +33,6 @@ struct FeatureScreenMessagesTests {
                 == "There are no album lessons yet. Add lessons from your albums, then try again.")
     }
 
-    @Test("Lesson-planning progress reads in everyday words")
-    func planningStepLabels() {
-        #expect(PipelineStep.awaitingInput.displayLabel == "Your turn")
-        #expect(PipelineStep.creatingAssignments.displayLabel == "Adding lessons to the plan…")
-        #expect(PlanningError.studentNotFound.errorDescription
-                == "Couldn't find this student. Close this and open it again.")
-    }
-
     @Test("An unreadable model answer in the Parsha matcher gets the shared wording")
     func unreadableAnswerIsShared() {
         #expect(AppErrorMessages.aiMessage(for: LocalModelError.invalidJSON, fallback: "fallback")

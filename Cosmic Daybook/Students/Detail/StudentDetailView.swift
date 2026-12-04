@@ -204,7 +204,6 @@ struct StudentDetailView: View {
             isEditing: isEditing,
             onAddObservation: { activeSheet = .quickNote },
             onStartMeeting: startMeeting,
-            onPlanLessons: { activeSheet = .aiPlanning },
             onOpenDocuments: openDocuments,
             onEdit: handleEdit,
             onDelete: handleDelete

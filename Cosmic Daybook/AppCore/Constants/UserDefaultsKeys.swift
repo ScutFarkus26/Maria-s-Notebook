@@ -111,6 +111,9 @@ nonisolated enum UserDefaultsKeys {
     static let parentReportsReminderEnabled = "ParentReports.reminderEnabled"
 
     // MARK: - CDLesson Planning
+    // The retired AI lesson planner's settings (plan "Library essentials", Step 4).
+    // Nothing reads them now; they stay so backups and the settings export carry
+    // them as before.
     static let lessonPlanningTimeout = "LessonPlanning.timeout"
     static let lessonPlanningSystemPrompt = "LessonPlanning.systemPrompt"
     static let lessonPlanningDefaultDepth = "LessonPlanning.defaultDepth"

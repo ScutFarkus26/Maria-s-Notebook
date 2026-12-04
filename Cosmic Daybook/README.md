@@ -72,7 +72,7 @@ Cosmic Daybook/
 ├── Work/             # Work items, check-ins, practice sessions
 ├── Presentations/    # Presentation scheduling, queues, sessions, record index
 ├── Attendance/       # Attendance: Store/, Rules/, Views/, Tile/, Email/, Reports/, Insights/, Delight/
-├── Planning/         # Planning tools and AI lesson planning
+├── Planning/         # Planning tools: Up next, the ready queue, plan-next-lesson
 ├── Groups/           # Groups page: who is ready for the same next lesson, sequence ladder
 ├── CommandBar/       # Command bar: Views/, ViewModels/, Services/ (parsing, capture)
 ├── Today/            # Daily hub views, view model, and support

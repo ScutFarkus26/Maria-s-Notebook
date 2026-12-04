@@ -1,3 +1,9 @@
+// PlanningRecommendationEntity.swift
+// A lesson the AI lesson planner once recommended for some children. The
+// planner was retired in plan "Library essentials", Step 4 (2026-12-04);
+// the entity, its rows and its backup row stay, kept with no screen
+// (DATA_MODELS.md › Kept, no screen). Nothing makes new ones.
+
 import Foundation
 import CoreData
 
@@ -15,6 +21,7 @@ nonisolated public class CDPlanningRecommendation: NSManagedObject {
     @NSManaged public var subjectContext: String
     @NSManaged public var groupContext: String
     @NSManaged public var planningSessionID: String
+    /// A `PlanningDepth` raw value.
     @NSManaged public var depthLevel: String
     @NSManaged public var decisionRaw: String?
     @NSManaged public var decisionAt: Date?
@@ -49,14 +56,6 @@ nonisolated public class CDPlanningRecommendation: NSManagedObject {
     }
 }
 
-// MARK: - Enums
-
-nonisolated extension CDPlanningRecommendation {
-    /// Teacher decision on a recommendation
-
-    /// Outcome after a recommendation was accepted and applied
-}
-
 // MARK: - Computed Properties
 
 nonisolated extension CDPlanningRecommendation {
@@ -65,4 +64,16 @@ nonisolated extension CDPlanningRecommendation {
         get { CloudKitStringArrayStorage.decode(from: _studentIDsData) }
         set { _studentIDsData = CloudKitStringArrayStorage.encode(newValue) }
     }
+}
+
+// MARK: - Planning Depth
+
+/// How much work the retired planner did for a recommendation, as stored in
+/// `depthLevel`. Kept because the backup restores a recommendation only when
+/// its depth is one of these (`PlanningRecommendationBackupRow`).
+nonisolated enum PlanningDepth: String, CaseIterable, Sendable {
+    case quick
+    case standard
+    /// Offered once, then planned as `.standard`; still found in saved rows.
+    case deep
 }

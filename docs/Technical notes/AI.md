@@ -110,7 +110,6 @@ equivalent) at runtime before calling the model.
 | Describe photo into note | `Notes/Editor/NoteEditorAISuggestion.swift` | Free text | No | **Photo** |
 | Story metadata (title/themes/grade) | `Stories/StoryAnalyzer.swift` | `@Generable` `StoryAnalysisAI` | No | **PDF pages** |
 | Command bar parsing and classroom capture proposal | `CommandBar/Services/AppleIntelligenceCommandParser.swift` | `@Generable` `ParsedTeacherCommand` / `GeneratedClassroomCapture` | No | — |
-| Lesson planning | `Planning/AIPlanning/LessonPlanning/*` | Structured | — | — |
 | Story ↔ lesson connections (rerank + one-line reasons) | `Stories/StoryLessonMatcher.swift` | JSON via `generateStructuredJSON` | No | — |
 | Parsha ↔ album lesson suggestions | `Parsha/Services/ParshaSuggestionService.swift` | JSON via `generateStructuredJSON` | No | — |
 | Story cover | `Stories/StoryCoverGenerator.swift` | Image Playground image | — | — |
@@ -134,16 +133,16 @@ observation; this is a record-completeness check, not an AI conclusion. The
 reflection does not infer sentiment, mastery, motivation, diagnosis, or
 readiness, and it never falls back to a cloud model.
 
-**Lesson planning is proposal-based.** Curriculum rules and local records
-assemble eligible lesson candidates. AI may help arrange or explain those
-candidates, but the UI shows evidence availability and links back to source
-records rather than presenting an AI confidence score as truth. The guide can
-edit, accept, or reject every recommendation. No recommendation becomes a
-presentation, assignment, or practice record until the guide chooses it.
+**No AI lesson planner (2026-12-04).** The student record's Plan Lessons
+assistant (`Planning/AIPlanning/*`), its Settings card and its prompts were
+retired in `docs/Plans/Plan - Library essentials.md` Step 4. Its saved
+recommendations (`PlanningRecommendation`) stay in the store and the backup,
+kept with no screen (DATA_MODELS.md); Up next and the ready queue plan lessons
+by rule.
 
 System prompts/personas for all of this live in one place: `Services/AI/AIPrompts.swift`
-(`generalAssistant`, `advancedAssistant`, `lessonPlanningAssistant`,
-`commandBarParser`, `noteClassification`).
+(`generalAssistant`, `advancedAssistant`, `commandBarParser`,
+`noteClassification`).
 
 ---
 
@@ -285,7 +284,6 @@ Services/
     PrivateCloudModelClient.swift     # Private Cloud Compute provider
     TokenBudget.swift                 # token-based input budgeting
   CommandBar/                         # command parsing (local and on-device tiers)
-Planning/AIPlanning/LessonPlanning/   # lesson planning service and state
 Todos/Services/                       # todo parsing and student suggestions
 Services/AI/AIPrompts.swift               # all system prompts/personas
 Settings/

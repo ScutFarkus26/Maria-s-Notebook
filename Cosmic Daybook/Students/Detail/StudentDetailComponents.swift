@@ -13,7 +13,6 @@ struct StudentRecordHeader: View {
     let isEditing: Bool
     let onAddObservation: () -> Void
     let onStartMeeting: () -> Void
-    let onPlanLessons: () -> Void
     let onOpenDocuments: () -> Void
     let onEdit: () -> Void
     let onDelete: () -> Void
@@ -61,7 +60,6 @@ struct StudentRecordHeader: View {
 
             Menu {
                 Button("Start Meeting", systemImage: "person.2", action: onStartMeeting)
-                Button("Plan Lessons", systemImage: "sparkles", action: onPlanLessons)
                 Button("Open Documents", systemImage: "folder", action: onOpenDocuments)
 
                 Divider()

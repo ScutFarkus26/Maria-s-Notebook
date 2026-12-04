@@ -6,7 +6,8 @@ import Testing
 /// "Days since last lesson", computed once (`DaysSinceLastLesson`, Simplify
 /// the app, Phase 3). Before, four copies: the roster and Presentations left
 /// Parsha lessons out, the record read the roster's, and the lesson planner
-/// counted them (in calendar days). Now every screen leaves them out.
+/// counted them (in calendar days). Now every screen leaves them out. (The
+/// planner itself was retired in plan "Library essentials", Step 4.)
 @Suite("Days since last lesson, one rule")
 @MainActor
 struct DaysSinceLastLessonRuleTests {
@@ -30,7 +31,7 @@ struct DaysSinceLastLessonRuleTests {
         #expect(!DaysSinceLastLesson.isParsha(area: "Parsha Stories", sequence: "Bereishit"))
     }
 
-    @Test("Every screen's count skips Parsha: roster, record, Presentations and the planner")
+    @Test("Every screen's count skips Parsha: roster, record and Presentations")
     func everyCopySkipsParsha() throws {
         let context = try CoreDataTestHelpers.makeContext()
         SchoolCalendarService.shared.invalidateCache()
@@ -68,10 +69,6 @@ struct DaysSinceLastLessonRuleTests {
         )
         #expect(presentations.daysSinceLastLessonByStudent[mayaID] == expected)
         #expect(presentations.lastAreaByStudent[mayaID] == "Mathematics")
-
-        // The lesson planner, which used to count Parsha lessons (and calendar days).
-        let profile = StudentReadinessAssessor.assessReadiness(for: maya, context: context)
-        #expect(profile.daysSinceLastPresentation == expected)
     }
 
     @Test("An undated 'given earlier' mark doesn't read as taught today on the roster")

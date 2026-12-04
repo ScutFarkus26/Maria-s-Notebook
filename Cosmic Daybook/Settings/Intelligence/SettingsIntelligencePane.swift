@@ -24,11 +24,6 @@ struct SettingsIntelligencePane: View {
                 .frame(maxWidth: .infinity)
             }
 
-            SettingsGroup(.lessonPlanning) {
-                LessonPlanningSettingsView()
-                    .frame(maxWidth: .infinity)
-            }
-
             SettingsGroup(.siri, footer: siriFooter) {
                 siriShortcutsTips
             }
@@ -51,14 +46,10 @@ struct SettingsIntelligencePane: View {
             #endif
 
             #if DEBUG
-            // Not teacher settings: release builds use AIConfigurationResolver's defaults.
+            // Not a teacher setting: only debug builds show it.
             SettingsGroup(title: "Developer", systemImage: "hammer.fill", collapsible: true) {
-                VStack(alignment: .leading, spacing: SettingsStyle.groupSpacing) {
-                    LessonPlanningDeveloperSettingsView()
-                    Divider()
-                    AIConnectionTestView()
-                }
-                .frame(maxWidth: .infinity)
+                AIConnectionTestView()
+                    .frame(maxWidth: .infinity)
             }
             #endif
         }

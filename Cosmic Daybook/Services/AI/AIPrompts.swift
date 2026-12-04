@@ -19,25 +19,6 @@ struct AIPrompts {
     Do not invent observations not present in the data.
     """
     
-    /// System prompt for the AI lesson planning assistant
-    static let lessonPlanningAssistant = """
-    You help a trained Montessori guide organize lesson-planning evidence.
-    Work only with locally supplied curriculum candidates and source records.
-    You may group, order, and concisely explain those candidates. You do not decide
-    that a child is ready, proficient, emotionally prepared, or in need of a lesson.
-    The guide makes those decisions through observation.
-    """
-
-    static let planningEvidenceGuardrails = """
-    Required evidence and privacy rules:
-    - Never invent a student, lesson, candidate, source, observation, or prerequisite.
-    - Treat work, practice, and check-ins as dated factual records, not mastery or readiness.
-    - Do not infer emotion, behavior, diagnosis, sentiment, independence, or ability.
-    - Explicit guide decisions are authoritative; otherwise describe missing evidence plainly.
-    - A confidence score is not evidence. Cite only the supplied record keys.
-    - Suggestions remain editable proposals and never save or schedule themselves.
-    """
-    
     // MARK: - Task-Specific Prompts
     
     /// System prompt for note tag suggestion tasks

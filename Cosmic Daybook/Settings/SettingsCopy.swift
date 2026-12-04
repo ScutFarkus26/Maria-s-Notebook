@@ -25,7 +25,6 @@ enum SettingsCopy {
         case orderRequests
         // Intelligence, then its connections
         case appleIntelligence
-        case lessonPlanning
         case siri
         case appleCalendar
         case tide
@@ -51,7 +50,7 @@ enum SettingsCopy {
             case .classroomSharing: return .classroom
             case .ageIndicators, .quickCapture, .attendanceEmail, .orderRequests:
                 return .lookAndFeel
-            case .appleIntelligence, .lessonPlanning, .siri, .appleCalendar, .tide, .claudeDesktop:
+            case .appleIntelligence, .siri, .appleCalendar, .tide, .claudeDesktop:
                 return .intelligence
             case .iCloud, .backups, .settingsTransfer, .syncHistory, .maintenance, .cleanUp, .libraryCheck,
                  .testStudents:
@@ -74,7 +73,6 @@ enum SettingsCopy {
             case .tide: return "Tide"
             case .claudeDesktop: return "Claude Desktop"
             case .appleIntelligence: return "Apple Intelligence"
-            case .lessonPlanning: return "Lesson planning"
             case .siri: return "Siri and Shortcuts"
             case .iCloud: return "iCloud"
             case .backups: return "Backups"
@@ -102,7 +100,6 @@ enum SettingsCopy {
             case .tide: return "water.waves"
             case .claudeDesktop: return "desktopcomputer"
             case .appleIntelligence: return "apple.intelligence"
-            case .lessonPlanning: return "list.clipboard"
             case .siri: return "mic.fill"
             case .iCloud: return "icloud.fill"
             case .backups: return "externaldrive.fill"
@@ -153,8 +150,6 @@ enum SettingsCopy {
             case .appleIntelligence:
                 return ["AI", "On this device", "On-device", "Private Cloud Compute", "Private Cloud",
                         "Allow Private Cloud Compute"]
-            case .lessonPlanning:
-                return ["Depth", "Quick", "Standard", "Deep", "Planning assistant"]
             case .siri:
                 return ["Siri", "Shortcuts", "Voice", "Attendance by voice", "Undo attendance",
                         "Log an observation", "Mark presented"]

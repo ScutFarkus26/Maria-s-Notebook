@@ -577,6 +577,9 @@ Fourteen features lost their screens and Claude tools on 2026-11-21/22 (`docs/Pl
 | Today's day pad card | `DayPad` | the Calendar's day note, `day_pad` |
 | Custom meeting templates | `MeetingTemplate` | the built-in templates (`BuiltInTemplateSeeder.meetingTemplate(from:)`) |
 | The To-dos screen | `TodoItem` | Today, meetings, Tide sharing, chat (`TODOS.md`) |
+| The AI lesson planner (2026-12-04, `docs/Plans/Plan - Library essentials.md` Step 4) | `PlanningRecommendation` (`Models/`; `PlanningDepth` stays beside it, because a backup row restores only with a depth it names) | backups, `StudentDeletion`, lesson merges and the library census; its four `LessonPlanning.*` preference keys stay in the backup and the settings export |
+
+The same step left two lesson attributes with no reader: the old single pages file (`Lesson.pagesFileBookmark` / `pagesFileRelativePath`; the Mac's one-time `PagesSlotMove` makes it one of the lesson's files and clears it, and until then the lesson dedup carries it and the file sweep counts its path) and the album matcher's `Lesson.albumLinkConfidence`. Both stay in the model and the backup.
 
 Deletes that reach notes: an `Issue`'s and a `ProjectSession`'s delete cascades to their notes (`Issue.notes`, `ProjectSession.noteItems`); a `CommunityTopic`'s notes link by id (`Note.communityTopicID`), so its delete leaves them, but cascades to its solutions and attachments. Nothing in the app deletes any of the three now except a Replace restore and the same-id dedup: `mergeProjectSession` moves the notes to the kept copy first, `mergeCommunityTopic` moves the solutions and attachments, and `Issue` has no dedup. Deleting a child leaves an issue with nobody on it in place rather than deleting it with its notes (`StudentDeletion`, 2026-11-22).
 
