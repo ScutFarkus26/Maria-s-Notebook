@@ -75,7 +75,7 @@ extension MCPNotebookTools {
             for pick in picks {
                 var tags = [pick.subject.title]
                 if pick.isTarget { tags.append("target") }
-                if pick.isBigGroup { tags.append("big group") }
+                if pick.isWholeClass { tags.append("whole class for now") }
                 if pick.isGiven { tags.append("given") }
                 lines.append("- \(lesson(pick.lessonID)) (\(tags.joined(separator: ", "))): \(who(pick.children))")
                 lines += pick.notes.map { "  \($0)" }

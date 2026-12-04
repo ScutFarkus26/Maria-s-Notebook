@@ -72,6 +72,9 @@
     "ParentCommunication" : [
       "rejected"
     ],
+    "ParshaConnection" : [
+      "rejected"
+    ],
     "ProposedSolution" : [
       "rejected"
     ],
@@ -79,6 +82,12 @@
       "rejected"
     ],
     "Schedule" : [
+      "rejected"
+    ],
+    "Strand" : [
+      "rejected"
+    ],
+    "StrandPick" : [
       "rejected"
     ],
     "StudentFocusItem" : [
@@ -122,6 +131,10 @@
     "NoteStudentLink.note" : [
       "not found: kept",
       "not an id: kept"
+    ],
+    "ParshaConnection.lesson" : [
+      "not found: kept",
+      "left out: kept"
     ],
     "ProposedSolution.topic" : [
       "not found: kept",
@@ -237,6 +250,10 @@
       "{\"aiGenerated\":false,\"attachPDF\":false,\"body\":\"\",\"communicationTypeRaw\":\"custom\",\"createdAt\":\"<now>\",\"id\":\"00000000-0000-4000-8000-00000000000D\",\"includeStudentReflection\":false,\"includedItemRefs\":\"\",\"notes\":\"\",\"recipientsSnapshot\":\"\",\"statusRaw\":\"draft\",\"studentID\":\"\",\"subject\":\"\",\"templateName\":\"\"}",
       "{\"aiGenerated\":false,\"attachPDF\":false,\"body\":\"\",\"communicationTypeRaw\":\"custom\",\"createdAt\":\"<now>\",\"id\":\"<new id>\",\"includeStudentReflection\":false,\"includedItemRefs\":\"\",\"notes\":\"\",\"recipientsSnapshot\":\"\",\"statusRaw\":\"draft\",\"studentID\":\"\",\"subject\":\"\",\"templateName\":\"\"}"
     ],
+    "ParshaConnection" : [
+      "{\"id\":\"00000000-0000-4000-8000-000000000028\",\"key\":\"\",\"kind\":\"parsha\"}",
+      "{\"id\":\"<new id>\",\"key\":\"\",\"kind\":\"parsha\"}"
+    ],
     "ProposedSolution" : [
       "{\"createdAt\":\"<now>\",\"details\":\"\",\"id\":\"00000000-0000-4000-8000-000000000013\",\"isAdopted\":false,\"proposedBy\":\"\",\"title\":\"\"}"
     ],
@@ -247,6 +264,14 @@
     "Schedule" : [
       "{\"colorHex\":\"#007AFF\",\"createdAt\":\"<now>\",\"icon\":\"calendar\",\"id\":\"00000000-0000-4000-8000-000000000003\",\"modifiedAt\":\"<now>\",\"name\":\"\",\"notes\":\"\"}",
       "{\"colorHex\":\"#007AFF\",\"createdAt\":\"<now>\",\"icon\":\"calendar\",\"id\":\"<new id>\",\"modifiedAt\":\"<now>\",\"name\":\"\",\"notes\":\"\"}"
+    ],
+    "Strand" : [
+      "{\"area\":\"\",\"id\":\"00000000-0000-4000-8000-000000000026\",\"name\":\"\",\"orderIndex\":0,\"wholeClassForNow\":false}",
+      "{\"area\":\"\",\"id\":\"<new id>\",\"name\":\"\",\"orderIndex\":0,\"wholeClassForNow\":false}"
+    ],
+    "StrandPick" : [
+      "{\"id\":\"00000000-0000-4000-8000-000000000027\",\"orderIndex\":0,\"strandID\":\"\",\"studentID\":\"\",\"subjectRaw\":\"\"}",
+      "{\"id\":\"<new id>\",\"orderIndex\":0,\"strandID\":\"\",\"studentID\":\"\",\"subjectRaw\":\"\"}"
     ],
     "StudentFocusItem" : [
       "{\"createdAt\":\"<now>\",\"createdInMeetingID\":\"\",\"id\":\"00000000-0000-4000-8000-000000000007\",\"sortOrder\":0,\"statusRaw\":\"active\",\"studentID\":\"\",\"text\":\"\"}",

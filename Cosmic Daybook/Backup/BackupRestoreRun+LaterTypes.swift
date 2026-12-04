@@ -2,7 +2,8 @@
 // The restore order, last part: the format v12–v14 types, then v18 (stories,
 // book club, year plan, day pads), v20 (guardians, parent communications), v21
 // (teaching-album annotations), v27 (orders), v30, v31, v34, v38 (names), v42
-// (Schedules) and v47 (level history).
+// (Schedules), v47 (level history) and v48 (strands, Up next strands, parsha
+// connections).
 
 import CoreData
 import Foundation
@@ -337,6 +338,34 @@ extension BackupRestoreRun {
             BackupEntityImporter.importRows(
                 changes, as: CDLevelChange.self, into: viewContext,
                 existing: { try index.existing(CDLevelChange.self, id: $0) }
+            )
+        }
+    }
+
+    /// v48+ entities: the library's strands, each child's current Up next
+    /// strands (both keyed by id strings only), and each lesson's parsha
+    /// connections, re-linked to their lessons, which import earlier.
+    func importV48Entities() throws {
+        let viewContext = context
+        let index = self.index
+
+        if let strands = try rows(\.strands) {
+            BackupEntityImporter.importRows(
+                strands, as: CDStrand.self, into: viewContext,
+                existing: { try index.existing(CDStrand.self, id: $0) }
+            )
+        }
+        if let picks = try rows(\.strandPicks) {
+            BackupEntityImporter.importRows(
+                picks, as: CDStrandPick.self, into: viewContext,
+                existing: { try index.existing(CDStrandPick.self, id: $0) }
+            )
+        }
+        if let connections = try rows(\.parshaConnections) {
+            BackupEntityImporter.importRows(
+                connections, as: CDParshaConnection.self, into: viewContext,
+                existing: { try index.existing(CDParshaConnection.self, id: $0) },
+                parents: ["lesson": { try index.related(CDLesson.self, id: $0) }]
             )
         }
     }

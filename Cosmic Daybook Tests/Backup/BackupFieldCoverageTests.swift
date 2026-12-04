@@ -206,7 +206,8 @@ private enum FieldCoverage {
         "presentationID": "LessonPresentation",
         "parentStoryID": "Story",
         "promotedAssignmentID": "LessonAssignment",
-        "primaryAttachmentID": "LessonAttachment"
+        "primaryAttachmentID": "LessonAttachment",
+        "strandID": "Strand"
     ]
 
     /// The seeded object's `id`, rendered for the referencing attribute's type.
@@ -692,6 +693,23 @@ final class BackupFieldCoverageTests {
             "LevelChange",
             // The levels are `CDStudent.Level` raw values.
             overrides: ["fromLevelRaw": "Lower", "toLevelRaw": "Upper"]
+        ),
+        FieldSpec(
+            "Strand",
+            // An `UpNextMode` raw value; the strand it needs first is itself.
+            overrides: ["upNextModeRaw": "inOrder"],
+            wires: ["needsStrandID": "Strand"]
+        ),
+        FieldSpec(
+            "StrandPick",
+            // An `UpNextSubject` raw value.
+            overrides: ["subjectRaw": "math"]
+        ),
+        FieldSpec(
+            "ParshaConnection",
+            // A `CDParshaConnection.Kind` raw value; linked to the seeded lesson.
+            overrides: ["kind": "chag"],
+            customize: { object, seeded in object.setValue(seeded["Lesson"], forKey: "lesson") }
         )
     ]
 

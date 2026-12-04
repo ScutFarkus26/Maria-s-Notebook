@@ -318,8 +318,9 @@ nonisolated enum BackupEntityTable {
     /// parent communications), v21 (teaching-album annotations), v27 (orders),
     /// v30 (attendance day locks), v31 (supply transactions), v34 (front-desk
     /// emails and their settings), v38 (the names people set for themselves),
-    /// v42 (Schedules) and v47 (each child's level history), each with the
-    /// format it joined (`since`). Locked
+    /// v42 (Schedules), v47 (each child's level history) and v48 (strands,
+    /// each child's current Up next strands, and lessons' parsha
+    /// connections), each with the format it joined (`since`). Locked
     /// days say v23: from then until v30 a backup carried them as
     /// `Attendance.locked.<date>` settings, which a restore turns into lock
     /// records (`AttendanceDayLocks.carryOverRestoredLocks`).
@@ -381,6 +382,11 @@ nonisolated enum BackupEntityTable {
         .optional(
             "TimetableBooking", CDTimetableBooking.self, \.timetableBookings, TimetableBookingDTO.rows, since: 42
         ),
-        .optional("LevelChange", CDLevelChange.self, \.levelChanges, LevelChangeDTO.rows, since: 47)
+        .optional("LevelChange", CDLevelChange.self, \.levelChanges, LevelChangeDTO.rows, since: 47),
+        .optional("Strand", CDStrand.self, \.strands, StrandDTO.rows, since: 48),
+        .optional("StrandPick", CDStrandPick.self, \.strandPicks, StrandPickDTO.rows, since: 48),
+        .optional(
+            "ParshaConnection", CDParshaConnection.self, \.parshaConnections, ParshaConnectionDTO.rows, since: 48
+        )
     ]
 }

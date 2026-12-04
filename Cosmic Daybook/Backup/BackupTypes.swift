@@ -128,6 +128,7 @@ nonisolated public struct BackupPayload: Codable, Sendable {
         case classroomPeople
         case timetableLanes, timetableBlocks, timetableChanges, timetableBookings
         case levelChanges
+        case strands, strandPicks, parshaConnections
         case preferences
     }
 
@@ -279,6 +280,12 @@ nonisolated public struct BackupPayload: Codable, Sendable {
 
     // Each child's level history (format v47+, schema 25), the guide's own.
     public var levelChanges: [LevelChangeDTO]?
+
+    // The library's strands, each child's current Up next strands and each
+    // lesson's parsha connections (format v48+, schema 26), the guide's own.
+    public var strands: [StrandDTO]?
+    public var strandPicks: [StrandPickDTO]?
+    public var parshaConnections: [ParshaConnectionDTO]?
 
     // Lightweight app/user metadata (preferences) as typed dictionary
     public var preferences: PreferencesDTO

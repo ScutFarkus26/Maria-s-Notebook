@@ -74,7 +74,7 @@ extension MCPNotebookTools {
     private static func schedulePresentation(
         arguments: [String: JSONValue], in modelContext: NSManagedObjectContext
     ) throws -> String {
-        let lesson = try resolveLessonReference(requireString(arguments, "lesson"), in: modelContext)
+        let lesson = try givableLesson(arguments, toBe: "scheduled", in: modelContext)
         guard let lessonID = lesson.id else {
             throw MCPToolError("\"\(lesson.name)\" has no saved identifier and cannot be scheduled.")
         }

@@ -34,13 +34,15 @@ struct UpNextFixture {
         input.ready[child, default: []].formUnion(lessonIDs)
     }
 
-    mutating func strand(_ area: String, _ sequence: String, count: Int, bigGroup: Set<String> = []) {
+    /// A strand of `count` lessons; `wholeClass` switches it to Whole class for now.
+    mutating func strand(_ area: String, _ sequence: String, count: Int, wholeClass: Bool = false) {
         let strand = UpNextStrand(area: area, sequence: sequence)
         let ids = (1...count).map { "\(sequence)-\($0)" }
         input.strandLessons[strand] = ids
         for id in ids {
-            input.lessons[id] = UpNextLesson(id: id, name: id, strand: strand, bigGroupOK: bigGroup.contains(id))
+            input.lessons[id] = UpNextLesson(id: id, name: id, strand: strand)
         }
+        if wholeClass { input.wholeClassStrands.insert(strand) }
     }
 
     mutating func current(_ child: String, _ subject: UpNextSubject, _ sequence: String) {

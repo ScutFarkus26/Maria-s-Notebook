@@ -54,6 +54,9 @@ nonisolated enum BackupPlainNames {
         "Guardian": "Parents and guardians",
         "ParentCommunication": "Messages to parents",
         "LevelChange": "Level changes",
+        "Strand": "Strands",
+        "StrandPick": "Up next strands",
+        "ParshaConnection": "Parsha connections",
         // Attendance and the calendar
         "AttendanceRecord": "Attendance",
         "AttendanceDayLock": "Locked attendance days",

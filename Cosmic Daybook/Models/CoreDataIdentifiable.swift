@@ -46,6 +46,9 @@ nonisolated extension CDAlbumHighlight: Identifiable {}
 nonisolated extension CDAlbumPageInk: Identifiable {}
 nonisolated extension CDOrderItem: Identifiable {}
 nonisolated extension CDLevelChange: Identifiable {}
+nonisolated extension CDStrand: Identifiable {}
+nonisolated extension CDStrandPick: Identifiable {}
+nonisolated extension CDParshaConnection: Identifiable {}
 
 // MARK: - CD short name convenience aliases
 

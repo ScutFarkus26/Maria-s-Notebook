@@ -36,13 +36,16 @@ import Foundation
 /// still gets the archive's text.
 nonisolated enum LegacyRows {
     /// Fields a type gained after the freeze, by archive name: schema 25's
-    /// (plan "Domain logic fixes", Phase 1). The frozen code never knew them,
+    /// (plan "Domain logic fixes", Phase 1) and schema 26's lesson fields
+    /// (plan "Library essentials", Step 3). The frozen code never knew them,
     /// so every comparison with it leaves them out (`BackupSpecOracleTests`,
     /// `BackupStreamingFixtures.comparable`, `BackupRestoreFixtures.snapshot`);
-    /// `BackupSchema25Tests` checks that each is written and restored.
+    /// `BackupSchema25Tests` and `BackupSchema26Tests` check that each is
+    /// written and restored.
     static let fieldsAddedSinceFreeze: [String: Set<String>] = [
         "WorkModel": ["assignmentID", "isSharedRow"],
-        "LessonPresentation": ["needsPractice", "needsAnotherPresentation", "manuallyUnblocked"]
+        "LessonPresentation": ["needsPractice", "needsAnotherPresentation", "manuallyUnblocked"],
+        "Lesson": ["strandID", "isTeacherNote"]
     ]
 
     static func rows<To: Decodable, From: Encodable>(_ from: [From], as: To.Type) -> [To] {

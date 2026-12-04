@@ -361,6 +361,7 @@ extension BackupService {
         try run.importV38Entities()
         try run.importV42Entities()
         try run.importV47Entities()
+        try run.importV48Entities()
     }
 
     /// The restore's own warnings for the summary: the album reattach warning,

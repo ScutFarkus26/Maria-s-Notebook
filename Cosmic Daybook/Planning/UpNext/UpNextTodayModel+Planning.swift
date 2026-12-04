@@ -37,7 +37,9 @@ extension UpNextTodayModel {
     func pickStrands(
         _ strands: [UpNextStrand], subject: UpNextSubject, for children: [String], context: NSManagedObjectContext
     ) {
+        let ledger = ledger.withPickRecords(in: context)
         for child in children { ledger.setStrands(Array(strands.prefix(2)), subject: subject, for: child) }
+        if context.hasChanges { _ = context.safeSave() }
         requestTopUp()
         let who = children.count == 1 ? (names[children[0]] ?? "She") : "\(children.count) children"
         let one = children.count == 1

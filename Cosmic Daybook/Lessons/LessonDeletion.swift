@@ -4,8 +4,9 @@
 //
 //  Everything that goes, and everything that stays, when a lesson is deleted.
 //
-//  Nothing points at a lesson through a relationship except its attachments
-//  and sample works: presentations, work and year-plan entries carry its id
+//  Nothing points at a lesson through a relationship except its attachments,
+//  sample works and parsha connections (which go with it): presentations,
+//  work and year-plan entries carry its id
 //  as a string. `context.delete(lesson)` alone left planned presentations,
 //  open work and year-plan entries behind, which Today then showed as
 //  "Lesson" (bug hunt 2026-10-10, #46).
@@ -183,8 +184,12 @@ enum LessonDeletion {
             context.delete(entry)
         }
 
-        // The lesson's own attachments and sample works cascade with it.
+        // The lesson's own attachments and sample works cascade with it; its
+        // parsha connections (schema 26, nullify) mean nothing without it.
         for row in plan.lessons where !row.isDeleted {
+            for connection in (row.parshaConnections as? Set<CDParshaConnection>) ?? [] where !connection.isDeleted {
+                context.delete(connection)
+            }
             context.delete(row)
         }
     }

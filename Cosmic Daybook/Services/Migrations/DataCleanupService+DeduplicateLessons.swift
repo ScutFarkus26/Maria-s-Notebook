@@ -103,6 +103,9 @@ nonisolated extension DataCleanupService {
         if canonical.pagesFileRelativePath == nil { canonical.pagesFileRelativePath = duplicate.pagesFileRelativePath }
         if canonical.personalKindRaw == nil { canonical.personalKindRaw = duplicate.personalKindRaw }
         if canonical.defaultWorkKindRaw == nil { canonical.defaultWorkKindRaw = duplicate.defaultWorkKindRaw }
+        // Schema 26: its strand, and a teacher-note mark on either copy.
+        if canonical.strandID == nil { canonical.strandID = duplicate.strandID }
+        if duplicate.isTeacherNote { canonical.isTeacherNote = true }
 
         // Attachments and sample works cascade with the lesson that holds them (#12).
         for attachment in (duplicate.attachments?.allObjects as? [CDLessonAttachment]) ?? [] {
@@ -110,6 +113,10 @@ nonisolated extension DataCleanupService {
         }
         for sampleWork in (duplicate.sampleWorks?.allObjects as? [CDSampleWork]) ?? [] {
             sampleWork.lesson = canonical
+        }
+        // Parsha connections only nullify, so they move rather than drift off.
+        for connection in (duplicate.parshaConnections?.allObjects as? [CDParshaConnection]) ?? [] {
+            connection.lesson = canonical
         }
 
         // Re-point duplicate lesson's notes to canonical via FK

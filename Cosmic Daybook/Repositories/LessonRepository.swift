@@ -175,6 +175,7 @@ struct LessonRepository: SavingRepository {
         lesson.teacherNotes = teacherNotes
         lesson.lessonFormat = lessonFormat
         lesson.parentStoryID = parentStoryID
+        StrandService.assign(lesson)
         return lesson
     }
 

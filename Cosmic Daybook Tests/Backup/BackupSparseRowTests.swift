@@ -31,7 +31,8 @@ struct BackupSparseRowTests {
         "WorkStep", "SampleWorkStep", nil, "LessonAttachment", "NoteStudentLink",
         "BookClubMeeting", nil, "MeetingWorkReview", "AttendanceDayLock",
         "SupplyTransaction", "AttendanceEmailSend", "AttendanceEmailSettings", "ClassroomPerson",
-        "TimetableLane", "TimetableBlock", "TimetableChange", "TimetableBooking", "LevelChange"
+        "TimetableLane", "TimetableBlock", "TimetableChange", "TimetableBooking", "LevelChange",
+        "Strand", "StrandPick", "ParshaConnection"
     ]
 
     /// The entity types written through `ModelRow`.
@@ -61,7 +62,8 @@ struct BackupSparseRowTests {
         ParentCase("NoteStudentLink", "noteID", "note", "Note", true),
         ParentCase("BookClubMeeting", "sessionID", "session", "BookClubSession", true),
         ParentCase("MeetingWorkReview", "meetingID", "meeting", "StudentMeeting", true),
-        ParentCase("SupplyTransaction", "supplyID", "supply", "Supply", true)
+        ParentCase("SupplyTransaction", "supplyID", "supply", "Supply", true),
+        ParentCase("ParshaConnection", "lessonID", "lesson", "Lesson", false)
     ]
 
     @Test("Sparse records, id-only rows and missing parents behave as the hand-written backup did")

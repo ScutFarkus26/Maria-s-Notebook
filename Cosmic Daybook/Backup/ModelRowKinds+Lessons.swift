@@ -16,7 +16,8 @@ public typealias SampleWorkDTO = ModelRow<SampleWorkBackupRow>
 /// reads it as "", without an `orderInSequence` as 0. The fields added in
 /// formats v9 to v25 (the album fields, the overrides, the sort index, the
 /// album page and confidence, the key-lesson flag, the pages file and primary
-/// attachment) leave the record's own when a row lacks them; the parsha,
+/// attachment, and v48's teacher-note mark) leave the record's own when a
+/// row lacks them, as does its strand (v48, `BackupFieldsAddedLater`); the parsha,
 /// Great Lesson, derived-from, story and album links are cleared then. The
 /// Pages bookmark is this device's own. The old row's `createdAt` and
 /// `updatedAt` were always written as nil and never restored (the model has
@@ -29,7 +30,8 @@ public enum LessonBackupRow: ModelRowKind {
             "pagesFileRelativePath", "primaryAttachmentID", "suggestedFollowUpWork", "sourceRaw", "personalKindRaw",
             "defaultWorkKindRaw", "materials", "purpose", "ageRange", "teacherNotes", "prerequisiteLessonIDs",
             "relatedLessonIDs", "lessonFormatRaw", "sortIndex", "requiresPracticeOverride",
-            "requiresConfirmationOverride", "albumPageIndex", "albumLinkConfidence", "isKeyLesson"
+            "requiresConfirmationOverride", "albumPageIndex", "albumLinkConfidence", "isKeyLesson",
+            "isTeacherNote"
         ],
         uuidStrings: ["primaryAttachmentID"],
         defaults: [

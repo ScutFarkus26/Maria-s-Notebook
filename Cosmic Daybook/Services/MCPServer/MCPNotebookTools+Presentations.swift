@@ -96,6 +96,7 @@ extension MCPNotebookTools {
         guard let lessonID = lesson.id else {
             throw MCPToolError("\"\(lesson.name)\" has no saved identifier and cannot be presented.")
         }
+        try requireGivable(lesson, toBe: "recorded")
 
         let names = stringArrayArgument(arguments, "student_names")
         guard !names.isEmpty else {

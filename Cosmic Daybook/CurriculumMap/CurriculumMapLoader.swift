@@ -28,8 +28,11 @@ nonisolated enum CurriculumMapLoader {
 
     // MARK: - Tables
 
+    /// The lessons a child can be given: a note for the guide
+    /// (`isTeacherNote`) is on no grid, map or count.
     private static func lessons(in context: NSManagedObjectContext) -> [CurriculumLessonRef] {
         let request = CDFetchRequest(CDLesson.self)
+        request.predicate = CDLesson.givablePredicate
         request.fetchBatchSize = 200
         let fetched: [CDLesson] = context.safeFetch(request)
         return fetched.compactMap(lessonRef)

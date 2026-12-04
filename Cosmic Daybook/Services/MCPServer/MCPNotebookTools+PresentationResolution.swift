@@ -17,6 +17,27 @@ import Foundation
 
 extension MCPNotebookTools {
 
+    /// `lesson`, unless it is a note for the guide (`isTeacherNote`, schema
+    /// 26): a note is read, never given, so it is never recorded or planned
+    /// for a child.
+    @discardableResult
+    static func requireGivable(_ lesson: CDLesson, toBe action: String) throws -> CDLesson {
+        guard lesson.isGivable else {
+            throw MCPToolError("""
+                "\(lesson.name)" is a note for you, not a lesson, so it can't be \(action). \
+                To give it after all, set is_teacher_note to false with update_lesson.
+                """)
+        }
+        return lesson
+    }
+
+    /// The lesson `arguments["lesson"]` names, refused when it is a note for the guide.
+    static func givableLesson(
+        _ arguments: [String: JSONValue], toBe action: String, in modelContext: NSManagedObjectContext
+    ) throws -> CDLesson {
+        try requireGivable(resolveLessonReference(requireString(arguments, "lesson"), in: modelContext), toBe: action)
+    }
+
     // MARK: - Where a Filed Presentation Lands
 
     /// Where the recorded presentation came from, so the receipt can tell the

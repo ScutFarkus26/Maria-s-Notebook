@@ -363,5 +363,11 @@ extension BackupService {
             CDTimetableBooking.self, using: viewContext) { TimetableBookingDTO.rows($0) }
         payload.levelChanges = fetchAndTransformInBatches(
             CDLevelChange.self, using: viewContext) { LevelChangeDTO.rows($0) }
+        payload.strands = fetchAndTransformInBatches(
+            CDStrand.self, using: viewContext) { StrandDTO.rows($0) }
+        payload.strandPicks = fetchAndTransformInBatches(
+            CDStrandPick.self, using: viewContext) { StrandPickDTO.rows($0) }
+        payload.parshaConnections = fetchAndTransformInBatches(
+            CDParshaConnection.self, using: viewContext) { ParshaConnectionDTO.rows($0) }
     }
 }

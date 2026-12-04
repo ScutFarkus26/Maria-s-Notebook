@@ -145,12 +145,13 @@ final class StudentAreaProgressionViewModel {
     // MARK: - Fetching
 
     /// Lessons that could belong to `area` / `sequence` (see
-    /// `SequenceStandingLoader.couldEqualPredicate`), in curriculum order.
+    /// `SequenceStandingLoader.couldEqualPredicate`), in curriculum order,
+    /// without the notes for the guide (`isTeacherNote`), which are no step.
     private func fetchLessons(area: String, sequence: String, context: NSManagedObjectContext) -> [CDLesson] {
         let descriptor = CDFetchRequest(CDLesson.self)
         descriptor.predicate = SequenceStandingLoader.couldEqualPredicate(area: area, sequence: sequence)
         descriptor.sortDescriptors = CDLesson.sortByCurriculumOrder
-        return context.safeFetch(descriptor)
+        return context.safeFetch(descriptor).filter(\.isGivable)
     }
 
     /// Presentations of any of `lessonIDs`, matched the way `lessonIDUUID`

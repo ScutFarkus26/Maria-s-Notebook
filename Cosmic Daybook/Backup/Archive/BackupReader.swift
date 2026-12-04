@@ -78,8 +78,9 @@ nonisolated public enum BackupReader {
     /// rows of the types retired in Simplify round two; v47 schema 25's
     /// fields (work's assignment, a child's own presentation facts, a
     /// guardian's person, the classroom's time zone and session days) and
-    /// each child's level history.
-    public static let supportedFormatVersions: ClosedRange<Int> = 17...47
+    /// each child's level history; v48 strands, current Up next strands,
+    /// parsha connections and lessons' strand and teacher-note mark.
+    public static let supportedFormatVersions: ClosedRange<Int> = 17...48
 
     // MARK: - Public API
 

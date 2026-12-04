@@ -148,7 +148,14 @@ nonisolated public enum BackupWriter {
     ///   restoring an older backup leaves a record's own values for the new
     ///   fields (`BackupFieldsAddedLater`, `ModelRowSpec.addedLater`), and a
     ///   new record reads them as unset.
-    public static let formatVersion: Int = 47
+    /// - v48: plan "Library essentials", Step 3 (schema 26). `Lesson` entries
+    ///   carry `strandID` (left out while unset) and `isTeacherNote`; new
+    ///   `Strand`, `StrandPick` and `ParshaConnection` entries under
+    ///   `private/` (a connection names its lesson by `lessonID`). Purely
+    ///   additive: an older backup leaves a record's own strand and mark, and
+    ///   the launch pass builds strands for what it restores
+    ///   (`StrandRecordsPass`).
+    public static let formatVersion: Int = 48
 
     public enum WriterError: LocalizedError {
         case entityEncodingFailed(entityName: String, underlying: Error)

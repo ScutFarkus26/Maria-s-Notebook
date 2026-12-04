@@ -207,7 +207,8 @@ enum BackupPreviewAnalyzer {
         "Story", "BookClubPacket", "BookClubSession", "BookClubMeeting", "Guardian",
         "ParentCommunication", "OrderItem", "AttendanceDayLock", "SupplyTransaction",
         "AttendanceEmailSend", "AttendanceEmailSettings", "ClassroomPerson",
-        "TimetableLane", "TimetableBlock", "TimetableChange", "TimetableBooking", "LevelChange"
+        "TimetableLane", "TimetableBlock", "TimetableChange", "TimetableBooking", "LevelChange",
+        "Strand", "StrandPick", "ParshaConnection"
     ]
 
     // MARK: - Merge Mode Analysis

@@ -22,6 +22,10 @@ struct UpNextLedger {
 
     let read: (String) -> [String]
     let write: (String, [String]?) -> Void
+    /// The children's strand picks as records (`CDStrandPick`, schema 26):
+    /// read over the key-value picks, a subject at a time, and written with
+    /// them. Nil keeps them in key-value storage alone (`withPickRecords`).
+    var picks: PickRecords?
 
     static var synced: UpNextLedger {
         UpNextLedger(
@@ -39,7 +43,9 @@ struct UpNextLedger {
 
     // MARK: - Keys
 
-    private static func strandsKey(_ childID: String) -> String { keyPrefix + "strands." + childID }
+    /// A child's strand picks are kept under this prefix plus her id.
+    static let strandsKeyPrefix = keyPrefix + "strands."
+    private static func strandsKey(_ childID: String) -> String { strandsKeyPrefix + childID }
     private static let bigGroupKey = keyPrefix + "bigGroup"
     private static let notALessonKey = keyPrefix + "notALesson"
     private static func notReadyKey(_ childID: String) -> String { keyPrefix + "notReady." + childID }
@@ -54,10 +60,18 @@ struct UpNextLedger {
 
     // MARK: - Strands
 
-    /// Danny's picks for the child, by subject. A subject he set to no strand
-    /// holds an empty list; one he never set is absent (the loader then reads
-    /// the strand of her latest lesson in it this school year).
+    /// Danny's picks for the child, by subject: a subject's records when it
+    /// has any (`picks`), else its key-value picks. A subject he set to no
+    /// strand holds an empty list; one he never set is absent (the loader
+    /// then reads the strand of her latest lesson in it this school year).
     func strandPicks(for childID: String) -> [UpNextSubject: [UpNextStrand]] {
+        var picks = storedStrandPicks(for: childID)
+        for (subject, strands) in self.picks?.read(childID) ?? [:] { picks[subject] = strands }
+        return picks
+    }
+
+    /// The key-value picks alone, as an older build wrote them.
+    private func storedStrandPicks(for childID: String) -> [UpNextSubject: [UpNextStrand]] {
         var picks: [UpNextSubject: [UpNextStrand]] = [:]
         for entry in read(Self.strandsKey(childID)) {
             let parts = entry.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
@@ -71,7 +85,8 @@ struct UpNextLedger {
         return picks
     }
 
-    /// Sets her strands in a subject; an empty list means "no strand".
+    /// Sets her strands in a subject; an empty list means "no strand". The
+    /// key-value picks are written too, so an older build sees the same.
     func setStrands(_ strands: [UpNextStrand], subject: UpNextSubject, for childID: String) {
         let key = Self.strandsKey(childID)
         var kept = read(key).filter { !$0.hasPrefix(subject.rawValue + "|") }
@@ -81,6 +96,7 @@ struct UpNextLedger {
             kept += strands.map { "\(subject.rawValue)|\($0.area)|\($0.sequence)" }
         }
         write(key, kept)
+        picks?.write(strands, subject, childID)
     }
 
     // MARK: - Lesson marks

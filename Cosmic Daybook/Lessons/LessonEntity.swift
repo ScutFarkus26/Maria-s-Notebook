@@ -49,10 +49,23 @@ nonisolated public class CDLesson: NSManagedObject {
     /// sub-steps. See `ClassGridEngine.isKeyLesson`, which also counts the
     /// first step of every sequence whether or not it is hand-marked.
     @NSManaged public var isKeyLesson: Bool
+    /// The `CDStrand` this lesson is filed under (schema 26), by id; nil for a
+    /// lesson filed under no sub-area (the "Ungrouped" band). Kept in step
+    /// with `area` and `sequence`, which every reader still reads, by
+    /// `StrandService.assign(_:)` on every write that files a lesson.
+    @NSManaged public var strandID: String?
+    /// "A note for you, not a lesson" (schema 26): an introduction or teacher
+    /// note the guide reads but never gives. Up next, the Class Grid,
+    /// progress counts, records and the record pickers leave it out
+    /// (`CDLesson.isGivable`).
+    @NSManaged public var isTeacherNote: Bool
 
     // MARK: - Relationships
     @NSManaged public var attachments: NSSet?
     @NSManaged public var sampleWorks: NSSet?
+    /// The parshas and chagim this lesson connects to (schema 26,
+    /// `CDParshaConnection`); none on screen yet.
+    @NSManaged public var parshaConnections: NSSet?
 
     // MARK: - Convenience Initializer
     @discardableResult
@@ -92,6 +105,8 @@ nonisolated public class CDLesson: NSManagedObject {
         self.albumLessonTitle = nil
         self.albumLinkConfidence = 0
         self.isKeyLesson = false
+        self.strandID = nil
+        self.isTeacherNote = false
     }
 }
 
@@ -109,6 +124,13 @@ nonisolated extension CDLesson {
 // MARK: - Computed Properties
 
 nonisolated extension CDLesson {
+    /// Whether the lesson can be given to a child: false for a note for the
+    /// guide (`isTeacherNote`), which no record, plan or picker offers.
+    var isGivable: Bool { !isTeacherNote }
+
+    /// Lessons that can be given (`isGivable`), for a fetch request.
+    static var givablePredicate: NSPredicate { NSPredicate(format: "isTeacherNote == NO") }
+
     var source: LessonSource {
         get { LessonSource(rawValue: sourceRaw) ?? .album }
         set { sourceRaw = newValue.rawValue }

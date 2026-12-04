@@ -29,8 +29,11 @@ final class LessonPickerViewModel {
 
     // MARK: - Configuration
 
+    /// The lessons to pick from: every one a child can be given, never a note
+    /// for the guide (`isTeacherNote`) unless it is the one already chosen.
     func configure(lessons: [CDLesson]) {
-        self.allLessons = Self.sortLessons(lessons)
+        let chosen = selectedLessonID
+        self.allLessons = Self.sortLessons(lessons.filter { $0.isGivable || ($0.id != nil && $0.id == chosen) })
 
         // If a lesson is already selected and the field is empty, show its name in the search field
         if lessonSearchText.trimmed().isEmpty,

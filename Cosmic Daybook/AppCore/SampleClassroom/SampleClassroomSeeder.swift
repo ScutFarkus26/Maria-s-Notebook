@@ -69,6 +69,8 @@ enum SampleClassroomSeeder {
         let requiresConfirmationOverride: String
         let parshaKey: String?
         let derivedFromLessonID: String?
+        let strandID: String?
+        let isTeacherNote: Bool
         let attachments: [AttachmentSnapshot]
         let sampleWorks: [SampleWorkSnapshot]
     }
@@ -80,8 +82,10 @@ enum SampleClassroomSeeder {
         calendar: Calendar = AppCalendar.shared
     ) throws {
         let lessons = try lessonSnapshots(from: sourceContext)
+        let strands = strandSnapshots(from: sourceContext)
 
         do {
+            mirror(strands: strands, into: sampleContext)
             try mirror(lessons: lessons, into: sampleContext)
             try seedStudentsIfNeeded(in: sampleContext, now: now, calendar: calendar)
             try seedAttendanceIfNeeded(in: sampleContext, now: now, calendar: calendar)

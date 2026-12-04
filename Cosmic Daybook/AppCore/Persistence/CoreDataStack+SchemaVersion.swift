@@ -166,7 +166,17 @@ nonisolated extension CoreDataStack {
     ///   `AttendanceEmailSettings.classroomTimeZoneID`, `sessionFirstDay` and
     ///   `sessionLastDay` (the classroom's time zone and the school session's
     ///   first and last days). Additive attributes and one additive entity.
-    nonisolated static let currentSchemaVersion = 25
+    /// - `26` — plan "Library essentials", Step 3 (strands as records), all
+    ///   private and every field optional or defaulted: new entities `Strand`
+    ///   (an area's sub-area as a record, with its place among the area's
+    ///   strands and its "whole class for now" switch), `StrandPick` (a
+    ///   child's current Up next strand per subject, moved from iCloud
+    ///   key-value storage) and `ParshaConnection` (a lesson's tie to a parsha
+    ///   or chag, to-one `lesson` with the to-many inverse
+    ///   `Lesson.parshaConnections`, nullify both ways), and on `Lesson`
+    ///   `strandID` and `isTeacherNote`. Additive: three entities, two
+    ///   attributes and one relationship pair.
+    nonisolated static let currentSchemaVersion = 26
 
     /// Store-metadata key holding the writing build's ``currentSchemaVersion``.
     nonisolated static let schemaVersionMetadataKey = "MNSchemaVersion"

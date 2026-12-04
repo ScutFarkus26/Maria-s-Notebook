@@ -98,17 +98,17 @@ struct UpNextEngineTests {
         #expect(tomorrow?.children.count == 2)
     }
 
-    @Test("Big group OK gives the lesson to everyone ready at once")
-    func bigGroupOK() {
+    @Test("A strand switched to Whole class for now gives its next lesson to everyone at once")
+    func wholeClassForNowStrand() {
         let names = ["Ava", "Bea", "Cai", "Dov", "Eli", "Fay", "Gil"]
         var fixture = UpNextFixture(children: names)
-        fixture.strand("Geography", "Chapter 2", count: 3, bigGroup: ["Chapter 2-1"])
+        fixture.strand("Geography", "Chapter 2", count: 3, wholeClass: true)
         for child in names { fixture.current(child, .geography, "Chapter 2") }
 
         let result = UpNextEngine.plan(fixture.input)
 
-        #expect(result.today.picks.first?.children.count == 7)
-        #expect(result.today.picks.first?.isBigGroup == true)
+        #expect(result.today.picks.first?.children.count == 7, "more than the largest group")
+        #expect(result.today.picks.first?.isWholeClass == true)
     }
 
     @Test("A lone child with someone a step behind is held, at most two school days")

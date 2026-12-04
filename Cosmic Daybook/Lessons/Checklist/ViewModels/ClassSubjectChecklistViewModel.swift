@@ -216,8 +216,9 @@ final class ClassAreaChecklistViewModel {
         // Trim the lesson's own area too, the way every other Lessons screen does —
         // a stray "Math " otherwise passed the CONTAINS predicate and then failed
         // here, so those lessons were missing from the grid and nowhere else.
+        // A note for the guide (`isTeacherNote`) is no row: no child is given it.
         self.lessons = fetchedLessons.filter {
-            $0.area.trimmed().caseInsensitiveCompare(sub) == .orderedSame
+            $0.isGivable && $0.area.trimmed().caseInsensitiveCompare(sub) == .orderedSame
         }
         // `groups(for:)` only names the sequences a lesson was actually filed under, so
         // without the "" band the lessons still waiting for one had no band to render

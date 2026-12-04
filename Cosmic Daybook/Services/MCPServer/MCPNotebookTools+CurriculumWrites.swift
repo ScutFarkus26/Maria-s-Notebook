@@ -145,12 +145,21 @@ extension MCPNotebookTools {
 
     // MARK: - Update Lesson
 
+    /// `update_lesson`'s `is_teacher_note` (schema 26, `TeacherNoteMark`).
+    private static let isTeacherNoteSchema: JSONValue = [
+        "type": "boolean",
+        "description": .string("true marks it a note for the guide, not a lesson (an introduction or "
+            + "teacher's notes): kept to read, never given, planned, recorded or counted. false makes it "
+            + "a lesson again.")
+    ]
+
     static func updateLessonTool(context: @escaping MCPContextProvider) -> MCPToolDefinition {
         MCPToolDefinition(
             name: "update_lesson",
             title: "Update Lesson",
-            description: "Rename a lesson, move it to another sub-area (or area), or change its "
-                + "notes or prerequisites. Only the fields passed change. A move puts the lesson at the end of its "
+            description: "Rename a lesson, move it to another sub-area (or area), change its "
+                + "notes or prerequisites, or mark it a note for you rather than a lesson. Only the fields "
+                + "passed change. A move puts the lesson at the end of its "
                 + "new sub-area; use reorder_lessons to place it. A rename or move onto a name the "
                 + "sub-area already has is refused. Presentations, plans and work reference "
                 + "the lesson by id, so a rename breaks nothing.",
@@ -177,6 +186,7 @@ extension MCPNotebookTools {
                         "description": .string("Mark or unmark the lesson as a key lesson, a milestone the "
                             + "Three-Year View shows by default")
                     ],
+                    "is_teacher_note": isTeacherNoteSchema,
                     "prerequisites": [
                         "type": "array",
                         "items": ["type": "string"],
@@ -215,6 +225,11 @@ extension MCPNotebookTools {
             lesson.isKeyLesson = isKey
             changes.append(isKey ? "marked as a key lesson" : "no longer a key lesson")
         }
+        var noteMark: Bool?
+        if let isNote = arguments["is_teacher_note"]?.boolValue, TeacherNoteMark.set(isNote, on: lesson) {
+            noteMark = isNote
+            changes.append(isNote ? "now a note for you, not a lesson" : "a lesson again, not a note")
+        }
         if let change = try applyPrerequisites(arguments, to: lesson, in: modelContext) {
             changes.append(change)
         }
@@ -231,6 +246,7 @@ extension MCPNotebookTools {
         guard modelContext.safeSave() else {
             throw MCPToolError("The lesson could not be saved.")
         }
+        if let noteMark { TeacherNoteMark.keepLedgerInStep(noteMark, lessonID: lesson.id) }
         return "Updated \(describeLesson(lesson)): \(changes.joined(separator: "; "))."
     }
 
@@ -350,6 +366,7 @@ extension MCPNotebookTools {
         let target = lessonsInSequence(move.sequence, area: move.area, from: lessons).filter { $0 != lesson }
         lesson.area = move.area
         lesson.sequence = move.sequence
+        StrandService.assign(lesson)
         lesson.orderInSequence = (target.map(\.orderInSequence).max() ?? -1) + 1
         rebuildSortIndex(forArea: oldArea, from: lessons)
         if !sameFiling(oldArea, move.area) { rebuildSortIndex(forArea: move.area, from: lessons) }

@@ -189,6 +189,12 @@ extension CoreDataStack {
         // A child's level history (schema 25): the guide's own, like her
         // level's other records; the Assistant reads only the current level.
         "LevelChange",
+        // Strands as records (schema 26, plan "Library essentials", Step 3):
+        // the library's strands, each child's current Up next strands, and
+        // a lesson's ties to parshas and chagim. The guide's own.
+        "Strand",
+        "StrandPick",
+        "ParshaConnection",
         "MeetingWorkReview",
         "StudentFocusItem",
         "DayPad",

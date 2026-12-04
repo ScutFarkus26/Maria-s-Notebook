@@ -39,6 +39,10 @@ enum MigrationRunner {
         // had downloaded (bug hunt 2026-11-02, #58).
         let firstDownloadArmed = FirstDownloadGate.isArmed()
         let noteScopeRepairDue = DataMigrations.noteScopeIndexRepairDue(firstDownloadPending: firstDownloadArmed)
+        // What the strand records pass reads from iCloud key-value storage, read
+        // here on the main actor (see StrandRecordsPass).
+        let strandSeeds = StrandRecordsPass.isDue(firstDownloadPending: firstDownloadArmed)
+            ? StrandRecordsPass.Seeds.current() : nil
         // The post-import dedup waits while this pass runs (and this pass waits
         // for one already running): two passes on two contexts could each fold
         // the same rows from a view the other is changing.
@@ -56,6 +60,7 @@ enum MigrationRunner {
                         firstDownloadPending: firstDownloadPending,
                         firstDownloadArmed: firstDownloadArmed,
                         noteScopeRepairDue: noteScopeRepairDue,
+                        strandSeeds: strandSeeds,
                         lastImport: lastImport
                     )
                 }
@@ -231,6 +236,7 @@ enum MigrationRunner {
         firstDownloadPending: Bool,
         firstDownloadArmed: Bool = FirstDownloadGate.isArmed(),
         noteScopeRepairDue: Bool,
+        strandSeeds: StrandRecordsPass.Seeds? = nil,
         lastImport: @escaping @Sendable (ImportStoreKind) -> Date?
     ) -> [String: Int] {
         // Remove duplicate records that may have been created by CloudKit sync conflicts.
@@ -275,6 +281,10 @@ enum MigrationRunner {
         // Remade album pages become their lessons' main files when they have none, once per
         // device and after each restore; it saves on its own (see RemadePagesStars).
         RemadePagesStars.runIfDue(using: context, firstDownloadPending: firstDownloadArmed)
+        // The library's strands, the children's picks, notes for the guide and parsha
+        // connections become records (schema 26), once per device and after each restore;
+        // it saves on its own (see StrandRecordsPass).
+        StrandRecordsPass.runIfDue(using: context, seeds: strandSeeds, firstDownloadPending: firstDownloadArmed)
         // Every launch outside the first download, each saving on its own: work rows with no
         // assignment get one (WorkAssignmentFill, after the repair above, which it reads), retired
         // practice sessions become practice check-ins, and lesson-order ties and year plans are put right.

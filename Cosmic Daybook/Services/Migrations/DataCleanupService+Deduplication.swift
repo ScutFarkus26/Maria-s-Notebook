@@ -369,6 +369,12 @@ nonisolated extension DataCleanupService {
         // Other models
         results["TodoItem"] = deduplicate(CDTodoItem.self, using: context, container: c, scope: s, merge: mergeTodoItem)
         results["LevelChange"] = deduplicate(CDLevelChange.self, using: context, container: c, scope: s)
+        // Strands as records (schema 26): two devices building the same
+        // strand or pick make the same id. Twins under two ids (one name in
+        // one area) are folded by `StrandService.mergeTwins`.
+        results["Strand"] = deduplicate(CDStrand.self, using: context, container: c, scope: s, merge: mergeStrand)
+        results["StrandPick"] = deduplicate(CDStrandPick.self, using: context, container: c, scope: s)
+        results["ParshaConnection"] = deduplicate(CDParshaConnection.self, using: context, container: c, scope: s)
         return results
     }
 }

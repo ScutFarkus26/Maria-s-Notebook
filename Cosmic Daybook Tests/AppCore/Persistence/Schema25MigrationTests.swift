@@ -14,8 +14,8 @@ import Testing
 // them the way `CoreDataStack` opens it (`prepareStoresForLoad`, then
 // lightweight migration), in both stores, keeping every record.
 //
-// The schema-24 model is the bundle's with those taken out, in the app's two
-// configurations. Its digest is the one main recorded for schema 24
+// The schema-24 model is the bundle's with those taken out, and schema 26's
+// additions too (`Schema26Additions`), in the app's two configurations. Its digest is the one main recorded for schema 24
 // (`CoreDataSchemaVersionTests.expectedModelDigest` before this change), so
 // the stand-in is that model, entity for entity and store for store. Records
 // are made and read through KVC: both models are loaded here, so the `CD…`
@@ -56,6 +56,7 @@ struct Schema25MigrationTests {
         let url = try #require(Bundle.main.url(forResource: CoreDataStack.modelName, withExtension: "momd"))
         let loaded = try #require(NSManagedObjectModel(contentsOf: url))
         let model = try #require(loaded.copy() as? NSManagedObjectModel)
+        Schema26Additions.strip(model)
         model.entities = model.entities.filter { $0.name != Self.addedEntity }
         for entity in model.entities {
             guard let added = Self.addedAttributes[entity.name ?? ""] else { continue }
@@ -207,7 +208,7 @@ struct Schema25MigrationTests {
         let kept = try expectRecordsKept(in: new)
         try expectNewFieldsTakeValues(kept, in: new)
 
-        // Both stores now say schema 25 on disk, so main's schema-24 build
+        // Both stores now say schema 25 or later on disk, so main's schema-24 build
         // refuses them rather than migrating them back.
         for store in new.persistentStoreCoordinator.persistentStores {
             try new.persistentStoreCoordinator.remove(store)
@@ -215,7 +216,7 @@ struct Schema25MigrationTests {
         for url in stores.urls {
             #expect(try Self.stamp(at: url) == CoreDataStack.currentSchemaVersion, "\(url.lastPathComponent)")
         }
-        #expect(CoreDataStack.currentSchemaVersion == 25)
+        #expect(CoreDataStack.currentSchemaVersion >= 25)
     }
 }
 

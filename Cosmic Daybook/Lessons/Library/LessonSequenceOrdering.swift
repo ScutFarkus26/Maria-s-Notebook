@@ -68,6 +68,7 @@ enum LessonSequenceOrdering {
             )
         }
         lesson.sequence = sequence
+        StrandService.assign(lesson)
         let maxOrder = targetLessons.filter { $0 !== lesson }.map(\.orderInSequence).max() ?? -1
         lesson.orderInSequence = maxOrder + 1
     }

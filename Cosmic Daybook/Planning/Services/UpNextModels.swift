@@ -150,8 +150,6 @@ nonisolated struct UpNextLesson: Sendable, Hashable {
     let id: String
     let name: String
     let strand: UpNextStrand
-    /// Early Geography or Biology lessons everyone ready can have together.
-    var bigGroupOK = false
 
     /// The subject it counts as: its area's, or nil for a History lesson
     /// (which counts as Geography or Biology, see `UpNextPlan.countsAs`).
@@ -230,6 +228,9 @@ nonisolated struct UpNextInput: Sendable {
     /// child → lessons marked ready for her: open plans of them with no date
     /// (the Inbox). Only "When ready" subjects read it.
     var ready: [String: Set<String>] = [:]
+    /// Strands switched to "Whole class for now" (`CDStrand.wholeClassForNow`):
+    /// each one's next lesson is one card for every child who hasn't had it.
+    var wholeClassStrands: Set<UpNextStrand> = []
     var settings = UpNextSettings.standard
 }
 
@@ -247,8 +248,9 @@ nonisolated struct UpNextPick: Sendable, Hashable, Identifiable {
     var isTarget = false
     /// Already recorded as given today.
     var isGiven = false
-    /// More than the largest group, because the lesson allows it.
-    var isBigGroup = false
+    /// One card for the class: the next lesson of a strand switched to
+    /// "Whole class for now", for every child here who hasn't had it.
+    var isWholeClass = false
     /// The plan already on the calendar for it, when there is one.
     var planID: String?
     /// Plain lines to show on the card: suggestions, never changes.

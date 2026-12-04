@@ -23,7 +23,9 @@ extension MCPNotebookTools {
                 + "Call this before record_presentation to get the exact lesson, and to check "
                 + "which of several similar lessons the guide means. Each result is "
                 + "[lesson id=<uuid>] — pass the id or the exact name to record_presentation. A lesson "
-                + "with files of its own has \" · files: <titles>\"; one that needs other lessons first ends with \" · needs: <names>\". Pass query to search "
+                + "with files of its own has \" · files: <titles>\"; one that needs other lessons first ends "
+                + "with \" · needs: <names>\". "
+                + "One marked \"(note for you)\" is a note to read, never given or recorded. Pass query to search "
                 + "(at most 25 results), or area (and optionally sub_area) to list a whole area in taught order "
                 + "with no cap.",
             inputSchema: [
@@ -98,7 +100,7 @@ extension MCPNotebookTools {
             .filter { !$0.isEmpty }
             .joined(separator: " › ")
         let id = lesson.id?.uuidString ?? "unknown"
-        let key: String = lesson.isKeyLesson ? " (key lesson)" : ""
+        let key: String = lesson.isTeacherNote ? " (note for you)" : lesson.isKeyLesson ? " (key lesson)" : ""
         return filing.isEmpty
             ? "[lesson id=\(id)] \(lesson.name)\(key)"
             : "[lesson id=\(id)] \(lesson.name) — \(filing)\(key)"

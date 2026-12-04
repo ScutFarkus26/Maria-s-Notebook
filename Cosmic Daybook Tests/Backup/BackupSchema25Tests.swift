@@ -134,8 +134,9 @@ struct BackupSchema25Tests {
         }
         #expect(try target.count(for: NSFetchRequest<NSManagedObject>(entityName: "LevelChange")) == 0)
 
-        // Backed up again, it is the same backup but for the work flag every
-        // record now writes and the attendance pair every restore tidies.
+        // Backed up again, it is the same backup but for the work flag and
+        // the lesson note flag (schema 26) every record now writes and the
+        // attendance pair every restore tidies.
         // Types a restore leaves alone come back out only if the store had them.
         let reexported = try BackupGoldenOutputTests.export(target)
         let expected = BackupGoldenOutputTests.asRestored(v46.filter { key, _ in
@@ -144,7 +145,8 @@ struct BackupSchema25Tests {
         #expect(Set(reexported.keys) == Set(expected.keys))
         for (key, body) in expected.sorted(by: { $0.key < $1.key }) {
             #expect(
-                Self.rows(reexported[key] ?? "", dropping: ["isSharedRow", "assignmentID"]) == Self.rows(body),
+                Self.rows(reexported[key] ?? "", dropping: ["isSharedRow", "assignmentID", "isTeacherNote"])
+                    == Self.rows(body),
                 "\(key) came back different"
             )
         }

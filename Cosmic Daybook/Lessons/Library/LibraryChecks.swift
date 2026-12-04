@@ -7,8 +7,8 @@
 //  Sync and backup › Library check. Read-only: nothing here changes a lesson.
 //
 //  The checking is pure, over `Item` copies of the lessons, so it is tested
-//  without a store and cannot write. The lesson list is the caller's, which
-//  is where a later step leaves out notes that aren't lessons.
+//  without a store and cannot write. The lesson list is the caller's;
+//  `report(in:)` leaves out the notes for the guide (`isTeacherNote`).
 //
 
 import CoreData

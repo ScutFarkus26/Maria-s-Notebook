@@ -18,9 +18,10 @@ struct CommandBarSheet: View {
 
     // MARK: - Data
 
-    /// The workspace's catalog in this sheet's own order — area, then lesson name.
+    /// The workspace's catalog in this sheet's own order — area, then lesson name —
+    /// without the notes for the guide, which nobody is given.
     private var allLessons: [CDLesson] {
-        dependencies.lessonCatalog.all.sorted { lhs, rhs in
+        dependencies.lessonCatalog.givable.sorted { lhs, rhs in
             lhs.area == rhs.area
                 ? lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
                 : lhs.area.localizedStandardCompare(rhs.area) == .orderedAscending

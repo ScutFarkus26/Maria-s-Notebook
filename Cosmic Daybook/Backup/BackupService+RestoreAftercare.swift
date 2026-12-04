@@ -109,12 +109,18 @@ extension BackupService {
     /// - the remade album pages stars (`RemadePagesStars.runIfDue`): a backup
     ///   from before 2026-12-04 brings back lessons whose remade pages have no
     ///   star.
+    /// - the strand records pass (`StrandRecordsPass.runIfDue`): a backup from
+    ///   before format 48 brings back lessons with no strand, and none of the
+    ///   strands, picks or "note for you" marks it makes.
     ///
     /// The other one-time repairs aren't here: the importer itself files each
     /// session under its project, `Reminder` rows aren't restored, and a note
     /// is restored with its scope index set.
     nonisolated static var launchRepairFlagsClearedByRestore: [String] {
-        [UserDefaultsKeys.projectWorkContextTypeDone, UserDefaultsKeys.remadePagesStarsDone]
+        [
+            UserDefaultsKeys.projectWorkContextTypeDone, UserDefaultsKeys.remadePagesStarsDone,
+            UserDefaultsKeys.strandRecordsDone
+        ]
     }
 
     /// Clears `launchRepairFlagsClearedByRestore`. Every restore calls it as

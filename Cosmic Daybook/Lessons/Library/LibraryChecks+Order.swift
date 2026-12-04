@@ -92,11 +92,12 @@ nonisolated extension LibraryChecks {
     // MARK: - From the store
 
     /// The checks over every lesson in `context`, with the upcoming plans read
-    /// from it. Read-only.
+    /// from it. Notes for the guide (`isTeacherNote`) aren't lessons and are
+    /// left out. Read-only.
     @MainActor static func report(
         in context: NSManagedObjectContext, today: Date = Date(), leaving excluded: (CDLesson) -> Bool = { _ in false }
     ) -> Report {
-        let lessons = context.safeFetch(CDFetchRequest(CDLesson.self)).filter { !excluded($0) }
+        let lessons = context.safeFetch(CDFetchRequest(CDLesson.self)).filter { $0.isGivable && !excluded($0) }
         let upcoming = upcomingLessonsWithoutPages(among: lessons, today: today, in: context)
         return run(lessons: lessons.map(Item.init), upcomingWithoutPages: upcoming.map(Item.init))
     }

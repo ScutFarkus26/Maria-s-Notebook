@@ -64,6 +64,14 @@ nonisolated extension UserDefaultsKeys {
         CloudKitEnvironment.scoped("DataMigrations.remadePagesStarsDone")
     }
 
+    /// Set once the library's strands have been made as records and saved on this device
+    /// outside the first download (`StrandRecordsPass.runIfDue`, schema 26, plan "Library
+    /// essentials", Step 3). Per store environment; every restore clears it (a backup from
+    /// before format 48 brings back lessons with no strand), and so does Reset Local Cache.
+    static var strandRecordsDone: String {
+        CloudKitEnvironment.scoped("DataMigrations.strandRecordsDone")
+    }
+
     /// When the launch pass's integrity repairs (orphaned students on lessons, a pass
     /// over the whole table) last finished on this device; they run again once it is
     /// seven days old (`MigrationRunner.integrityRepairsDue`). Per store environment;

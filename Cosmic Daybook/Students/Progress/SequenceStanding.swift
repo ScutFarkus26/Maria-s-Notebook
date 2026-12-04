@@ -120,13 +120,15 @@ enum SequenceStandingLoader {
     }
 
     /// The sequence's lessons in order: a store-side superset of the trimmed,
-    /// case-insensitive match applied here (`couldEqualPredicate`).
+    /// case-insensitive match applied here (`couldEqualPredicate`). A note for
+    /// the guide (`isTeacherNote`) is no step, so it is left out.
     static func sequenceLessons(area: String, sequence: String, in context: NSManagedObjectContext) -> [CDLesson] {
         let request = CDFetchRequest(CDLesson.self)
         request.predicate = couldEqualPredicate(area: area, sequence: sequence)
         request.sortDescriptors = CDLesson.sortByCurriculumOrder
         return context.safeFetch(request)
             .filter {
+                $0.isGivable &&
                 $0.area.trimmed().caseInsensitiveCompare(area) == .orderedSame &&
                 $0.sequence.trimmed().caseInsensitiveCompare(sequence) == .orderedSame
             }

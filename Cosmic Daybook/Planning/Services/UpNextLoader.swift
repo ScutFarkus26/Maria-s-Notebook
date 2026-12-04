@@ -87,6 +87,7 @@ struct UpNextLoader {
         input.plans = calendarPlans.plans
         input.unrecordedPlans = calendarPlans.unrecorded
         input.ready = readyLessons(library: library, roster: Set(childIDs))
+        input.wholeClassStrands = wholeClassStrands(library: library)
         input.otherLessons = calendarPlans.otherLessons
         applyMarks(to: &input, children: childIDs)
         input.settings = settings
@@ -195,9 +196,12 @@ struct UpNextLoader {
     /// The lessons in the five subjects' areas and History, in sequence order.
     func lineLibrary() -> Library {
         let all = DataQueryService(context: context).fetchAllLessons()
+        // Notes for the guide (`isTeacherNote`) never reach `order`; the
+        // ledger's Not a lesson marks still count until the launch pass has
+        // turned them into the flag. Its Big group OK marks are no longer read:
+        // a strand's Whole class for now switch took their place.
         let order = LessonSequenceOrder(lessons: all)
         let skipped = ledger.notALessons
-        let bigGroup = ledger.bigGroupLessons
         var library = Library()
         let areas = Set(UpNextSubject.allCases.flatMap(\.areas).map { $0.lowercased() })
         for subArea in order.subAreas where areas.contains(subArea.area.lowercased()) {
@@ -207,7 +211,7 @@ struct UpNextLoader {
             library.strandLessons[strand] = ids
             for id in ids {
                 library.lessons[id] = UpNextLesson(
-                    id: id, name: order.position(of: id)?.name ?? "", strand: strand, bigGroupOK: bigGroup.contains(id)
+                    id: id, name: order.position(of: id)?.name ?? "", strand: strand
                 )
             }
             for subject in UpNextSubject.allCases
@@ -230,6 +234,7 @@ struct UpNextLoader {
         children: [String], library: Library, given: [String: [String: [Date]]], today: Date
     ) -> [String: [UpNextSubject: [UpNextStrand]]] {
         let yearStart = Self.schoolYearStart(containing: today, calendar: calendar)
+        let ledger = ledger.withPickRecords(in: context)
         var result: [String: [UpNextSubject: [UpNextStrand]]] = [:]
         for child in children {
             let picks = ledger.strandPicks(for: child)
@@ -322,5 +327,20 @@ struct UpNextLoader {
             input.away[key] = halves
         }
         return days
+    }
+}
+
+// MARK: - Whole class for now
+
+extension UpNextLoader {
+    /// The line's strands switched to "Whole class for now"
+    /// (`CDStrand.wholeClassForNow`), spelled as the library files them.
+    func wholeClassStrands(library: Library) -> Set<UpNextStrand> {
+        let request = CDFetchRequest(CDStrand.self)
+        request.predicate = NSPredicate(format: "wholeClassForNow == YES")
+        let switched = Set(context.safeFetch(request).filter { !$0.isDeleted }.map {
+            UpNextStrand(area: $0.area, sequence: $0.name)
+        })
+        return Set(library.strandLessons.keys.filter(switched.contains))
     }
 }

@@ -40,10 +40,15 @@ final class LessonCatalog {
     /// was when those orders were stored properties rebuilt on each one.
     private(set) var version = 0
 
-    /// `all` in area, sort-index order: how the lesson-picking sheets list it.
+    /// `all` but the notes for the guide (`CDLesson.isGivable`): what a sheet
+    /// that records, gives, plans or schedules a lesson offers.
+    var givable: [CDLesson] { all.filter(\.isGivable) }
+
+    /// `givable` in area, sort-index order: how the lesson-picking sheets list it.
     var sortedByAreaAndSortIndex: [CDLesson] {
         derived(&areaAndSortIndexCache) { rows in
-            (rows as NSArray).sortedArray(using: Self.areaAndSortIndex) as? [CDLesson] ?? rows
+            let givable = rows.filter(\.isGivable)
+            return (givable as NSArray).sortedArray(using: Self.areaAndSortIndex) as? [CDLesson] ?? givable
         }
     }
 

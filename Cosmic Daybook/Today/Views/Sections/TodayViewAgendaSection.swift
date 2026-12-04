@@ -183,7 +183,7 @@ extension TodayView {
         )
         if let pick = card?.pick {
             if pick.isTarget { parts.tags.append("Target") }
-            if pick.isBigGroup { parts.tags.append("Big group") }
+            if pick.isWholeClass { parts.tags.append("Whole class for now") }
             parts.notes = pick.notes
             if !hasSetTime, !sl.isPresented { parts.halfTag = pick.half == .morning ? "AM" : "PM" }
         }

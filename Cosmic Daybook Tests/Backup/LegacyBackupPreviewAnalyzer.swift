@@ -201,7 +201,10 @@ enum LegacyBackupPreviewAnalyzer {
             "TimetableBlock": payload.timetableBlocks?.count ?? 0,
             "TimetableChange": payload.timetableChanges?.count ?? 0,
             "TimetableBooking": payload.timetableBookings?.count ?? 0,
-            "LevelChange": payload.levelChanges?.count ?? 0
+            "LevelChange": payload.levelChanges?.count ?? 0,
+            "Strand": payload.strands?.count ?? 0,
+            "StrandPick": payload.strandPicks?.count ?? 0,
+            "ParshaConnection": payload.parshaConnections?.count ?? 0
         ]
     }
 

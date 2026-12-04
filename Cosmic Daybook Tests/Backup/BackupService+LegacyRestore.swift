@@ -141,6 +141,7 @@ extension BackupService {
         importV27Entities(from: payload, into: viewContext, index: index)
         importV42Entities(from: payload, into: viewContext, index: index)
         importV47Entities(from: payload, into: viewContext, index: index)
+        importV48Entities(from: payload, into: viewContext, index: index)
 
         // Notes import early, but many of their relationship targets (work,
         // check-ins, meetings, etc.) import in later phases — relink them now
@@ -940,6 +941,35 @@ extension BackupService {
             BackupEntityImporter.importRows(
                 changes, as: CDLevelChange.self, into: viewContext,
                 existing: { try index.existing(CDLevelChange.self, id: $0) }
+            )
+        }
+    }
+
+    /// v48+ entities: the library's strands, the children's Up next strand
+    /// picks and the lessons' parsha connections, kept in step with the live
+    /// restore.
+    private func importV48Entities(
+        from payload: BackupPayload,
+        into viewContext: NSManagedObjectContext,
+        index: BackupEntityIndex
+    ) {
+        if let strands = payload.strands {
+            BackupEntityImporter.importRows(
+                strands, as: CDStrand.self, into: viewContext,
+                existing: { try index.existing(CDStrand.self, id: $0) }
+            )
+        }
+        if let picks = payload.strandPicks {
+            BackupEntityImporter.importRows(
+                picks, as: CDStrandPick.self, into: viewContext,
+                existing: { try index.existing(CDStrandPick.self, id: $0) }
+            )
+        }
+        if let connections = payload.parshaConnections {
+            BackupEntityImporter.importRows(
+                connections, as: CDParshaConnection.self, into: viewContext,
+                existing: { try index.existing(CDParshaConnection.self, id: $0) },
+                parents: ["lesson": { try index.related(CDLesson.self, id: $0) }]
             )
         }
     }

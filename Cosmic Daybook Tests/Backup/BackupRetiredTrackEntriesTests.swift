@@ -20,10 +20,11 @@ struct BackupRetiredTrackEntriesTests {
 
     private static let fixtureName = "BackupGolden-v44"
     private static let retiredFields: Set<String> = ["trackID", "trackStepID", "studentTrackEnrollmentID"]
-    /// Written for every record since: schema 25's work flag (format 47),
-    /// false for a work row from before it. The optional fields added then
-    /// stay unset, so aren't written.
-    private static let laterFields: Set<String> = ["isSharedRow", "assignmentID"]
+    /// Written for every record since: schema 25's work flag (format 47) and
+    /// schema 26's lesson note flag (format 48), false for a row from before
+    /// them, and the assignment the after-restore fill gives a work row. The
+    /// optional fields added then stay unset, so aren't written.
+    private static let laterFields: Set<String> = ["isSharedRow", "assignmentID", "isTeacherNote"]
 
     @Test("A v44 backup with track entries reads without a warning and restores everything else")
     func v44BackupRestores() async throws {

@@ -56,9 +56,11 @@ extension BlockingAlgorithmEngine {
     /// The library split into sub-areas, each in the one lesson order
     /// (`LessonOrder`): order, then `sortIndex`, then name, then id, so the
     /// caches answer the same way twice running and agree with plan-next
-    /// (domain-logic review R21).
+    /// (domain-logic review R21). A note for the guide (`isTeacherNote`) is
+    /// no step: it never blocks a lesson, is never "next", and the Groups
+    /// ladder and Up next never count it.
     nonisolated static func orderedSequenceGroups(_ lessons: [CDLesson]) -> [[CDLesson]] {
-        LessonOrder.subAreas(lessons)
+        LessonOrder.subAreas(lessons.filter(\.isGivable))
     }
 
     /// The sub-area key `LessonOrder` groups by. Inputs are already trimmed.

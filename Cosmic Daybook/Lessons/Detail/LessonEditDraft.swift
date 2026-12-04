@@ -37,6 +37,9 @@ struct LessonEditDraft: Equatable {
     private var storedPrerequisiteLessonIDs = ""
     private var storedPagesBookmark: Data?
     private var storedPagesRelativePath: String?
+    /// The strand the lesson was filed under; Save points it at the new one
+    /// (`StrandService.assign`).
+    private var storedStrandID: String?
 
     var name = ""
     var area = ""
@@ -111,6 +114,7 @@ struct LessonEditDraft: Equatable {
         prerequisiteLessonIDs = lesson.prerequisiteLessonUUIDs
         storedPagesBookmark = lesson.pagesFileBookmark
         storedPagesRelativePath = lesson.pagesFileRelativePath
+        storedStrandID = lesson.strandID
     }
 
     /// Whether this draft was filled from `lesson`.
@@ -141,6 +145,7 @@ struct LessonEditDraft: Equatable {
         lesson.name = name.trimmed()
         lesson.area = area.trimmed()
         lesson.sequence = sequence.trimmed()
+        StrandService.assign(lesson)
         lesson.section = section.trimmed()
         lesson.writeUp = writeUp
         lesson.suggestedFollowUpWork = suggestedFollowUpWork
@@ -218,5 +223,7 @@ struct LessonEditDraft: Equatable {
         lesson.prerequisiteLessonIDs = storedPrerequisiteLessonIDs
         lesson.pagesFileBookmark = storedPagesBookmark
         lesson.pagesFileRelativePath = storedPagesRelativePath
+        lesson.strandID = storedStrandID
+        if let context = lesson.managedObjectContext { StrandService.dropUnsavedOrphans(in: context) }
     }
 }

@@ -86,6 +86,8 @@ extension SampleClassroomSeeder {
                 requiresConfirmationOverride: lesson.requiresConfirmationOverride,
                 parshaKey: lesson.parshaKey,
                 derivedFromLessonID: lesson.derivedFromLessonID,
+                strandID: lesson.strandID,
+                isTeacherNote: lesson.isTeacherNote,
                 attachments: attachments,
                 sampleWorks: sampleWorks
             )
@@ -107,6 +109,9 @@ extension SampleClassroomSeeder {
 
         let existingSteps = try context.fetch(CDFetchRequest(CDSampleWorkStep.self))
         var stepsByID = firstByID(existingSteps, id: \CDSampleWorkStep.id)
+
+        // After `mirror(strands:)`, so each lesson keeps the live strand it names.
+        let strandIndex = StrandService.Index(context: context)
 
         for snapshot in lessons {
             let lesson = lessonsByID[snapshot.id] ?? CDLesson(context: context)
@@ -138,6 +143,9 @@ extension SampleClassroomSeeder {
             lesson.requiresConfirmationOverride = snapshot.requiresConfirmationOverride
             lesson.parshaKey = snapshot.parshaKey
             lesson.derivedFromLessonID = snapshot.derivedFromLessonID
+            if lesson.strandID != snapshot.strandID { lesson.strandID = snapshot.strandID }
+            StrandService.assign(lesson, index: strandIndex)
+            if lesson.isTeacherNote != snapshot.isTeacherNote { lesson.isTeacherNote = snapshot.isTeacherNote }
             lessonsByID[snapshot.id] = lesson
 
             for attachmentSnapshot in snapshot.attachments {

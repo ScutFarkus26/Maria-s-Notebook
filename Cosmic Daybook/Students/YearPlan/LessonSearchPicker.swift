@@ -7,8 +7,9 @@ struct LessonSearchPicker: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dependencies) private var dependencies
 
-    /// The workspace's lesson catalog; `groupedByArea` re-sorts it for display.
-    private var allLessons: [CDLesson] { dependencies.lessonCatalog.all }
+    /// The workspace's lessons a child can be given (no notes for the guide);
+    /// `groupedByArea` re-sorts them for display.
+    private var allLessons: [CDLesson] { dependencies.lessonCatalog.givable }
 
     @State private var searchText = ""
 
