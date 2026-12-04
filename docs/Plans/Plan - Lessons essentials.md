@@ -1,6 +1,6 @@
 # Lessons essentials
 
-> **Working on it.** Steps 1–8 built and checked on branch `lessons-essentials` (rebased onto `library-essentials` 1ef80f878 on 2026-12-04; not merged). Up next's load off the main thread (step 7) is still open.
+> **Working on it.** Steps 1–8 built and checked on branch `lessons-essentials` (rebased onto the finished `library-essentials`, cd5ab0f5c, on 2026-12-04; not merged). Up next's load off the main thread (step 7) is still open.
 > In short: one way to record a lesson as given, one Given sheet everywhere, Given on every Today row, an end-of-day sweep that never closes a plan for you, Next up kept undated, a weekly look at who is being missed, and one shared next-lesson rule.
 
 This file is the handoff: a fresh session reads it and continues from the first unticked box in Status.
@@ -125,6 +125,7 @@ Step 8 (schema 27), 2026-12-04:
 - **Up next's marks sync as records.** Not ready, Not given, Held, Postponed, Counts as and each morning's written plans copy once from iCloud key-value storage into records, which then sync with the notebook and go into backups (format 49). Key-value storage is still written, so an older build sees the same.
 - **Stopped writing:** the Practicing and Ready for assessment states, and automatic check-ins from Given and from Claude. Old data still reads.
 - Checked: the whole notebook suite (5357 tests in 878 suites; one timing test failed once and passed when rerun on its own, and one test was updated for the change), the Daybook Assistant's whole suite (663 tests in 93 suites) on its iPhone SE, the Mac build with no warnings, and the iOS build.
+- After the rebase onto the finished `library-essentials` (cd5ab0f5c): two small conflicts, both lists of the launch flags a restore and Re-download clear, where that branch had added the pages-files move; both flags kept. The whole notebook suite passed (5361 tests in 879 suites), the Assistant's passed on its iOS 26.5 iPhone SE (663 tests), and the Mac and iOS builds succeeded. The Mac build's only two warnings are slow type-checks in files this branch doesn't touch.
 
 Checked (steps 1–7):
 
