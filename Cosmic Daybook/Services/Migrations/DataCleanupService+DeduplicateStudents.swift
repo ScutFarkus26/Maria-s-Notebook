@@ -66,8 +66,8 @@ nonisolated extension DataCleanupService {
         }
 
         // Re-point duplicate's documents to canonical student via FK
-        let existingDocIDs = Set(canonical.documents.compactMap(\.id))
-        for doc in duplicate.documents where doc.id == nil || !existingDocIDs.contains(doc.id!) {
+        let existingDocIDs = Set(canonical.fetchDocuments().compactMap(\.id))
+        for doc in duplicate.fetchDocuments() where doc.id == nil || !existingDocIDs.contains(doc.id!) {
             doc.student = canonical
         }
     }
