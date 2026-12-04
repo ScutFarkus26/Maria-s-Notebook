@@ -6,9 +6,10 @@ import Testing
 // Bug hunt 2026-10-12, #2 and #4.
 //
 // #2: only Add Lesson refused a name its sub-area already had. The lesson
-// editor's Save and dragging a lesson to another sub-area made the pair with
-// no check, and the launch merge then folded one lesson into the other. Both
-// now refuse with Add Lesson's wording and change nothing.
+// editor's Save (and a drag to another sub-area, which the library no longer
+// has since 2026-12-04) made the pair with no check, and the launch merge
+// then folded one lesson into the other. The editor now refuses with Add
+// Lesson's wording and changes nothing.
 //
 // #4: Bulk Add left its inserts in the context when the save failed, so the
 // retry found each lesson's own unsaved copy and called every row "already
@@ -69,46 +70,6 @@ struct LessonFilingFix1012LTests {
         renamed.name = "Square"
         #expect(try renamed.apply(to: lesson))
         #expect(lesson.name == "Square")
-    }
-
-    // MARK: - #2 Dragging a lesson to another sub-area
-
-    @Test("Dragging a lesson into a sub-area that has one by its name is refused, and moves nothing")
-    func dragRefusesATwin() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let repository = LessonRepository(context: context)
-        let moving = try repository.createLesson(
-            name: "Introduction", area: "Math", sequence: "Decimals", orderInSequence: 3
-        )
-        let resident = try repository.createLesson(name: "introduction", area: "Math", sequence: "Fractions")
-        let halves = try repository.createLesson(
-            name: "Halves", area: "Math", sequence: "Fractions", orderInSequence: 1
-        )
-        #expect(CoreDataTestHelpers.save(context))
-
-        #expect(throws: LessonRepository.CreationError.duplicateName(
-            existingID: resident.id, name: "Introduction", area: "Math", sequence: "Fractions"
-        )) {
-            try LessonSequenceOrdering.moveToEnd(moving, ofSequence: "Fractions", after: [resident, halves])
-        }
-        #expect(moving.sequence == "Decimals")
-        #expect(moving.orderInSequence == 3)
-        #expect(!context.hasChanges)
-    }
-
-    @Test("Dragging a lesson with a free name files it at the end of the new sub-area")
-    func dragMovesAFreeName() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let repository = LessonRepository(context: context)
-        let moving = try repository.createLesson(name: "Thirds", area: "Math", sequence: "Decimals")
-        let halves = try repository.createLesson(
-            name: "Halves", area: "Math", sequence: "Fractions", orderInSequence: 1
-        )
-        #expect(CoreDataTestHelpers.save(context))
-
-        try LessonSequenceOrdering.moveToEnd(moving, ofSequence: "Fractions", after: [halves])
-        #expect(moving.sequence == "Fractions")
-        #expect(moving.orderInSequence == 2)
     }
 
     // MARK: - #4 Bulk Add after a failed save

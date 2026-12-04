@@ -10,6 +10,17 @@ import Foundation
 
 extension LibraryModel {
 
+    /// The enrolled children the counts are taken over (test students and
+    /// those who left are out).
+    func reloadRoster(in context: NSManagedObjectContext) {
+        let students = DataQueryService(context: context).fetchAllStudents(excludeTest: true, excludeWithdrawn: true)
+        let fresh = Dictionary(
+            students.compactMap { student in student.id.map { ($0.uuidString, student.shortName) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        if fresh != roster { roster = fresh }
+    }
+
     /// Reads the class and this week's Up next lessons. Writes nothing.
     func reloadUpNext(
         lessons: [CDLesson],
@@ -19,13 +30,7 @@ extension LibraryModel {
         writesPicks: Bool = UpNextWriter.writesOnThisDevice,
         settings: UpNextSettings = UpNextSettingsStore.current
     ) {
-        let students = DataQueryService(context: context).fetchAllStudents(excludeTest: true, excludeWithdrawn: true)
-        let fresh = Dictionary(
-            students.compactMap { student in student.id.map { ($0.uuidString, student.shortName) } },
-            uniquingKeysWith: { first, _ in first }
-        )
-        if fresh != roster { roster = fresh }
-
+        reloadRoster(in: context)
         var loaded = UpNextLoader(context: context, ledger: ledger).load(today: now, settings: settings)
         guard !loaded.input.children.isEmpty else {
             upNext = []

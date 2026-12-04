@@ -78,17 +78,13 @@ struct StrandServiceTests {
         #expect(StrandService.orderedNames(inArea: "Geometry", in: context) == nil)
     }
 
-    @Test("Add Lesson, a drag to another sub-area, and the lesson editor file the lesson's strand")
+    @Test("Add Lesson and the lesson editor file the lesson's strand")
     func writePathsAssign() throws {
         let context = try makeContext()
         let repository = LessonRepository(context: context)
         let made = try repository.createLesson(name: "Stamp game", area: "Math", sequence: "Operations")
         let operations = try #require(StrandService.strand(id: made.strandID, in: context))
         #expect(operations.name == "Operations")
-
-        try LessonSequenceOrdering.moveToEnd(made, ofSequence: "Fractions", after: [])
-        let fractions = try #require(StrandService.strand(id: made.strandID, in: context))
-        #expect(fractions.name == "Fractions" && fractions.id != operations.id)
 
         #expect(CoreDataTestHelpers.save(context))
         var draft = LessonEditDraft(lesson: made)
@@ -100,7 +96,7 @@ struct StrandServiceTests {
 
         // A failed save puts the lesson back, and the strand it made goes.
         onDisk.restore(made)
-        #expect(made.strandID == fractions.id?.uuidString)
+        #expect(made.strandID == operations.id?.uuidString)
         #expect(squaring.isDeleted || squaring.managedObjectContext == nil)
         #expect(!strands(in: context).contains { $0.name == "Squaring" })
     }

@@ -112,18 +112,14 @@ extension LessonsRootView {
     private var splitLayout: some View {
         GeometryReader { proxy in
             let isPortrait = proxy.size.width < proxy.size.height
-            // In portrait the lesson takes the screen once chosen, the list
-            // sliding over it; in landscape the three columns share it.
-            Group {
-                if isPortrait {
-                    splitView.navigationSplitViewStyle(.prominentDetail)
-                } else {
-                    splitView.navigationSplitViewStyle(.balanced)
+            // One style either way, so turning the iPad keeps the split view
+            // (and an edit in progress); in portrait the lesson takes the
+            // screen once chosen, the list sliding over it.
+            splitView
+                .navigationSplitViewStyle(.balanced)
+                .onChange(of: model.selectedLessonID) { _, id in
+                    if isPortrait, id != nil { columnVisibility = .detailOnly }
                 }
-            }
-            .onChange(of: model.selectedLessonID) { _, id in
-                if isPortrait, id != nil { columnVisibility = .detailOnly }
-            }
         }
     }
 
@@ -142,19 +138,39 @@ extension LessonsRootView {
         }
     }
 
+    /// Behind More: the albums (or, while searching, the results), pushing
+    /// the strand, then the lesson. Coming back clears the choice, so the
+    /// same row pushes again.
     private var pushedLayout: some View {
-        sidebarColumn
-            .navigationTitle("Lessons")
-            .toolbar { libraryToolbar }
-            .searchable(text: $filterState.searchText, prompt: "Search lessons")
-            .navigationDestination(item: $pushedSource) { _ in
-                listColumn
-                    .navigationTitle(model.content?.title ?? "")
-                    .navigationDestination(item: $pushedLessonID) { _ in
-                        lessonColumn
-                    }
-            }
+        Group {
+            if searchResults != nil { listColumn } else { sidebarColumn }
+        }
+        .navigationTitle("Lessons")
+        .toolbar { libraryToolbar }
+        .searchable(text: $filterState.searchText, prompt: "Search lessons")
+        .navigationDestination(item: $pushedSource) { _ in
+            listColumn
+                .navigationTitle(model.content?.title ?? "")
+                .navigationDestination(item: $pushedLessonID) { _ in
+                    lessonColumn
+                }
+        }
+        .navigationDestination(item: searchPushedLessonID) { _ in
+            lessonColumn
+        }
+        .onChange(of: pushedSource) { _, source in
+            if source == nil { model.source = nil }
+        }
+        .onChange(of: pushedLessonID) { _, id in
+            if id == nil { selectLesson(nil) }
+        }
     }
+
+    /// A lesson chosen from search results, which push it straight from the root.
+    private var searchPushedLessonID: Binding<UUID?> {
+        Binding(get: { pushedSource == nil ? pushedLessonID : nil }, set: { pushedLessonID = $0 })
+    }
+
     #endif
 
     // MARK: - Toolbar

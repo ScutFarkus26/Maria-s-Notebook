@@ -19,13 +19,15 @@ extension LessonsRootView {
     // MARK: - Loading
 
     func handleInitialLoad() async {
-        if filterState.searchText.isEmpty && !searchTextRaw.isEmpty {
-            filterState.searchText = searchTextRaw
-        }
+        let savedSearch = searchTextRaw
         model.selectedLessonID = UUID(uuidString: selectedLessonRaw)
         reloadAll()
         if model.source == nil {
             select(LibrarySource(storageValue: sourceRaw) ?? .upNext)
+        }
+        // After the source, which clears a search when it is chosen.
+        if filterState.searchText.isEmpty && !savedSearch.isEmpty {
+            filterState.searchText = savedSearch
         }
         openPendingLesson()
         openNewLessonRequest()
@@ -36,6 +38,8 @@ extension LessonsRootView {
         let all = dependencies.lessonCatalog.all
         model.reloadOutline(from: all)
         if isSampleClassroom {
+            // No Up next there, but the counts still read the class.
+            model.reloadRoster(in: viewContext)
             model.upNext = []
             model.nextByLesson = [:]
         } else {

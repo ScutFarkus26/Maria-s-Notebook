@@ -119,8 +119,6 @@ struct LessonsRootView: View {
     @State var addLessonContext: AddLessonContext?
     /// Space's Quick Look of the open lesson's pages.
     @State var previewURL: URL?
-    /// Why a drag to another sub-area was refused (it has a lesson by that name).
-    @State var moveRefusal: String?
 
     #if os(iOS)
     @State var columnVisibility: NavigationSplitViewVisibility = .all
@@ -160,7 +158,7 @@ struct LessonsRootView: View {
     ]
 }
 
-/// The screen's sheets and alert, kept off its body so it type-checks quickly.
+/// The screen's sheets, kept off its body so it type-checks quickly.
 private struct LessonsRootSheets: ViewModifier {
     let root: LessonsRootView
 
@@ -191,15 +189,6 @@ private struct LessonsRootSheets: ViewModifier {
             }
             .sheet(isPresented: Binding(get: { root.showingOverview }, set: { root.showingOverview = $0 })) {
                 root.overviewSheet
-            }
-            .alert(
-                AppErrorMessages.Lessons.alreadyFiledTitle,
-                isPresented: Binding(get: { root.moveRefusal != nil }, set: { if !$0 { root.moveRefusal = nil } }),
-                presenting: root.moveRefusal
-            ) { _ in
-                Button("OK", role: .cancel) {}
-            } message: { refusal in
-                Text(refusal)
             }
     }
 
