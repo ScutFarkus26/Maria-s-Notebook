@@ -12,7 +12,7 @@ struct AddStudentView: View {
     @State private var birthday = Date()
     @State private var bornAfterSunset = false
     @State private var startDate = Date()
-    @State private var level: CDStudent.Level = .lower
+    @State private var level: CDStudent.Level = .upper
 
     private var repository: StudentRepository {
         StudentRepository(context: managedObjectContext, saveCoordinator: saveCoordinator)

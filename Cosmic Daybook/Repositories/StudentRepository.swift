@@ -44,7 +44,7 @@ struct StudentRepository: SavingRepository {
         lastName: String,
         birthday: Date,
         nickname: String? = nil,
-        level: CDStudent.Level = .lower,
+        level: CDStudent.Level = .upper,
         dateStarted: Date = Date(),
         bornAfterSunset: Bool = false
     ) -> CDStudent {

@@ -43,7 +43,10 @@ nonisolated public class CDStudent: NSManagedObject {
         self.nickname = nil
         // No birthday until one is known: today's date read as a newborn.
         self.birthday = nil
-        self.levelRaw = Level.lower.rawValue
+        // Upper: the class is upper elementary and adolescent since the lower
+        // elementary children transferred out (2026-27). The getter's fallback
+        // stays Lower, so a record with no level reads as it always did.
+        self.levelRaw = Level.upper.rawValue
         self.nextLessons = [] as NSArray
         self.manualOrder = 0
         self.dateStarted = nil
