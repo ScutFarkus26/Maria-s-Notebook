@@ -52,6 +52,7 @@ struct AIPlanningAssistantView: View {
             )
             vm.startPlanning()
         }
+        .onDisappear { vm.cancelPendingWork() }
     }
     
     // MARK: - Header

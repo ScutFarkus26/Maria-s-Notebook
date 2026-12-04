@@ -119,10 +119,7 @@ extension BackupService {
             guard let kept = idsInBackup[entity.name],
                   let entityName = BackupFetchHelper.entityName(for: entity.managedType(), in: viewContext)
             else { continue }
-            let objectIDColumn = NSExpressionDescription()
-            objectIDColumn.name = "objectID"
-            objectIDColumn.expression = NSExpression.expressionForEvaluatedObject()
-            objectIDColumn.expressionResultType = .objectIDAttributeType
+            let objectIDColumn = NSExpressionDescription.objectIDColumn()
             let request = NSFetchRequest<NSDictionary>(entityName: entityName)
             request.resultType = .dictionaryResultType
             request.propertiesToFetch = ["id", objectIDColumn]

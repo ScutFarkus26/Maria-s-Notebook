@@ -329,11 +329,12 @@ nonisolated enum ScheduleDayResolver {
     /// apart: one warning per pair, earlier first (decision 5 of plan
     /// "Domain logic fixes").
     private static func lessonOverlapWarnings(_ lessons: [ScheduleDay.Lesson]) -> [ScheduleDay.Warning] {
-        let timed = lessons.compactMap { lesson in
-            lesson.snapshot.minute.map {
-                ScheduleDay.LessonMention(id: lesson.id, title: lesson.snapshot.title, minute: $0)
-            }
-        }.sorted { lhs, rhs in
+        var timed: [ScheduleDay.LessonMention] = [] // typed steps: one chain took ~5 s to type-check
+        for lesson in lessons {
+            guard let minute = lesson.snapshot.minute else { continue }
+            timed.append(ScheduleDay.LessonMention(id: lesson.id, title: lesson.snapshot.title, minute: minute))
+        }
+        timed.sort { (lhs: ScheduleDay.LessonMention, rhs: ScheduleDay.LessonMention) -> Bool in
             lhs.minute != rhs.minute ? lhs.minute < rhs.minute : lhs.id.uuidString < rhs.id.uuidString
         }
         var warnings: [ScheduleDay.Warning] = []
