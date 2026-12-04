@@ -23,6 +23,8 @@ enum SettingsCopy {
         case quickCapture
         case attendanceEmail
         case orderRequests
+        // Add-ons
+        case jewishSchool
         // Intelligence, then its connections
         case appleIntelligence
         case siri
@@ -50,6 +52,7 @@ enum SettingsCopy {
             case .classroomSharing: return .classroom
             case .ageIndicators, .quickCapture, .attendanceEmail, .orderRequests:
                 return .lookAndFeel
+            case .jewishSchool: return .addOns
             case .appleIntelligence, .siri, .appleCalendar, .tide, .claudeDesktop:
                 return .intelligence
             case .iCloud, .backups, .syncHistory, .backupSchedule, .settingsTransfer, .maintenance, .cleanUp,
@@ -69,6 +72,7 @@ enum SettingsCopy {
             case .quickCapture: return "Quick capture"
             case .attendanceEmail: return "Attendance to the School"
             case .orderRequests: return "Order requests"
+            case .jewishSchool: return "Jewish school"
             case .appleCalendar: return "Apple Calendar events"
             case .tide: return "Tide"
             case .claudeDesktop: return "Claude Desktop"
@@ -96,6 +100,7 @@ enum SettingsCopy {
             case .quickCapture: return "plus.circle.fill"
             case .attendanceEmail: return "checkmark.circle.fill"
             case .orderRequests: return "cart.fill"
+            case .jewishSchool: return "star.of.david"
             case .appleCalendar: return "calendar.day.timeline.left"
             case .tide: return "water.waves"
             case .claudeDesktop: return "desktopcomputer"
@@ -139,6 +144,9 @@ enum SettingsCopy {
                         "Remind me", "ParentLocker", "Send attendance by", "Sign in", "Sign out", "Match Names"]
             case .orderRequests:
                 return ["Orders", "Restock", "Office", "Send requests to", "CC", "Copy", "Sign off", "Message"]
+            case .jewishSchool:
+                return ["Add-ons", "Judaic", "Hebrew date", "Parsha", "This week", "Hebrew birthdays",
+                        "Through a Jewish lens", "Chagim", "Holidays", "Torah portion"]
             case .appleCalendar:
                 return ["Calendar", "Calendars", "Events", "Today"]
             case .tide:

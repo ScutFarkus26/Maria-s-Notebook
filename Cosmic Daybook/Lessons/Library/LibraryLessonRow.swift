@@ -12,6 +12,7 @@ struct LibraryLessonRow: View {
     let row: LibraryModel.Row
     /// The strand is switched to Whole class for now.
     var isWholeClass = false
+    @Environment(\.judaicAddOn) private var addOn
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -36,6 +37,7 @@ struct LibraryLessonRow: View {
                     .foregroundStyle(.secondary)
                     .accessibilityLabel("Has pages")
             }
+            if addOn.lessonLinks { JewishLensMark(lesson: row.lesson) }
             Spacer(minLength: 8)
             if let meta = meta {
                 Text(meta)

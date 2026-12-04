@@ -12,8 +12,14 @@ import SwiftUI
 /// breaks in the middle.
 struct HebrewBirthdayInfoRow: View {
     let birthday: HebrewBirthday
+    @Environment(\.judaicAddOn) private var addOn
 
     var body: some View {
+        // Hidden with the Jewish school add-on's Hebrew birthdays part off.
+        if addOn.hebrewBirthdays { row }
+    }
+
+    private var row: some View {
         ViewThatFits(in: .horizontal) {
             // Chosen when its unwrapped width fits.
             InfoRowView(icon: Self.icon, title: Self.title, value: birthday.display)
@@ -53,6 +59,7 @@ struct BornAfterSunsetToggle: View {
     @Binding var isOn: Bool
     /// Nil while no birthday has been chosen, so the note names no date.
     let birthday: Date?
+    @Environment(\.judaicAddOn) private var addOn
 
     private var hebrewBirthday: String? {
         guard let birthday else { return nil }
@@ -60,6 +67,12 @@ struct BornAfterSunsetToggle: View {
     }
 
     var body: some View {
+        // Hidden with the Jewish school add-on's Hebrew birthdays part off;
+        // the saved answer stays.
+        if addOn.hebrewBirthdays { toggle }
+    }
+
+    private var toggle: some View {
         VStack(alignment: .leading, spacing: 4) {
             Toggle("Born after sunset", isOn: $isOn)
             Group {

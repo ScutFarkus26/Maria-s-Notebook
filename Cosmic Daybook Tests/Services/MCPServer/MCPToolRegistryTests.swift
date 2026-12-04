@@ -18,7 +18,10 @@ struct MCPToolRegistryTests {
         #expect(Set(names).count == names.count)
         // Round-two Simplify, Phase 6 left about 60 tools, not 97; cutting
         // unused features (2026-11-21) took eight more.
-        #expect((50...65).contains(names.count), "65 tools: the 2026-11-21 cuts, Up next, set_strand, library clean-up")
+        #expect(
+            (50...66).contains(names.count),
+            "66 tools: the 2026-11-21 cuts, Up next, set_strand, library clean-up, parsha_week"
+        )
         #expect(Set(names) == Set(Self.expectedTools))
         // A retired name is answered, never listed.
         #expect(Set(names).isDisjoint(with: MCPNotebookTools.retiredTools.keys))
@@ -65,7 +68,9 @@ struct MCPToolRegistryTests {
         "up_next", "set_target", "mark_ready", "set_strand",
         // the library clean-up (plan "Library clean-up, safely")
         "library_census", "compare_census", "merge_lessons", "undo_merge", "rehearse_merge",
-        "create_backup"
+        "create_backup",
+        // the Jewish school add-on
+        "parsha_week"
     ]
 
     @Test("Every retired tool name answers with one plain sentence saying where it went")

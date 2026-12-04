@@ -156,7 +156,7 @@ final class AssistantScheduleModel {
         let newDay = ScheduleDayResolver.resolve(ScheduleDayResolver.Input(
             day: start, lanes: lanes, blocks: blocks, changes: changes, lessons: lessons,
             studentLevels: levels, isSchoolDay: off == nil, calendar: calendar
-        ))
+        )).hidingLanes(hiddenKodeshLanes(lanes, store: store))
         if resolved != newDay { resolved = newDay }
 
         let options = newDay.lanes.enumerated().map { index, lane in
@@ -168,7 +168,9 @@ final class AssistantScheduleModel {
         if laneOptions != options { laneOptions = options }
         // A lane the guide removed: the tab picks another (`settleLane`).
         if let laneFilter, !options.contains(where: { $0.id == laneFilter }) { self.laneFilter = nil }
-        let header = HebrewDateText.headerLine(for: start, calendar: calendar)
+        let header = HebrewDateText.headerLine(
+            for: start, calendar: calendar, includesHebrew: JudaicAddOnFlags.showsHebrewDate()
+        )
         if headerLine != header { headerLine = header }
     }
 
@@ -247,6 +249,15 @@ final class AssistantScheduleModel {
         guard let weekday = TimetableDay.weekday(of: start, calendar: calendar) else { return oneOff }
         let weekly = NSPredicate(format: "onDay == nil AND weekdayRaw == %@", weekday.rawValue)
         return NSCompoundPredicate(orPredicateWithSubpredicates: [oneOff, weekly])
+    }
+
+    /// The Kodesh teacher's lane while the Jewish school add-on's Kodesh part
+    /// is off (`KodeshLaneRule`); her blocks still count in the day's warnings.
+    private func hiddenKodeshLanes(_ lanes: [TimetableLaneSnapshot], store: NSPersistentStore?) -> Set<UUID> {
+        let kodesh = NSPredicate(format: "title CONTAINS[cd] %@ AND teacherLaneID != nil", "kodesh")
+        let teachers = Set(fetch(CDTimetableBlock.self, predicate: kodesh, store: store)
+            .compactMap { $0.teacherLaneID?.uppercased() })
+        return KodeshLaneRule.hiddenLaneIDs(among: lanes, kodeshTeacherIDs: teachers)
     }
 
     private func fetch<T: NSManagedObject>(

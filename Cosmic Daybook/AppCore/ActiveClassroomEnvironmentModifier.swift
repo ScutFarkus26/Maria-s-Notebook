@@ -13,9 +13,17 @@ private struct ActiveClassroomEnvironmentModifier: ViewModifier {
             .environment(\.dependencies, workspaceStore.activeDependencies)
             .environment(\.isSampleClassroom, workspaceStore.isShowingSampleClass)
             .environment(\.notebookDependencies, workspaceStore.primaryDependencies)
+            // Which parts of the Jewish school add-on show (Settings › Add-ons).
+            .environment(\.judaicAddOn, JudaicAddOnSettings.shared.flags)
             // Keep identity outside the environment replacements so every
             // @FetchRequest controller is discarded before the new context is used.
             .id(workspaceStore.selection)
+            // A switch never set follows whether My Class has Hebrew data.
+            .task {
+                JudaicAddOnSettings.shared.refreshHebrewData(
+                    in: workspaceStore.primaryDependencies.coreDataStack.viewContext
+                )
+            }
     }
 }
 

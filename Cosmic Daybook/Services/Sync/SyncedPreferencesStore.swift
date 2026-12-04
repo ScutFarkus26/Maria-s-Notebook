@@ -92,7 +92,9 @@ public final class SyncedPreferencesStore {
         // The year-plan entries each child's departure skipped, so re-enrolling
         // her on any device un-skips just those (domain logic review R7). Then the
         // Up next trial's strand picks, lesson marks and day marks (UpNextLedger).
-        DepartureSkipLedger.keyPrefix, UpNextLedger.keyPrefix
+        DepartureSkipLedger.keyPrefix, UpNextLedger.keyPrefix,
+        // The Jewish school add-on's switches (Settings › Add-ons), since 2026-12-04.
+        JudaicAddOnFlags.keyPrefix
     ]
     
     @ObservationIgnored nonisolated(unsafe) private var changeTask: Task<Void, Never>?

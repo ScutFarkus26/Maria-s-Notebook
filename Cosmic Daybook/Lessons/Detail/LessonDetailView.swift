@@ -40,6 +40,7 @@ struct LessonDetailView: View {
     /// The Sample Class's lessons point at the real notebook's files, so there
     /// its file actions change records only.
     @Environment(\.isSampleClassroom) var isSampleClassroom
+    @Environment(\.judaicAddOn) var judaicAddOn
 
     var repository: LessonRepository {
         LessonRepository(context: managedObjectContext, saveCoordinator: saveCoordinator)

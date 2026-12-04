@@ -30,6 +30,8 @@ import Foundation
 enum TodaySection: String, CaseIterable, Sendable {
     /// The Up next trial (rotation): above the plan while it runs beside it.
     case upNext
+    /// The Jewish school add-on's This week card, when its part is on.
+    case thisWeek
     case agenda
     case meetings
     case schedule
@@ -106,6 +108,7 @@ enum TodaySectionVisibility {
     /// day but today and on a day without school.
     static let phoneOrder: [TodaySection] = [
         .upNext,
+        .thisWeek,
         .agenda,
         .meetings,
         .schedule,

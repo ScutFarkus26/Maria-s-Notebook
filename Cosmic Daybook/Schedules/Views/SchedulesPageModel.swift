@@ -72,6 +72,15 @@ final class SchedulesPageModel {
     /// The lane the Week view shows; nil is the first.
     var weekLaneID: UUID?
 
+    /// Lanes left off the page (their data kept): the Kodesh teacher's while
+    /// the Jewish school add-on's Kodesh part is off. Warnings still read them.
+    var hiddenLaneIDs: Set<UUID> = [] {
+        didSet { if hiddenLaneIDs != oldValue { reload() } }
+    }
+
+    /// The lanes the page shows: every lane but the hidden ones.
+    var shownLanes: [TimetableLaneSnapshot] { lanes.filter { !hiddenLaneIDs.contains($0.id) } }
+
     /// Children's short names by upper-cased student ID, for warnings and rows.
     var studentNames: [String: String] = [:]
 
@@ -119,7 +128,7 @@ final class SchedulesPageModel {
     var personLanes: [TimetableLaneSnapshot] { lanes.filter { $0.kind == .person } }
 
     var weekLane: TimetableLaneSnapshot? {
-        lanes.first { $0.id == weekLaneID } ?? lanes.first
+        shownLanes.first { $0.id == weekLaneID } ?? shownLanes.first
     }
 
     func name(ofStudent id: String) -> String? { studentNames[id.uppercased()] }
@@ -143,6 +152,7 @@ final class SchedulesPageModel {
         let levels = ScheduleLessonPlan.studentLevels(in: context)
         let away = ScheduleChildrenAway.days(from: first, through: last, in: context, calendar: calendar)
         resolved = resolve(day, timetable: timetable, nonSchool: nonSchool, levels: levels, away: away)
+            .hidingLanes(hiddenLaneIDs)
         guard mode == .week else {
             week = []
             return
@@ -150,6 +160,7 @@ final class SchedulesPageModel {
         week = Self.schoolDays(of: weekDays, nonSchool: nonSchool, calendar: calendar).map {
             WeekColumn(
                 day: $0, resolved: resolve($0, timetable: timetable, nonSchool: nonSchool, levels: levels, away: away)
+                    .hidingLanes(hiddenLaneIDs)
             )
         }
     }

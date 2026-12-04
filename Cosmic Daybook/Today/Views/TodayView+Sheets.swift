@@ -28,6 +28,9 @@ extension TodayView {
         /// Given… from the sweep (someone was absent): the Given sheet set to
         /// the plan's day, back to the sweep after it.
         case sweepGiven(UpNextGiven)
+        /// The This week sheet (the Jewish school add-on), on the week of
+        /// `date`, or straight on its Parsha year map.
+        case thisWeek(date: Date, opensYearMap: Bool)
 
         var id: String {
             switch self {
@@ -38,6 +41,7 @@ extension TodayView {
             case .takeOff(let request): return "takeOff-\(request.id)"
             case .sweep: return "sweep"
             case .sweepGiven(let given): return "sweepGiven-\(given.id)"
+            case .thisWeek: return "thisWeek"
             }
         }
     }
@@ -133,15 +137,25 @@ struct TodayViewSheets: ViewModifier {
                 activeSheet = nil
                 onReload()
             }
-        case .sweep:
-            LessonSweepSheet(today: Date(), name: name, onGiven: onSweepGiven) { line in
-                activeSheet = nil
+        case .sweep, .sweepGiven:
+            sweepSheetContent(for: sheet)
+        case .thisWeek(let date, let opensYearMap):
+            ThisWeekSheet(startingDate: date, opensYearMap: opensYearMap)
+        }
+    }
+
+    /// "Before you go" and its Given sheet, back to the sweep after it.
+    @ViewBuilder
+    private func sweepSheetContent(for sheet: TodayView.ActiveSheet) -> some View {
+        if case .sweepGiven(let given) = sheet {
+            GivenSheet(model: upNext, given: given) { line in
+                activeSheet = .sweep
                 onReload()
                 if let line { onToast(line) }
             }
-        case .sweepGiven(let given):
-            GivenSheet(model: upNext, given: given) { line in
-                activeSheet = .sweep
+        } else {
+            LessonSweepSheet(today: Date(), name: name, onGiven: onSweepGiven) { line in
+                activeSheet = nil
                 onReload()
                 if let line { onToast(line) }
             }

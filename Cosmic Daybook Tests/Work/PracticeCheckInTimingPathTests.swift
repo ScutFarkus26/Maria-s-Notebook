@@ -97,22 +97,4 @@ struct PracticeCheckInTimingPathTests {
         #expect(receipt != nil)
         #expect(checkDay(checkIn) == (try day("2030-01-09")))
     }
-
-    @Test("Scheduling a Parsha lesson on a day brings earlier practice forward; the Inbox moves nothing")
-    func parshaPlanBringsPracticeForward() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let first = lesson("Bead Addition", step: 1, in: context)
-        let second = lesson("Stamp Game Addition", step: 2, in: context)
-        let (adaStudent, _) = students(in: context)
-        let (_, checkIn) = try practice(on: first, in: context)
-
-        ScheduleParshaLessonSheet.addPlan(lesson: second, students: [adaStudent], scheduledFor: nil, context: context)
-        #expect(checkDay(checkIn) == (try day("2030-01-21")), "a plan with no day times nothing")
-
-        let plan = ScheduleParshaLessonSheet.addPlan(
-            lesson: second, students: [adaStudent], scheduledFor: try day("2030-01-10"), context: context
-        )
-        #expect(plan.scheduledFor.map(AppCalendar.startOfDay) == (try day("2030-01-10")))
-        #expect(checkDay(checkIn) == (try day("2030-01-09")))
-    }
 }

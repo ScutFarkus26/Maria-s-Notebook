@@ -22,8 +22,8 @@ extension RootView {
         /// schedules) is reached a few times a term, not daily.
         let isExpandedByDefault: Bool
 
-        /// Six groups, 15 rows (Simplify the app, Phase 11; Cut unused
-        /// features, 2026-11-21 and 22). The retired rows are aliases
+        /// Six groups, 14 rows (Simplify the app, Phase 11; Cut unused
+        /// features, 2026-11-21 and 22; This Week's Parsha moved into Today 2026-12-04). The retired rows are aliases
         /// (`NavigationItem.aliases`) and open inside these.
         static let all: [NavigationGroup] = [
             .init(id: .today, title: "Today",
@@ -33,8 +33,7 @@ extension RootView {
                   items: [.students, .meetings, .notes],
                   isExpandedByDefault: true),
             .init(id: .planning, title: "Plan",
-                  items: [.planningAgenda, .smallSequencePlanner, .planningChecklist, .planningCalendar,
-                          .thisWeeksParsha],
+                  items: [.planningAgenda, .smallSequencePlanner, .planningChecklist, .planningCalendar],
                   isExpandedByDefault: true),
             .init(id: .classroom, title: "Classroom",
                   items: [.supplies, .schedules],

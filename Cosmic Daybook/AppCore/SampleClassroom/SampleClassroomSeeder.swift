@@ -95,6 +95,7 @@ enum SampleClassroomSeeder {
             )
             try seedNotesIfNeeded(in: sampleContext, now: now, calendar: calendar)
             try seedTimetableIfNeeded(lessons: lessons, in: sampleContext, now: now, calendar: calendar)
+            try seedJewishLensIfNeeded(in: sampleContext, now: now)
             try clearCalendarCopies(in: sampleContext)
 
             if sampleContext.hasChanges {

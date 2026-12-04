@@ -19,9 +19,12 @@ struct StudentListRow: View {
     var now = Date()
 
     @Environment(\.calendar) private var calendar
+    @Environment(\.judaicAddOn) private var addOn
 
     private var birthdays: [String] {
-        RosterSignalText.soonBirthdays(of: student, calendar: calendar, today: now)
+        RosterSignalText.soonBirthdays(
+            of: student, calendar: calendar, today: now, includesHebrew: addOn.hebrewBirthdays
+        )
     }
 
     // MARK: - Body

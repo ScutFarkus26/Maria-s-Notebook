@@ -48,6 +48,7 @@ enum MCPNotebookTools {
             + upNextTools(context: context)
             + appServiceTools(context: context, dependencies: dependencies)
             + libraryCleanUpTools(context: context, dependencies: dependencies)
+            + parshaTools(context: context)
     }
 
     /// The school calendar: which days are in session, and the year settings.

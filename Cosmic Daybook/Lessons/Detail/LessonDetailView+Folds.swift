@@ -25,6 +25,10 @@ extension LessonDetailView {
                         .frame(height: 350)
                 }
             }
+            // The Jewish school add-on's lesson links (Settings › Add-ons).
+            if judaicAddOn.lessonLinks, !lesson.isTeacherNote {
+                LessonFold("Through a Jewish lens") { LessonJewishLensSection(lesson: lesson, onOpen: onOpen) }
+            }
             LessonFold("Files") {
                 VStack(alignment: .leading, spacing: AppTheme.Spacing.medium) {
                     LessonAlbumLinkSection(lesson: lesson)

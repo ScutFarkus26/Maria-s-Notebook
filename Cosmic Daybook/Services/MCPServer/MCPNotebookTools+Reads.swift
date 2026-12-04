@@ -17,8 +17,8 @@ extension MCPNotebookTools {
             name: "list_students",
             title: "List Students",
             description: "List the students in the classroom with their ids, levels, birthdays "
-                + "(with the Hebrew birthday in brackets, which moves a day for a child born after "
-                + "sunset), ages, and enrollment dates. Former students (withdrawn or transferred) "
+                + "(with the Hebrew birthday in brackets when the Jewish school add-on shows Hebrew "
+                + "birthdays; it moves a day for a child born after sunset), ages, and enrollment dates. Former students (withdrawn or transferred) "
                 + "are excluded unless requested.",
             inputSchema: [
                 "type": "object",
@@ -36,12 +36,16 @@ extension MCPNotebookTools {
                     .fetchAllStudents(excludeWithdrawn: !includeWithdrawn)
                     .sorted { ($0.lastName, $0.firstName) < ($1.lastName, $1.firstName) }
                 guard !students.isEmpty else { return "No students are enrolled." }
+                // The Hebrew birthday only with the Jewish school add-on's part on.
+                let showsHebrew = JudaicAddOnSettings.shared.flags.hebrewBirthdays
                 let lines = students.map { student -> String in
                     var details = [student.level.rawValue.lowercased()]
                     if let birthday = student.birthday {
                         let age = AppCalendar.shared.dateComponents([.year], from: birthday, to: Date()).year ?? 0
-                        let hebrew = HebrewBirthday(birthday: birthday, bornAfterSunset: student.bornAfterSunset)
-                            .map { " (\($0.english))" } ?? ""
+                        let hebrew = showsHebrew
+                            ? HebrewBirthday(birthday: birthday, bornAfterSunset: student.bornAfterSunset)
+                                .map { " (\($0.english))" } ?? ""
+                            : ""
                         details.append("born \(dayString(birthday))\(hebrew), age \(age)")
                     }
                     if let started = student.dateStarted {

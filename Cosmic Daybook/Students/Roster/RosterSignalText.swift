@@ -233,13 +233,16 @@ enum RosterSignalText {
 
     /// The birthday tags beside a child's name in a birthday week: "Birthday
     /// Wed", "Hebrew birthday Tue", either or both. None for a former student.
-    static func soonBirthdays(of student: CDStudent, calendar: Calendar, today: Date = Date()) -> [String] {
+    /// The Hebrew one only with the Jewish school add-on's Hebrew birthdays on.
+    static func soonBirthdays(
+        of student: CDStudent, calendar: Calendar, today: Date = Date(), includesHebrew: Bool = true
+    ) -> [String] {
         guard !student.hasLeft() else { return [] }
         var tags: [String] = []
         if let days = RosterSignalRules.daysUntilSoonBirthday(student.birthday, calendar: calendar, today: today) {
             tags.append(birthday(inDays: days, calendar: calendar, today: today))
         }
-        if let days = RosterSignalRules.daysUntilSoonHebrewBirthday(
+        if includesHebrew, let days = RosterSignalRules.daysUntilSoonHebrewBirthday(
             student.birthday, bornAfterSunset: student.bornAfterSunset, calendar: calendar, today: today
         ) {
             let date = calendar.date(byAdding: .day, value: days, to: today) ?? today

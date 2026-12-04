@@ -23,10 +23,10 @@ struct SettingsCategoryAliasTests {
         #expect(SettingsCategory(storedValue: stored) == category)
     }
 
-    @Test("The five raw values are the saved ones, never renamed")
+    @Test("The six raw values are the saved ones, never renamed")
     func rawValuesArePinned() {
         #expect(SettingsCategory.allCases.map(\.rawValue)
-            == ["schoolYear", "classroom", "lookAndFeel", "syncBackup", "intelligence"])
+            == ["schoolYear", "classroom", "lookAndFeel", "addOns", "syncBackup", "intelligence"])
         for category in SettingsCategory.allCases {
             #expect(SettingsCategory(storedValue: category.rawValue) == category)
         }

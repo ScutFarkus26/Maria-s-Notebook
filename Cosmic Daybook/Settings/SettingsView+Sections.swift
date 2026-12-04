@@ -15,6 +15,8 @@ extension SettingsView {
                 .settingsAnchor(.classroomSharing)
         case .lookAndFeel:
             lookAndFeelPane
+        case .addOns:
+            AddOnsSettingsView()
         case .intelligence:
             SettingsIntelligencePane()
         case .syncBackup:

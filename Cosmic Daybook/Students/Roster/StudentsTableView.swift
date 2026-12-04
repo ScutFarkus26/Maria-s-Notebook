@@ -16,6 +16,7 @@ struct StudentsTableView: View {
     let onGiveLesson: (CDStudent) -> Void
 
     @Environment(\.calendar) private var calendar
+    @Environment(\.judaicAddOn) private var addOn
     @State private var sortOrder: [KeyPathComparator<StudentTableRow>] = []
 
     private var rows: [StudentTableRow] {
@@ -23,7 +24,8 @@ struct StudentsTableView: View {
         let made = students.compactMap { student -> StudentTableRow? in
             guard let id = student.id else { return nil }
             return StudentTableRow(
-                student: student, id: id, signals: signals(id), now: now, calendar: calendar
+                student: student, id: id, signals: signals(id), now: now, calendar: calendar,
+                includesHebrewBirthdays: addOn.hebrewBirthdays
             )
         }
         // No column chosen: the roster's own order (the sort menu's).
@@ -159,13 +161,18 @@ nonisolated struct StudentTableRow: Identifiable {
     let workSortValue: Int
 
     @MainActor
-    init(student: CDStudent, id: UUID, signals: StudentSignals, now: Date, calendar: Calendar) {
+    init(
+        student: CDStudent, id: UUID, signals: StudentSignals, now: Date, calendar: Calendar,
+        includesHebrewBirthdays: Bool = true
+    ) {
         self.student = student
         self.id = id
         name = student.fullName
         self.signals = signals
         isObservationOverdue = signals.isObservationOverdue(now: now, calendar: calendar)
-        birthdays = RosterSignalText.soonBirthdays(of: student, calendar: calendar, today: now)
+        birthdays = RosterSignalText.soonBirthdays(
+            of: student, calendar: calendar, today: now, includesHebrew: includesHebrewBirthdays
+        )
         switch signals.presence {
         case .here: todaySortValue = 0
         case .late: todaySortValue = 1

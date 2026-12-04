@@ -90,7 +90,7 @@ struct RootAdaptiveTabs: View {
     /// push into `RootMoreTab`'s instead.
     static let pagesWithOwnStack: Set<RootView.NavigationItem> = [
         .today, .students, .attendance, .teachingAlbums, .lessons,
-        .settings, .thisWeeksParsha, .smallSequencePlanner, .meetings
+        .settings, .smallSequencePlanner, .meetings
     ]
 
     /// A tab's page on a phone-sized layout. The tab bar gives a page no

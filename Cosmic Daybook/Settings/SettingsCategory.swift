@@ -2,14 +2,15 @@ import Foundation
 
 // MARK: - Settings Category
 
-/// The sidebar's five categories, one job each (regrouped 2026-09-29, ten
-/// became six 2026-11-03, and Templates left 2026-11-22). The cards inside
+/// The sidebar's six categories, one job each (regrouped 2026-09-29, ten
+/// became six 2026-11-03, and Templates left 2026-11-22; Add-ons came 2026-12-04). The cards inside
 /// each one, and what search finds them by, live in `SettingsCopy.Group`. The open category is saved by raw
 /// value, so a retired one is read through `init(storedValue:)`, never renamed.
 enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     case schoolYear
     case classroom
     case lookAndFeel
+    case addOns
     case syncBackup
     case intelligence
 
@@ -62,7 +63,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
 
     var section: Section {
         switch self {
-        case .schoolYear, .classroom, .lookAndFeel: return .yourClassroom
+        case .schoolYear, .classroom, .lookAndFeel, .addOns: return .yourClassroom
         case .syncBackup, .intelligence: return .beyondTheNotebook
         }
     }
@@ -74,6 +75,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .schoolYear: return "School year"
         case .classroom: return "Classroom"
         case .lookAndFeel: return "Look and feel"
+        case .addOns: return "Add-ons"
         case .syncBackup: return "Sync and backup"
         case .intelligence: return "Intelligence"
         }
@@ -84,6 +86,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .schoolYear: return "Days off, year start, rollover"
         case .classroom: return "Sharing with your assistant"
         case .lookAndFeel: return "Age colors, quick capture, messages"
+        case .addOns: return "Jewish school"
         case .syncBackup: return "iCloud, backups, repairs"
         case .intelligence: return "Apple Intelligence, Siri, Calendar"
         }
@@ -94,6 +97,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .schoolYear: return "calendar"
         case .classroom: return "person.2.fill"
         case .lookAndFeel: return "paintpalette.fill"
+        case .addOns: return "puzzlepiece.extension.fill"
         case .syncBackup: return "icloud.fill"
         case .intelligence: return "apple.intelligence"
         }

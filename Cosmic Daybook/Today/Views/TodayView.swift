@@ -69,6 +69,7 @@ struct TodayView: View {
     let pullToRefreshTip = PullToRefreshTip()
     @Environment(\.isSampleClassroom) var isSampleClassroom
     #endif
+    @Environment(\.judaicAddOn) var judaicAddOn
 
     // MARK: - Meeting State
     @State var selectedMeetingStudentID: UUID?
@@ -133,6 +134,7 @@ struct TodayView: View {
             .onChange(of: appRouter.planningInboxRefreshTrigger) { _, _ in
                 viewModel.reload()
             }
+            .onChange(of: appRouter.screenLanding, initial: true) { _, _ in takeThisWeekLanding() }
             .onChange(of: scenePhase) { _, newPhase in
                 handleScenePhaseChange(newPhase)
             }
