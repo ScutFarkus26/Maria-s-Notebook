@@ -1,6 +1,6 @@
 # Library clean-up, safely
 
-> **Not started.**
+> **Working on it.** (the tools are built and tested on made-up notebooks, 2026-12-04, branch `library-essentials`, not merged; no batch has run)
 > In short: the library clean-up (renames, merges, moves) is applied in small batches, each checked by a before-and-after count of every child's records, tried first on a copy of the notebook, with an exact undo; nothing is deleted.
 
 Asked by Danny on 2026-12-04: "apply the library clean up very carefully so no student records get lost … compare before and after to confirm all student records are accurate and nothing was lost." The tools are built on branch `library-essentials` (see `Plan - Library essentials.md`); the clean-up itself runs later by chat, after Danny reads the album clean-up list and approves each batch.
@@ -41,9 +41,18 @@ Teacher notes: before an entry is marked "for you, not a lesson", the census lis
 
 After `library-essentials` is merged and on Danny's Mac (the strand records and the tools need it), on a day without lessons, with the iPad and iPhone synced first.
 
+## As built (the tools, 2026-12-04)
+
+Details in `Plan - Library essentials.md` › Step 3b. How it differs from the safeguards above:
+- Safeguard 2's "forwarding table" is the retired lesson itself: it keeps its id, is filed under a hidden sub-area `Retired (merged)` in its area, and its `derivedFromLessonID` names the kept lesson, which old links follow (no schema change). Strand picks name strands, not lessons, so a merge doesn't touch them; the census still counts them.
+- Safeguard 5: `library_census` also counts every lesson's own row, links from stories, resources, projects and Going Out, and Up next's marks; `compare_census` checks the rule, counting a link that becomes the kept lesson's own (or one it already had) as joined, not lost.
+- Safeguard 6: `rehearse_merge` restores the backup this session made into memory, merges, compares, undoes and compares again, and says whether the copy matched the notebook. A restore doesn't bring back old project plans or track steps, so their links to lessons can't be tried on the copy (the rehearsal says how many); the real merge moves them, and the live after-census checks them.
+- Safeguard 7: `merge_lessons` (dry run by default) refuses a real run without a backup made on this device in the last hour; the undo list (`undo_merge`) holds every field it changed with its old and new value, and puts back only fields still as the merge left them.
+- To know before a batch: a child with a planned year-plan entry on one twin who was given the other twin has that entry marked given at the next launch (the year-plan repair); the dry run names them.
+
 ## Progress
 
-- [ ] `library_census` (read-only) and `merge_lessons` (dry run, undo list, forwarding table) built and tested on in-memory data
+- [x] `library_census` (read-only) and `merge_lessons` (dry run, undo list, forwarding table) built and tested on in-memory data (also `compare_census`, `undo_merge`, `rehearse_merge`; branch `library-essentials`, not merged; nothing run on the real notebook)
 - [ ] Album clean-up list read by Danny
 - [ ] Batch A
 - [ ] Batch B
