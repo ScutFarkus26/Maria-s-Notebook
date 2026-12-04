@@ -97,7 +97,7 @@ extension TodayView {
                         children: lessonChips(for: sl, absent: []),
                         isPresented: true,
                         trailingAccessorySystemName: hasPlan ? "doc.richtext" : nil,
-                        trailingAccessoryLabel: "Open lesson plan",
+                        trailingAccessoryLabel: "Open pages",
                         onTrailingAccessoryTap: hasPlan ? {
                             openLessonPlan(for: sl)
                         } : nil

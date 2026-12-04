@@ -102,9 +102,14 @@ struct LessonListRow: View {
     /// "6 of 7 here" (`TodayLessonAttendance.hereText`); ignored once given.
     var hereText: String?
     let isPresented: Bool
+    /// The pages button: its icon, its words (default "Open pages") and what
+    /// it does; none drawn without an icon and an action.
     var trailingAccessorySystemName: String?
     var trailingAccessoryLabel: String?
     var onTrailingAccessoryTap: (() -> Void)?
+    /// A lesson with no pages but an album link: "No pages yet" and the
+    /// Album page button, which opens the album beside Today.
+    var onOpenAlbumPage: (() -> Void)?
     /// Shown as an inline link on the open row when the lesson has absent children.
     var onMoveAbsent: (() -> Void)?
     /// The link's words, naming the next school day ("Move absent to Monday").
@@ -296,12 +301,12 @@ struct LessonListRow: View {
                 planButton
                 moreMenu
             }
-            if upNext?.subject != nil || !children.isEmpty {
+            if upNext?.subject != nil || upNext?.strandPosition != nil || !children.isEmpty {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     if let subject = upNext?.subject {
                         UpNextSubjectChip(subject: subject)
                     }
-                    namesLine
+                    Text("\(strandPrefix)\(namesLine)")
                         .font(AppTheme.ScaledFont.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
@@ -312,6 +317,13 @@ struct LessonListRow: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilityLabelText)
         .accessibilityHint("Views lesson details")
+    }
+
+    /// "Lines · 3 of 7 · ": the strand place ahead of the names on a compact
+    /// row, so every row says where the lesson sits in its strand.
+    private var strandPrefix: Text {
+        guard let position = upNext?.strandPosition else { return Text(verbatim: "") }
+        return Text(verbatim: children.isEmpty ? position : position + " · ")
     }
 
     /// "Leora F · Lucy T · ~~Maya S~~ absent".
@@ -387,22 +399,11 @@ struct LessonListRow: View {
         }
     }
 
-    @ViewBuilder
     private var planButton: some View {
-        if let trailingAccessorySystemName, let onTrailingAccessoryTap {
-            Button(action: onTrailingAccessoryTap) {
-                Image(systemName: trailingAccessorySystemName)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        Circle()
-                            .fill(Color.secondary.opacity(UIConstants.OpacityConstants.medium))
-                    )
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(trailingAccessoryLabel ?? "Open attachment")
-        }
+        LessonRowPagesButton(
+            systemImage: trailingAccessorySystemName, title: trailingAccessoryLabel ?? "Open pages",
+            onOpen: onTrailingAccessoryTap, onOpenAlbumPage: onOpenAlbumPage, isCompactRow: form == .compact
+        )
     }
 
     @Environment(\.lessonRowMenuDrawnAsLabel) private var menuDrawnAsLabel
