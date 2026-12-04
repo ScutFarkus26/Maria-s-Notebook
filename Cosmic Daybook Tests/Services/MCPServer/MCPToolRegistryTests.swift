@@ -18,7 +18,7 @@ struct MCPToolRegistryTests {
         #expect(Set(names).count == names.count)
         // Round-two Simplify, Phase 6 left about 60 tools, not 97; cutting
         // unused features (2026-11-21) took eight more.
-        #expect((50...60).contains(names.count), "60 tools since the 2026-11-21 cuts, Up next and set_strand")
+        #expect((50...65).contains(names.count), "65 tools: the 2026-11-21 cuts, Up next, set_strand, library clean-up")
         #expect(Set(names) == Set(Self.expectedTools))
         // A retired name is answered, never listed.
         #expect(Set(names).isDisjoint(with: MCPNotebookTools.retiredTools.keys))
@@ -63,6 +63,8 @@ struct MCPToolRegistryTests {
         "school_calendar", "set_school_days", "update_school_calendar",
         // the Up next trial
         "up_next", "set_target", "mark_ready", "set_strand",
+        // the library clean-up (plan "Library clean-up, safely")
+        "library_census", "compare_census", "merge_lessons", "undo_merge", "rehearse_merge",
         "create_backup"
     ]
 
@@ -145,11 +147,11 @@ struct MCPToolRegistryTests {
         "update_observation", "update_presentation_roster",
         "update_student", "update_todo", "update_work", "update_year_plan_entry",
         "set_school_days", "update_school_calendar", "change_schedule_day",
-        "mark_supplies", "attach_file_to_lesson", "set_strand",
+        "mark_supplies", "attach_file_to_lesson", "set_strand", "undo_merge",
         // deletes and retirements
         "clear_year_plan", "discard_presentation", "remove_student_from_work",
         "skip_year_plan_entries", "set_timetable", "remove_lesson_attachment",
-        "create_backup",
+        "merge_lessons", "create_backup",
         // sends outside the notebook
         "send_attendance_to_school"
     ]
@@ -157,7 +159,8 @@ struct MCPToolRegistryTests {
     /// The tools that delete or retire rows.
     private static let destructiveTools: Set<String> = [
         "clear_year_plan", "discard_presentation", "remove_student_from_work",
-        "skip_year_plan_entries", "set_timetable", "remove_lesson_attachment"
+        "skip_year_plan_entries", "set_timetable", "remove_lesson_attachment",
+        "merge_lessons"
     ]
 
     /// The tools that reach outside the notebook: only the send to the

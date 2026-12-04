@@ -227,7 +227,7 @@ Rules: `docs/Technical notes/ALBUMS.md`. The PDFs stay where they live; never co
 
 ## MCP Server (Claude Desktop)
 
-Rules: `docs/Technical notes/MCP_SERVER.md`. Every write goes through the service the in-app control uses, never straight to Core Data; every tool gets an `MCPToolAnnotations` and a line in `MCPToolRegistryTests`. 60 tools (56 after the 2026-11-22 feature cuts, plus the Up next trial's `up_next`, `set_target` (2026-11-28) `mark_ready` (2026-11-30) and `set_strand` (2026-12-04)); a retired name answers with a sentence from `MCPNotebookTools.retiredTools`.
+Rules: `docs/Technical notes/MCP_SERVER.md`. Every write goes through the service the in-app control uses, never straight to Core Data; every tool gets an `MCPToolAnnotations` and a line in `MCPToolRegistryTests`. 65 tools (56 after the 2026-11-22 feature cuts, plus the Up next trial's `up_next`, `set_target` (2026-11-28) `mark_ready` (2026-11-30) and `set_strand` (2026-12-04), and the library clean-up's `library_census`, `compare_census`, `merge_lessons`, `undo_merge` and `rehearse_merge` (2026-12-04)); a retired name answers with a sentence from `MCPNotebookTools.retiredTools`.
 
 ## The lesson loop
 
