@@ -1,0 +1,89 @@
+# Library essentials
+
+> **Working on it.** (building from 2026-12-04 on branch `library-essentials`, from `today-one-list` with main merged in; not merged, no TestFlight)
+> In short: the lesson library cut to its essentials: remade pages open where Danny teaches and print, library checks, strands as real records, the old pages slot / album guesser / AI planner / Parsha-in-the-library retired, a pages-first library screen, cultural strands children ask for, and a Class Grid by strand.
+
+This file is the handoff: a fresh session reads it and continues from the first unticked box in the Progress list at the bottom.
+
+Design (claude.ai, Danny's): plan https://claude.ai/artifact/Jx31ycErtVnuNnakZprs62, mockups https://claude.ai/artifact/FD6vxxk8DZeiQ43kewsYWU. Danny approved the whole plan on 2026-12-03 at 10:23 PM ET, with these changes to the claude.ai plan (they win where the two disagree):
+
+- He teaches from the iPad but wants a Print button.
+- **Strands become real records** (the claude.ai plan said "not yet").
+- Retire the old single pages-file slot and the album-page guesser.
+- Retire the AI lesson planner.
+- **Take Parsha out of the lesson library** (the claude.ai plan said keep). Parsha data and the Parsha screens outside the library stay; Judaic studies will be rethought later as a separate add-on.
+- The attached lesson write-up PDFs are being replaced with new versions (names and order unchanged), so replacing a file must keep its main-file star.
+
+## The cut
+
+Standing rule (CLAUDE.md): every feature names a cut.
+
+- The old single Pages file slot on a lesson (`pagesFileBookmark` / `pagesFileRelativePath`): moved into attachments by a migration, then no longer read or written. Attributes stay in the model (CloudKit is additive-only).
+- The album-page matcher (`Albums/LessonLinks/LessonAlbumMatcher.swift`, its review sheet and scoring). Plain "open album at page N" links stay, settable by Claude.
+- The AI lesson planner (`Planning/AIPlanning/*` and its entry point). Its entity stays, kept with no screen.
+- Parsha inside the library (`Lessons/Parsha/*` where nothing outside uses it, the Parshas toggle, `parshaKey` use in library screens, the Parsha exception in the duplicate-name check). `parshaKey` and the top-level `Parsha/` screens stay.
+- The scope-map pill view as the library's home (kept as an Overview button), and the Three Years / Children tabs, scope-map progress dots and Sequence Recap folded into the Class Grid's "by strand" mode.
+
+## Rules for this build
+
+- No merge to main, no TestFlight, no writes to the live notebook. Debug builds on the Mac open the real notebook, so the Mac app is built but never run, and tests run only on this checkout's leased iPhone simulator.
+- One schema bump (25 → 26) and one backup format bump (47 → 48) for everything. No `-InitializeCloudKitSchema` run: that and the Production deploy are Danny's steps.
+- Clean-up of live data (renames, merges, teacher-note marks) is done later by chat with Danny's approval per batch, never by this build.
+- Each step is committed with a plain-English message and pushed. The full notebook and Assistant suites run at each phase end.
+
+## Design
+
+### Step 1: Pages where Danny teaches (claude.ai Phase 1)
+
+- **Plan document fallback.** `Today/Support/TodayLessonsLoader.swift` (`hasPlanDocument`): a lesson with no starred main file uses its newest attachment titled "… remade album pages" (else its first PDF).
+- **Attach stars remade pages.** `attach_file_to_lesson` makes a "remade album pages" file the main file when the lesson has none. When a new file replaces an old one (same title, or the new `replace` option), the new one keeps the main-file star and the old one is removed.
+- **One-time launch pass** stars existing remade-pages files on lessons with no main file (a done flag, cleared by restore).
+- **Open pages** on Today's rows and the Up next strip, with the strand place ("Lines 3 of 3").
+- **Album page in a side panel** instead of switching to the Albums screen.
+- **Print.** Print the next school day's lesson pages in one go (one combined job), and print from a lesson's page view. iPad uses the system print sheet; Mac the print panel.
+
+### Step 2: Library checks (claude.ai Phase 2, app part)
+
+- `data_checks` gains library checks, also on its Settings screen: same name in two strands, near-duplicate names, placeholder names ("unnamed in the album"), strand names one letter apart, upcoming Up next lessons with no pages.
+- `find_lessons` prints prerequisites.
+- Renaming a strand carries over its order and children's current Up next strand.
+
+### Step 3: Strands as real records (schema 26)
+
+- New `Strand` entity (`CDStrand`): `id`, `name`, `area`, `orderIndex`, `upNextModeRaw` (optional: nil = the subject's setting), `needsStrandID` (optional "needs strand X first"), `modifiedAt`. Private store. Ids are stable from normalized area + name, so two devices migrating before sync make the same strand, and a dedup pass merges any twins.
+- `Lesson.strandID` (String). Lessons keep their `area` / `sequence` text, written alongside the strand link, so the many readers of those fields keep working.
+- Children's current Up next strand and strand order move from iCloud key-value settings into the notebook (`StrandPick` records, or fields on the child: decided in the step's commit), so they sync and are backed up. The old keys are read as a fallback and never deleted.
+- Planned in the same schema change (question still open with Danny; drop before merge if he says no): per-lesson `isTeacherNote` ("teacher note, not a lesson") and `bigGroupOK`, moved from `UpNextLedger`.
+- Migration builds strands from today's area / sub-area text. A test runs it on a copy, never the real notebook. Sample Class seeder and backup / restore keep working.
+
+### Step 4: Retire
+
+See The cut. Check commit `e0d675ce4` on main before touching the AI planner.
+
+### Step 5: The library screen (claude.ai Phase 3)
+
+Three columns on the Mac and iPad landscape (Up next + No pages yet + albums › strands; numbered strand list with paperclip and "had 6 · next for 3", arrow keys, Space previews pages, drag reorder; lesson pane pages first with path line and ‹ › stepping, Give button, the rest folded). iPad portrait: list, then the lesson full screen. Pill map only as an Overview button. Chip bar: Has pages / No pages yet / Planned. One word "strand" on screen. MCP `set_strand`; prerequisites in `find_lessons`; Claude can set album page links.
+
+### Step 6: Cultural strands children ask for (claude.ai Phase 5)
+
+A per-subject screen of strands with who asked (the existing mark ready) and a Plan group button; key stories stay whole-class; steps sharing one file (Scientific Classification) show as one presentation. Danny's Up next subject modes are left as they are.
+
+### Step 7: Class Grid by strand (claude.ai Phase 4, class side only)
+
+`students-essentials` had no commits on 2026-12-04, so only the class side: a "by strand" mode (child rows × strand columns, pick a strand from there), and `class_progress` returns that grid as text. Fold Three Years / Children tabs, scope-map dots and Sequence Recap into it. Groups and its ladder stay.
+
+## Questions for Danny
+
+(Collected as the build goes; the report repeats them.)
+
+## Progress
+
+- [x] Branch `library-essentials` from `today-one-list`, main merged in
+- [ ] Step 1: pages where you teach, Print
+- [ ] Step 2: library checks, find_lessons prerequisites, strand rename carry-over
+- [ ] Step 3: strands as real records (schema 26, backup 48)
+- [ ] Step 4: retire pages slot, album matcher, AI planner, Parsha in the library
+- [ ] Step 5: library screen
+- [ ] Step 6: cultural strands children ask for
+- [ ] Step 7: Class Grid by strand
+- [ ] Full suites, push, report
