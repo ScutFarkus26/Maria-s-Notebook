@@ -68,6 +68,12 @@ struct NotebookCommands: Commands {
             }
         }
 
+        // File > Print Tomorrow's Pages: Today's printer button, from the menu.
+        CommandGroup(after: .importExport) {
+            Button("Print Tomorrow's Pages") { quickCapture?.printTomorrowsPages() }
+                .disabled(quickCapture == nil)
+        }
+
         // 3. WINDOW MANAGEMENT & SEARCH
         // NOTE: Close (⌘W) is supplied automatically by SwiftUI for WindowGroup
         // scenes — we no longer hand-roll it via NSApplication.keyWindow.

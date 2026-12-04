@@ -118,4 +118,11 @@ enum NextDayPages {
         }
         return text
     }
+
+    /// Prints and tells the guide in a toast: the one entry the Today toolbar
+    /// button and the File menu command share.
+    static func printAndTell(context: NSManagedObjectContext) async {
+        let text = await printNextDay(context: context)
+        ToastService.shared.showInfo(text, duration: 4)
+    }
 }

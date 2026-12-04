@@ -4,7 +4,7 @@
 //
 //  Today › Up next (trial): a strip above the Lessons list (plan "One lesson
 //  list on Today"). The summary and its buttons (Week grid, Plan a lesson,
-//  Mark ready, Print tomorrow's pages), the notices ("Given or not?" for earlier days' unrecorded
+//  Mark ready), the notices ("Given or not?" for earlier days' unrecorded
 //  plans, the day check, picks not on the calendar, no strand, questions,
 //  Not today), and the rest of the week. The day's lessons are the Lessons
 //  list's rows, which carry their pick's chip, tags and buttons; the plans
@@ -26,18 +26,6 @@ struct UpNextSectionView: View {
     @State private var showsGrid = false
     @State private var showsPlanLesson = false
     @State private var showsMarkReady = false
-    @State private var isPrinting = false
-
-    /// Print tomorrow's pages (`NextDayPages`): one print job, then a line
-    /// saying what went and how many lessons had no pages.
-    private func printNextDay() {
-        isPrinting = true
-        Task {
-            let text = await NextDayPages.printNextDay(context: viewContext)
-            isPrinting = false
-            ToastService.shared.showInfo(text, duration: 4)
-        }
-    }
 
     var body: some View {
         if model.isActive {
@@ -110,10 +98,6 @@ struct UpNextSectionView: View {
             if UpNextSubject.allCases.contains(where: { model.mode($0) == .whenReady }) {
                 Button("Mark ready") { showsMarkReady = true }
             }
-            Button("Print tomorrow's pages", systemImage: "printer") { printNextDay() }
-                .labelStyle(.iconOnly)
-                .disabled(isPrinting)
-                .help("Prints the pages of the lessons planned for the next school day, in one go")
         }
         .buttonStyle(.bordered)
         .controlSize(.small)

@@ -50,16 +50,18 @@ extension MCPNotebookTools {
         let area = try resolveArea(try requireString(arguments, "area"), from: lessons)
         // One read of every lesson's files for the whole listing, which has no cap.
         let files = LessonFileTitles(in: modelContext)
+        let needs = LessonPrerequisiteNames(lessons: lessons)
 
         if let subArea = nonEmpty(arguments["sub_area"]?.stringValue) {
             let sequence = try resolveSequence(subArea, inArea: area, from: lessons)
             let inSequence = lessonsInSequence(sequence, area: area, from: lessons)
-            return sequenceBlock(sequence, area: area, lessons: inSequence, files: files)
+            return sequenceBlock(sequence, area: area, lessons: inSequence, files: files, needs: needs)
         }
 
         let blocks = orderedSequences(inArea: area, from: lessons).map { sequence in
             sequenceBlock(
-                sequence, area: area, lessons: lessonsInSequence(sequence, area: area, from: lessons), files: files
+                sequence, area: area, lessons: lessonsInSequence(sequence, area: area, from: lessons), files: files,
+                needs: needs
             )
         }
         let total = blocks.isEmpty ? 0 : lessons.filter { sameFiling($0.area, area) }.count
@@ -71,13 +73,14 @@ extension MCPNotebookTools {
     /// whichever band they land in. A sub-area with no sections prints the
     /// plain numbered list it always did.
     private static func sequenceBlock(
-        _ sequence: String, area: String, lessons: [CDLesson], files: LessonFileTitles
+        _ sequence: String, area: String, lessons: [CDLesson], files: LessonFileTitles,
+        needs: LessonPrerequisiteNames
     ) -> String {
         let storedSequence: String = sequence == ungroupedSequenceLabel ? "" : sequence
         let header = "\(filingLabel(area: area, sequence: storedSequence)) — \(lessons.count) lesson(s)"
         let bands = LessonSectionGrouping.bands(for: lessons)
         guard bands.contains(where: { !$0.name.isEmpty }) else {
-            return header + "\n" + numberedLessonLines(lessons, files: files)
+            return header + "\n" + numberedLessonLines(lessons, files: files, needs: needs)
         }
         let positions: [NSManagedObjectID: Int] = Dictionary(
             uniqueKeysWithValues: lessons.enumerated().map { ($0.element.objectID, $0.offset + 1) }
@@ -85,7 +88,8 @@ extension MCPNotebookTools {
         let blocks: [String] = bands.map { band in
             let heading: String = band.name.isEmpty ? "No section" : "Section: \(band.name)"
             let lines: [String] = band.lessons.map { lesson in
-                "\(positions[lesson.objectID] ?? 0). \(describeLesson(lesson))\(files.suffix(for: lesson))"
+                "\(positions[lesson.objectID] ?? 0). \(describeLesson(lesson))"
+                    + "\(files.suffix(for: lesson))\(needs.suffix(for: lesson))"
             }
             return ([heading] + lines).joined(separator: "\n")
         }

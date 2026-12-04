@@ -118,11 +118,13 @@ extension MCPNotebookTools {
 
     /// One numbered line per lesson, positions 1-based, in the same
     /// `[lesson id=<uuid>]` shape `find_lessons` prints.
-    /// `files` adds each lesson's own files (`find_lessons` only;
-    /// receipts list lessons without them).
-    static func numberedLessonLines(_ lessons: [CDLesson], files: LessonFileTitles? = nil) -> String {
+    /// `files` adds each lesson's own files and `needs` its prerequisites
+    /// (`find_lessons` only; receipts list lessons without them).
+    static func numberedLessonLines(
+        _ lessons: [CDLesson], files: LessonFileTitles? = nil, needs: LessonPrerequisiteNames? = nil
+    ) -> String {
         lessons.enumerated()
-            .map { "\($0.offset + 1). \(describeLesson($0.element))\(files?.suffix(for: $0.element) ?? "")" }
+            .map { "\($0.offset + 1). \(describeLesson($0.element))\(files?.suffix(for: $0.element) ?? "")\(needs?.suffix(for: $0.element) ?? "")" }
             .joined(separator: "\n")
     }
 

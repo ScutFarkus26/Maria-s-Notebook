@@ -38,10 +38,25 @@ extension TodayView {
             .help("Next School Day")
 
             goToDateButton
+
+            printTomorrowButton
         }
     }
 
     #endif
+
+    /// Prints the pages of the lessons planned for the next school day, in one
+    /// job (`NextDayPages`). Always in Today's toolbar, whether or not Up next
+    /// is on; File > Print Tomorrow's Pages is the same command.
+    var printTomorrowButton: some View {
+        Button {
+            Task { await NextDayPages.printAndTell(context: viewContext) }
+        } label: {
+            Image(systemName: "printer")
+        }
+        .accessibilityLabel("Print tomorrow's pages")
+        .help("Print the pages of the lessons planned for the next school day")
+    }
 
     /// The stepper has no date field, so a far-off day is a calendar away.
     /// Shared by the Mac stepper and the iOS toolbar.

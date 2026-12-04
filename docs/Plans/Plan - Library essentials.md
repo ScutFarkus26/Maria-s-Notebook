@@ -58,6 +58,12 @@ Standing rule (CLAUDE.md): every feature names a cut.
 - The safe clean-up tools (Danny, 2026-12-04; design in `Plan - Library clean-up safely.md`): read-only `library_census` and `merge_lessons` (dry run, every reference re-pointed, retire not delete, undo list, forwarding of old lesson links). Built after step 3 so they cover strand records too.
 - Renaming a strand carries over its order and children's current Up next strand.
 
+**As built (2026-12-04, first part; the strand-rename carry-over waits for Step 3's strand records).**
+- `Lessons/Library/LibraryChecks*.swift` is the one place the checks live: pure over `Item` copies (so the lesson list is whatever the caller passes), six checks, each with a plain heading and a count, each finding naming its lessons (name, area › sub-area). Same name in two strands (exact after case, spacing and punctuation); near-duplicate names inside an area (same letters with different spacing, or one letter apart from 8 letters, two from 14; never a digit, a short last word like "A" or "II", or a plain plural "s"); placeholder names (a small constant list plus "Lesson 1" style); strand names in an area alike by spacing/case or one letter (6 letters up); album order (per strand and album, the longest run already in page order stays and the rest are listed, with their number in the strand and album page; read-only, nothing reordered); and lessons planned (not given) from today through the 7th school day after it with no pages by `LessonPlanDocument.attachment(for:)`. Up next's picks are ordinary plans, so the plan check covers them. No Parsha exception was added; the existing same-name logic (`LessonRepository.participatesInNameUniqueness`) is untouched.
+- `data_checks` gains `check: library` (and runs it in the full run); Settings › Sync and backup gets a Library check card (`LibraryCheckCard`, runs on a tap, expandable rows).
+- `find_lessons` lines end ` · needs: <names>` (`LessonPrerequisiteNames`), in search results and area listings; unresolved ids are skipped. `MCP_SERVER.md` updated.
+- Print: a printer button is always in Today's toolbar (iPhone and iPad bar, Mac toolbar) and File › Print Tomorrow's Pages is the Mac command; both call `NextDayPages.printAndTell`. The Up next strip's button was removed so there is one place.
+
 ### Step 3: Strands as real records (schema 26)
 
 - New `Strand` entity (`CDStrand`): `id`, `name`, `area`, `orderIndex`, `upNextModeRaw` (optional: nil = the subject's setting), `needsStrandID` (optional "needs strand X first"), `modifiedAt`. Private store. Ids are stable from normalized area + name, so two devices migrating before sync make the same strand, and a dedup pass merges any twins.
@@ -90,7 +96,9 @@ A per-subject screen of strands with who asked (the existing mark ready) and a P
 - ~~Store "teacher note" and "big group OK" on the lesson?~~ Answered 2026-12-04 10:36 PM, see Decisions below.
 - Step 1, a change in behavior: attaching a file with the same title as an existing one now replaces it by default (the plan's wording). Before, it refused unless `replace_existing` was passed. OK?
 - Step 1: the Up next strip no longer shows lesson cards (since 2026-12-03), so Open pages and the strand place sit on the Lessons list's rows instead. Is that enough, or should the strip itself list the day's pages?
-- Step 1: Print tomorrow's pages lives in the Up next strip, so it shows only while Up next is on, and it prints only lessons already planned for the next school day. Should it also be a Today toolbar button (and a Mac menu command)?
+- ~~Step 1: Print tomorrow's pages only in the Up next strip?~~ Danny asked for a print button: now a Today toolbar button and File › Print Tomorrow's Pages (Step 2). It still prints only lessons already planned for the next school day.
+- Step 2: the near-duplicate and strand-name checks are deliberately cautious (they skip "Part A / Part B", "Level 1 / Level 2" and plain plurals). Too quiet, or too noisy once you see the real list?
+- Step 2: Parsha lessons repeat names by design and the new same-name check has no Parsha exception (as asked); any weekly Parsha lessons filed in different strands under one name will show. Fine until Parsha leaves the library?
 
 ## Decisions (Danny, 2026-12-04 10:36 PM)
 
@@ -106,7 +114,7 @@ A per-subject screen of strands with who asked (the existing mark ready) and a P
 
 - [x] Branch `library-essentials` from `today-one-list`, main merged in
 - [x] Step 1: pages where you teach, Print (a27315581 onward; iOS, Assistant and Mac builds, 162 targeted tests in 20 suites pass; the print UI and the side panel weren't tried on a device; not pushed)
-- [ ] Step 2: library checks, find_lessons prerequisites, strand rename carry-over
+- [ ] Step 2: library checks, find_lessons prerequisites, strand rename carry-over (checks, prerequisites and the always-there print button built and tested 2026-12-04; strand rename carry-over waits for Step 3)
 - [ ] Step 3: strands as real records (schema 26, backup 48)
 - [ ] Step 4: retire pages slot, album matcher, AI planner, Parsha in the library
 - [ ] Step 5: library screen

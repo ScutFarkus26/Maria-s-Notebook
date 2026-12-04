@@ -119,6 +119,8 @@ extension SettingsView {
             }
         }
 
+        LibraryCheckCard()
+
         DatabaseMaintenanceCard()
 
         #if os(macOS)

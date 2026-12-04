@@ -305,6 +305,10 @@ struct TodayView: View {
             goToDateButton
         }
 
+        ToolbarItem(placement: .topBarTrailing) {
+            printTomorrowButton
+        }
+
         ToolbarSpacer(.fixed, placement: .topBarTrailing)
 
         ToolbarItem(placement: .topBarTrailing) {

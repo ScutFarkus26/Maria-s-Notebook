@@ -36,8 +36,13 @@ extension MCPNotebookTools {
                 + "attendance_pairs: attendance marks whose details don't fit the mark (a reason on a "
                 + "present mark, a return time on an absence), which a restore or an import can write; "
                 + "the next change to the mark puts it right. lesson_files: what the last weekly sweep "
-                + "found of lesson files no lesson uses, and how many it moved to the Trash. Without "
-                + "check, runs all four.",
+                + "found of lesson files no lesson uses, and how many it moved to the Trash. library: the "
+                + "lesson library's loose ends, each listing the lessons concerned (name, area › sub-area): "
+                + "the same name in two strands, names in an area that are nearly the same, lessons with a "
+                + "placeholder name (untitled, new lesson, unnamed in the album), strands in an area named "
+                + "almost alike, lessons whose order in their strand differs from their album page order "
+                + "(read-only: nothing is reordered), and lessons planned in the next 7 school days that have "
+                + "no pages. Without check, runs all five.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -45,7 +50,8 @@ extension MCPNotebookTools {
                         "type": "string",
                         "enum": [
                             .string(DataChecks.historyLessons), .string(DataChecks.earlyBirthdays),
-                            .string(DataChecks.attendancePairs), .string(DataChecks.lessonFiles)
+                            .string(DataChecks.attendancePairs), .string(DataChecks.lessonFiles),
+                            .string(DataChecks.library)
                         ],
                         "description": "Run only this check"
                     ]
@@ -63,11 +69,12 @@ extension MCPNotebookTools {
     ) throws -> String {
         let check = nonEmpty(arguments["check"]?.stringValue)
         let known = [
-            DataChecks.historyLessons, DataChecks.earlyBirthdays, DataChecks.attendancePairs, DataChecks.lessonFiles
+            DataChecks.historyLessons, DataChecks.earlyBirthdays, DataChecks.attendancePairs, DataChecks.lessonFiles,
+            DataChecks.library
         ]
         if let check, !known.contains(check) {
             throw MCPToolError(
-                "Unknown check \"\(check)\". Use \(known.joined(separator: ", ")), or leave it out for all four."
+                "Unknown check \"\(check)\". Use \(known.joined(separator: ", ")), or leave it out for all five."
             )
         }
         var sections = ["Data checks (read-only; nothing was changed)."]
@@ -82,6 +89,9 @@ extension MCPNotebookTools {
         }
         if check == nil || check == DataChecks.lessonFiles {
             sections.append(describeLessonFileSweep(LessonFileOrphanSweep.lastReport(in: defaults)))
+        }
+        if check == nil || check == DataChecks.library {
+            sections.append(describeLibrary(in: modelContext))
         }
         return sections.joined(separator: "\n\n")
     }
@@ -149,6 +159,17 @@ extension MCPNotebookTools {
         return lines.joined(separator: "\n")
     }
 
+    /// The library check (`LibraryChecks`), a block per check.
+    static func describeLibrary(in modelContext: NSManagedObjectContext) -> String {
+        let report = LibraryChecks.report(in: modelContext)
+        var lines = ["Library check: \(report.total) thing(s) to look at."]
+        for section in report.sections { lines.append(contentsOf: LibraryChecks.lines(for: section)) }
+        if report.section(.albumOrder)?.findings.isEmpty == false {
+            lines.append("Nothing was reordered; the strand order stands until the guide says to change it.")
+        }
+        return lines.joined(separator: "\n")
+    }
+
     /// The last weekly sweep of lesson files no lesson uses, in plain words.
     static func describeLessonFileSweep(_ report: LessonFileOrphanSweep.Report?) -> String {
         guard let report else {
@@ -201,6 +222,7 @@ enum DataChecks {
     static let earlyBirthdays = "early_birthdays"
     static let attendancePairs = "attendance_pairs"
     static let lessonFiles = "lesson_files"
+    static let library = "library"
 
     /// Attendance records whose details don't fit their mark
     /// (`CDAttendanceRecord.hasMismatchedFields`), oldest day first.
