@@ -12,7 +12,7 @@
 //  update_lesson changes only the fields passed, and refuses a rename or move
 //  that would put two lessons with one name in one sub-area. Renames are
 //  safe: every presentation, plan, work item and note references the lesson
-//  by its id, never its name.
+//  by its id, never its name. Its album page link is in +LessonAlbumLink.
 //
 
 import CoreData
@@ -153,13 +153,24 @@ extension MCPNotebookTools {
             + "a lesson again.")
     ]
 
+    /// `update_lesson`'s `prerequisites` (domain-logic review A6).
+    private static let prerequisitesSchema: JSONValue = [
+        "type": "array",
+        "items": ["type": "string"],
+        "description": .string("Replaces the lessons a child should have first, from any "
+            + "sequence (ids or exact names; never the lesson itself); an empty list clears "
+            + "them. Until she has had them, readiness says \"check first: <lesson> not yet "
+            + "presented\".")
+    ]
+
     static func updateLessonTool(context: @escaping MCPContextProvider) -> MCPToolDefinition {
         MCPToolDefinition(
             name: "update_lesson",
             title: "Update Lesson",
             description: "Rename a lesson, move it to another sub-area (or area), change its "
-                + "notes or prerequisites, or mark it a note for you rather than a lesson. Only the fields "
-                + "passed change. A move puts the lesson at the end of its "
+                + "notes or prerequisites, mark it a note for you rather than a lesson, or link it to the "
+                + "album page it is written up on (album_id and album_page from an [albumPage …] citation). "
+                + "Only the fields passed change. A move puts the lesson at the end of its "
                 + "new sub-area; use reorder_lessons to place it. A rename or move onto a name the "
                 + "sub-area already has is refused. Presentations, plans and work reference "
                 + "the lesson by id, so a rename breaks nothing.",
@@ -187,26 +198,24 @@ extension MCPNotebookTools {
                             + "Three-Year View shows by default")
                     ],
                     "is_teacher_note": isTeacherNoteSchema,
-                    "prerequisites": [
-                        "type": "array",
-                        "items": ["type": "string"],
-                        "description": .string("Replaces the lessons a child should have first, from any "
-                            + "sequence (ids or exact names; never the lesson itself); an empty list clears "
-                            + "them. Until she has had them, readiness says \"check first: <lesson> not yet "
-                            + "presented\".")
-                    ]
+                    "album_id": albumIDSchema,
+                    "album_page": albumPageSchema,
+                    "prerequisites": prerequisitesSchema
                 ],
                 "required": ["lesson"]
             ],
             annotations: .idempotentWrite,
             handler: { arguments in
-                try undoingOnFailure(context()) { try updateLesson(arguments: arguments, in: $0) }
+                let albumLink = try albumLinkRequest(arguments, albums: libraryAlbums)
+                return try undoingOnFailure(context()) {
+                    try updateLesson(arguments: arguments, albumLink: albumLink, in: $0)
+                }
             }
         )
     }
 
     private static func updateLesson(
-        arguments: [String: JSONValue], in modelContext: NSManagedObjectContext
+        arguments: [String: JSONValue], albumLink: AlbumLinkRequest?, in modelContext: NSManagedObjectContext
     ) throws -> String {
         let lesson = try resolveLessonReference(try requireString(arguments, "lesson"), in: modelContext)
         let lessons = allCurriculumLessons(in: modelContext)
@@ -231,6 +240,9 @@ extension MCPNotebookTools {
             changes.append(isNote ? "now a note for you, not a lesson" : "a lesson again, not a note")
         }
         if let change = try applyPrerequisites(arguments, to: lesson, in: modelContext) {
+            changes.append(change)
+        }
+        if let albumLink, let change = applyAlbumLink(albumLink, to: lesson) {
             changes.append(change)
         }
         if let move {

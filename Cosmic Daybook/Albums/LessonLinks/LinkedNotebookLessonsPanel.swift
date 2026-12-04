@@ -18,8 +18,6 @@ struct LinkedNotebookLessonsPanel: View {
     let currentPage: Int
     let onOpened: () -> Void
 
-    @State private var showMatchSheet = false
-
     /// Lessons linked anywhere in the page range of the lesson being read.
     private var linked: [CDLesson] {
         let range = album.lessonRange(forPage: currentPage)
@@ -36,9 +34,6 @@ struct LinkedNotebookLessonsPanel: View {
                 Text("No lesson in your notebook is linked to this page yet.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                Button("Find a Matching Lesson…") { showMatchSheet = true }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
             } else {
                 ForEach(lessons) { lesson in
                     row(lesson)
@@ -47,9 +42,6 @@ struct LinkedNotebookLessonsPanel: View {
         }
         .padding(14)
         .frame(width: 340, alignment: .leading)
-        .sheet(isPresented: $showMatchSheet) {
-            LessonAlbumMatchSheet(lessons: unlinkedCandidates())
-        }
     }
 
     private func row(_ lesson: CDLesson) -> some View {
@@ -94,16 +86,5 @@ struct LinkedNotebookLessonsPanel: View {
         #else
         appRouter.navigateToLesson(id)
         #endif
-    }
-
-    /// Lessons worth offering when nothing is linked here — everything
-    /// unlinked, since the matcher does the narrowing itself.
-    private func unlinkedCandidates() -> [CDLesson] {
-        let request = CDFetchRequest(CDLesson.self)
-        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            NSPredicate(format: "albumID == nil OR albumID == %@", ""), LessonRetirement.notRetiredPredicate
-        ])
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \CDLesson.name, ascending: true)]
-        return context.safeFetch(request)
     }
 }

@@ -38,7 +38,7 @@ nonisolated public class CDLesson: NSManagedObject {
     @NSManaged public var parshaKey: String?
     @NSManaged public var derivedFromLessonID: String?
     /// Filename of the album PDF this lesson is written up in, if it has
-    /// been linked. See `LessonAlbumMatcher`.
+    /// been linked. See `LessonAlbumLinks`.
     @NSManaged public var albumID: String?
     /// Zero-based page within that album.
     @NSManaged public var albumPageIndex: Int32
@@ -46,8 +46,9 @@ nonisolated public class CDLesson: NSManagedObject {
     /// re-resolved by name when the guide drops in a revised PDF whose
     /// pagination has shifted.
     @NSManaged public var albumLessonTitle: String?
-    /// 0…1. Below `LessonAlbumMatcher.autoLinkThreshold` the link was
-    /// accepted by the guide in the review sheet rather than automatically.
+    /// How sure the retired album matcher was of a link it suggested (0…1).
+    /// Nothing reads it since plan "Library essentials", Step 4; it stays in
+    /// the model and the backup, and removing a link still zeroes it.
     @NSManaged public var albumLinkConfidence: Double
     /// A milestone the Three-Year View shows by default. Not every lesson in
     /// the catalog is one; without this the per-child grid drowns in

@@ -331,7 +331,7 @@ final class AlbumLibrary {
         // A revised PDF can shift pagination under existing lesson links.
         // The outline title is the anchor, so they re-point themselves.
         for album in albums {
-            LessonAlbumMatcher.reresolvePages(in: album, context: context)
+            LessonAlbumLinks.reresolvePages(in: album, context: context)
         }
     }
 

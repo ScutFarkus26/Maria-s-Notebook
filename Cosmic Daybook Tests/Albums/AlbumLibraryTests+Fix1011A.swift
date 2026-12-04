@@ -4,9 +4,10 @@ import Testing
 @testable import CosmicDaybook
 
 /// Bug hunt 2026-10-11, albums: the index build when the album list changes
-/// under it (#54), lesson links on titles an outline repeats (#55), Find a
-/// Different Page (#56), the activation check (#58), saved folder access
-/// (#63) and search row ids (#64).
+/// under it (#54), lesson links on titles an outline repeats (#55), the
+/// activation check (#58), saved folder access (#63) and search row ids
+/// (#64). #56's test (Find a Different Page) went with the album matcher,
+/// retired in plan "Library essentials", Step 4.
 @Suite("Albums: index builds, links and folders (bug hunt 10-11)", .serialized)
 @MainActor
 struct AlbumLibraryFix1011ATests {
@@ -124,7 +125,7 @@ struct AlbumLibraryFix1011ATests {
         let second = Self.linkedLesson("Extensions", page: 5, album: album, in: context)
         context.safeSave()
 
-        let moved = LessonAlbumMatcher.reresolvePages(in: album, context: context)
+        let moved = LessonAlbumLinks.reresolvePages(in: album, context: context)
 
         #expect(moved == 0)
         #expect(second.albumPageIndex == 5)
@@ -141,45 +142,11 @@ struct AlbumLibraryFix1011ATests {
         let checkerboard = Self.linkedLesson("The Checkerboard", page: 3, album: album, in: context)
         context.safeSave()
 
-        let moved = LessonAlbumMatcher.reresolvePages(in: album, context: context)
+        let moved = LessonAlbumLinks.reresolvePages(in: album, context: context)
 
         #expect(moved == 2)
         #expect(second.albumPageIndex == 6)
         #expect(checkerboard.albumPageIndex == 7)
-    }
-
-    // MARK: #56 Find a Different Page
-
-    @Test("Find a Different Page on a linked lesson offers the other page with its title")
-    func differentPageForLinkedLesson() async throws {
-        let library = AlbumLibrary.shared
-        let dir = try AlbumTestSupport.makeDirectory()
-        let outline = [
-            AlbumTestSupport.OutlineEntry(title: "Multiplication with the Checkerboard", page: 1),
-            AlbumTestSupport.OutlineEntry(title: "Bank Game", page: 2),
-            AlbumTestSupport.OutlineEntry(title: "Multiplication with the Checkerboard", page: 4)
-        ]
-        let url = try AlbumTestSupport.writeAlbum(named: "Different Page \(UUID().uuidString).pdf", in: dir,
-                                                  pageCount: 6, outline: outline)
-        let album = try #require(Album(url: url))
-        let savedAlbums = library.albums
-        defer {
-            library.albums = savedAlbums
-            try? FileManager.default.removeItem(at: dir)
-        }
-        library.albums = [album]
-        let context = try CoreDataTestHelpers.makeContext()
-        let lesson = Self.linkedLesson("Multiplication with the Checkerboard", page: 1, album: album, in: context)
-        context.safeSave()
-
-        // The single-lesson sheet behind "Find a Different Page…".
-        let offered = await LessonAlbumMatchSheet.candidates(for: [lesson], library: library)
-        #expect(offered.map(\.pageIndex) == [4])
-
-        // The matcher leaves a linked lesson's current page out.
-        let matched = await LessonAlbumMatcher.candidates(for: [lesson], library: library,
-                                                          includeAlreadyLinked: true)
-        #expect(matched.map(\.pageIndex) == [4])
     }
 
     // MARK: #58 The activation check

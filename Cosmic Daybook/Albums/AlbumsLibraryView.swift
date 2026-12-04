@@ -21,7 +21,6 @@ struct AlbumsLibraryView: View {
     @State private var showFolderPicker = false
     @State private var showDataImporter = false
     @State private var importSummary: String?
-    @State private var showMatchSheet = false
 
     private let columns = [GridItem(.adaptive(minimum: 185, maximum: 240), spacing: 18)]
 
@@ -77,7 +76,6 @@ struct AlbumsLibraryView: View {
                     .disabled(!library.canKeepInICloud
                         || library.albums.allSatisfy { library.isKeptInICloud($0) })
                     Divider()
-                    Button("Match Lessons to Albums…") { showMatchSheet = true }
                     Button("Refresh Album Search") { library.rebuildIndex() }
                     Divider()
                     Button("Import Albums App Data…") { showDataImporter = true }
@@ -90,9 +88,6 @@ struct AlbumsLibraryView: View {
             if case .success(let url) = result {
                 library.chooseFolder(url)
             }
-        }
-        .sheet(isPresented: $showMatchSheet) {
-            LessonAlbumMatchSheet(lessons: unlinkedLessons())
         }
         .fileImporter(isPresented: $showDataImporter, allowedContentTypes: [.json]) { result in
             if case .success(let url) = result {
@@ -113,16 +108,6 @@ struct AlbumsLibraryView: View {
         } message: {
             Text(importSummary ?? "")
         }
-    }
-
-    /// Every notebook lesson that isn't linked to an album page yet.
-    private func unlinkedLessons() -> [CDLesson] {
-        let request = CDFetchRequest(CDLesson.self)
-        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            NSPredicate(format: "albumID == nil OR albumID == %@", ""), LessonRetirement.notRetiredPredicate
-        ])
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \CDLesson.name, ascending: true)]
-        return context.safeFetch(request)
     }
 
     /// Albums kept in iCloud whose original in a chosen folder has changed since.

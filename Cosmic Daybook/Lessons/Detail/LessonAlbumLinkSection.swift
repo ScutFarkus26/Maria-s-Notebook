@@ -1,10 +1,10 @@
 // LessonAlbumLinkSection.swift
 // The lesson side of the lesson ↔ album link: shows which album page this
-// lesson is written up on, jumps to it, and offers to find a match when the
-// lesson isn't linked yet.
+// lesson is written up on, jumps to it, and removes the link.
 //
-// Deliberately quiet when the guide has no albums set up — this is an
-// optional convenience, not a step the lesson library depends on.
+// Shown only for a linked lesson. Claude sets links (`update_lesson`'s
+// `album_id` / `album_page`); nothing guesses one since the album matcher
+// was retired (plan "Library essentials", Step 4).
 
 import CoreData
 import SwiftUI
@@ -15,12 +15,6 @@ struct LessonAlbumLinkSection: View {
     @Environment(\.managedObjectContext) private var context
 
     let lesson: CDLesson
-
-    @State private var showMatchSheet = false
-    /// Whether this device can reach any album folder. The library stays
-    /// unloaded (`.needsFolder`) until Albums is opened, so the row asks the
-    /// saved folders instead; nil until it has.
-    @State private var hasAlbumFolder: Bool?
 
     private var link: AlbumLink? { lesson.albumLink }
 
@@ -40,104 +34,64 @@ struct LessonAlbumLinkSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Spacing.verySmall) {
-            HStack(spacing: AppTheme.Spacing.small + 2) {
-                Image(systemName: "books.vertical")
-                    .foregroundStyle(.secondary)
-                    .frame(width: 20)
-                Text("Album")
-                    .font(AppTheme.ScaledFont.calloutSemibold)
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-                menu
-            }
-            content
-        }
-        .padding(.top, AppTheme.Spacing.verySmall)
-        .sheet(isPresented: $showMatchSheet) {
-            LessonAlbumMatchSheet(lessons: [lesson])
-        }
-        .task(id: library.state) {
-            guard library.state == .needsFolder else { return }
-            hasAlbumFolder = AlbumLibrary.hasResolvableFolderBookmark()
-        }
-    }
-
-    @ViewBuilder
-    private var content: some View {
         if let link, let albumTitle = linkedAlbumTitle {
-            Button {
-                appRouter.navigateToAlbumPage(albumID: link.albumID, pageIndex: link.pageIndex)
-            } label: {
-                HStack(spacing: AppTheme.Spacing.small) {
-                    // Only rendered when the library is already open; the row
-                    // reads fine without it.
-                    if linkedAlbum != nil {
-                        AlbumPageThumbnail(albumID: link.albumID,
-                                           pageIndex: link.pageIndex, width: 38)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(link.lessonTitle ?? albumTitle)
-                            .font(AppTheme.ScaledFont.body)
-                            .multilineTextAlignment(.leading)
-                        HStack(spacing: 5) {
-                            Text("\(albumTitle) · p. \(link.pageIndex + 1)")
-                                .font(AppTheme.ScaledFont.caption)
-                                .foregroundStyle(.secondary)
-                            if lesson.albumLinkConfidence > 0,
-                               lesson.albumLinkConfidence < LessonAlbumMatcher.autoLinkThreshold {
-                                Text("suggested")
-                                    .font(.caption2)
-                                    .foregroundStyle(.orange)
-                            }
-                        }
-                    }
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.verySmall) {
+                HStack(spacing: AppTheme.Spacing.small + 2) {
+                    Image(systemName: "books.vertical")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 20)
+                    Text("Album")
+                        .font(AppTheme.ScaledFont.calloutSemibold)
+                        .foregroundStyle(.secondary)
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
+                    menu
                 }
-                .contentShape(Rectangle())
+                linkRow(link, albumTitle: albumTitle)
             }
-            .buttonStyle(.plain)
-            .help("Open this lesson in its album")
-        } else if library.state == .needsFolder {
-            // Nothing until the saved folders have been checked, so the row
-            // doesn't flash one answer and then the other.
-            if hasAlbumFolder == false {
-                Text("No teaching albums set up yet.")
-                    .font(AppTheme.ScaledFont.caption)
+            .padding(.top, AppTheme.Spacing.verySmall)
+        }
+    }
+
+    private func linkRow(_ link: AlbumLink, albumTitle: String) -> some View {
+        Button {
+            appRouter.navigateToAlbumPage(albumID: link.albumID, pageIndex: link.pageIndex)
+        } label: {
+            HStack(spacing: AppTheme.Spacing.small) {
+                // Only rendered when the library is already open; the row
+                // reads fine without it.
+                if linkedAlbum != nil {
+                    AlbumPageThumbnail(albumID: link.albumID,
+                                       pageIndex: link.pageIndex, width: 38)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(link.lessonTitle ?? albumTitle)
+                        .font(AppTheme.ScaledFont.body)
+                        .multilineTextAlignment(.leading)
+                    Text("\(albumTitle) · p. \(link.pageIndex + 1)")
+                        .font(AppTheme.ScaledFont.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption)
                     .foregroundStyle(.tertiary)
-            } else if hasAlbumFolder == true {
-                findInAlbumsButton
             }
-        } else {
-            findInAlbumsButton
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .help("Open this lesson in its album")
     }
 
-    /// Opens the match sheet, which loads and indexes the albums itself.
-    private var findInAlbumsButton: some View {
-        Button("Find in Albums…") { showMatchSheet = true }
-            .font(AppTheme.ScaledFont.caption)
-            .buttonStyle(.plain)
-            .foregroundStyle(.tint)
-    }
-
-    @ViewBuilder
     private var menu: some View {
-        if link != nil {
-            Menu {
-                Button("Find a Different Page…") { showMatchSheet = true }
-                Button("Remove Link", role: .destructive) {
-                    LessonAlbumMatcher.unlink(lesson, in: context)
-                }
-            } label: {
-                Image(systemName: "ellipsis.circle")
-                    .foregroundStyle(.secondary)
+        Menu {
+            Button("Remove Link", role: .destructive) {
+                LessonAlbumLinks.unlink(lesson, in: context)
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .foregroundStyle(.secondary)
         }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
     }
 }
