@@ -16,9 +16,9 @@ struct ClassGridViewSwitchTests {
         return defaults
     }
 
-    @Test("Three views, named as the canvas names them, in order (Recall was taken out)")
+    @Test("The views, named as the canvas names them, in order (Recall was taken out)")
     func threeViews() {
-        #expect(ClassGridViewKind.allCases.map(\.title) == ["Checklist", "Three Years", "Children"])
+        #expect(ClassGridViewKind.allCases.map(\.title) == ["Checklist", "By Strand", "Three Years", "Children"])
         #expect(ClassGridViewKind.allCases.filter(\.allowsAllAreas) == [.threeYears, .children])
     }
 

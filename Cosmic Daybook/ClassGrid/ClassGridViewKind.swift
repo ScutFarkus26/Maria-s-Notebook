@@ -18,6 +18,7 @@ nonisolated enum ClassGridSearchTarget: Hashable, Sendable {
 
 nonisolated enum ClassGridViewKind: String, CaseIterable, Identifiable, Hashable, Sendable {
     case checklist
+    case byStrand
     case threeYears
     case children
 
@@ -27,20 +28,22 @@ nonisolated enum ClassGridViewKind: String, CaseIterable, Identifiable, Hashable
     var title: String {
         switch self {
         case .checklist: "Checklist"
+        case .byStrand: "By Strand"
         case .threeYears: "Three Years"
         case .children: "Children"
         }
     }
 
-    /// Whether the area menu offers "All areas". The Checklist always shows one
-    /// area; the other two can show the whole curriculum.
-    var allowsAllAreas: Bool { self != .checklist }
+    /// Whether the area menu offers "All areas". The Checklist and By Strand
+    /// always show one area; the others can show the whole curriculum.
+    var allowsAllAreas: Bool { self != .checklist && self != .byStrand }
 
     /// What the view's search field looks through, or nil where it shows none:
     /// Three Years has no field.
     func searchTarget(isRegular: Bool) -> ClassGridSearchTarget? {
         switch self {
         case .checklist: .lessons
+        case .byStrand: .children
         case .threeYears: nil
         case .children: .children
         }

@@ -45,7 +45,7 @@ final class ClassGridScope {
     /// The menu's title in `view`: the Checklist's one area, or the area (or
     /// "All areas") the others show.
     func menuTitle(for view: ClassGridViewKind) -> String {
-        if view == .checklist {
+        if !view.allowsAllAreas {
             let shown = checklistAreaToShow
             return shown.isEmpty ? "Area" : shown
         }
@@ -54,7 +54,7 @@ final class ClassGridScope {
 
     /// The menu's checked item in `view`.
     func menuSelection(for view: ClassGridViewKind) -> String? {
-        view == .checklist ? checklistAreaToShow : area
+        view.allowsAllAreas ? area : checklistAreaToShow
     }
 
     /// The area the Checklist opens on: the one picked anywhere in the grid,
@@ -95,7 +95,7 @@ final class ClassGridScope {
             let shown = checklistAreaToShow
             return shown.isEmpty ? "Search lessons" : "Search \(shown)"
         case .threeYears: return "Search lessons"
-        case .children: return "Search children"
+        case .byStrand, .children: return "Search children"
         }
     }
 

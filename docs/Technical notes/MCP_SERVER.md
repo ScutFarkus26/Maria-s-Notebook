@@ -182,7 +182,7 @@ answered questions about one subject became one tool. The cuts of 2026-11-21 and
 - **Tools with a `view`** (`MCPCombinedTools.swift`, `MCPNotebookTools+CombinedReads.swift`):
   `list_students` (`roster`, `snapshot`), `notebook_status` (`sync`, `recent_writes`),
   `albums` (`search`, `page`, `marks`), `class_progress` (`pending`, `ready`,
-  `mastery_candidates`, `missing_observations`), `list_todos` (`todos`,
+  `mastery_candidates`, `missing_observations`, `by_strand`), `list_todos` (`todos`,
   `open_follow_ups`), `families` (`guardians`) and
   `schedule_for_range` (`plan`, `unrecorded`, `meetings`). Every view is read-only and is the old
   tool unchanged: the other arguments go to that view's own handler, and a
@@ -309,6 +309,7 @@ zone is set it is the device's own (domain logic review A4, 2026-11-27):
 | `student_record` section `tracks` (was `student_tracks`) | `SequenceStandingLoader` over the student's presentation rows: one line per lesson sequence she has started |
 | `student_record` section `curriculum_map` (was `student_curriculum_map`) | `CurriculumMapLoader.snapshot` + `CurriculumMapEngine.cells(for:)` — the Three-Year View's cells for one child: Great Lessons, then every area with each key lesson's state (not presented / presented / chosen / repeated / mastered), dates, latest recall outcome, and the untouched-area list from `CurriculumMapSettings`. Sub-areas in the album's saved order; Year N counts school years from the configured start; a child's own copy of linked work counts, not a classmate's |
 | `class_curriculum_map` | the same engine over every enrolled child, for one lesson (or the best state across one area), grouped by state and ordered by enrollment year — the names to hand to `schedule_presentation`. An exact area name is tried before a lesson name; Year N and linked copies as in `student_curriculum_map` |
+| `class_progress` view `by_strand` (2026-12-04, plan "Library essentials", Step 7) | the Class Grid's By Strand view as text, from the same function that draws it (`ClassGridEngine.strandGrid` over `CurriculumMapLoader.snapshot`): for one area, its strands numbered in taught order with their lesson counts (notes for you and merged lessons are never in the snapshot), then a line per enrolled child (test students hidden, longest-enrolled first) with "3/8" per strand, lessons had by the Class Grid's ladder (a mastery mark counts). A star marks her current Up next strand, read as Up next reads it (`ClassGridStrandPicks.current` over `UpNextLoader.currentStrands`, upper elementary only), and the line ends with her next lesson in it or "no strand picked". Read only; a pick is `set_strand`. Tests: `ClassGridStrandsTests` |
 
 Deletes are deliberately not exposed, with one exception:
 `remove_student_from_work` takes a child off a work item, which on a linked

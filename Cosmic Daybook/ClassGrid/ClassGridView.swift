@@ -160,6 +160,7 @@ struct ClassGridView: View {
     private var content: some View {
         switch selection {
         case .checklist: ClassGridChecklistView()
+        case .byStrand: ClassGridStrandsView()
         case .threeYears: ClassGridYearsView()
         case .children: ClassGridChildrenView()
         }
@@ -251,7 +252,7 @@ private struct ClassGridCompactScopeRow<AreaMenu: View>: View {
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
             switch view {
-            case .checklist, .children:
+            case .checklist, .byStrand, .children:
                 DebouncedSearchField(
                     view == .checklist ? "Filter lessons" : "Search children",
                     text: $scope.searchText,

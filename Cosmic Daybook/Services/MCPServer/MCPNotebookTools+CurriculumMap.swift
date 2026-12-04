@@ -152,7 +152,7 @@ extension MCPNotebookTools {
     }
 
     /// Longest-enrolled first, so the cohorts read as bands; name within a cohort.
-    private static func enrollmentOrder(_ lhs: CurriculumStudentRef, _ rhs: CurriculumStudentRef) -> Bool {
+    static func enrollmentOrder(_ lhs: CurriculumStudentRef, _ rhs: CurriculumStudentRef) -> Bool {
         switch (lhs.dateStarted, rhs.dateStarted) {
         case let (l?, r?) where l != r: return l < r
         case (nil, .some): return false
