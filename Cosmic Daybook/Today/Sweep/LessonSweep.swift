@@ -56,8 +56,13 @@ enum LessonSweep {
     static let lookBackDays = 120
 
     /// Every unanswered plan dated today or earlier (back `lookBackDays`):
-    /// not given, naming a child.
-    static func unanswered(today: Date, context: NSManagedObjectContext) -> [CDLessonAssignment] {
+    /// not given, naming a child. A plan Danny already answered "Not given"
+    /// in Up next's old "Given or not?" (`UpNextLedger.notGivenPlans`, nil
+    /// reads the synced ledger) counts as answered and stays out.
+    static func unanswered(
+        today: Date, notGiven: Set<String>? = nil, context: NSManagedObjectContext
+    ) -> [CDLessonAssignment] {
+        let answered = notGiven ?? UpNextLedger.synced.notGivenPlans
         let calendar = AppCalendar.shared
         let start = calendar.startOfDay(for: today)
         guard let end = calendar.date(byAdding: .day, value: 1, to: start),
@@ -69,6 +74,7 @@ enum LessonSweep {
         request.sortDescriptors = [NSSortDescriptor(keyPath: \CDLessonAssignment.scheduledFor, ascending: true)]
         return context.safeFetch(request).filter {
             !$0.isDeleted && !$0.isGiven && !$0.resolvedStudentIDs.isEmpty && $0.scheduledFor != nil
+                && !answered.contains($0.id?.uuidString ?? "")
         }
     }
 

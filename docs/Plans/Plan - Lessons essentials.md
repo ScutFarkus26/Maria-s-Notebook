@@ -66,7 +66,7 @@ Every lesson not yet given has Given on its row (open and compact), and tapping 
 
 ### 4. End-of-day sweep (`Today/Sweep/`, board 3)
 
-"Before you go: N lessons not answered", opened from a line at the top of Today's lessons and from a `cosmicdaybook://sweep` link the 3:45 chat can give. Every plan dated today or earlier (back 120 days) that wasn't given, grouped by day, no cap. "Given, all had it" (records everyone there that day) or "Given…" when someone was absent (opens the Given sheet set to that day), and "Back to Next up" (takes the date off; never closes or deletes). Replaces Up next's "Given or not?".
+"Before you go: N lessons not answered", opened from a line at the top of Today's lessons and from a `cosmicdaybook://sweep` link the 3:45 chat can give. Every plan dated today or earlier (back 120 days) that wasn't given, grouped by day, no cap. "Given, all had it" (records everyone there that day) or "Given…" when someone was absent (opens the Given sheet set to that day), and "Back to Next up" (takes the date off; never closes or deletes). Replaces Up next's "Given or not?"; a plan already answered "Not given" there counts as answered and stays out.
 
 ### 5. Next up stays undated
 
@@ -74,7 +74,7 @@ Up next already writes only today's picks, on the Mac, and its engine already st
 
 ### 6. Weekly look (`Planning/UpNext/UpNextWeeklyLook.swift`, board 4)
 
-In the Up next week grid, not a screen of its own. A "This week / Days since" switch: Days since puts in each cell the school days since that child's last lesson in the subject (green under a week, orange from five, red from ten or none in the days the line keeps). Under the grid, two lists answered in one tap through `LessonRecorder.settle`: "Practice older than 3 weeks" (open practice set 21 days or more ago, with Still going / Done / Mastered) and "Mastered?" (open practice on a lesson she has since moved past in its strand, with Not yet / Mastered). Anything answered or touched in the last 7 days stays quiet. Untagged work counts as practice, as it does everywhere else.
+In the Up next week grid, not a screen of its own. A "This week / Days since" switch: Days since puts in each cell the school days since that child's last lesson in the subject (green under a week, orange from five, red from ten or none in the days the line keeps). Days since looks back six weeks of school days (`schoolDays(before:)`, one pair of fetches), not the line's own few days, so a child missed for two weeks shows it. Under the grid, two lists answered in one tap through `LessonRecorder.settle`: "Practice older than 3 weeks" (open practice set 21 days or more ago, with Still going / Done / Mastered) and "Mastered?" (open practice on a lesson she has since moved past in its strand, with Not yet / Mastered). Anything answered or touched in the last 7 days stays quiet. Untagged work counts as practice, as it does everywhere else.
 
 ### 7. One next-lesson rule; the record and lesson reads
 
@@ -94,7 +94,7 @@ Not started: `library-essentials` has no model version (its branch changes no `.
 - [x] 4. End-of-day sweep replaces "Given or not?"; the 3:45 chat can open it with `cosmicdaybook://sweep` (the chat's prompt lives outside this repo: add the link there)
 - [x] 5. Today holds what's accepted; Next up panel; daily limit on Up next's adds
 - [x] 6. Weekly look in the Up next week grid
-- [x] 7. One next-lesson rule; one shared cached record index (Up next's load off the main thread left for later, see Design › 7)
+- [ ] 7. One next-lesson rule and one shared cached record index: done. Up next's load off the main thread: not done (see Design › 7)
 - [ ] 8. Schema: outcome on the per-child record; Up next marks as synced records. **Stopped:** `library-essentials` has no model version yet (see Design › 8)
 - [x] Builds, full suites, pictures, summary (below)
 
@@ -112,14 +112,15 @@ What changed, in plain words:
 
 Checked:
 
-- Mac and iOS builds have no new warnings.
-- The whole notebook suite passed on 2026-12-04: 5213 tests in 853 suites.
+- Mac (Debug and Release) and iOS builds have no new warnings.
+- The whole notebook suite passed on 2026-12-04: 5218 tests in 854 suites.
 - The Daybook Assistant built and passed its whole suite on its iOS 26.5 iPhone SE: 663 tests in 93 suites.
-- Pictures are in `docs/Pictures/Lessons essentials/`: the sweep line with Next up, and the weekly look. The Given sheet and the sweep sheet are forms, which can't be drawn this way, so they were not checked on screen. Try them on the Sample Class.
+- Pictures are in `docs/Pictures/Lessons essentials/`: the sweep line with Next up, and the weekly look. The Given sheet, the sweep sheet, the new row buttons and the grid's Days since switch were not seen on screen (forms draw blank in a test): try them on the Sample Class before merging ([Tide row](tide://box/Areas/App%20Development/Cosmic%20Daybook/To%20do.md?text=Before%20merging%20lessons-essentials%2C%20try%20it%20on%20the%20Sample%20Class%3A%20the%20Given%20sheet%20%28Had%20it%20%2F%20Not%20ready%20%2F%20Absent%2C%20Practising%2C%20Mastered%2C%20a%20big%20group%29%2C%20Given%20on%20Today%27s%20rows%2C%20Before%20you%20go%2C%20Next%20up%2C%20and%20Days%20since%20in%20the%20Up%20next%20week%20grid)).
 
 Not done:
 
 - Step 8 (schema) waits for `library-essentials`' model version.
-- Up next still loads on the main thread.
-- The 3:45 chat's prompt (outside this repo) needs the `cosmicdaybook://sweep` link added.
+- Up next still loads on the main thread (step 7 is partial there).
+- Add to Today has no daily limit of its own; the limit lives in Up next's engine and the day check line, which still say when a day is over it.
+- The 3:45 chat's prompt (outside this repo) needs the `cosmicdaybook://sweep` link added ([Tide row](tide://box/Areas/App%20Development/Cosmic%20Daybook/To%20do.md?text=Add%20the%20cosmicdaybook%3A%2F%2Fsweep%20link%20to%20the%203%3A45%20End%20of%20the%20school%20day%20chat%2C%20so%20it%20opens%20Before%20you%20go)).
 - The 35 unrecorded plans were not touched.

@@ -5,11 +5,13 @@
 //  The recorder's Undo (plan "Lessons essentials", step 1): what one `give`
 //  changed, kept as values so it can be taken back after the save.
 //
-//  An `UndoManager` can't carry this past `give`: a context drops every
-//  action it registered on a manager the moment the manager is swapped back
-//  out, so a kept manager had nothing left to undo. This keeps what the
-//  write inserted, each changed object's saved values, and each deleted
-//  object's values, read just before the save.
+//  An `UndoManager` kept past `give` didn't work: once `give` put the
+//  context's own manager back, the kept one had nothing it could undo
+//  (most likely the context takes its actions off a manager it is detached
+//  from). This keeps what the write inserted, each changed object's saved
+//  values, and each deleted object's attributes (not its relationships),
+//  read just before the save. `LessonRecorderUndoTests` checks every
+//  entity's row count comes back after a Given that touches everything.
 //
 
 import CoreData

@@ -25,6 +25,7 @@ struct UpNextWeekGridView: View {
     @State private var markingReady: UpNextStrandPick?
     @State private var showsDaysSince = false
     @State private var practice = UpNextWeeklyLook.PracticeLists()
+    @State private var schoolDays: [Date] = []
     @State private var failure: String?
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dependencies) private var dependencies
@@ -58,9 +59,10 @@ struct UpNextWeekGridView: View {
                                     if showsDaysSince, let input = model.loaded?.input {
                                         UpNextDaysSinceCell(
                                             days: UpNextWeeklyLook.daysSince(
-                                                child: child.id, subject: subject, input: input
+                                                child: child.id, subject: subject, input: input,
+                                                schoolDays: schoolDays
                                             ),
-                                            window: input.pastSchoolDays.count
+                                            window: schoolDays.count
                                         )
                                     } else {
                                         UpNextGridCellView(cell: model.result?.grid[child.id]?[subject] ?? .pickStrand)
@@ -82,6 +84,8 @@ struct UpNextWeekGridView: View {
                     .padding([.horizontal, .bottom])
             }
             .onAppear(perform: loadPractice)
+            // Up next may finish loading after the grid opens.
+            .onChange(of: model.loaded?.input.today) { loadPractice() }
             .navigationTitle("Week grid")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Back to Up next", action: onClose) }
@@ -101,6 +105,7 @@ struct UpNextWeekGridView: View {
     private func loadPractice() {
         guard let input = model.loaded?.input else { return }
         practice = UpNextWeeklyLook.practice(input: input, context: viewContext)
+        schoolDays = UpNextWeeklyLook.schoolDays(before: input.today, context: viewContext)
     }
 
     /// Still going / Not yet, Done, Mastered on a practice row, saved at once.

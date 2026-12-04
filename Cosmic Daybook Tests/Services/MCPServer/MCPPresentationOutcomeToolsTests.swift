@@ -123,6 +123,40 @@ struct MCPPresentationOutcomeToolsTests {
         #expect(notes.count == 1)
     }
 
+    @Test("not_ready and absent children are left off the record and keep their plan")
+    func notReadyKeepsHerPlan() async throws {
+        let (tools, context) = try makeTools()
+        let lesson = CoreDataTestHelpers.seedLesson(
+            in: context, name: "Bead Frame", area: "Math", sequence: "Operations"
+        )
+        let ora = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ora", lastName: "Levi")
+        let etty = CoreDataTestHelpers.seedStudent(in: context, firstName: "Etty", lastName: "Klein")
+        let dina = CoreDataTestHelpers.seedStudent(in: context, firstName: "Dina", lastName: "Oz")
+        _ = PresentationFactory.makeScheduled(
+            lesson: lesson, students: [ora, etty, dina], scheduledFor: AppCalendar.startOfDay(Date()), context: context
+        )
+        CoreDataTestHelpers.save(context)
+        let dinaID = try #require(dina.id)
+        let ettyID = try #require(etty.id)
+
+        let output = try await tool(named: "record_presentation", in: tools).handler([
+            "lesson": .string("Bead Frame"),
+            "student_names": .array([.string("Ora"), .string("Etty"), .string("Dina")]),
+            "student_observations": .array([
+                .object(["student": .string("Dina"), "follow_up": .string("not_ready")]),
+                .object(["student": .string("Etty"), "follow_up": .string("absent")])
+            ])
+        ])
+        #expect(output.contains("Not recorded, still planned"))
+
+        let all = presentations(in: context).filter { !$0.isDeleted }
+        let given = all.filter(\.isPresented)
+        #expect(given.flatMap(\.resolvedStudentIDs) == [try #require(ora.id)])
+        let waiting = all.filter { !$0.isPresented }.flatMap(\.resolvedStudentIDs)
+        #expect(Set(waiting).isSuperset(of: [dinaID, ettyID]))
+        #expect(works(in: context).isEmpty)
+    }
+
     @Test("an unknown follow_up value is refused and nothing is written")
     func unknownFollowUpIsRefused() async throws {
         let (tools, context) = try makeTools()

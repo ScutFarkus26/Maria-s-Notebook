@@ -64,6 +64,19 @@ struct LessonSweepTests {
         #expect(LessonSweep.title(count: 2) == "Before you go: 2 lessons not answered")
     }
 
+    @Test("A plan already answered Not given in Up next's old question stays out of the sweep")
+    func oldNotGivenStaysOut() throws {
+        let fixture = try makeFixture()
+        let answered = plan(fixture, on: fixture.yesterday, [fixture.ava])
+        let open = plan(fixture, on: fixture.yesterday, [fixture.ben])
+        try fixture.context.save()
+        let notGiven: Set<String> = [try #require(answered.id).uuidString]
+
+        let left = LessonSweep.unanswered(today: fixture.today, notGiven: notGiven, context: fixture.context)
+        #expect(left.map(\.objectID) == [open.objectID])
+        #expect(!answered.isDeleted && answered.scheduledFor != nil)
+    }
+
     @Test("Given, all had it records it on the plan's own day")
     func sweepGivenOnItsDay() throws {
         let fixture = try makeFixture()

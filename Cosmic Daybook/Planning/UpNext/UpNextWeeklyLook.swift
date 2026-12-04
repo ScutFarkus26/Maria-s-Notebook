@@ -54,20 +54,42 @@ enum UpNextWeeklyLook {
     static let oldAfterDays = 21
     /// An answer (Still going, Not yet) quiets a row for this long.
     static let quietDays = 7
+    /// How far back Days since looks, in calendar days (about six school
+    /// weeks); older than that shows "Over N days".
+    static let lookBackDays = 42
 
     // MARK: - Days since
 
     /// School days since `child`'s last lesson in `subject`: 0 when she had
-    /// one today, nil when none falls in the days the line keeps
-    /// (`UpNextInput.pastSchoolDays`).
-    static func daysSince(child: String, subject: UpNextSubject, input: UpNextInput) -> Int? {
+    /// one today, nil when none falls in `schoolDays` (the school days before
+    /// today, oldest first: `schoolDays(before:context:)`, which looks further
+    /// back than the line's own few days in `UpNextInput.pastSchoolDays`).
+    static func daysSince(
+        child: String, subject: UpNextSubject, input: UpNextInput, schoolDays: [Date]
+    ) -> Int? {
         let days = (input.given[child] ?? [:]).flatMap { lessonID, days in
             input.lessons[lessonID]?.subject == subject ? days : []
         }
         guard let latest = days.max() else { return nil }
         if latest >= input.today { return 0 }
-        guard let first = input.pastSchoolDays.first, latest >= first else { return nil }
-        return input.pastSchoolDays.filter { $0 >= latest }.count
+        guard let first = schoolDays.first, latest >= first else { return nil }
+        return schoolDays.filter { $0 >= latest }.count
+    }
+
+    /// The school days in the `lookBackDays` before `today`, oldest first,
+    /// read with one pair of fetches (`SchoolDayChecker.nonSchoolDaySet`).
+    static func schoolDays(before today: Date, context: NSManagedObjectContext) -> [Date] {
+        let calendar = AppCalendar.shared
+        let end = calendar.startOfDay(for: today)
+        guard let start = calendar.date(byAdding: .day, value: -lookBackDays, to: end) else { return [] }
+        let off = SchoolDayChecker.nonSchoolDaySet(in: start..<end, using: context, calendar: calendar)
+        var days: [Date] = []
+        var cursor = start
+        while cursor < end {
+            if !off.contains(cursor) { days.append(cursor) }
+            cursor = AppCalendar.dayStart(after: cursor, calendar: calendar)
+        }
+        return days
     }
 
     // MARK: - Practice
