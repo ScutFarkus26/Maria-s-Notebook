@@ -1,5 +1,5 @@
 // StudentSequenceDetailSheet.swift
-// Modal opened when the user taps a student's sequence row in the Progress dashboard.
+// Modal opened from a child's cell in the Class Grid's By Strand view (once the Progress dashboard's).
 // Three tabs: Work, Presentations, and Notes — all scoped to this student in this
 // (subject, area) sequence. Data loading lives in StudentSequenceDetailLoader; row
 // views live in StudentSequenceDetailRows.

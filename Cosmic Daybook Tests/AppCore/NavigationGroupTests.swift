@@ -156,8 +156,8 @@ struct NavigationGroupTests {
         "A retired row restores to the screen that replaced it, on its view",
         arguments: [
             ("logs", NavigationItem.notes, ScreenLanding?.none),
-            ("curriculumMap", .planningChecklist, .classGrid(.threeYears)),
-            ("progressDashboard", .planningChecklist, .classGrid(.children)),
+            ("curriculumMap", .planningChecklist, .classGrid(.byStrand)),
+            ("progressDashboard", .planningChecklist, .classGrid(.byStrand)),
             ("lessonRecall", .planningChecklist, nil),
             ("planningChecklist", .planningChecklist, nil),
             ("parshaCalendar", .thisWeeksParsha, .parshaYearList),
@@ -192,7 +192,7 @@ struct NavigationGroupTests {
         router.navigateTo(.curriculumMap)
         #expect(router.selectedNavItem == .curriculumMap)
         #expect(router.takePendingNavItem() == .planningChecklist)
-        #expect(router.screenLanding == .classGrid(.threeYears))
+        #expect(router.screenLanding == .classGrid(.byStrand))
         // A screen asking for another landing doesn't take the Class Grid's.
         #expect(router.consumeScreenLanding { landing -> Bool? in
             if case .parshaYearList = landing { return true }
@@ -201,7 +201,7 @@ struct NavigationGroupTests {
         #expect(router.consumeScreenLanding { landing -> ClassGridViewKind? in
             if case .classGrid(let view) = landing { return view }
             return nil
-        } == .threeYears)
+        } == .byStrand)
         #expect(router.screenLanding == nil)
 
         router.navigateTo(.notes)

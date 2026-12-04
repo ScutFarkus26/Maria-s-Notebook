@@ -42,11 +42,6 @@ struct StudentProgressFix1103S2 {
             )
         }
 
-        func childrenCard(for student: CDStudent) -> StudentProgressionCard? {
-            let model = ClassGridChildrenModel()
-            model.loadData(context: context)
-            return model.studentCards.first { $0.id == student.id }
-        }
     }
 
     private func makeFixture(
@@ -176,32 +171,11 @@ struct StudentProgressFix1103S2 {
             try yearPlanEntry(fixture.ben, fixture.chains[0], status: .skipped, in: context)
         }
 
-        let card = try #require(fixture.childrenCard(for: fixture.maya))
-        let pills = try #require(card.subjects.first?.sequences.first?.pills)
-        #expect(pills.map(\.status) == [.presented, .planned, .notReady, .notReady])
-
-        // The timeline says Planned too, so it no longer offers Plan Lesson on Chain 1
+        // The timeline says Planned, so it no longer offers Plan Lesson on Chain 1
         // (which scheduled it silently onto the entry's day): Chain 2 is next.
         let timeline = fixture.timeline()
         #expect(timeline.nodes.map(\.status.label) == ["Presented", "Planned", "Not Started", "Not Started"])
         #expect(timeline.nodes.map(\.isNext) == [false, false, true, false])
-    }
-
-    @Test("#28: a sequence where her only record is a mastery mark is on her Children card")
-    func masteryMarkCountsAsActivity() throws {
-        let fixture = try makeFixture { fixture in
-            let mark = CDLessonPresentation(context: fixture.context)
-            mark.studentID = try fixture.mayaID().uuidString
-            mark.lessonID = try fixture.lessonID(0).uuidString
-            mark.state = .proficient
-            mark.masteredAt = Date()
-        }
-
-        let card = try #require(fixture.childrenCard(for: fixture.maya))
-        let sequence = try #require(card.subjects.first?.sequences.first)
-        #expect(sequence.sequence == "Chains")
-        #expect(sequence.pills.first?.status == .mastered)
-        #expect(fixture.childrenCard(for: fixture.ben) == nil)
     }
 
     // MARK: - #29 The Progress card's Next Lesson

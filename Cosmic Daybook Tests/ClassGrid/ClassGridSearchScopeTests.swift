@@ -2,9 +2,9 @@ import Foundation
 import Testing
 @testable import CosmicDaybook
 
-/// The Class Grid's search (Phase 12 review, 2026-10-19): a view with no field
-/// ignores it and keeps it for the way back, and a field that looks through
-/// something else starts empty, so a child's name never becomes a lesson search.
+/// The Class Grid's search (Phase 12 review, 2026-10-19): a field that looks
+/// through something else starts empty, so a child's name never becomes a
+/// lesson search.
 @Suite("Class Grid search scope")
 @MainActor
 struct ClassGridSearchScopeTests {
@@ -18,40 +18,18 @@ struct ClassGridSearchScopeTests {
         return scope
     }
 
-    @Test("Three Years has no field, so it ignores a lesson search and the Checklist gets it back")
-    func threeYearsIgnoresAndKeeps() throws {
-        let scope = try scope(openingOn: .checklist)
-        scope.searchText = "Stamp"
-        scope.viewDidChange(to: .threeYears, isRegular: true)
-        #expect(scope.query(for: .threeYears, isRegular: true).isEmpty)
-        #expect(scope.searchText == "Stamp")
-        scope.viewDidChange(to: .checklist, isRegular: true)
-        #expect(scope.query(for: .checklist, isRegular: true) == "Stamp")
-    }
-
-    @Test("A child's name typed in Children doesn't become a lesson search on the Checklist")
+    @Test("A child's name typed in By Strand doesn't become a lesson search on the Checklist")
     func childSearchClearsOnChecklist() throws {
-        let scope = try scope(openingOn: .children)
+        let scope = try scope(openingOn: .byStrand)
         scope.searchText = "Maya"
         scope.viewDidChange(to: .checklist, isRegular: true)
         #expect(scope.searchText.isEmpty)
     }
 
-    @Test("Through Three Years and back to Children, a child search still clears on the Checklist")
-    func targetSurvivesAFieldlessView() throws {
-        let scope = try scope(openingOn: .children)
-        scope.searchText = "Maya"
-        scope.viewDidChange(to: .threeYears, isRegular: true)
-        #expect(scope.searchText == "Maya")
-        scope.viewDidChange(to: .checklist, isRegular: true)
-        #expect(scope.searchText.isEmpty)
-    }
-
-    @Test("Only views that show a field have a search target")
+    @Test("The Checklist searches lessons, By Strand children")
     func searchTargets() {
         #expect(ClassGridViewKind.checklist.searchTarget(isRegular: false) == .lessons)
-        #expect(ClassGridViewKind.threeYears.searchTarget(isRegular: true) == nil)
-        #expect(ClassGridViewKind.children.searchTarget(isRegular: false) == .children)
+        #expect(ClassGridViewKind.byStrand.searchTarget(isRegular: true) == .children)
     }
 
     @Test("The grid opens on All marks, and the Checklist's lens is kept while another view shows")
@@ -59,7 +37,7 @@ struct ClassGridSearchScopeTests {
         let scope = try scope(openingOn: .checklist)
         #expect(scope.checklistLens == .allMarks)
         scope.checklistLens = .ready
-        scope.viewDidChange(to: .children, isRegular: true)
+        scope.viewDidChange(to: .byStrand, isRegular: true)
         #expect(scope.checklistLens == .ready)
     }
 }

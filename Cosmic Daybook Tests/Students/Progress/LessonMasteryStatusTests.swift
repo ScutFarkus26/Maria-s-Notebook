@@ -100,21 +100,6 @@ struct LessonMasteryStatusTests {
         #expect(CoreDataTestHelpers.save(seeded.context))
     }
 
-    private func dashboardStatus(_ seeded: Seeded) throws -> ChecklistDisplayStatus {
-        let dashboard = ClassGridChildrenModel()
-        dashboard.loadData(context: seeded.context)
-        let pill = try #require(dashboard.studentCards.first?.subjects.first?.sequences.first?.pills.first)
-        return pill.status
-    }
-
-    @Test("The Class Grid's Children view waits for the mastery mark")
-    func dashboardWaitsForMark() throws {
-        let seeded = try seedClosedWork()
-        #expect(try dashboardStatus(seeded) == .reviewing)
-        try addMark(seeded)
-        #expect(try dashboardStatus(seeded) == .mastered)
-    }
-
     @Test("The track timeline waits for the mastery mark, and counts only marks")
     func timelineWaitsForMark() throws {
         let seeded = try seedClosedWork()

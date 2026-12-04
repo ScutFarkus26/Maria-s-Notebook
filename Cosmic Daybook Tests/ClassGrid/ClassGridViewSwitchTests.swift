@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import CosmicDaybook
 
-/// The Class Grid's one screen with four views: the switch, the old destinations
-/// opening it on their view, and the area, search and children filter carrying
+/// The Class Grid's one screen with two views: the switch, the old destinations
+/// opening it on By Strand, and the area, search and children filter carrying
 /// across views (`ClassGridScope`).
 @Suite("Class Grid view switch")
 @MainActor
@@ -16,55 +16,46 @@ struct ClassGridViewSwitchTests {
         return defaults
     }
 
-    @Test("The views, named as the canvas names them, in order (Recall was taken out)")
-    func threeViews() {
-        #expect(ClassGridViewKind.allCases.map(\.title) == ["Checklist", "By Strand", "Three Years", "Children"])
-        #expect(ClassGridViewKind.allCases.filter(\.allowsAllAreas) == [.threeYears, .children])
+    @Test("Two views, Checklist and By Strand (Three Years and Children folded into By Strand)")
+    func twoViews() {
+        #expect(ClassGridViewKind.allCases.map(\.title) == ["Checklist", "By Strand"])
+        #expect(ClassGridViewKind.allCases.map(\.rawValue) == ["checklist", "byStrand"])
     }
 
-    @Test("Each old destination opens the Class Grid on its view")
+    @Test("Each old destination opens the Class Grid on its view, Three-Year View and Progress on By Strand")
     func destinationsOpenTheirView() {
         #expect(ClassGridViewKind.opening(.planningChecklist) == .checklist)
-        #expect(ClassGridViewKind.opening(.curriculumMap) == .threeYears)
-        #expect(ClassGridViewKind.opening(.progressDashboard) == .children)
+        #expect(ClassGridViewKind.opening(.curriculumMap) == .byStrand)
+        #expect(ClassGridViewKind.opening(.progressDashboard) == .byStrand)
         #expect(ClassGridViewKind.opening(.lessonRecall) == nil)
         #expect(ClassGridViewKind.opening(.today) == nil)
 
         #expect(ClassAreaChecklistView().initialView == .checklist)
-        #expect(ClassGridView(initialView: .children).initialView == .children)
+        #expect(ClassGridView(initialView: .byStrand).initialView == .byStrand)
         #expect(ClassGridView().initialView == .checklist)
     }
 
-    @Test("The Checklist keeps its remembered area; the other views open on All areas")
+    @Test("Both views open on the Checklist's remembered area")
     func checklistKeepsItsArea() throws {
         let defaults = try isolatedDefaults()
         defaults.set("Geometry", forKey: UserDefaultsKeys.checklistSelectedArea)
         let scope = ClassGridScope(defaults: defaults)
 
         #expect(scope.area == nil)
-        #expect(scope.menuTitle(for: .checklist) == "Geometry")
-        #expect(scope.menuSelection(for: .checklist) == "Geometry")
-        #expect(scope.menuTitle(for: .threeYears) == "All areas")
-        #expect(scope.menuSelection(for: .children) == nil)
+        #expect(scope.menuTitle == "Geometry")
+        #expect(scope.checklistAreaToShow == "Geometry")
         #expect(scope.searchPrompt(for: .checklist) == "Search Geometry")
-        #expect(scope.searchPrompt(for: .children) == "Search children")
+        #expect(scope.searchPrompt(for: .byStrand) == "Search children")
     }
 
-    @Test("An area picked in any view carries to the others, the Checklist included")
+    @Test("An area picked in either view is the other's, and the Checklist remembers it")
     func areaCarriesAcross() throws {
         let defaults = try isolatedDefaults()
         let scope = ClassGridScope(defaults: defaults)
 
         scope.pick(area: "Math")
-        #expect(scope.menuTitle(for: .threeYears) == "Math")
-        #expect(scope.menuTitle(for: .children) == "Math")
+        #expect(scope.menuTitle == "Math")
         #expect(scope.checklistAreaToShow == "Math")
-        #expect(defaults.string(forKey: UserDefaultsKeys.checklistSelectedArea) == "Math")
-
-        // "All areas" elsewhere leaves the Checklist on the area it last showed.
-        scope.pick(area: nil)
-        #expect(scope.menuTitle(for: .children) == "All areas")
-        #expect(scope.menuTitle(for: .checklist) == "Math")
         #expect(defaults.string(forKey: UserDefaultsKeys.checklistSelectedArea) == "Math")
     }
 
@@ -74,11 +65,10 @@ struct ClassGridViewSwitchTests {
         let scope = ClassGridScope(defaults: defaults)
 
         scope.checklistDidShow(area: "Language")
-        // With All areas showing elsewhere, the other views stay on All areas…
         #expect(scope.area == nil)
-        #expect(scope.menuTitle(for: .checklist) == "Language")
+        #expect(scope.menuTitle == "Language")
 
-        // …but a picked area follows the Checklist to its new one.
+        // A picked area follows the Checklist to its new one.
         scope.pick(area: "Math")
         scope.checklistDidShow(area: "Geometry")
         #expect(scope.area == "Geometry")

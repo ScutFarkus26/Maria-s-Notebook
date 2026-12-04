@@ -82,7 +82,7 @@ Cosmic Daybook/
 │
 ├── Albums/           # Teaching-album PDFs: Library/, Search/, Detail/, LessonLinks/
 ├── BookClub/         # Book club sessions (shown in Clubs & Projects) and packets (shown in Resources)
-├── ClassGrid/        # The Class Grid: Checklist, Three Years, Children and Recall views over one engine (Engine/)
+├── ClassGrid/        # The Class Grid: Checklist and By Strand views over one engine (Engine/)
 ├── ClassroomJobs/    # Classroom jobs and job assignments
 ├── CurriculumMap/    # Per-child Three-Year View (on the student page) and the loader/store/types the Class Grid reads
 ├── GoingOut/         # Going Out planning

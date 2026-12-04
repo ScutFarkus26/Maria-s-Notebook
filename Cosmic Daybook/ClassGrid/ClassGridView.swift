@@ -1,22 +1,23 @@
 // ClassGridView.swift
 // The Class Grid (Simplify the app, Phase 5; canvas approved 2026-10-18): one
-// screen with three views of the class against the curriculum.
+// screen with two views of the class against the curriculum.
 //
-//   Checklist    the Checklist's grid and every tool it had
-//   Three Years  the class Three-Year View: children by year in class
-//   Children     the Progress Dashboard: one row per child, a strip per sequence
+//   Checklist  the Checklist's grid and every tool it had
+//   By Strand  a row per child, a column per strand: where each child is in
+//              each strand, and her Up next strand (plan "Library essentials",
+//              Step 7)
 //
-// (Recall, the old Lesson Recall, was taken out on 2026-11-21.)
+// Three Years and Children folded into By Strand on 2026-12-04; Recall, the old
+// Lesson Recall, was taken out on 2026-11-21.
 //
 // The view switch is a segmented control in the Mac toolbar and tabs under the
 // title on iPad and iPhone. The area menu, the search and the children filter
 // belong to the screen, so they carry across views (`ClassGridScope`); the
-// search carries only between fields that look through the same thing, and a
-// view with no field ignores it. Each view adds its own tools (the Checklist's
-// lens, Three Years' sequence menu and Key / All).
+// search carries only between fields that look through the same thing. The
+// Checklist adds its own tools (its lens).
 //
 // It opens at the Checklist's destination. The Three-Year View and Progress
-// Dashboard destinations open it on their view (ClassGridDestinations.swift).
+// Dashboard destinations open it on By Strand (ClassGridDestinations.swift).
 
 import CoreData
 import SwiftUI
@@ -68,7 +69,7 @@ struct ClassGridView: View {
                 if area != nil { selection = .checklist }
             }
             // A retired row (Three-Year View, Progress Dashboard) opens the
-            // grid on its view.
+            // grid on By Strand.
             .onChange(of: appRouter.screenLanding, initial: true) { _, _ in
                 if let view = appRouter.consumeScreenLanding(where: { landing -> ClassGridViewKind? in
                     if case .classGrid(let view) = landing { return view }
@@ -161,8 +162,6 @@ struct ClassGridView: View {
         switch selection {
         case .checklist: ClassGridChecklistView()
         case .byStrand: ClassGridStrandsView()
-        case .threeYears: ClassGridYearsView()
-        case .children: ClassGridChildrenView()
         }
     }
 
@@ -178,18 +177,13 @@ struct ClassGridView: View {
         .accessibilityLabel("View")
     }
 
-    /// "Math ⌄": the area every view shows. The Checklist shows one area; the
-    /// other views can show them all.
+    /// "Math ⌄": the one area both views show.
     private var areaMenu: some View {
-        let view = selection
-        return Menu {
+        Menu {
             Picker("Area", selection: Binding(
-                get: { scope.menuSelection(for: view) },
+                get: { String?.some(scope.checklistAreaToShow) },
                 set: { scope.pick(area: $0) }
             )) {
-                if view.allowsAllAreas {
-                    Text("All areas").tag(String?.none)
-                }
                 ForEach(scope.areas, id: \.self) { area in
                     Text(area).tag(String?.some(area))
                 }
@@ -197,7 +191,7 @@ struct ClassGridView: View {
             .pickerStyle(.inline)
         } label: {
             HStack(spacing: 5) {
-                Text(scope.menuTitle(for: view))
+                Text(scope.menuTitle)
                     .fontWeight(.semibold)
                     .lineLimit(1)
                 Image(systemName: "chevron.down")
@@ -208,7 +202,7 @@ struct ClassGridView: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .help("Choose a curriculum area")
-        .accessibilityLabel("Curriculum area: \(scope.menuTitle(for: view))")
+        .accessibilityLabel("Curriculum area: \(scope.menuTitle)")
     }
 
     private var childrenFilter: some View {
@@ -223,23 +217,19 @@ struct ClassGridView: View {
 // MARK: - Search
 
 /// The toolbar search field on the Mac and iPad, bound to the grid's one search
-/// text. Three Years has no search on the canvas, so the field goes there.
+/// text.
 private struct ClassGridSearch: ViewModifier {
     let view: ClassGridViewKind
     @Bindable var scope: ClassGridScope
 
     func body(content: Content) -> some View {
-        if view == .threeYears {
-            content
-        } else {
-            content.searchable(text: $scope.searchText, prompt: Text(scope.searchPrompt(for: view)))
-        }
+        content.searchable(text: $scope.searchText, prompt: Text(scope.searchPrompt(for: view)))
     }
 }
 
 #if os(iOS)
 /// The iPhone's row under the title: the area menu, then the view's search
-/// field, or Three Years' caption.
+/// field.
 private struct ClassGridCompactScopeRow<AreaMenu: View>: View {
     let view: ClassGridViewKind
     @ViewBuilder let areaMenu: () -> AreaMenu
@@ -251,22 +241,14 @@ private struct ClassGridCompactScopeRow<AreaMenu: View>: View {
             areaMenu()
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
-            switch view {
-            case .checklist, .byStrand, .children:
-                DebouncedSearchField(
-                    view == .checklist ? "Filter lessons" : "Search children",
-                    text: $scope.searchText,
-                    onDebouncedChange: { _ in }
-                )
-                .padding(.horizontal, 9)
-                .frame(height: 32)
-                .background(Color.primary.opacity(UIConstants.OpacityConstants.faint), in: .rect(cornerRadius: 10))
-            case .threeYears:
-                Text("Furthest mark · oldest first")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-            }
+            DebouncedSearchField(
+                view == .checklist ? "Filter lessons" : "Search children",
+                text: $scope.searchText,
+                onDebouncedChange: { _ in }
+            )
+            .padding(.horizontal, 9)
+            .frame(height: 32)
+            .background(Color.primary.opacity(UIConstants.OpacityConstants.faint), in: .rect(cornerRadius: 10))
         }
         .padding(.horizontal, 16)
         .padding(.top, 2)

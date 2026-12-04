@@ -159,19 +159,4 @@ struct CurriculumMapFix1012ReviewSchoolYearStart {
         #expect(firstColumnStart(month: 9, startDay: 1) == day("2025-09-01"))
         #expect(firstColumnStart(month: 8, startDay: 25) == day("2025-08-25"))
     }
-
-    @Test("The class map's Year N follows the school-year start it is given")
-    func classYearFollowsStart() async throws {
-        let (store, studentID) = try await loadedStore(started: "2025-07-01")
-        let model = ClassGridYearsModel()
-        func year(month: Int, startDay: Int) -> Int? {
-            model.rebuild(
-                store: store, area: nil, sequence: nil, granularity: .keyLessons, stateFilter: nil,
-                startMonth: month, startDay: startDay, today: day("2026-10-12"), calendar: calendar
-            )
-            return model.columns.first { $0.student.id == studentID }?.year
-        }
-        #expect(year(month: 8, startDay: 1) == 3)
-        #expect(year(month: 7, startDay: 1) == 2)
-    }
 }

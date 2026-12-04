@@ -51,7 +51,7 @@ extension MCPNotebookTools {
             lines.append("")
             lines.append(areaHeadline(area, summary: summary))
             guard granularity != .area else { continue }
-            let sequences = ClassGridYearsModel.orderedSequences(
+            let sequences = ClassGridStrandOrder.orderedSequences(
                 in: area, lessons: areaLessons, strands: input.strandPlaces(inArea: area)
             )
             lines.append(contentsOf: areaLessonLines(
@@ -67,7 +67,7 @@ extension MCPNotebookTools {
 
     /// One line per lesson in curriculum order — `sequences`, the area's
     /// sub-areas in the album order the class map uses
-    /// (`ClassGridYearsModel.orderedSequences`), not alphabetically (bug hunt
+    /// (`ClassGridStrandOrder.orderedSequences`), not alphabetically (bug hunt
     /// 2026-10-12, #27); `since` keeps only lessons with activity on or after
     /// the day.
     private static func areaLessonLines(

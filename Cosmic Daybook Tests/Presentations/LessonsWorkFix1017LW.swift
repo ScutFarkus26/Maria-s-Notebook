@@ -61,44 +61,6 @@ struct LessonsWorkFix1017LW {
         ) == .refetchPage)
     }
 
-    // MARK: - #46 The Progress dashboard
-
-    @Test("#46: the Progress dashboard reloads on mastery marks and lesson edits too")
-    func progressDashboardWatchesMasteryAndLessons() throws {
-        let watched = ClassGridChildrenView.reloadEntityNames
-        #expect(watched == [
-            "LessonAssignment", "WorkModel", "LessonPresentation", "Lesson", "YearPlanEntry", "WorkParticipantEntity"
-        ])
-        // The remote-import signal reports only these, so all of them must be among them.
-        #expect(watched.isSubset(of: PersistentHistoryProcessor.presentationEntityNames))
-
-        // A mastery mark saved alone (what mark_mastered and a synced mark
-        // write) is seen; so is a lesson rename.
-        let context = try CoreDataTestHelpers.makeContext()
-        let lesson = CoreDataTestHelpers.seedLesson(in: context)
-        let mark = CDLessonPresentation(context: context)
-        mark.studentID = UUID().uuidString
-        mark.lessonID = lesson.id?.uuidString ?? ""
-        mark.state = .presented
-        #expect(CoreDataTestHelpers.save(context))
-
-        let touched = Scopes()
-        let center = NotificationCenter.default
-        let token = center.addObserver(forName: .NSManagedObjectContextDidSave, object: context, queue: nil) { note in
-            let scope = ManagedObjectChangeScope.touched(watched, in: note.userInfo)
-            MainActor.assumeIsolated { touched.seen.append(scope) }
-        }
-        defer { center.removeObserver(token) }
-
-        mark.state = .proficient
-        mark.masteredAt = Date()
-        #expect(CoreDataTestHelpers.save(context))
-        lesson.name = "Renamed"
-        #expect(CoreDataTestHelpers.save(context))
-
-        #expect(touched.seen == [["LessonPresentation"], ["Lesson"]])
-    }
-
     // MARK: - #47 Dropping several presentations on a day
 
     @Test("#47: three presentations dropped on a day keep their order and get distinct times")

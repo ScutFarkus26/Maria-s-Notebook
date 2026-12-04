@@ -181,10 +181,47 @@ struct ClassGridStrandsTests {
         #expect(rows.contains("Ava U: 1 2/3 · 2 0/2* — Up next: Angles, next Angle 1"), "\(output)")
     }
 
-    @Test("A History strand fills the subject it already fills for her, else Geography")
+    @Test("History fills Geography or Biology; an area Up next doesn't plan has no subject")
     func historySubject() throws {
         #expect(ClassGridStrandPicks.subjects(forArea: "History") == [.geography, .biology])
         #expect(ClassGridStrandPicks.subjects(forArea: "Geometry") == [.geometry])
         #expect(ClassGridStrandPicks.subjects(forArea: "Art").isEmpty)
+    }
+
+    /// Moved from the Children view's test (bug hunt 2026-10-17, #46) when By
+    /// Strand replaced it.
+    @Test("The grid reloads on a mastery mark saved alone, a lesson rename and a strand pick")
+    func reloadsOnMarksLessonsAndPicks() throws {
+        let notebook = try makeNotebook()
+        let avaID = try #require(notebook.ava.id)
+        defer { SyncedPreferencesStore.shared.remove(key: UpNextLedger.strandsKeyPrefix + avaID.uuidString) }
+        let touched = Touched()
+        let center = NotificationCenter.default
+        let token = center.addObserver(
+            forName: NSManagedObjectContext.didSaveObjectIDsNotification, object: notebook.context, queue: nil
+        ) { note in
+            let names = ClassGridStrandsView.touched(in: note)
+            MainActor.assumeIsolated { touched.seen.append(names) }
+        }
+        defer { center.removeObserver(token) }
+
+        let mark = CDLessonPresentation(context: notebook.context)
+        mark.studentID = avaID.uuidString
+        mark.lessonID = try #require(notebook.lines[2].id).uuidString
+        mark.state = .proficient
+        mark.masteredAt = Date()
+        #expect(CoreDataTestHelpers.save(notebook.context))
+        notebook.lines[2].name = "Line three"
+        #expect(CoreDataTestHelpers.save(notebook.context))
+        ClassGridStrandPicks.pick(strand: "Lines", area: "Geometry", for: avaID, name: "Ava", in: notebook.context)
+
+        #expect(touched.seen.count == 3)
+        #expect(touched.seen.first == ["LessonPresentation"])
+        #expect(touched.seen.dropFirst().first == ["Lesson"])
+        #expect(touched.seen.last?.contains("StrandPick") == true)
+    }
+
+    private final class Touched {
+        var seen: [Set<String>] = []
     }
 }

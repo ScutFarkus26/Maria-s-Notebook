@@ -266,44 +266,6 @@ struct ClassGridHuntFix1029Tests {
         #expect(ReadyQueueLoader.inputEntities.isSubset(of: PersistentHistoryProcessor.presentationEntityNames))
         #expect(PersistentHistoryProcessor.entityNotices(for: ["LessonRecallCheck"]).presentation)
     }
-
-    // MARK: - #16 The Children view
-
-    @Test("#16: the Children view counts shared project work she doesn't own, not a classmate's copy")
-    func childrenViewCountsSharedWork() throws {
-        let fixture = try makeFixture { context, students, lessons in
-            // A project row Bruno owns, with Ada on it, on Decimal 0.
-            let row = CoreDataTestHelpers.seedWorkModel(
-                in: context, studentID: try #require(students[1].id), lessonID: try #require(lessons[0].id)
-            )
-            row.sourceContextType = .projectSession
-            row.status = .active
-            for child in students.prefix(2) {
-                let participant = CDWorkParticipantEntity(context: context)
-                participant.id = UUID()
-                participant.studentID = try #require(child.id).uuidString
-                participant.work = row
-            }
-            // Linked copies on Decimal 1: Chava's closed, Bruno's open and naming her. Her
-            // presentation gives her a card.
-            _ = PresentationFactory.makePresented(
-                lessonID: try #require(lessons[1].id), studentIDs: [try #require(students[2].id)], context: context
-            )
-            try linkedCopies(
-                on: lessons[1], statuses: [(students[2], .done), (students[1], .active)], in: context
-            )
-        }
-        let model = ClassGridChildrenModel()
-        model.loadData(context: fixture.context)
-
-        let ada = try #require(model.studentCards.first { $0.id == fixture.ada.id })
-        let adaPills = try #require(ada.subjects.first?.sequences.first?.pills)
-        #expect(adaPills.first?.status == .practicing)
-
-        let chava = try #require(model.studentCards.first { $0.id == fixture.chava.id })
-        let chavaPills = try #require(chava.subjects.first?.sequences.first?.pills)
-        #expect(chavaPills.last?.status == .reviewing)
-    }
 }
 
 // MARK: - Seeding

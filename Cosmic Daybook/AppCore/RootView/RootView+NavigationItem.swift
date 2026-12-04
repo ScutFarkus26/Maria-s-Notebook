@@ -164,7 +164,7 @@ extension RootView {
             case .bookClub:            return "Manage book club packets and run sessions with students"
             case .more:                return "Everything else"
             case .todos:               return "Manage your personal todos and tasks"
-            case .planningChecklist:   return "The class against the curriculum: Checklist, Three Years and Children"
+            case .planningChecklist:   return "The class against the curriculum: Checklist and By Strand"
             case .planningAgenda:      return "Plan lessons, follow presentations, and manage student work"
             case .planningProjects:    return "Student projects and book club sessions"
             case .planningCalendar, .perpetualCalendar:

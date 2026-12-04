@@ -1,26 +1,25 @@
 // ClassGridScope.swift
-// What carries across the Class Grid's four views: the area menu, the search
-// text and the children filter (canvas note, "What this replaces"). Display
-// only; nothing here touches a record.
+// What carries across the Class Grid's views: the area menu, the search text
+// and the children filter (canvas note, "What this replaces"). Display only;
+// nothing here touches a record.
 //
-// The area is nil for "All areas". The Checklist always shows one area, so it
-// keeps its own (`checklistArea`, remembered under the key the Checklist has
-// always used); picking an area in any view sets both, and "All areas" in
-// another view leaves the Checklist on the area it last showed.
+// Both views show one area. The Checklist remembers its own (`checklistArea`,
+// under the key the Checklist has always used); picking an area from the menu
+// sets `area` and that, and By Strand shows the same one.
 
 import CoreData
 import Foundation
 
 @Observable
 final class ClassGridScope {
-    /// The area the menu shows outside the Checklist; nil is "All areas".
+    /// The area last picked from the menu; nil until one is picked, when the
+    /// Checklist's remembered area shows.
     var area: String?
     /// The one area the Checklist shows when `area` is nil.
     private(set) var checklistArea: String
     /// Every area with a lesson, in the Lessons screen's saved order.
     private(set) var areas: [String] = []
-    /// Lessons on the Checklist, children on Children. Three Years shows no
-    /// field, so it ignores it (`query(for:isRegular:)`) and keep it for the way back.
+    /// Lessons on the Checklist, children on By Strand.
     var searchText = ""
     /// What `searchText` looks through: the target of the last view that showed
     /// a field.
@@ -42,19 +41,10 @@ final class ClassGridScope {
 
     // MARK: - Area
 
-    /// The menu's title in `view`: the Checklist's one area, or the area (or
-    /// "All areas") the others show.
-    func menuTitle(for view: ClassGridViewKind) -> String {
-        if !view.allowsAllAreas {
-            let shown = checklistAreaToShow
-            return shown.isEmpty ? "Area" : shown
-        }
-        return area ?? "All areas"
-    }
-
-    /// The menu's checked item in `view`.
-    func menuSelection(for view: ClassGridViewKind) -> String? {
-        view.allowsAllAreas ? area : checklistAreaToShow
+    /// The menu's title: the area both views show.
+    var menuTitle: String {
+        let shown = checklistAreaToShow
+        return shown.isEmpty ? "Area" : shown
     }
 
     /// The area the Checklist opens on: the one picked anywhere in the grid,
@@ -65,8 +55,7 @@ final class ClassGridScope {
         return areas.first ?? ""
     }
 
-    /// A pick from the area menu. Nil ("All areas") changes only the views
-    /// that can show it.
+    /// A pick from the area menu.
     func pick(area newValue: String?) {
         area = newValue
         if let newValue, !newValue.isEmpty { rememberChecklistArea(newValue) }
@@ -94,8 +83,7 @@ final class ClassGridScope {
         case .checklist:
             let shown = checklistAreaToShow
             return shown.isEmpty ? "Search lessons" : "Search \(shown)"
-        case .threeYears: return "Search lessons"
-        case .byStrand, .children: return "Search children"
+        case .byStrand: return "Search children"
         }
     }
 
