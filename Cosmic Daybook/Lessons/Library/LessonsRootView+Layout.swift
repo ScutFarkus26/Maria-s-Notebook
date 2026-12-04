@@ -1,0 +1,208 @@
+// LessonsRootView+Layout.swift
+// The library's columns on each platform.
+//
+// - Mac: three panes in an HSplitView, not a NavigationSplitView: nested in
+//   the window's split view, macOS hands an inner split view's columns a
+//   leading inset that counts the window's sidebar twice (Students and
+//   Albums do the same).
+// - iPad: a three-column NavigationSplitView. In portrait the lesson fills
+//   the screen once chosen, the list sliding over it from the sidebar
+//   button; in a compact window the columns collapse to a stack.
+// - iPhone, behind More: the list pushes the strand, the strand the lesson.
+
+import CoreData
+import SwiftUI
+
+extension LessonsRootView {
+
+    // MARK: - Bindings
+
+    var sourceSelection: Binding<LibrarySource?> {
+        Binding(get: { model.source }, set: { source in
+            guard let source else { return }
+            select(source)
+            #if os(iOS)
+            if enclosingPush != nil { pushedSource = source }
+            #endif
+        })
+    }
+
+    var lessonSelection: Binding<UUID?> {
+        Binding(get: { model.selectedLessonID }, set: { id in
+            selectLesson(id)
+            #if os(iOS)
+            if enclosingPush != nil { pushedLessonID = id }
+            #endif
+        })
+    }
+
+    var chipSelection: Binding<LibraryChip?> {
+        Binding(get: { model.chip }, set: { model.chip = $0 })
+    }
+
+    // MARK: - Columns
+
+    var sidebarColumn: some View {
+        LibrarySidebarView(model: model, selection: sourceSelection, expanded: $expandedAreas)
+    }
+
+    var listColumn: some View {
+        LibraryListColumn(
+            model: model,
+            selection: lessonSelection,
+            chip: chipSelection,
+            searchResults: searchResults,
+            onPreview: previewSelectedPages,
+            onMove: moveLesson(_:onto:),
+            rowMenu: { AnyView(rowMenu(for: $0)) }
+        )
+    }
+
+    @ViewBuilder
+    var lessonColumn: some View {
+        if let lesson = selectedLesson {
+            LessonDetailView(
+                lesson: lesson,
+                allLessons: lessons,
+                standing: standing?.lessonID == lesson.id ? standing : nil,
+                onDone: { selectLesson(nil) },
+                onOpen: { open($0) },
+                onGive: { give($0) }
+            )
+            // A fresh page per lesson: the form's draft and file state belong to one lesson.
+            .id(lesson.objectID)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(AppTheme.Colors.paneBackground)
+        } else {
+            ContentUnavailableView(
+                "No Lesson Open", systemImage: "book.closed",
+                description: Text("Choose a lesson in the list to see its pages.")
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    // MARK: - Platforms
+
+    @ViewBuilder
+    var libraryLayout: some View {
+        #if os(macOS)
+        HSplitView {
+            sidebarColumn
+                .frame(minWidth: 200, idealWidth: 240, maxWidth: 320)
+            listColumn
+                .frame(minWidth: 300, idealWidth: 390, maxWidth: 560)
+            lessonColumn
+                .frame(minWidth: 420, maxWidth: .infinity)
+        }
+        .navigationTitle("Lessons")
+        .navigationSubtitle(model.content.map { "\($0.source.area ?? "") › \($0.title)" } ?? "")
+        .searchable(text: $filterState.searchText, placement: .toolbar, prompt: "Search lessons")
+        .toolbar { libraryToolbar }
+        #else
+        if enclosingPush != nil {
+            pushedLayout
+        } else {
+            splitLayout
+        }
+        #endif
+    }
+
+    #if os(iOS)
+    private var splitLayout: some View {
+        GeometryReader { proxy in
+            let isPortrait = proxy.size.width < proxy.size.height
+            // In portrait the lesson takes the screen once chosen, the list
+            // sliding over it; in landscape the three columns share it.
+            Group {
+                if isPortrait {
+                    splitView.navigationSplitViewStyle(.prominentDetail)
+                } else {
+                    splitView.navigationSplitViewStyle(.balanced)
+                }
+            }
+            .onChange(of: model.selectedLessonID) { _, id in
+                if isPortrait, id != nil { columnVisibility = .detailOnly }
+            }
+        }
+    }
+
+    private var splitView: some View {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            sidebarColumn
+                .navigationTitle("Lessons")
+                .toolbar { libraryToolbar }
+        } content: {
+            listColumn
+                .navigationTitle(model.content?.title ?? "")
+                .navigationBarTitleDisplayMode(.inline)
+                .searchable(text: $filterState.searchText, prompt: "Search lessons")
+        } detail: {
+            lessonColumn
+        }
+    }
+
+    private var pushedLayout: some View {
+        sidebarColumn
+            .navigationTitle("Lessons")
+            .toolbar { libraryToolbar }
+            .searchable(text: $filterState.searchText, prompt: "Search lessons")
+            .navigationDestination(item: $pushedSource) { _ in
+                listColumn
+                    .navigationTitle(model.content?.title ?? "")
+                    .navigationDestination(item: $pushedLessonID) { _ in
+                        lessonColumn
+                    }
+            }
+    }
+    #endif
+
+    // MARK: - Toolbar
+
+    @ToolbarContentBuilder
+    var libraryToolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button("Overview", systemImage: "rectangle.grid.1x2") { showingOverview = true }
+                .help("Every album's strands at a glance")
+            Menu("New", systemImage: "plus") {
+                Button("New Lesson", systemImage: "plus.circle") {
+                    addLessonContext = AddLessonContext(source: nil)
+                }
+                Button("Bulk Entry…", systemImage: "square.grid.3x3") { showingBulkEntry = true }
+            }
+            .help("Add lessons")
+        }
+    }
+
+    // MARK: - Row menu
+
+    @ViewBuilder
+    func rowMenu(for lesson: CDLesson) -> some View {
+        #if os(macOS)
+        Button("Open in New Window", systemImage: "uiwindow.split.2x1") {
+            if let id = lesson.id { openLessonInNewWindow(id) }
+        }
+        #endif
+        ShowInAlbumButton(lesson: lesson)
+        if case .strand = model.source, searchResults == nil, !lesson.isTeacherNote {
+            Divider()
+            Button("New Lesson After", systemImage: "plus") { addLessonContext = AddLessonContext(source: lesson) }
+            Button("Move Up", systemImage: "arrow.up") { stepLesson(lesson, by: -1) }
+            Button("Move Down", systemImage: "arrow.down") { stepLesson(lesson, by: 1) }
+        }
+    }
+
+    // MARK: - Overview
+
+    var overviewSheet: some View {
+        LibraryOverviewSheet(
+            lessons: lessons.filter { !$0.isRetired },
+            onSelectStrand: { key in
+                let name = LessonRepository.isUngroupedLabel(key.sequence) ? "" : key.sequence
+                select(.strand(area: key.area, name: name))
+            },
+            onMoveStrands: { area, order in applySequenceOrder(order, in: area) },
+            onStrandRules: { key in sequenceRulesItem = SequenceRulesItem(area: key.area, sequence: key.sequence) }
+        )
+    }
+}

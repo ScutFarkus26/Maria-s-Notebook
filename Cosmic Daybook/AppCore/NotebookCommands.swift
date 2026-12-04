@@ -83,6 +83,10 @@ struct NotebookCommands: Commands {
         // VIEW MENU — standard Show/Hide Sidebar (⌃⌘S) for the NavigationSplitView
         SidebarCommands()
         QuickCaptureButtonCommands()
+        #if os(macOS)
+        // View › Lesson Overview By: Area or Great Lesson (the library's Overview map).
+        LibraryViewCommands()
+        #endif
 
         // The key main window's own, like the Go menu: a switch that would
         // lose an open sheet or detail window asks first, in that window.

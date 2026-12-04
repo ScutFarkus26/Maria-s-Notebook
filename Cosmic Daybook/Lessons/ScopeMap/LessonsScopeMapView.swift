@@ -2,7 +2,8 @@
 //
 // Scope-and-sequence "Map" view: every sequence is one labeled row, every lesson
 // is a small pill on that row, organized into a spine (Area or Great Lesson).
-// Tapping a thread row drills into LessonsScopeThreadFocusView.
+// The library's Overview (plan "Library essentials", Step 5): tapping a
+// thread row opens that strand in the library.
 // Press and hold a row to pick it up, then drag it to reorder within its area.
 
 import SwiftUI
@@ -18,7 +19,8 @@ struct LessonsScopeMapView: View {
     /// controls; `layout` has already applied it.
     /// Ignored when `spine == .greatLesson` — the Great Lesson spine is intentionally cross-area.
     let selectedArea: String?
-    @Binding var spine: MapSpine
+    /// Area or Great Lesson: chosen in the View menu on the Mac, the Overview's menu on iPad.
+    let spine: MapSpine
     var isEditing: Bool = false
     let onSelectThread: (ThreadKey) -> Void
     /// Called with the dragged row's area and the new order of that area's *visible*
@@ -63,8 +65,6 @@ struct LessonsScopeMapView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                spinePicker
-
                 ForEach(layout.sections) { section in
                     sectionView(section)
                 }
@@ -273,26 +273,6 @@ struct LessonsScopeMapView: View {
         }())
     }
 
-    private var spinePicker: some View {
-        HStack(spacing: 8) {
-            Text("Spine")
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                .tracking(0.8)
-                .foregroundStyle(.secondary)
-
-            Picker("Spine", selection: $spine) {
-                ForEach(MapSpine.allCases) { option in
-                    Label(option.rawValue, systemImage: option.icon).tag(option)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(maxWidth: 260)
-
-            Spacer()
-        }
-        .padding(.bottom, 4)
-    }
 }
 
 // MARK: - Move chrome

@@ -34,13 +34,15 @@ struct AlbumPanelPage: Identifiable, Equatable {
 
 struct AlbumPagePanel: View {
     let page: AlbumPanelPage
-    let onClose: () -> Void
+    /// Done; nil where the page is part of a screen rather than a panel
+    /// beside it (a lesson's Album page, `LessonPagesView`).
+    let onClose: (() -> Void)?
 
     @Environment(AlbumLibrary.self) private var library
     @State private var currentPage: Int
     @State private var jump: AlbumPageJump?
 
-    init(page: AlbumPanelPage, onClose: @escaping () -> Void) {
+    init(page: AlbumPanelPage, onClose: (() -> Void)?) {
         self.page = page
         self.onClose = onClose
         _currentPage = State(initialValue: page.pageIndex)
@@ -79,13 +81,15 @@ struct AlbumPagePanel: View {
             Spacer(minLength: 8)
             Button("Open in Albums") {
                 AppRouter.shared.navigateToAlbumPage(albumID: page.albumID, pageIndex: currentPage)
-                onClose()
+                onClose?()
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
             .help("Opens this album in Albums, at this page")
-            Button("Done", action: onClose)
-                .controlSize(.small)
+            if let onClose {
+                Button("Done", action: onClose)
+                    .controlSize(.small)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)

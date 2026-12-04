@@ -1,41 +1,30 @@
 // LessonsFilterState.swift
-// Added debounced search text (200ms delay) to prevent heavy filter recomputation on every keystroke.
-// The debouncedSearchText property updates after user stops typing, reducing database queries.
+// The library's search text, and a copy of it that follows ~200 ms after the
+// last keystroke, so the search runs when typing pauses, not on every key.
+// The chips are the library model's (`LibraryModel.chip`).
 
 import Foundation
 import SwiftUI
-import CoreData
 
 @Observable
 final class LessonsFilterState {
-    var selectedArea: String?
-    var selectedSequence: String?
     var searchText: String = "" {
         didSet {
             scheduleDebounce()
         }
     }
-    var expandedAreas: Set<String> = []
-
-    var sourceFilter: LessonSource? // nil means All
-    var personalKindFilter: PersonalLessonKind? // nil means All Types
-    var formatFilter: LessonFormat? // nil means All formats
-
-    // New filter properties for chip bar
-    var hasAttachmentFilter: Bool = false
-    var needsAttentionFilter: Bool = false
 
     // Debounced search text for filtering (updates ~200ms after user stops typing)
     private(set) var debouncedSearchText: String = ""
-    
+
     @ObservationIgnored private var debounceTask: Task<Void, Never>?
     private let debounceInterval: Duration = .milliseconds(200)
-    
+
     init() {
         // Initialize debounced text to current search text
         debouncedSearchText = searchText
     }
-    
+
     private func scheduleDebounce() {
         debounceTask?.cancel()
         debounceTask = Task {
@@ -47,5 +36,4 @@ final class LessonsFilterState {
             }
         }
     }
-
 }

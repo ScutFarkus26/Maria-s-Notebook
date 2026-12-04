@@ -5,22 +5,33 @@ import AppKit
 import CoreData
 #endif
 
-/// A lesson's card: its details, files and journey, with Edit and Delete.
+/// A lesson's page, pages first (plan "Library essentials", Step 5; mockup
+/// boards 1 and 7): where it sits in its strand with ‹ › steps, who it is
+/// next for with Give, then its pages, and everything else folded below.
+/// A note for you reads as a note: no Give, no records. Edit and Delete are
+/// in the toolbar; Edit opens the form in place.
 ///
-/// The card saves its own edits through `SaveCoordinator`, so every host (the
-/// Lessons pane, the Mac lesson window, the Parsha pages) gets the same Save;
-/// `onSave` is only told afterwards. The Mac window and the Parsha pages once
-/// passed an empty `onSave` and their edits were never saved (bug hunt
-/// 2026-10-10, #38).
+/// The library passes the lesson's `standing` and the step and Give
+/// actions; the Mac lesson window and the Parsha pages pass none, and the
+/// page shows the lesson without them.
+///
+/// The card saves its own edits through `SaveCoordinator`, so every host gets
+/// the same Save; `onSave` is only told afterwards. The Mac window and the
+/// Parsha pages once passed an empty `onSave` and their edits were never
+/// saved (bug hunt 2026-10-10, #38).
 struct LessonDetailView: View {
     static let logger = Logger.lessons
     var lesson: CDLesson
     var allLessons: [CDLesson] = []
+    /// Where the lesson sits and who it is for (the library's).
+    var standing: LibraryModel.Standing?
     /// Called after the card has saved an edit.
     var onSave: ((CDLesson) -> Void)?
     var onDone: (() -> Void)?
-    var onLocateInMap: ((CDLesson) -> Void)?
-    var onSchedule: ((CDLesson) -> Void)?
+    /// Opens another lesson or note of the strand (‹ ›, Before this, Read first).
+    var onOpen: ((CDLesson) -> Void)?
+    /// Give: the library's give flow for the children it is next for.
+    var onGive: ((CDLesson) -> Void)?
 
     @Environment(\.dismiss) var dismiss
     @Environment(\.managedObjectContext) var viewContext
@@ -78,7 +89,7 @@ struct LessonDetailView: View {
     @State var draft = LessonEditDraft()
     /// Non-nil while the delete confirmation is up: what the delete takes with it.
     @State var pendingDeletion: LessonDeletionSummary?
-    @State private var showingGreatLessonTagEditor = false
+    @State var showingGreatLessonTagEditor = false
     @State var showingSampleWorkEditor = false
     @State var editingSampleWork: CDSampleWork?
     /// The edit form's Add Prerequisite picker, and the lesson it picked.
@@ -91,110 +102,34 @@ struct LessonDetailView: View {
     @State var saveRefusal: String?
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Top toolbar: close, spacer, open-in-new-window
-            HStack(spacing: 8) {
-                Button {
-                    close()
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 18, weight: .regular))
-                        .foregroundStyle(.secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.medium) {
+                if isEditing {
+                    Text(lesson.name.isEmpty ? "Untitled Lesson" : lesson.name)
+                        .font(AppTheme.ScaledFont.titleLarge)
+                    editForm
+                } else {
+                    LessonPageHeader(
+                        lesson: lesson, standing: standing, onOpen: onOpen, onGive: onGive
+                    )
+                    LessonPagesView(lesson: lesson)
+                        .containerRelativeFrame(.vertical) { height, _ in max(420, height * 0.72) }
+                    folds
                 }
-                .buttonStyle(.plain)
-                .help("Close")
-                .keyboardShortcut(.cancelAction)
-
-                Spacer()
-
-                #if os(macOS)
-                Button {
-                    if let id = lesson.id { openLessonInNewWindow(id) }
-                } label: {
-                    Image(systemName: "uiwindow.split.2x1")
-                        .font(.system(size: 15, weight: .regular))
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .help("Open in New Window")
-                #endif
             }
-            .padding(.horizontal, AppTheme.Spacing.medium)
-            .padding(.top, AppTheme.Spacing.small)
-            .padding(.bottom, AppTheme.Spacing.xsmall)
-
-            Divider()
-
-            ScrollView {
-                VStack(spacing: AppTheme.Spacing.xxl) {
-                    headerContent
-                        .padding(.top, AppTheme.Spacing.xlarge + 4)
-
-                    if isEditing {
-                        editForm
-                    } else {
-                        infoSection
-
-                        // Attachments Section
-                        LessonAttachmentsSection(lesson: lesson)
-                            .padding(.top, AppTheme.Spacing.small)
-
-                        // Journey Timeline
-                        VStack(alignment: .leading, spacing: AppTheme.Spacing.compact) {
-                            Text("Lesson Journey")
-                                .font(AppTheme.ScaledFont.titleSmall)
-
-                            LessonJourneyTimeline(lesson: lesson, viewContext: viewContext)
-                                .frame(height: 350)
-                        }
-                        .padding(.top, AppTheme.Spacing.large - 4)
-                    }
-                }
-                .padding(.horizontal, AppTheme.Spacing.xlarge)
-                .padding(.bottom, AppTheme.Spacing.large)
-            }
+            .padding(.horizontal, AppTheme.Spacing.xlarge)
+            .padding(.vertical, AppTheme.Spacing.large)
         }
-        .frame(minWidth: 440, minHeight: 560)
+        .frame(minWidth: 420, minHeight: 480)
+        .toolbar { lessonToolbar }
         // Handoff: the same lesson on the guide's other devices.
         .userActivity(Handoff.ActivityType.lesson, element: handoffLessonID) { id, activity in
             Handoff.describeLesson(activity, id: id, name: lesson.name)
         }
         .safeAreaInset(edge: .bottom) {
-            bottomBar
+            if isEditing { editBar }
         }
-        .alert(
-            "Delete Lesson?",
-            isPresented: Binding(
-                get: { pendingDeletion != nil },
-                set: { if !$0 { pendingDeletion = nil } }
-            ),
-            presenting: pendingDeletion
-        ) { _ in
-            Button("Delete", role: .destructive) { deleteLesson() }
-            Button("Cancel", role: .cancel) {}
-        } message: { summary in
-            Text(summary.message(trashesFiles: !isSampleClassroom))
-        }
-        .alert("Couldn't Delete the Lesson", isPresented: Binding(
-            get: { deleteError != nil },
-            set: { if !$0 { deleteError = nil } }
-        )) {
-            Button("OK", role: .cancel) { deleteError = nil }
-        } message: {
-            Text(deleteError ?? "")
-        }
-        .alert(
-            AppErrorMessages.Lessons.alreadyFiledTitle,
-            isPresented: Binding(
-                get: { saveRefusal != nil },
-                set: { if !$0 { saveRefusal = nil } }
-            ),
-            presenting: saveRefusal
-        ) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { refusal in
-            Text(refusal)
-        }
+        .modifier(LessonDetailAlerts(view: self))
         .sheet(isPresented: $showingGreatLessonTagEditor) {
             NavigationStack {
                 GreatLessonTagEditor(lesson: lesson)
@@ -216,102 +151,45 @@ struct LessonDetailView: View {
             seedDrafts()
         }
     }
-}
 
-// MARK: - Subviews
-
-extension LessonDetailView {
-    var headerContent: some View {
-        VStack(spacing: AppTheme.Spacing.compact) {
-            Text(lesson.name.isEmpty ? "Untitled Lesson" : lesson.name)
-                .font(AppTheme.ScaledFont.titleXLarge)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-            HStack(spacing: AppTheme.Spacing.small) {
-                if !lesson.area.isEmpty {
-                    StatusPill(text: lesson.area, color: .accentColor, icon: nil)
+    @ToolbarContentBuilder
+    private var lessonToolbar: some ToolbarContent {
+        if !isEditing {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button("Edit", systemImage: "pencil") {
+                    seedDrafts()
+                    isEditing = true
                 }
-                if !lesson.sequence.isEmpty {
-                    StatusPill(text: lesson.sequence, color: .accentColor, icon: nil)
+                .help("Edit this lesson")
+                Menu("More", systemImage: "ellipsis.circle") {
+                    Button(lesson.greatLesson != nil ? "Change Great Lesson…" : "Tag Great Lesson…",
+                           systemImage: "globe.americas") {
+                        showingGreatLessonTagEditor = true
+                    }
+                    #if os(macOS)
+                    Button("Open in New Window", systemImage: "uiwindow.split.2x1") {
+                        if let id = lesson.id { openLessonInNewWindow(id) }
+                    }
+                    #endif
+                    Divider()
+                    Button("Delete Lesson…", systemImage: "trash", role: .destructive) { confirmDelete() }
                 }
-                if lesson.isStory {
-                    StatusPill(text: "Story", color: .purple, icon: "book.pages")
-                }
-                if lesson.source == .personal {
-                    StatusPill(text: lesson.personalKind?.badgeLabel ?? "Personal", color: .primary, icon: nil)
-                }
-                if lesson.source == .album {
-                    StatusPill(text: "Album", color: .blue, icon: nil)
-                }
-                if !lesson.ageRange.isEmpty {
-                    StatusPill(text: lesson.ageRange, color: .orange, icon: nil)
-                }
-                if let gl = lesson.greatLesson {
-                    StatusPill(text: gl.shortName, color: gl.color, icon: gl.icon)
-                }
+                .help("More for this lesson")
             }
-
-            // Primary action: Give Lesson — the most common follow-up after viewing.
-            if !isEditing, let onSchedule {
-                Button {
-                    onSchedule(lesson)
-                } label: {
-                    Label("Give Lesson", systemImage: "person.crop.circle.badge.checkmark")
-                        .font(AppTheme.ScaledFont.bodySemibold)
-                        .frame(maxWidth: 240)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .padding(.top, AppTheme.Spacing.xsmall)
-            }
-
-            // Great Lesson tag button
-            Button {
-                showingGreatLessonTagEditor = true
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "globe.americas")
-                        .font(.caption2)
-                    Text(lesson.greatLesson != nil ? "Change Great Lesson" : "Tag Great Lesson")
-                        .font(.caption)
-                }
-                .foregroundStyle(Color.accentColor)
-            }
-            .buttonStyle(.plain)
         }
-        .frame(maxWidth: .infinity)
     }
 
-    var bottomBar: some View {
+    /// Cancel and Save while the form is open.
+    private var editBar: some View {
         VStack(spacing: 0) {
             Divider()
             HStack {
                 Spacer()
-                if isEditing {
-                    Button("Cancel") { cancelEdits() }
-                    Button("Save") { saveEdits() }
-                        .keyboardShortcut(.defaultAction)
-                        .buttonStyle(.borderedProminent)
-                        .disabled(draft.name.trimmed().isEmpty)
-                } else {
-                    if let onLocateInMap, !lesson.area.trimmed().isEmpty {
-                        Button {
-                            onLocateInMap(lesson)
-                        } label: {
-                            Label("Locate in Map", systemImage: "chart.bar.doc.horizontal")
-                        }
-                        .help("Show this lesson's thread in the scope-and-sequence map")
-                    }
-                    Button("Delete", role: .destructive) {
-                        confirmDelete()
-                    }
-                    Button("Edit") {
-                        seedDrafts()
-                        isEditing = true
-                    }
+                Button("Cancel") { cancelEdits() }
+                Button("Save") { saveEdits() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
-                }
+                    .disabled(draft.name.trimmed().isEmpty)
             }
             .padding(.horizontal, AppTheme.Spacing.large - 4)
             .padding(.vertical, AppTheme.Spacing.compact)
@@ -321,6 +199,48 @@ extension LessonDetailView {
 
     func seedDrafts() {
         draft = LessonEditDraft(lesson: lesson)
+    }
+}
+
+/// The page's alerts, kept off its body so it type-checks quickly.
+private struct LessonDetailAlerts: ViewModifier {
+    let view: LessonDetailView
+
+    func body(content: Content) -> some View {
+        content
+            .alert(
+                "Delete Lesson?",
+                isPresented: Binding(
+                    get: { view.pendingDeletion != nil },
+                    set: { if !$0 { view.pendingDeletion = nil } }
+                ),
+                presenting: view.pendingDeletion
+            ) { _ in
+                Button("Delete", role: .destructive) { view.deleteLesson() }
+                Button("Cancel", role: .cancel) {}
+            } message: { summary in
+                Text(summary.message(trashesFiles: !view.isSampleClassroom))
+            }
+            .alert("Couldn't Delete the Lesson", isPresented: Binding(
+                get: { view.deleteError != nil },
+                set: { if !$0 { view.deleteError = nil } }
+            )) {
+                Button("OK", role: .cancel) { view.deleteError = nil }
+            } message: {
+                Text(view.deleteError ?? "")
+            }
+            .alert(
+                AppErrorMessages.Lessons.alreadyFiledTitle,
+                isPresented: Binding(
+                    get: { view.saveRefusal != nil },
+                    set: { if !$0 { view.saveRefusal = nil } }
+                ),
+                presenting: view.saveRefusal
+            ) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { refusal in
+                Text(refusal)
+            }
     }
 }
 

@@ -23,8 +23,8 @@ extension LessonRepository {
     static let ungroupedSequenceLabel = SubAreaOrder.ungroupedName
 
     /// The area's sub-areas in the map's saved order, with "Ungrouped" where
-    /// the guide placed it when any lesson is filed without one — the same
-    /// list `LessonsRootView.syncReorderableSequences` builds. Appending it
+    /// the guide placed it when any lesson is filed without one — the order
+    /// the library's sidebar and Overview show. Appending it
     /// last instead moved unfiled lessons to the end of the area's
     /// `sortIndex` on every tool edit (bug hunt 2026-10-12, #28).
     static func orderedSequences(inArea area: String, from lessons: [CDLesson]) -> [String] {

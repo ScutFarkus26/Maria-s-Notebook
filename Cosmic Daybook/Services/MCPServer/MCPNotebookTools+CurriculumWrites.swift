@@ -368,8 +368,8 @@ extension MCPNotebookTools {
         return LessonFiling(area: area, sequence: sequence)
     }
 
-    /// A move mirrors `LessonsRootView.moveLessonToSequence`: the lesson goes
-    /// to the end of its new sub-area and both areas' `sortIndex` are rebuilt.
+    /// A move sends the lesson to the end of its new sub-area, and both
+    /// areas' `sortIndex` are rebuilt.
     private static func applyLessonFiling(
         _ move: LessonFiling, to lesson: CDLesson, from lessons: [CDLesson]
     ) -> String {

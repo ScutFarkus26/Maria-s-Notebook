@@ -5,17 +5,16 @@
 import SwiftUI
 
 extension LessonsRootView {
-    /// Reveals a lesson requested from elsewhere in the app — today, the
-    /// album reader's "Notebook Lesson" jump on a linked album page.
+    /// Reveals a lesson requested from elsewhere in the app: a
+    /// `cosmicdaybook://lesson/<id>` link, Handoff, the album reader's
+    /// "Notebook Lesson" jump. It opens in its strand with its pages. A lesson
+    /// merged into another opens the one it was merged into.
     func openPendingLesson() {
         guard let id = appRouter.pendingLessonID else { return }
         _ = appRouter.consumePendingLessonID()
-        guard let lesson = lessons.first(where: { $0.id == id }) else { return }
-        // Clear any area filter that would hide the lesson from its column.
-        if !lesson.area.trimmed().isEmpty, filterState.selectedArea != lesson.area {
-            filterState.selectedArea = lesson.area
-        }
-        selectedLessonDetail = lesson
+        guard let found = dependencies.lessonCatalog.lesson(id: id) ?? viewContext.object(CDLesson.self, id: id),
+              let lesson = LessonRetirement.destination(of: found) else { return }
+        reveal(lesson)
     }
 
     /// Opens the New Lesson sheet asked for in this window (File › New

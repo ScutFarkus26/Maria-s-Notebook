@@ -18,9 +18,10 @@ import SwiftUI
 
 struct ShowInAlbumButton: View {
     let lesson: CDLesson
+    var title = "Show in Album"
 
     var body: some View {
-        Button("Show in Album", systemImage: "books.vertical") {
+        Button(title, systemImage: "books.vertical") {
             guard let page = AlbumPanelPage(lesson: lesson) else { return }
             AppRouter.shared.albumPanelPage = page
         }

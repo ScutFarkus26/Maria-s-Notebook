@@ -1,204 +1,47 @@
 // LessonsFilterChipBar.swift
 // Cosmic Daybook
 //
-// Horizontal scrolling chip bar for quick lesson filtering.
+// The library's chips (plan "Library essentials", Step 5): Has pages, No
+// pages yet, Planned. One at a time; tapping the chip that's on turns it off.
 
 import SwiftUI
-import CoreData
 
 struct LessonsFilterChipBar: View {
-    @Binding var sourceFilter: LessonSource?
-    @Binding var personalKindFilter: PersonalLessonKind?
-    @Binding var formatFilter: LessonFormat?
-    @Binding var hasAttachmentFilter: Bool
-    @Binding var needsAttentionFilter: Bool
+    @Binding var chip: LibraryChip?
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                // Source filter chips
-                sourceFilterChips
-
-                // Divider when personal selected and showing kind filters
-                if sourceFilter == .personal {
-                    verticalDivider
-                    personalKindChips
-                }
-
-                // Additional filter chips
-                verticalDivider
-                additionalFilterChips
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-        }
-        .background(Color.primary.opacity(UIConstants.OpacityConstants.ghost))
-    }
-
-    // MARK: - Source Filter Chips
-
-    @ViewBuilder
-    private var sourceFilterChips: some View {
-        FilterChip(
-            label: "All",
-            isActive: sourceFilter == nil,
-            onTap: { sourceFilter = nil; personalKindFilter = nil }
-        )
-
-        FilterChip(
-            label: "Album",
-            icon: "book.closed.fill",
-            isActive: sourceFilter == .album,
-            onTap: {
-                sourceFilter = sourceFilter == .album ? nil : .album
-                personalKindFilter = nil
-            }
-        )
-
-        FilterChip(
-            label: "Personal",
-            icon: "person.fill",
-            isActive: sourceFilter == .personal,
-            onTap: {
-                sourceFilter = sourceFilter == .personal ? nil : .personal
-                if sourceFilter != .personal {
-                    personalKindFilter = nil
-                }
-            }
-        )
-    }
-
-    // MARK: - Personal Kind Chips
-
-    @ViewBuilder
-    private var personalKindChips: some View {
-        ForEach(PersonalLessonKind.allCases) { kind in
-            FilterChip(
-                label: kind.shortLabel,
-                isActive: personalKindFilter == kind,
-                onTap: {
-                    personalKindFilter = personalKindFilter == kind ? nil : kind
-                }
-            )
+            chips
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
         }
     }
 
-    // MARK: - Additional Filters
-
-    @ViewBuilder
-    private var additionalFilterChips: some View {
-        FilterChip(
-            label: "Stories",
-            icon: "book.pages",
-            isActive: formatFilter == .story,
-            activeColor: .purple,
-            onTap: { formatFilter = formatFilter == .story ? nil : .story }
-        )
-
-        FilterChip(
-            label: "Has File",
-            icon: "doc.fill",
-            isActive: hasAttachmentFilter,
-            onTap: { hasAttachmentFilter.toggle() }
-        )
-
-        FilterChip(
-            label: "Needs Attention",
-            icon: "exclamationmark.circle.fill",
-            isActive: needsAttentionFilter,
-            activeColor: .orange,
-            onTap: { needsAttentionFilter.toggle() }
-        )
-    }
-
-    // MARK: - Divider
-
-    @ViewBuilder
-    private var verticalDivider: some View {
-        Rectangle()
-            .fill(Color.primary.opacity(UIConstants.OpacityConstants.light))
-            .frame(width: 1, height: 20)
-            .padding(.horizontal, 4)
-    }
-}
-
-// MARK: - PersonalLessonKind Short Labels
-
-extension PersonalLessonKind {
-    /// Short label for chip display (more compact than full label).
-    var shortLabel: String {
-        switch self {
-        case .personal: return "Custom"
-        case .observation: return "Observation"
-        case .adaptation: return "Adaptation"
-        case .studentRequested: return "Student Ask"
-        case .external: return "External"
+    /// The chips themselves, outside the scroll view so a picture can draw them.
+    var chips: some View {
+        HStack(spacing: 8) {
+            ForEach(LibraryChip.allCases) { option in
+                FilterChip(
+                    label: option.title,
+                    icon: option.systemImage,
+                    isActive: chip == option,
+                    onTap: { chip = chip == option ? nil : option }
+                )
+            }
         }
     }
 }
-
-// MARK: - Preview
 
 // The `#Preview` closure is expanded and type-checked in every compiler job
 // for the module; a private view is checked once, in this file's job.
 private struct LessonsFilterChipBarPreview: View {
+    @State private var chip: LibraryChip? = .hasPages
+
     var body: some View {
-        struct PreviewWrapper: View {
-            @State private var source: LessonSource?
-            @State private var kind: PersonalLessonKind?
-            @State private var format: LessonFormat?
-            @State private var hasFile = false
-            @State private var needsAttention = false
-
-            var body: some View {
-                VStack {
-                    LessonsFilterChipBar(
-                        sourceFilter: $source,
-                        personalKindFilter: $kind,
-                        formatFilter: $format,
-                        hasAttachmentFilter: $hasFile,
-                        needsAttentionFilter: $needsAttention
-                    )
-
-                    Text("Source: \(source?.rawValue ?? "nil")")
-                    Text("Kind: \(kind?.rawValue ?? "nil")")
-                    Text("Format: \(format?.rawValue ?? "nil")")
-                    Text("Has File: \(hasFile.description)")
-                    Text("Needs Attention: \(needsAttention.description)")
-                }
-            }
-        }
-        return PreviewWrapper()
+        LessonsFilterChipBar(chip: $chip)
     }
 }
 
-#Preview("Filter Bar - Default") {
+#Preview("Library chips") {
     LessonsFilterChipBarPreview()
-}
-
-private struct LessonsFilterChipBarPreview2: View {
-    var body: some View {
-        struct PreviewWrapper: View {
-            @State private var source: LessonSource? = .personal
-            @State private var kind: PersonalLessonKind? = .observation
-            @State private var format: LessonFormat?
-            @State private var hasFile = false
-            @State private var needsAttention = true
-
-            var body: some View {
-                LessonsFilterChipBar(
-                    sourceFilter: $source,
-                    personalKindFilter: $kind,
-                    formatFilter: $format,
-                    hasAttachmentFilter: $hasFile,
-                    needsAttentionFilter: $needsAttention
-                )
-            }
-        }
-        return PreviewWrapper()
-    }
-}
-
-#Preview("Filter Bar - Personal Selected") {
-    LessonsFilterChipBarPreview2()
 }

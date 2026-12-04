@@ -1,13 +1,11 @@
 // Cosmic Daybook/Lessons/Library/LessonsViewModel.swift
 
 import Foundation
-import OSLog
 import CoreData
 
 /// Provides filtering and ordering utilities for Lessons screens.
 /// Methods here are pure functions and do not mutate external state.
 struct LessonsViewModel {
-    private static let logger = Logger.lessons
     // MARK: - Public API
 
     // Compute ordered unique areas using FilterOrderStore
@@ -130,46 +128,4 @@ struct LessonsViewModel {
         let order: LessonOrder.Key
     }
 
-}
-
-// MARK: - CDLesson Status
-
-extension LessonsViewModel {
-
-    // MARK: - Status Counts
-
-    /// Computes the number of students who need each lesson (have not been presented).
-    /// Returns a dictionary mapping lesson UUID to student count.
-    func computeLessonStatusCounts(
-        for lessonIDs: [UUID],
-        context: NSManagedObjectContext
-    ) -> [UUID: Int] {
-        guard !lessonIDs.isEmpty else { return [:] }
-
-        var result: [UUID: Int] = [:]
-        let lessonIDStrings = Set(lessonIDs.uuidStrings)
-
-        // Fetch only un-presented CDLessonAssignment records (drafts and scheduled).
-        let presentedRaw = LessonAssignmentState.presented.rawValue
-        let descriptor = CDFetchRequest(CDLessonAssignment.self)
-        // Scoped to the requested lessons in SQL; unsaved rows still count.
-        descriptor.predicate = NSPredicate(
-            format: "stateRaw != %@ AND lessonID IN %@", presentedRaw as CVarArg, Array(lessonIDStrings)
-        )
-        let assignments: [CDLessonAssignment]
-        do {
-            assignments = try context.fetch(descriptor)
-        } catch {
-            Self.logger.warning("Failed to fetch CDLessonAssignment: \(error)")
-            return [:]
-        }
-
-        for la in assignments {
-            guard lessonIDStrings.contains(la.lessonID) else { continue }
-            guard let uuid = UUID(uuidString: la.lessonID) else { continue }
-            result[uuid, default: 0] += 1
-        }
-
-        return result
-    }
 }
