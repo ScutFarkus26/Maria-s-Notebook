@@ -209,10 +209,16 @@ nonisolated enum StrandService {
 
     /// Renames `strand` and every lesson filed under it, keeping the strand's
     /// id, so its place among the area's strands and each child's current Up
-    /// next strand carry over. Lessons filed under the old name without the
-    /// link yet (an older build's) move too, and the sub-area's practice and
-    /// confirmation settings follow. A name another strand in the area
-    /// already has is refused. Returns how many lessons were rewritten.
+    /// next strand carry over. A lesson is filed under the strand by its area
+    /// and sub-area text, which every build writes, not by its `strandID`,
+    /// which only this one keeps: a lesson filed under the old name moves
+    /// with or without the link (an older build's), and one still linked
+    /// here but filed elsewhere since (moved by an older build, or merged
+    /// away into "Retired (merged)") stays where it is filed and only its
+    /// link follows (`assign`). The sub-area's practice and confirmation
+    /// settings follow. A name the area already has, as a strand or as
+    /// lessons' sub-area text alone, is refused. Returns how many lessons
+    /// were rewritten.
     @discardableResult
     static func rename(
         _ strand: CDStrand, to newName: String, now: Date = Date()
@@ -223,22 +229,23 @@ nonisolated enum StrandService {
         if LessonRetirement.isRetiredSequence(name) || LessonRetirement.isRetiredSequence(strand.name) {
             throw .reserved
         }
-        let oldName = strand.name
         let oldKey = key(of: strand)
-        if newKey != oldKey,
-           let taken = fetchAll(in: context).first(where: { $0 !== strand && key(of: $0) == newKey }) {
-            throw .nameTaken(taken.name)
-        }
+        let inArea = lessons(inArea: strand.area, in: context)
+        if newKey != oldKey { try refuseTaken(newKey, besides: strand, lessons: inArea) }
 
+        let index = Index(context: context)
+        for lesson in linkedElsewhere(to: id, oldKey: oldKey, in: context) {
+            assign(lesson, index: index)
+        }
         strand.name = name
         strand.modifiedAt = now
         var rewritten = 0
-        for lesson in lessons(of: strand, oldName: oldName, in: context) {
+        for lesson in inArea where key(area: lesson.area, name: lesson.sequence) == oldKey {
             if lesson.sequence != name { lesson.sequence = name; rewritten += 1 }
             if lesson.strandID != id { lesson.strandID = id }
         }
         let request = CDFetchRequest(CDLessonSequenceSettings.self)
-        request.predicate = NSPredicate(format: "area =[c] %@", strand.area.trimmed())
+        request.predicate = NSPredicate(format: "area CONTAINS[c] %@", strand.area.trimmed())
         for settings in context.safeFetch(request) where key(area: settings.area, name: settings.sequence) == oldKey {
             settings.sequence = name
             settings.modifiedAt = now
@@ -246,21 +253,39 @@ nonisolated enum StrandService {
         return rewritten
     }
 
-    /// The lessons filed under `strand`: linked to it, or filed under its
-    /// (old) name with no live link.
-    private static func lessons(
-        of strand: CDStrand, oldName: String, in context: NSManagedObjectContext
-    ) -> [CDLesson] {
-        guard let id = strand.id?.uuidString else { return [] }
-        let oldKey = key(area: strand.area, name: oldName)
-        let index = Index(context: context)
+    /// Throws when another strand has `key`, or lessons name it as their
+    /// sub-area with no strand yet (an older build's, or a restore's before
+    /// the launch pass): the rename would join the two.
+    private static func refuseTaken(
+        _ key: String, besides strand: CDStrand, lessons: [CDLesson]
+    ) throws(RenameError) {
+        guard let context = strand.managedObjectContext else { return }
+        if let taken = fetchAll(in: context).first(where: { $0 !== strand && self.key(of: $0) == key }) {
+            throw .nameTaken(taken.name)
+        }
+        if let filed = lessons.first(where: { self.key(area: $0.area, name: $0.sequence) == key }) {
+            throw .nameTaken(filed.sequence.trimmed())
+        }
+    }
+
+    /// The lessons filed under `area`, however its spacing and capitals are
+    /// spelled.
+    private static func lessons(inArea area: String, in context: NSManagedObjectContext) -> [CDLesson] {
+        let wanted = areaKey(area)
         let request = CDFetchRequest(CDLesson.self)
-        request.predicate = NSPredicate(format: "strandID == %@ OR area =[c] %@", id, strand.area.trimmed())
-        return context.safeFetch(request).filter { lesson in
-            guard !lesson.isDeleted else { return false }
-            if lesson.strandID == id { return true }
-            let linked = index.strand(id: lesson.strandID)
-            return linked == nil && key(area: lesson.area, name: lesson.sequence) == oldKey
+        request.predicate = NSPredicate(format: "area CONTAINS[c] %@", area.trimmed())
+        return context.safeFetch(request).filter { !$0.isDeleted && areaKey($0.area) == wanted }
+    }
+
+    /// Lessons linked to strand `id` whose area and sub-area text name
+    /// another strand, or none.
+    private static func linkedElsewhere(
+        to id: String, oldKey: String?, in context: NSManagedObjectContext
+    ) -> [CDLesson] {
+        let request = CDFetchRequest(CDLesson.self)
+        request.predicate = NSPredicate(format: "strandID ==[c] %@", id)
+        return context.safeFetch(request).filter {
+            !$0.isDeleted && key(area: $0.area, name: $0.sequence) != oldKey
         }
     }
 
