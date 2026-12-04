@@ -76,7 +76,13 @@ A per-subject screen of strands with who asked (the existing mark ready) and a P
 
 (Collected as the build goes; the report repeats them.)
 
-- Store "teacher note, not a lesson" and "big group OK" on the lesson itself (asked 2026-12-04, explained in plain English; recommended yes)? Planned into schema 26 unless he says no.
+- ~~Store "teacher note" and "big group OK" on the lesson?~~ Answered 2026-12-04 10:36 PM, see Decisions below.
+
+## Decisions (Danny, 2026-12-04 10:36 PM)
+
+1. **Notes for you, not lessons.** Teacher notes and introductions ("Initial Notes", "Final Notes", "Notes on Experiments", …) are never part of any child's record, but Danny must be able to read them. Schema 26 gives a lesson a kind "note for you, not a lesson" (`isTeacherNote`). Design: board 7 of the mockups. Area-level notes ("Introduction and notes") at the top of each album in the left column; strand notes pinned above the numbered lessons under "Read first · not part of any record", with no number, no had-count and no Give button; a reader pane with Print and Open album page; an optional "Read first: <note>" link above a lesson's pages in that strand. Up next, the Class Grid, progress counts, records and the record pickers never include notes. The Up next ledger's existing "Not a lesson" marks migrate onto this flag.
+2. **Whole class for now, not "big group OK".** The class is new and behind on introductory lessons, so lessons normally given to small groups go to the whole class. Instead of a per-lesson mark: a per-subject Up next switch "Small groups / Whole class for now" (board 8; look not approved yet, keep it simple and easy to change), stored in the notebook with the strands. Whole class plans the strand's next lesson once for every child who hasn't had it; absent children carry to the next day; records stay per child. The per-lesson big-group mark is retired (existing marks are left in the ledger and ignored, harmlessly). This is separate from the existing subject mode "Whole class" (Biology/Geography: recorded, not planned), which stays as Danny set it.
+3. **Album clean-up list first.** Danny reads the album clean-up list before any renames. No live data is touched by this build.
 
 ## Album order (Danny, 2026-12-04)
 
