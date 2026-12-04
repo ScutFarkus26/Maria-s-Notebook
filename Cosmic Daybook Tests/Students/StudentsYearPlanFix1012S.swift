@@ -281,7 +281,7 @@ struct StudentsYearPlanFix1012S {
 
         let viewModel = StudentsViewModel()
         viewModel.loadDataOnDemand(viewContext: context, calendar: cal, students: students)
-        #expect(viewModel.signals(for: ada.id).nextLessonName == "Golden Beads")
-        #expect(viewModel.signals(for: ben.id).nextLessonName == "Golden Beads")
+        #expect(viewModel.signals(for: ada.id).nextLesson?.lessonName == "Golden Beads")
+        #expect(viewModel.signals(for: ben.id).nextLesson?.lessonName == "Golden Beads")
     }
 }

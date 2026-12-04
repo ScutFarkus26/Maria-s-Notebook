@@ -3,10 +3,11 @@ import Foundation
 
 // The roster's table caches, and the change flags that decide when they rebuild.
 //
-// The table caches (days since last lesson, next-lesson names, latest
-// observation dates) read lessons, presented assignments, notes and note
-// links; an attendance tap moves none of those, so it reloads attendance
-// alone unless one of them changed too. Both are watched with
+// The table caches (last lessons, next lessons, latest observation dates)
+// read lessons, presented assignments, notes and note links; an attendance
+// tap moves none of those, so it reloads attendance alone unless one of
+// them changed too. Open work has its own flag, so a check-in recounts the
+// work alone. Both are watched with
 // `ManagedObjectChangeFlag`, which sees every edit — the count tokens they
 // replaced missed edits that left a count unchanged (a scheduled lesson
 // marked presented, a renamed lesson).
@@ -35,8 +36,9 @@ extension StudentsViewModel {
         "NonSchoolDay", "SchoolDayOverride"
     ]
 
-    /// Everything a roster signal is read from: the table-cache inputs plus attendance.
-    nonisolated static let signalInputEntities: Set<String> = tableCacheInputEntities.union(["AttendanceRecord"])
+    /// Everything a roster signal is read from: the table-cache inputs, attendance and work.
+    nonisolated static let signalInputEntities: Set<String> = tableCacheInputEntities
+        .union(["AttendanceRecord"]).union(workInputEntities)
 
     // MARK: - Change flags
 
@@ -52,20 +54,6 @@ extension StudentsViewModel {
         let flag = ManagedObjectChangeFlag(entityNames: Self.tableCacheInputEntities, context: context)
         tableCacheInputs = flag
         return flag
-    }
-
-    // MARK: - Next lessons
-
-    /// Each student's next lesson's name, by the one rule (`StudentUpNext`):
-    /// the Up next line's pick, else her earliest planned presentation.
-    /// `CDStudent.nextLessons`, which this read before 2026-10-12, is
-    /// written only by a restore, so the column was empty or stale (bug hunt
-    /// 2026-10-12, under #58). The attribute stays in the model.
-    static func nextLessonNames(
-        for studentIDs: Set<UUID>, in context: NSManagedObjectContext, readsUpNext: Bool = true
-    ) -> [UUID: String] {
-        StudentUpNext.nextLessons(for: studentIDs, in: context, readsUpNext: readsUpNext)
-            .mapValues(\.lessonName)
     }
 
     // MARK: - Latest observations
@@ -178,5 +166,79 @@ extension StudentsViewModel {
             }
         }
         return result
+    }
+}
+
+// MARK: - Last lessons
+
+extension StudentsViewModel {
+
+    /// Each child's last given lesson of the last year, with its name and
+    /// area: the given presentations in `DaysSinceLastLesson`'s reads, then
+    /// one fetch of the lessons they name. A child with none has no entry.
+    static func lastLessons(
+        for studentIDs: Set<UUID>,
+        using context: NSManagedObjectContext,
+        calendar: Calendar,
+        now: Date = Date()
+    ) -> [UUID: StudentSignals.LastLesson] {
+        let given = DaysSinceLastLesson.lastLessons(in: context, now: now, calendar: calendar)
+            .filter { studentIDs.contains($0.key) }
+        let lessonIDs = Set(given.values.compactMap(\.lessonID))
+        var lessons: [UUID: CDLesson] = [:]
+        if !lessonIDs.isEmpty {
+            let request = CDFetchRequest(CDLesson.self)
+            request.predicate = NSPredicate(format: "id IN %@", Array(lessonIDs))
+            for lesson in context.safeFetch(request) {
+                if let id = lesson.id, lessons[id] == nil { lessons[id] = lesson }
+            }
+        }
+        // Many children share a day: count each day's school days once.
+        var schoolDaysByDate: [Date: Int] = [:]
+        return given.mapValues { last in
+            let lesson = last.lessonID.flatMap { lessons[$0] }
+            let days = schoolDaysByDate[last.date] ?? DaysSinceLastLesson.schoolDays(
+                since: last.date, asOf: now, using: context
+            )
+            schoolDaysByDate[last.date] = days
+            return StudentSignals.LastLesson(
+                name: lesson?.name, area: lesson?.area ?? "", date: last.date, schoolDays: days
+            )
+        }
+    }
+}
+
+// MARK: - Open work
+
+extension StudentsViewModel {
+
+    /// What the open-work counts read: work rows and the children on them.
+    nonisolated static let workInputEntities: Set<String> = ["WorkModel", "WorkParticipantEntity"]
+
+    func workFlag(for context: NSManagedObjectContext) -> ManagedObjectChangeFlag {
+        if let existing = workInputs, existing.watches(context) { return existing }
+        let flag = ManagedObjectChangeFlag(entityNames: Self.workInputEntities, context: context)
+        workInputs = flag
+        return flag
+    }
+
+    /// Each child's open work (active or for review), by the one ownership
+    /// rule (`WorkOwnership`): her own rows, and a shared row she is on. One
+    /// fetch of the open rows, and one of the other rows on their lessons
+    /// when a row names more than one child. Children with none are left out.
+    static func openWorkCounts(for studentIDs: Set<UUID>, in context: NSManagedObjectContext) -> [UUID: Int] {
+        let request = CDFetchRequest(CDWorkModel.self)
+        request.predicate = WorkStatus.openPredicate
+        request.relationshipKeyPathsForPrefetching = ["participants"]
+        let open = context.safeFetch(request).filter { !$0.isDeleted }
+        guard !open.isEmpty else { return [:] }
+        let reader = WorkOwnership.Reader(covering: open, in: context)
+        var counts: [UUID: Int] = [:]
+        for work in open {
+            for studentID in reader.students(of: work) where studentIDs.contains(studentID) {
+                counts[studentID, default: 0] += 1
+            }
+        }
+        return counts
     }
 }

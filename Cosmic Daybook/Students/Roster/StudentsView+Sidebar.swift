@@ -8,6 +8,7 @@ extension StudentsView {
     func sidebarColumn(_ snapshot: RosterSnapshot) -> some View {
         rosterList(snapshot)
             .navigationTitle("Students")
+            .navigationSubtitle(RosterSignalText.subtitle(snapshot.counts))
             .inlineNavigationTitle()
             .navigationSplitViewColumnWidth(min: 320, ideal: 380)
             .searchable(text: $searchText, placement: .sidebar, prompt: "Search students")
@@ -18,7 +19,7 @@ extension StudentsView {
             }
             .safeAreaInset(edge: .top, spacing: 0) {
                 if !uniqueStudents.isEmpty {
-                    chipsHeader(snapshot)
+                    levelHeader(snapshot)
                 }
             }
             .toolbar { sidebarToolbar }
@@ -30,24 +31,13 @@ extension StudentsView {
             }
     }
 
-    private func chipsHeader(_ snapshot: RosterSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            StudentsScopeChips(
-                scopes: snapshot.scopes,
-                selectedFilter: selectedFilter,
-                onSelect: { filter in studentsFilterRaw = filter.storageValue }
-            )
-            if viewModel.showsAttendanceNotTaken {
-                Label("Attendance not taken yet", systemImage: "checklist")
-                    .font(AppTheme.ScaledFont.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.bar)
-        .overlay(alignment: .bottom) { Divider() }
+    private func levelHeader(_ snapshot: RosterSnapshot) -> some View {
+        RosterLevelPicker(selection: levelFilter, counts: snapshot.counts)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.bar)
+            .overlay(alignment: .bottom) { Divider() }
     }
 
     @ViewBuilder
@@ -68,7 +58,7 @@ extension StudentsView {
                         Text("\(section.title) · \(section.students.count)")
                     }
                 }
-                withdrawnSection(snapshot.former)
+                footerSection(snapshot)
             }
             .quickCaptureButtonClearance()
         }
@@ -101,27 +91,13 @@ extension StudentsView {
 
     @ViewBuilder
     private var emptyFilterState: some View {
-        if selectedFilter == .presentNow && !viewModel.attendanceTaken {
-            NoAttendanceEmptyState {
-                studentsFilterRaw = StudentsFilter.all.storageValue
-            }
-        } else if !searchText.isEmpty {
+        if !searchText.isEmpty {
             ContentUnavailableView.search(text: searchText)
-        } else if selectedFilter == .dueForLesson {
-            ContentUnavailableView {
-                Label("No One Is Due", systemImage: "checkmark.circle")
-            } description: {
-                Text("Everyone has had a lesson in the last \(RosterSignalRules.dueSchoolDays) school days.")
-            } actions: {
-                Button("Show All Students") {
-                    studentsFilterRaw = StudentsFilter.all.storageValue
-                }
-            }
         } else {
             ContentUnavailableView {
                 Label("No Students Match", systemImage: "line.3.horizontal.decrease.circle")
             } description: {
-                Text("Try a different filter.")
+                Text("No one in the class is at this level.")
             } actions: {
                 Button("Show All Students") {
                     studentsFilterRaw = StudentsFilter.all.storageValue
@@ -134,16 +110,16 @@ extension StudentsView {
     // matches tags of exactly UUID, so tagging with the optional `student.id`
     // makes every row silently unselectable.
     @ViewBuilder
-    private func listRow(for student: CDStudent, withdrawn: Bool = false) -> some View {
+    private func listRow(for student: CDStudent, former: Bool = false) -> some View {
         let row = StudentListRow(
             student: student,
-            sortOrder: withdrawn ? .alphabetical : sortOrder,
-            signals: withdrawn ? nil : viewModel.signals(for: student.id),
-            onAddObservation: withdrawn ? nil : { addObservation(for: student) },
-            onGiveLesson: withdrawn ? nil : { giveLesson(to: student) }
+            sortOrder: former ? .alphabetical : sortOrder,
+            signals: former ? nil : viewModel.signals(for: student.id),
+            onAddObservation: former ? nil : { addObservation(for: student) },
+            onGiveLesson: former ? nil : { giveLesson(to: student) }
         )
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            if !withdrawn {
+            if !former {
                 Button {
                     giveLesson(to: student)
                 } label: {
@@ -165,29 +141,34 @@ extension StudentsView {
         }
     }
 
+    /// The last section: what the warning means and the one way to former
+    /// students; once opened, their rows in its place.
     @ViewBuilder
-    private func withdrawnSection(_ former: [CDStudent]) -> some View {
-        if !former.isEmpty {
+    private func footerSection(_ snapshot: RosterSnapshot) -> some View {
+        if isShowingFormerStudents {
             Section {
-                if isWithdrawnExpanded {
-                    ForEach(former, id: \.objectID) { student in
-                        listRow(for: student, withdrawn: true)
-                    }
+                ForEach(snapshot.former, id: \.objectID) { student in
+                    listRow(for: student, former: true)
                 }
             } header: {
-                Button {
-                    withAnimation { isWithdrawnExpanded.toggle() }
-                } label: {
-                    HStack(spacing: 6) {
-                        Text("Former Students (\(former.count))")
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .semibold))
-                            .rotationEffect(.degrees(isWithdrawnExpanded ? 90 : 0))
-                        Spacer()
+                HStack {
+                    Text(RosterSignalText.formerLink(snapshot.former.count))
+                    Spacer()
+                    Button("Hide") {
+                        withAnimation { isShowingFormerStudents = false }
                     }
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.tint)
                 }
-                .buttonStyle(.plain)
+            }
+        } else {
+            Section {
+            } footer: {
+                RosterFooter(
+                    formerCount: snapshot.formerCount,
+                    onShowFormer: { withAnimation { isShowingFormerStudents = true } }
+                )
+                .padding(.top, 4)
             }
         }
     }

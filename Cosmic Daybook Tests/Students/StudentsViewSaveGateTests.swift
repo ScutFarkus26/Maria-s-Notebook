@@ -5,12 +5,13 @@ import Testing
 
 /// The Students roster refreshes its signals after each burst of saves while
 /// it is on screen. The gate drops saves that touch none of the tables a
-/// signal is read from, which cannot move one.
+/// signal is read from, which cannot move one. Work is one of them since the
+/// roster counts each child's open work.
 @Suite("Students roster save gate")
 @MainActor
 struct StudentsViewSaveGateTests {
 
-    @Test("The gate watches the tables the signals read: the table caches plus attendance")
+    @Test("The gate watches the tables the signals read: the table caches, attendance and work")
     func watchesTheSignalTables() throws {
         // A stack first, so `CDFetchRequest` resolves names from the app's model.
         _ = try CoreDataTestHelpers.makeContext()
@@ -19,12 +20,14 @@ struct StudentsViewSaveGateTests {
             CDFetchRequest(CDLessonAssignment.self).entityName,
             CDFetchRequest(CDLesson.self).entityName,
             CDFetchRequest(CDStudent.self).entityName,
-            CDFetchRequest(CDNote.self).entityName
+            CDFetchRequest(CDNote.self).entityName,
+            CDFetchRequest(CDWorkModel.self).entityName,
+            CDFetchRequest(CDWorkParticipantEntity.self).entityName
         ].compactMap { $0 })
-        #expect(names.count == 5)
+        #expect(names.count == 7)
         #expect(names.isSubset(of: StudentsViewModel.signalInputEntities))
-        #expect(StudentsViewModel.signalInputEntities
-            == StudentsViewModel.tableCacheInputEntities.union(["AttendanceRecord"]))
+        #expect(StudentsViewModel.signalInputEntities == StudentsViewModel.tableCacheInputEntities
+            .union(["AttendanceRecord"]).union(StudentsViewModel.workInputEntities))
     }
 
     @Test("Saves of other tables are dropped; a save touching a signal table passes")
@@ -36,13 +39,18 @@ struct StudentsViewSaveGateTests {
         let student = CoreDataTestHelpers.seedStudent(in: context)
         let work = CoreDataTestHelpers.seedWorkModel(in: context)
         let note = CoreDataTestHelpers.seedNote(in: context)
+        let todo = CDTodoItemEntity(context: context)
 
         #expect(StudentsView.saveTouchesSignals([
-            NSInsertedObjectsKey: Set<NSManagedObject>([work])
+            NSInsertedObjectsKey: Set<NSManagedObject>([todo])
         ]) == false)
         #expect(StudentsView.saveTouchesSignals([
-            NSDeletedObjectsKey: Set<NSManagedObject>([work])
+            NSDeletedObjectsKey: Set<NSManagedObject>([todo])
         ]) == false)
+        // The Work column counts open work.
+        #expect(StudentsView.saveTouchesSignals([
+            NSUpdatedObjectsKey: Set<NSManagedObject>([work])
+        ]) == true)
         #expect(StudentsView.saveTouchesSignals([
             NSUpdatedObjectsKey: Set<NSManagedObject>([attendance])
         ]) == true)
@@ -75,8 +83,8 @@ struct StudentsViewSaveGateTests {
         }
         defer { NotificationCenter.default.removeObserver(token) }
 
-        // Work alone: nothing a signal reads.
-        CoreDataTestHelpers.seedWorkModel(in: context)
+        // A to-do alone: nothing a signal reads.
+        _ = CDTodoItemEntity(context: context)
         #expect(CoreDataTestHelpers.save(context))
         // A new attendance row, then a status flip on it.
         let attendance = CoreDataTestHelpers.seedAttendance(in: context)

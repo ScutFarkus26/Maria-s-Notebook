@@ -26,23 +26,6 @@ struct NoStudentsEmptyState: View {
     }
 }
 
-/// Shown when the "Here" filter is active but no attendance has been taken today.
-struct NoAttendanceEmptyState: View {
-    let onShowAll: () -> Void
-
-    var body: some View {
-        ContentUnavailableView {
-            Label("No One Marked Present", systemImage: "checkmark.circle")
-        } description: {
-            Text("Take attendance to see who's here today.")
-        } actions: {
-            Button("Show All Students") {
-                onShowAll()
-            }
-        }
-    }
-}
-
 // MARK: - Add Student Menu
 
 /// Add-student menu: New Student, and School Year Rollover where offered.

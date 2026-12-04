@@ -205,7 +205,7 @@ struct FormerStudentRosterTests {
         let active = StudentsViewModel.filteredStudents(all, filter: .all, sortOrder: .alphabetical)
         #expect(active.map(\.firstName) == ["Active"])
 
-        let former = StudentsViewModel.filteredStudents(all, filter: .withdrawn, sortOrder: .alphabetical)
+        let former = StudentsViewModel.filteredStudents(all, filter: .all, sortOrder: .alphabetical, former: true)
         #expect(Set(former.map(\.firstName)) == ["Trans", "With"])
     }
 
