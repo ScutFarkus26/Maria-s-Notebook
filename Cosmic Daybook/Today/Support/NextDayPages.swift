@@ -58,19 +58,35 @@ enum NextDayPages {
     }
 
     /// What to tell the guide after asking to print: how many lessons'
-    /// pages went to the printer, and how many had none to print.
-    static func message(dayName: String, lessonCount: Int, printed: Int) -> String {
+    /// pages went to the printer, how many had none to print, and how many
+    /// PDFs couldn't be opened (`unreadable`, counted apart from those).
+    /// `dayName` is `TodayBumpDay.name`'s: "tomorrow", "Monday", "Mon, Oct 12".
+    static func message(dayName: String, lessonCount: Int, printed: Int, unreadable: Int = 0) -> String {
         guard lessonCount > 0 else { return "Nothing is planned for \(dayName) yet, so there's nothing to print." }
-        let missing = lessonCount - printed
-        guard printed > 0 else {
+        let planned = lessonCount == 1
+            ? "the lesson planned for \(dayName)" : "the \(lessonCount) lessons planned for \(dayName)"
+        let missing = lessonCount - printed - unreadable
+        if printed == 0, unreadable == 0 {
             return lessonCount == 1
-                ? "The lesson planned for \(dayName) has no pages to print yet."
-                : "None of the \(lessonCount) lessons planned for \(dayName) have pages to print yet."
+                ? "The lesson planned for \(dayName) has no pages yet, so there's nothing to print."
+                : "None of \(planned) have pages yet, so there's nothing to print."
         }
-        let lessons = printed == 1 ? "1 lesson" : "\(printed) lessons"
-        var text = "Printing the pages for \(lessons) on \(dayName)."
-        if missing > 0 {
-            text += missing == 1 ? " 1 lesson has no pages yet." : " \(missing) lessons have no pages yet."
+        var text: String
+        if printed == 0 {
+            text = lessonCount == 1 ? "There's nothing to print for \(planned)."
+                : "There's nothing to print for any of \(planned)."
+        } else if printed == lessonCount {
+            text = "Printing the pages for \(planned)."
+        } else {
+            text = "Printing the pages for \(printed) of \(planned)."
+        }
+        if printed < lessonCount, missing > 0 {
+            text += missing == 1 ? " 1 has no pages yet." : " \(missing) have no pages yet."
+        }
+        if unreadable > 0 {
+            text += unreadable == 1
+                ? " 1 file couldn't be opened; it may still be downloading from iCloud."
+                : " \(unreadable) files couldn't be opened; they may still be downloading from iCloud."
         }
         return text
     }
@@ -82,15 +98,22 @@ enum NextDayPages {
         let dayName = TodayBumpDay.name(for: day, today: today, calendar: AppCalendar.shared)
         let entries = entries(for: lessons(on: day, context: context))
         var documents: [PDFDocument] = []
+        var unreadable = 0
         for entry in entries {
-            guard let pdf = entry.pdf, let url = LessonPlanDocument.fileURL(of: pdf),
-                  let document = await PDFPrinting.loadDocument(at: url) else { continue }
+            guard let pdf = entry.pdf else { continue }
+            guard let url = LessonPlanDocument.fileURL(of: pdf),
+                  let document = await PDFPrinting.loadDocument(at: url) else {
+                unreadable += 1
+                continue
+            }
             documents.append(document)
         }
-        let text = message(dayName: dayName, lessonCount: entries.count, printed: documents.count)
+        let text = message(
+            dayName: dayName, lessonCount: entries.count, printed: documents.count, unreadable: unreadable
+        )
         guard !documents.isEmpty else { return text }
         let combined = PDFPrinting.combined(documents)
-        guard PDFPrinting.present(combined, jobName: "Pages for \(dayName)") else {
+        guard PDFPrinting.present(combined, jobName: "Lesson pages for \(dayName)") else {
             return "Couldn't open the print window. Try again."
         }
         return text

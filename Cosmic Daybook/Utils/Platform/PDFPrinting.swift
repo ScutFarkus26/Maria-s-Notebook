@@ -66,6 +66,12 @@ enum PDFPrinting {
         let controller = UIPrintInteractionController.shared
         controller.printInfo = printInfo
         controller.printingItem = data
+        // The iPad's print sheet is a popover that needs an anchor: mid-window,
+        // as the share sheet does (`AttachmentRow.presentShareSheet`).
+        if UIDevice.current.userInterfaceIdiom == .pad, let window = foregroundWindow() {
+            let anchor = CGRect(x: window.bounds.midX, y: window.bounds.midY, width: 1, height: 1)
+            return controller.present(from: anchor, in: window, animated: true, completionHandler: nil)
+        }
         return controller.present(animated: true, completionHandler: nil)
         #elseif os(macOS)
         guard let operation = document.printOperation(
@@ -82,4 +88,14 @@ enum PDFPrinting {
         return false
         #endif
     }
+
+    #if os(iOS)
+    /// The key window of the scene in front.
+    private static func foregroundWindow() -> UIWindow? {
+        let scene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }
+        return scene?.windows.first(where: \.isKeyWindow) ?? scene?.windows.first
+    }
+    #endif
 }

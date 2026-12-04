@@ -37,8 +37,14 @@ struct AlbumPagePanel: View {
     let onClose: () -> Void
 
     @Environment(AlbumLibrary.self) private var library
-    @State private var currentPage = 0
+    @State private var currentPage: Int
     @State private var jump: AlbumPageJump?
+
+    init(page: AlbumPanelPage, onClose: @escaping () -> Void) {
+        self.page = page
+        self.onClose = onClose
+        _currentPage = State(initialValue: page.pageIndex)
+    }
 
     private var album: Album? { library.album(id: page.albumID) }
 

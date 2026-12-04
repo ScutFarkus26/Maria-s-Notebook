@@ -99,18 +99,30 @@ struct NextDayPagesTests {
 
     @Test("The sentence says what printed and how many lessons had no pages")
     func messages() {
-        #expect(NextDayPages.message(dayName: "Tomorrow", lessonCount: 0, printed: 0)
-            == "Nothing is planned for Tomorrow yet, so there's nothing to print.")
+        #expect(NextDayPages.message(dayName: "tomorrow", lessonCount: 0, printed: 0)
+            == "Nothing is planned for tomorrow yet, so there's nothing to print.")
         #expect(NextDayPages.message(dayName: "Monday", lessonCount: 1, printed: 0)
-            == "The lesson planned for Monday has no pages to print yet.")
+            == "The lesson planned for Monday has no pages yet, so there's nothing to print.")
         #expect(NextDayPages.message(dayName: "Monday", lessonCount: 4, printed: 0)
-            == "None of the 4 lessons planned for Monday have pages to print yet.")
-        #expect(NextDayPages.message(dayName: "Tomorrow", lessonCount: 3, printed: 3)
-            == "Printing the pages for 3 lessons on Tomorrow.")
-        #expect(NextDayPages.message(dayName: "Tomorrow", lessonCount: 3, printed: 2)
-            == "Printing the pages for 2 lessons on Tomorrow. 1 lesson has no pages yet.")
-        #expect(NextDayPages.message(dayName: "Friday", lessonCount: 5, printed: 1)
-            == "Printing the pages for 1 lesson on Friday. 4 lessons have no pages yet.")
+            == "None of the 4 lessons planned for Monday have pages yet, so there's nothing to print.")
+        #expect(NextDayPages.message(dayName: "tomorrow", lessonCount: 1, printed: 1)
+            == "Printing the pages for the lesson planned for tomorrow.")
+        #expect(NextDayPages.message(dayName: "tomorrow", lessonCount: 3, printed: 3)
+            == "Printing the pages for the 3 lessons planned for tomorrow.")
+        #expect(NextDayPages.message(dayName: "tomorrow", lessonCount: 3, printed: 2)
+            == "Printing the pages for 2 of the 3 lessons planned for tomorrow. 1 has no pages yet.")
+        #expect(NextDayPages.message(dayName: "Mon, Oct 12", lessonCount: 5, printed: 1)
+            == "Printing the pages for 1 of the 5 lessons planned for Mon, Oct 12. 4 have no pages yet.")
+    }
+
+    @Test("A PDF that couldn't be opened is told apart from a lesson with no pages")
+    func unreadableMessages() {
+        #expect(NextDayPages.message(dayName: "tomorrow", lessonCount: 3, printed: 1, unreadable: 1)
+            == "Printing the pages for 1 of the 3 lessons planned for tomorrow. 1 has no pages yet."
+            + " 1 file couldn't be opened; it may still be downloading from iCloud.")
+        #expect(NextDayPages.message(dayName: "tomorrow", lessonCount: 2, printed: 0, unreadable: 2)
+            == "There's nothing to print for any of the 2 lessons planned for tomorrow."
+            + " 2 files couldn't be opened; they may still be downloading from iCloud.")
     }
 
     // MARK: - Joining

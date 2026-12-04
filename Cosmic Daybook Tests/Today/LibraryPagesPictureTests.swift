@@ -29,6 +29,16 @@ struct LibraryPagesPictureTests {
         }
     }
 
+    @Test("Picture: the album page panel's header and its state before the albums are open")
+    func panel() throws {
+        let page = AlbumPanelPage(albumID: "/Albums/Geometry.pdf", pageIndex: 41, lessonTitle: "Area of a Circle")
+        let panel = AlbumPagePanel(page: page, onClose: {})
+            .environment(AlbumLibrary(shelfDirectory: { nil }))
+            .frame(height: 360)
+        let png = try LessonTimePictures.save(panel, named: "album-panel", scheme: .light, width: 420)
+        #expect((png?.count ?? 0) > 1_000)
+    }
+
     private static var sampleList: some View {
         let maya = TodayOneListPictureTests.chip("Maya S"), theo = TodayOneListPictureTests.chip("Theo L")
         let lily = TodayOneListPictureTests.chip("Lily P"), ava = TodayOneListPictureTests.chip("Ava L")
