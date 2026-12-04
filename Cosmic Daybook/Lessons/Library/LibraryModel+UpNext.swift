@@ -19,6 +19,7 @@ extension LibraryModel {
             uniquingKeysWith: { first, _ in first }
         )
         if fresh != roster { roster = fresh }
+        if rosterStudents.map(\.objectID) != students.map(\.objectID) { rosterStudents = students }
     }
 
     /// Reads the class and this week's Up next lessons. Writes nothing.

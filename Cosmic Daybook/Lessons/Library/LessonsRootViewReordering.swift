@@ -106,6 +106,33 @@ extension LessonsRootView {
         presentationToOpen = result.plan
     }
 
+    // MARK: - Open strands (Step 6)
+
+    /// Plan group of N: the children who asked for the card's lesson on one
+    /// plan (`StrandGroupPlanner`), opened in the presentation sheet.
+    func planGroup(_ card: StrandInterest.Card) {
+        guard let lesson = card.groupLesson, let lessonID = UUID(uuidString: lesson.id) else { return }
+        guard let plan = StrandGroupPlanner.planGroup(
+            lessonID: lessonID, children: Set(card.group.map(\.id)), in: viewContext
+        ) else {
+            ToastService.shared.show("Couldn't plan the group. Try again.", type: .error, duration: 4)
+            return
+        }
+        reloadAll()
+        presentationToOpen = plan
+    }
+
+    /// Add a child: Mark ready for the card's lesson.
+    func addAsk(to card: StrandInterest.Card, children: Set<UUID>) {
+        guard let lesson = card.addTarget, let lessonID = UUID(uuidString: lesson.id) else { return }
+        let message = StrandGroupPlanner.markReady(
+            lessonID: lessonID, lessonName: lesson.name, children: Array(children), names: model.roster,
+            in: viewContext
+        )
+        reloadAll()
+        ToastService.shared.show(message, type: .info, duration: 3)
+    }
+
     func lessonScheduleSheet(_ lesson: CDLesson) -> some View {
         SchedulePresentationSheet(
             lesson: lesson,

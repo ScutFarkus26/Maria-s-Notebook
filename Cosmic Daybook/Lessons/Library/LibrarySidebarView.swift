@@ -26,6 +26,10 @@ struct LibrarySidebarView: View {
             Section("Albums") {
                 ForEach(model.areas) { area in
                     DisclosureGroup(isExpanded: isExpanded(area.name)) {
+                        if StrandInterest.isCultural(area.name) {
+                            LibrarySidebarRow.openStrands
+                                .tag(LibrarySource.openStrands(area: area.name))
+                        }
                         if area.notesCount > 0 {
                             LibrarySidebarRow.notes(count: area.notesCount)
                                 .tag(LibrarySource.areaNotes(area: area.name))
@@ -76,6 +80,11 @@ struct LibrarySidebarRow: View {
         LibrarySidebarRow(
             title: "Introduction and notes", count: "\(count)", systemImage: "note.text", isNotes: true
         )
+    }
+
+    /// "Open strands" at the top of a cultural album (Step 6).
+    static var openStrands: LibrarySidebarRow {
+        LibrarySidebarRow(title: "Open strands", count: "", systemImage: "hand.raised")
     }
 
     var body: some View {

@@ -47,6 +47,7 @@ struct LibraryListColumn: View {
         case .upNext: return "Up next"
         case .noPages: return "No pages yet"
         case .areaNotes, .strand: return model.content?.title ?? ""
+        case .openStrands: return "Open strands"
         case nil: return "Lessons"
         }
     }
@@ -60,6 +61,7 @@ struct LibraryListColumn: View {
         case .noPages: return "This week's Up next lessons with no pages yet"
         case .areaNotes(let area): return "\(area) · not part of any record"
         case .strand(let area, _): return [area, model.content?.countLine].compactMap(\.self).joined(separator: " · ")
+        case .openStrands(let area): return area
         case nil: return "Choose a strand"
         }
     }

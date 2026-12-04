@@ -18,9 +18,13 @@ extension LibraryModel {
     /// Up next and No pages yet read `upNext` instead.
     func loadContent(for source: LibrarySource, lessons: [CDLesson], in context: NSManagedObjectContext) {
         self.source = source
+        if case .openStrands = source {} else { interest = nil }
         switch source {
         case .upNext, .noPages:
             content = nil
+        case .openStrands(let area):
+            content = nil
+            loadInterest(area: area, lessons: lessons, in: context)
         case .areaNotes(let area):
             let live = lessons.filter { !$0.isDeleted && !$0.isRetired }
             let areaLessons = live.filter { LessonRepository.sameFiling($0.area, area) }
@@ -38,10 +42,17 @@ extension LibraryModel {
                     row(for: $0.lesson, number: $0.number, facts: facts)
                 })
             }
+            // Lessons that share one file are one step (Step 6): the count line says so.
+            let steps = StrandInterest.steps(split.lessons.compactMap { lesson in
+                lesson.id.map {
+                    StrandInterest.Lesson(id: $0.uuidString, name: lesson.name, isStory: false, pages: facts.pages[$0])
+                }
+            })
             content = Content(
                 source: source, title: Self.strandTitle(name),
                 notes: split.notes.map { row(for: $0, number: nil, facts: facts) }, bands: bands,
-                isWholeClass: Self.isWholeClass(split.lessons, in: context)
+                isWholeClass: Self.isWholeClass(split.lessons, in: context),
+                stepCount: steps.count
             )
         }
     }
@@ -108,6 +119,8 @@ extension LibraryModel {
     /// read once for a list, never per row drawn.
     struct Facts {
         var withPages: Set<UUID> = []
+        /// lesson id → its pages, as a file identity (`StrandInterest.Pages`).
+        var pages: [UUID: StrandInterest.Pages] = [:]
         /// lesson id → children with a presentation on record.
         var had: [String: Set<String>] = [:]
         /// lesson id → children on record, with their last day.
@@ -128,7 +141,10 @@ extension LibraryModel {
                 lessonIDs: Set(ids.map(\.uuidString)), students: roster.isEmpty ? nil : roster, in: context
             )
             var facts = Facts()
-            facts.withPages = Set(lessons.filter(LessonPlanDocument.hasPages).compactMap(\.id))
+            for lesson in lessons {
+                if let id = lesson.id, let pages = LibraryModel.pages(of: lesson) { facts.pages[id] = pages }
+            }
+            facts.withPages = Set(facts.pages.keys)
             for id in ids.map(\.uuidString) {
                 let given = index.givenByLesson[id] ?? [:]
                 facts.had[id] = Set(given.keys)

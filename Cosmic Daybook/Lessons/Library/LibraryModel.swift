@@ -83,14 +83,18 @@ final class LibraryModel {
         let bands: [Band]
         /// The strand is switched to Whole class for now.
         var isWholeClass = false
+        /// Its lessons with those that share one file counted once (Step 6).
+        var stepCount: Int?
 
         var lessonRows: [Row] { bands.flatMap(\.rows) }
 
-        /// "10 lessons · 1 note for you".
+        /// "10 lessons · 1 note for you", or "51 lessons → about 10 steps".
         var countLine: String {
             var parts: [String] = []
             let lessons = lessonRows.count
-            if lessons > 0 || notes.isEmpty { parts.append(lessons == 1 ? "1 lesson" : "\(lessons) lessons") }
+            if lessons > 0 || notes.isEmpty {
+                parts.append(StrandInterest.countLine(lessons: lessons, steps: stepCount ?? lessons))
+            }
             if !notes.isEmpty { parts.append(notes.count == 1 ? "1 note for you" : "\(notes.count) notes for you") }
             return parts.joined(separator: " · ")
         }
@@ -109,6 +113,8 @@ final class LibraryModel {
     /// What the middle column shows; nil until a source is chosen.
     var source: LibrarySource?
     var content: Content?
+    /// A cultural album's open strands, when that is the source (Step 6).
+    var interest: StrandInterest.Board?
 
     // MARK: - Coming up
 
@@ -151,6 +157,8 @@ final class LibraryModel {
     /// The enrolled children counts are taken over (test students and those
     /// who left are out), id (`uuidString`) → short name.
     var roster: [String: String] = [:]
+    /// The same children, for Add a child's picker.
+    var rosterStudents: [CDStudent] = []
 
     // MARK: - The open lesson
 

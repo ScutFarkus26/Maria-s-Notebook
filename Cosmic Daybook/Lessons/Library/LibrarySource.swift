@@ -5,7 +5,7 @@
 import Foundation
 
 /// What the library's middle column lists: one of the "Coming up" lists, an
-/// album's notes for you, or one strand.
+/// album's notes for you, one strand, or a cultural album's open strands.
 nonisolated enum LibrarySource: Hashable, Sendable {
     /// This week's Up next lessons, by subject.
     case upNext
@@ -17,12 +17,15 @@ nonisolated enum LibrarySource: Hashable, Sendable {
     /// One strand of an area. An empty `name` is the area's lessons filed
     /// under no strand.
     case strand(area: String, name: String)
+    /// A cultural album's strands with who asked for them (Step 6, board 4):
+    /// Biology, Geography and History (`StrandInterest.isCultural`).
+    case openStrands(area: String)
 
     /// The area the source belongs to, when it has one.
     var area: String? {
         switch self {
         case .upNext, .noPages: nil
-        case .areaNotes(let area), .strand(let area, _): area
+        case .areaNotes(let area), .strand(let area, _), .openStrands(let area): area
         }
     }
 
@@ -37,6 +40,7 @@ nonisolated enum LibrarySource: Hashable, Sendable {
         case .noPages: "noPages"
         case .areaNotes(let area): ["notes", area].joined(separator: String(Self.separator))
         case .strand(let area, let name): ["strand", area, name].joined(separator: String(Self.separator))
+        case .openStrands(let area): ["open", area].joined(separator: String(Self.separator))
         }
     }
 
@@ -47,6 +51,7 @@ nonisolated enum LibrarySource: Hashable, Sendable {
         case ("noPages", 1): self = .noPages
         case ("notes", 2): self = .areaNotes(area: parts[1])
         case ("strand", 3): self = .strand(area: parts[1], name: parts[2])
+        case ("open", 2): self = .openStrands(area: parts[1])
         default: return nil
         }
     }

@@ -46,7 +46,20 @@ extension LessonsRootView {
         LibrarySidebarView(model: model, selection: sourceSelection, expanded: $expandedAreas)
     }
 
+    @ViewBuilder
     var listColumn: some View {
+        if case .openStrands = model.source, searchResults == nil, let board = model.interest {
+            StrandInterestView(
+                board: board, students: model.rosterStudents,
+                onPlan: { planGroup($0) }, onAdd: { addAsk(to: $0, children: $1) },
+                onOpenLesson: { id in lessonSelection.wrappedValue = UUID(uuidString: id) }
+            )
+        } else {
+            strandListColumn
+        }
+    }
+
+    private var strandListColumn: some View {
         LibraryListColumn(
             model: model,
             selection: lessonSelection,
@@ -96,7 +109,7 @@ extension LessonsRootView {
                 .frame(minWidth: 420, maxWidth: .infinity)
         }
         .navigationTitle("Lessons")
-        .navigationSubtitle(model.content.map { "\($0.source.area ?? "") › \($0.title)" } ?? "")
+        .navigationSubtitle(navigationSubtitle)
         .searchable(text: $filterState.searchText, placement: .toolbar, prompt: "Search lessons")
         .toolbar { libraryToolbar }
         #else
@@ -107,6 +120,13 @@ extension LessonsRootView {
         }
         #endif
     }
+
+    #if os(macOS)
+    private var navigationSubtitle: String {
+        if case .openStrands(let area) = model.source { return "\(area) › Open strands" }
+        return model.content.map { "\($0.source.area ?? "") › \($0.title)" } ?? ""
+    }
+    #endif
 
     #if os(iOS)
     private var splitLayout: some View {
@@ -130,7 +150,7 @@ extension LessonsRootView {
                 .toolbar { libraryToolbar }
         } content: {
             listColumn
-                .navigationTitle(model.content?.title ?? "")
+                .navigationTitle(listTitle)
                 .navigationBarTitleDisplayMode(.inline)
                 .searchable(text: $filterState.searchText, prompt: "Search lessons")
         } detail: {
@@ -150,7 +170,7 @@ extension LessonsRootView {
         .searchable(text: $filterState.searchText, prompt: "Search lessons")
         .navigationDestination(item: $pushedSource) { _ in
             listColumn
-                .navigationTitle(model.content?.title ?? "")
+                .navigationTitle(listTitle)
                 .navigationDestination(item: $pushedLessonID) { _ in
                     lessonColumn
                 }
@@ -164,6 +184,11 @@ extension LessonsRootView {
         .onChange(of: pushedLessonID) { _, id in
             if id == nil { selectLesson(nil) }
         }
+    }
+
+    private var listTitle: String {
+        if case .openStrands = model.source { return "Open strands" }
+        return model.content?.title ?? ""
     }
 
     /// A lesson chosen from search results, which push it straight from the root.
