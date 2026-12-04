@@ -30,6 +30,19 @@ struct StudentFilesTab: View {
     @State private var sortOption: DocumentSortOption = .dateDesc
     @State private var filterCategory: String?
 
+    /// Her files, fetched once and kept current by the fetch itself. This
+    /// read `student.documents`, a fresh fetch on every read, two or three
+    /// times per draw.
+    @FetchRequest private var allDocumentResults: FetchedResults<CDDocument>
+
+    init(student: CDStudent) {
+        self.student = student
+        _allDocumentResults = FetchRequest(
+            sortDescriptors: [NSSortDescriptor(keyPath: \CDDocument.uploadDate, ascending: false)],
+            predicate: NSPredicate(format: "studentID == %@", student.id?.uuidString ?? "")
+        )
+    }
+
     struct ImportDataWrapper: Identifiable {
         let id = UUID()
         let url: URL
@@ -37,7 +50,7 @@ struct StudentFilesTab: View {
     }
 
     private var allDocuments: [CDDocument] {
-        student.documents
+        Array(allDocumentResults)
     }
 
     private var documents: [CDDocument] {
@@ -133,7 +146,7 @@ struct StudentFilesTab: View {
                 pdfData: wrapper.data,
                 student: student,
                 onSave: {
-                    // Reload is handled automatically by SwiftData observing student.documents
+                    // The fetch request picks up the new file by itself.
                 }
             )
         }

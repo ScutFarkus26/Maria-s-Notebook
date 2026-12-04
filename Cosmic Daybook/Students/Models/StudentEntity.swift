@@ -124,8 +124,10 @@ nonisolated extension CDStudent {
         }
     }
 
-    /// Cross-store inverse: fetches Documents whose studentID matches this student.
-    var documents: [CDDocument] {
+    /// Cross-store inverse: fetches Documents whose studentID matches this
+    /// student. A fetch on every call, so it is a function, not a property:
+    /// a view reads her files through its own fetch request (`StudentFilesTab`).
+    func fetchDocuments() -> [CDDocument] {
         guard let id, let ctx = managedObjectContext else { return [] }
         let req = CDFetchRequest(CDDocument.self)
         req.predicate = NSPredicate(format: "studentID == %@", id.uuidString)

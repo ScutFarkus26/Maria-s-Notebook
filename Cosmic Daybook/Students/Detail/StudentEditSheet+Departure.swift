@@ -1,4 +1,4 @@
-// StudentDetailView+Departure.swift
+// StudentEditSheet+Departure.swift
 // The warning shown when a child being withdrawn or transferred is still
 // named on lessons planned but not yet given. Those plans generate work
 // naming the child when they are presented, so the point of departure is
@@ -22,7 +22,7 @@ struct PendingDeparture {
     var isLeavingLater = false
 }
 
-extension StudentDetailView {
+extension StudentEditSheet {
     /// Collects what a child being withdrawn or transferred is still committed
     /// to after her last day, now or once that day has passed
     /// (`StudentDeparture.pending`, `eventually`), stashing it for the alert.
@@ -30,16 +30,16 @@ extension StudentDetailView {
     /// holds the save until the guide has answered. The repository
     /// carries it out on Remove (`StudentDeparture.carryOut`).
     func stageDepartureIfNeeded(for studentID: UUID) -> Bool {
-        guard student.isEnrolled, draftEnrollmentStatus != .enrolled else { return false }
+        guard student.isEnrolled, draft.enrollmentStatus != .enrolled else { return false }
         let pending = StudentDeparture.pending(
-            studentID: studentID, lastDay: draftDateWithdrawn, in: viewContext, eventually: true
+            studentID: studentID, lastDay: draft.dateDeparted, in: viewContext, eventually: true
         )
         guard !pending.isEmpty else { return false }
         pendingDeparture = PendingDeparture(
             plans: pending.plans, entries: pending.entries,
             openWorkCount: pending.openWork.count, isInGroups: pending.isInGroups,
-            firstDayGone: StudentDeparture.firstDayGone(lastDay: draftDateWithdrawn),
-            isLeavingLater: !StudentDeparture.hasGone(lastDay: draftDateWithdrawn)
+            firstDayGone: StudentDeparture.firstDayGone(lastDay: draft.dateDeparted),
+            isLeavingLater: !StudentDeparture.hasGone(lastDay: draft.dateDeparted)
         )
         showsDepartureAlert = true
         return true

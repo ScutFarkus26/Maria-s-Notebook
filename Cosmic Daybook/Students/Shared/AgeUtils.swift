@@ -110,6 +110,16 @@ struct AgeUtils {
         }
     }
 
+    /// Her age in whole years, as she would say it: 10 until her eleventh
+    /// birthday (no rounding up in the weeks before it).
+    static func wholeYears(
+        birthday: Date,
+        today: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Int {
+        max(0, calendar.dateComponents([.year], from: birthday, to: today).year ?? 0)
+    }
+
     // MARK: - Verbose Strings
 
     /// Verbose age string like "2 years, 3 months", handling singulars and zero-parts.

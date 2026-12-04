@@ -4,81 +4,60 @@
 import SwiftUI
 import CoreData
 
-/// The durable, plain-language structure of a student's record. The earlier
-/// eight-tab implementation exposed the application's storage features instead
-/// of the guide's work: observe, understand learning, and meet with a child.
+/// The three tabs of a child's page (students essentials 2026-12-03, item 15):
+/// what is happening now, her learning, and what has been noticed and said
+/// about her. Meetings and developmental characteristics live under Notes
+/// (`StudentNotesWorkspace.Mode`), not as tabs of their own.
 enum StudentWorkspaceSection: String, CaseIterable, Identifiable {
     case overview
-    case observe
     case learning
-    case meetings
+    case notes
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .overview: "Overview"
-        case .observe: "Observe"
         case .learning: "Learning"
-        case .meetings: "Meetings"
+        case .notes: "Notes"
         }
     }
 
-    var systemImage: String {
-        switch self {
-        case .overview: "person.crop.circle"
-        case .observe: "note.text"
-        case .learning: "book.closed"
-        case .meetings: "person.2"
-        }
-    }
-
-    /// Read the old persisted tab value without stranding a guide in an empty
-    /// section after the redesign ships.
+    /// Reads a stored tab from any earlier version: the four-section page's
+    /// Observe and Meetings and the eight-tab page's Notes and Developmental
+    /// Traits open Notes; its Progress, History and Year Plan open Learning;
+    /// anything else (Files included) opens Overview.
     static func migrating(storedValue: String) -> StudentWorkspaceSection {
-        if let section = StudentWorkspaceSection(rawValue: storedValue) {
-            return section
-        }
         switch storedValue {
-        case "notes", "developmentalTraits": return .observe
-        case "progress", "history", "yearPlan": return .learning
-        case "meetings": return .meetings
-        case "files": return .overview
+        case "notes", "observe", "meetings", "developmentalTraits": return .notes
+        case "learning", "progress", "history", "yearPlan": return .learning
         default: return .overview
+        }
+    }
+
+    /// Where Notes opens for a stored tab: Meetings for the old Meetings
+    /// tab, Characteristics for the old Developmental Traits tab, else the
+    /// observations.
+    static func notesMode(storedValue: String) -> StudentNotesWorkspace.Mode {
+        switch storedValue {
+        case "meetings": return .meetings
+        case "developmentalTraits": return .characteristics
+        default: return .observations
         }
     }
 }
 
+/// The tabs as one segmented control: three short names fit on a phone too.
 struct StudentWorkspaceSectionPicker: View {
     @Binding var selectedSection: StudentWorkspaceSection
 
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    #endif
-
-    @ViewBuilder
     var body: some View {
-        #if os(iOS)
-        if horizontalSizeClass == .compact {
-            sectionPicker
-                .pickerStyle(.menu)
-        } else {
-            sectionPicker
-                .pickerStyle(.segmented)
-        }
-        #else
-        sectionPicker
-            .pickerStyle(.segmented)
-        #endif
-    }
-
-    private var sectionPicker: some View {
         Picker("Student section", selection: $selectedSection) {
             ForEach(StudentWorkspaceSection.allCases) { section in
-                Label(section.title, systemImage: section.systemImage)
-                    .tag(section)
+                Text(section.title).tag(section)
             }
         }
+        .pickerStyle(.segmented)
         .labelsHidden()
         .accessibilityLabel("Student section")
     }
