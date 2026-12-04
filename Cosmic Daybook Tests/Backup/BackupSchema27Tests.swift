@@ -14,6 +14,7 @@ struct BackupSchema27Tests {
     let rowID = UUID()
     let liveID = UpNextMarkStore.stableID(key: UpNextLedger.notGivenKey, entry: "plan-1")
     let clearedID = UpNextMarkStore.stableID(key: UpNextLedger.heldKey, entry: "2026-12-01#ava|lesson")
+    let copiedID = UpNextMarkStore.stableID(key: UpNextLedger.postponedKey, entry: "2026-12-02#lesson|ava")
     let stamp = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func seed(into context: NSManagedObjectContext) {
@@ -28,6 +29,10 @@ struct BackupSchema27Tests {
             "id": clearedID, "key": UpNextLedger.heldKey, "entry": "2026-12-01#ava|lesson",
             "createdAt": stamp, "modifiedAt": stamp, "removedAt": stamp
         ], into: context)
+        // The launch pass's copy: never stamped, so the guide's own marks win over it.
+        BackupSchema25Tests.insert("UpNextMark", [
+            "id": copiedID, "key": UpNextLedger.postponedKey, "entry": "2026-12-02#lesson|ava", "createdAt": stamp
+        ], into: context)
     }
 
     private func expectValues(in context: NSManagedObjectContext) throws {
@@ -40,6 +45,9 @@ struct BackupSchema27Tests {
         #expect(live.modifiedAt == stamp)
         let cleared = try #require(try BackupSchema25Tests.record("UpNextMark", clearedID, in: context) as? CDUpNextMark)
         #expect(cleared.removedAt == stamp, "a cleared mark stays cleared")
+        let copied = try #require(try BackupSchema25Tests.record("UpNextMark", copiedID, in: context) as? CDUpNextMark)
+        #expect(copied.modifiedAt == nil, "a copy stays unstamped, so it never outranks a cleared mark")
+        #expect(copied.removedAt == nil)
     }
 
     private static func count(_ entity: String, in context: NSManagedObjectContext) throws -> Int {
@@ -79,7 +87,7 @@ struct BackupSchema27Tests {
         try await BackupSchema25Tests.merge(bodies, formatVersion: BackupWriter.formatVersion, into: target)
         try expectValues(in: target)
         #expect(try Self.count("LessonPresentation", in: target) == 1)
-        #expect(try Self.count("UpNextMark", in: target) == 2)
+        #expect(try Self.count("UpNextMark", in: target) == 3)
     }
 
     @Test("A format-48 backup makes no marks and leaves a row's own outcome; under a 49 header it clears it")
