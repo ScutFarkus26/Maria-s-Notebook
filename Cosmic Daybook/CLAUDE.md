@@ -165,16 +165,16 @@ MVVM with services on `NSPersistentCloudKitContainer` (private and shared stores
 
 ## Data Model
 
-94 entities (schema 25): 67 private (60 in use and 7 retired: ClassroomJob, JobAssignment, NoteTemplate, PracticeSession, Reminder, TodoSubtask, TodoTemplate, listed in `CoreDataStack.retiredEntities`, class names blanked, rows kept, not backed up), 15 in the classroom share, 12 dormant tombstones (schema 23 turned the four track entities into tombstones so sync history survives the migration). Schema 24 adds `WorkCheckIn.durationMinutes` (practice minutes). Schema 25 (domain logic fixes) adds the `LevelChange` entity, `WorkModel.assignmentID` and `isSharedRow`, optional `needsPractice`/`needsAnotherPresentation`/`manuallyUnblocked` on LessonPresentation, `Guardian.personID`, and the classroom time zone and session dates on the shared AttendanceEmailSettings. Core Data rules: `CD` prefix, no unique constraints, enums as raw `String`, foreign keys as `String`, every property optional or defaulted, `modifiedAt` for conflicts. Fourteen features taken out on 2026-11-21/22 kept every entity, backup row, preference key and note link (not retired, still backed up): the list is DATA_MODELS.md › Kept, no screen; never delete their entities or drop their backup rows. Integrity rules and the entity table: `docs/Technical notes/DATA_MODELS.md`.
+97 entities (schema 26): 70 private (63 in use and 7 retired: ClassroomJob, JobAssignment, NoteTemplate, PracticeSession, Reminder, TodoSubtask, TodoTemplate, listed in `CoreDataStack.retiredEntities`, class names blanked, rows kept, not backed up), 15 in the classroom share, 12 dormant tombstones (schema 23 turned the four track entities into tombstones so sync history survives the migration). Schema 24 adds `WorkCheckIn.durationMinutes` (practice minutes). Schema 25 (domain logic fixes) adds the `LevelChange` entity, `WorkModel.assignmentID` and `isSharedRow`, optional `needsPractice`/`needsAnotherPresentation`/`manuallyUnblocked` on LessonPresentation, `Guardian.personID`, and the classroom time zone and session dates on the shared AttendanceEmailSettings. Schema 26 (library essentials) adds the private Strand, StrandPick and ParshaConnection, and Lesson.strandID, isTeacherNote and parshaConnections. Core Data rules: `CD` prefix, no unique constraints, enums as raw `String`, foreign keys as `String`, every property optional or defaulted, `modifiedAt` for conflicts. Fourteen features taken out on 2026-11-21/22 kept every entity, backup row, preference key and note link (not retired, still backed up): the list is DATA_MODELS.md › Kept, no screen; never delete their entities or drop their backup rows. Integrity rules and the entity table: `docs/Technical notes/DATA_MODELS.md`.
 
 ## Sharing Model
 
 - **Lead Guide** — full read/write on everything; the only role that sets up sharing (on the Mac only) or locks a day
 - **Assistant** — the Daybook Assistant: reads the classroom share, writes attendance on any unlocked day, marks staples, checks off the office run and adds needs (Restock), and sets her own name (`ClassroomNames`). An assistant added as View only (the Add Member picker no longer offers it, but older members may hold it) changes nothing: attendance and Restock both refuse
 - These roles are app conventions, not access control: CloudKit enforces only the share participant's permission, over all 15 share types. "Attendance, Restock and your own name only", "only the guide locks" and "a locked day refuses edits" hold because the apps enforce them (`ClassroomPermissions`, `CDAttendanceStore`), and `recordedBy`/`recordedByName` are stamped by the writing device.
-- Classroom share (15 types, listed in `CoreDataStack.sharedEntityNames`; schema 25 is current): Student (schema 21 adds `bornAfterSunset`, which moves the Hebrew birthday a day), AttendanceRecord, NonSchoolDay, SchoolDayOverride, AttendanceDayLock, AttendanceEmailSend, AttendanceEmailSettings (schema 12), Supply, SupplyTransaction, OrderItem (schema 15), ClassroomPerson (schema 16: the name each person sets, looked up when a line is worded; `ClassroomNames` is the only reader and writer), and the four Schedules types TimetableLane, TimetableBlock, TimetableChange and TimetableBooking (schema 20: only the guide's devices write them, assistants read)
+- Classroom share (15 types, listed in `CoreDataStack.sharedEntityNames`; schema 26 is current): Student (schema 21 adds `bornAfterSunset`, which moves the Hebrew birthday a day), AttendanceRecord, NonSchoolDay, SchoolDayOverride, AttendanceDayLock, AttendanceEmailSend, AttendanceEmailSettings (schema 12), Supply, SupplyTransaction, OrderItem (schema 15), ClassroomPerson (schema 16: the name each person sets, looked up when a line is worded; `ClassroomNames` is the only reader and writer), and the four Schedules types TimetableLane, TimetableBlock, TimetableChange and TimetableBooking (schema 20: only the guide's devices write them, assistants read)
 - **This school year only (2026-09-30):** students who are enrolled or left during this school year, and attendance from its first day on (`ClassroomShareScope`). The first day is the school-year start, or the school session's first day (Settings › School Year) when that falls earlier; a session can only move the cutoff earlier, never later, so setting one takes nothing out of the share (scope version 2, schema 25). Last year leaves the share only by the Mac's Settings › Classroom › Remove Last Year from the Share (`ClassroomShareRelease`). See CloudKit.
-- Everything else is the guide's own (66 types, 7 of them retired): lessons, notes, work, todos, projects, meetings, ClassroomMembership, …
+- Everything else is the guide's own (69 types, 7 of them retired): lessons, notes, work, todos, projects, meetings, ClassroomMembership, …
 
 ## Siri (App Intents)
 
@@ -227,7 +227,7 @@ Rules: `docs/Technical notes/ALBUMS.md`. The PDFs stay where they live; never co
 
 ## MCP Server (Claude Desktop)
 
-Rules: `docs/Technical notes/MCP_SERVER.md`. Every write goes through the service the in-app control uses, never straight to Core Data; every tool gets an `MCPToolAnnotations` and a line in `MCPToolRegistryTests`. 59 tools (56 after the 2026-11-22 feature cuts, plus the Up next trial's `up_next`, `set_target` (2026-11-28) and `mark_ready` (2026-11-30)); a retired name answers with a sentence from `MCPNotebookTools.retiredTools`.
+Rules: `docs/Technical notes/MCP_SERVER.md`. Every write goes through the service the in-app control uses, never straight to Core Data; every tool gets an `MCPToolAnnotations` and a line in `MCPToolRegistryTests`. 60 tools (56 after the 2026-11-22 feature cuts, plus the Up next trial's `up_next`, `set_target` (2026-11-28) `mark_ready` (2026-11-30) and `set_strand` (2026-12-04)); a retired name answers with a sentence from `MCPNotebookTools.retiredTools`.
 
 ## The lesson loop
 
@@ -243,7 +243,7 @@ Rules: `docs/Technical notes/PARENTLOCKER.md`. The password stays in the Keychai
 
 ## Backup System
 
-Format v47; rules: `docs/Technical notes/BACKUP_SYSTEM.md`. A new entity or attribute needs a line in `Backup/BackupEntityTable.swift` and a format-version bump; merge restore is an upsert, never delete and reinsert.
+Format v48; rules: `docs/Technical notes/BACKUP_SYSTEM.md`. A new entity or attribute needs a line in `Backup/BackupEntityTable.swift` and a format-version bump; merge restore is an upsert, never delete and reinsert.
 
 ## Todos for Danny
 
