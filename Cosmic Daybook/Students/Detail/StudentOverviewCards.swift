@@ -38,7 +38,8 @@ struct AreaTileView: View {
     let tile: StudentOverviewSummary.AreaTile
 
     /// Darker than the system orange, so the words read on a light card.
-    private static let overdue = Color(
+    /// The Learning tab's overdue strands wear it too.
+    static let overdue = Color(
         light: Color(red: 0.70, green: 0.30, blue: 0.0),
         dark: Color(red: 1.0, green: 0.62, blue: 0.28)
     )

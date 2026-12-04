@@ -72,7 +72,10 @@ struct StudentDetailView: View {
                 onNotReady: notReadyAction
             )
         case .learning:
-            StudentLearningWorkspace(student: student)
+            StudentLearningTab(
+                student: student,
+                upNextLessonID: vm.upNext.flatMap { $0.isUpNextPick ? $0.lessonID : nil }
+            )
         case .notes:
             StudentNotesWorkspace(student: student, mode: $notesMode)
         }
