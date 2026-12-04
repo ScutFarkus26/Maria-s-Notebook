@@ -13,17 +13,6 @@ extension LessonsRootView {
 
     @ViewBuilder
     var lessonsContentColumn: some View {
-        if showingParshas {
-            ParshaBrowseView()
-        } else {
-            mapContentColumn
-        }
-    }
-
-    // MARK: - Map Content Column
-
-    @ViewBuilder
-    private var mapContentColumn: some View {
         VStack(spacing: 0) {
             lessonsFilterBar
             Divider()
@@ -149,7 +138,6 @@ extension LessonsRootView {
     func locateLessonInMap(_ lesson: CDLesson) {
         let area = lesson.area.trimmed()
         guard !area.isEmpty else { return }
-        showingParshas = false
         focusedThread = ThreadKey(area: area, sequence: lesson.sequence)
         filterState.selectedArea = area
         syncReorderableSequences()

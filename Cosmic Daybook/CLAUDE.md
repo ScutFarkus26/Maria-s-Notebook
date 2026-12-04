@@ -117,7 +117,7 @@ Cosmic Daybook/
 ├── Utils/            # Extensions/, Formatting/, SwiftUI/, Visibility/, Files/, CoreData/, Platform/, Diagnostics/
 │
 ├── Students/         # Student profiles, detail, meetings, progress, notes, import; Guardians/ (guardians, their edit sheet and list)
-├── Lessons/          # Lesson library, detail, attachments, scope map, parsha lessons
+├── Lessons/          # Lesson library, detail, attachments, scope map (Parsha left the library 2026-12-04)
 │   └── Checklist/    #   The Class Grid's Checklist view: Views/, Model/, ViewModels/
 ├── Work/             # Work items and check-ins (practice is a check-in with minutes)
 ├── Presentations/    # Presentation scheduling, queues, sessions, record index
@@ -135,7 +135,7 @@ Cosmic Daybook/
 ├── CurriculumMap/    # Per-child Three-Year View (on the student page) and the loader/store/types the Class Grid reads
 ├── Logs/             # Attendance and meetings log views (Attendance's List, Meetings' History)
 ├── Orders/           # Restock's needs to order: request email, stages, link titles
-├── Parsha/           # Weekly parsha calendar and lesson tagging
+├── Parsha/           # Weekly parsha calendar, lesson tagging, and the parsha lesson editor and schedule sheets
 ├── PerpetualCalendar/# Calendar notes
 ├── Schedules/        # Schedules: rooms' and people's weekly blocks, one-day changes, the guide's lessons (Model/, Services/, Views/); old Schedule/ScheduleSlot files kept unused
 ├── Supplies/         # Restock: staples with levels, needs, the one page

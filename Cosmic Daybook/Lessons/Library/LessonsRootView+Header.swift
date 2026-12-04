@@ -11,7 +11,6 @@ extension LessonsRootView {
     var headerTrailingControls: some View {
         HStack(spacing: 12) {
             headerSearchField
-            parshasToggleButton
             if canShowEditMapButton {
                 editMapButton
             }
@@ -23,7 +22,6 @@ extension LessonsRootView {
     @ToolbarContentBuilder
     var lessonsToolbarContent: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            parshasToggleButton
             if canShowEditMapButton {
                 editMapButton
             }
@@ -31,24 +29,6 @@ extension LessonsRootView {
         }
     }
     #endif
-
-    private var parshasToggleButton: some View {
-        Button {
-            showingParshas.toggle()
-            if showingParshas {
-                isEditingMap = false
-                focusedThread = nil
-                selectedLessonDetail = nil
-            }
-        } label: {
-            Label("Parshas", systemImage: showingParshas ? "scroll.fill" : "scroll")
-        }
-        #if os(iOS)
-        .buttonStyle(.bordered)
-        #endif
-        .tint(showingParshas ? .indigo : nil)
-        .help(showingParshas ? "Back to lessons map" : "Browse parshas")
-    }
 
     private var editMapButton: some View {
         Button {

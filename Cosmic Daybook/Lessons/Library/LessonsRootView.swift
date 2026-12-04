@@ -82,7 +82,9 @@ struct LessonsRootView: View {
     @SceneStorage("Lessons.selectedArea") var selectedAreaRaw: String = ""
     @SceneStorage("Lessons.searchText") var searchTextRaw: String = ""
     @SceneStorage("Lessons.detailPaneWidth") var detailPaneWidth: Double = 520
-    @SceneStorage("Lessons.showingParshas") var showingParshas: Bool = false
+    // "Lessons.showingParshas", the Parshas mode's flag, is no longer read: Parsha
+    // left the library (plan "Library essentials", Step 4), so a window that
+    // saved it opens on the map. The parsha lessons are on This Week's Parsha.
     @AppStorage(UserDefaultsKeys.lessonsMapSpine) var mapSpineRaw: String = MapSpine.area.rawValue
 
     static let detailPaneMinWidth: CGFloat = 440
@@ -119,8 +121,8 @@ struct LessonsRootView: View {
 
     // MARK: - Lessons For Area
     /// The filtered, ordered lessons the map shows. Held in state and
-    /// re-derived on its real inputs (filters, debounced search, area, parsha
-    /// mode) and on any change to a lesson, instead of re-fetching on every
+    /// re-derived on its real inputs (filters, debounced search, area) and
+    /// on any change to a lesson, instead of re-fetching on every
     /// read — it was read three times per body pass and as a `.task(id:)` key.
     @State var lessonsForArea: [CDLesson] = []
 
@@ -146,7 +148,6 @@ struct LessonsRootView: View {
 
     /// What `computeLessonsForArea()` depends on besides the lessons themselves.
     struct LessonsForAreaInputs: Equatable {
-        let showingParshas: Bool
         let sourceFilter: LessonSource?
         let personalKindFilter: PersonalLessonKind?
         let formatFilter: LessonFormat?
@@ -156,7 +157,6 @@ struct LessonsRootView: View {
 
     var lessonsForAreaInputs: LessonsForAreaInputs {
         LessonsForAreaInputs(
-            showingParshas: showingParshas,
             sourceFilter: filterState.sourceFilter,
             personalKindFilter: filterState.personalKindFilter,
             formatFilter: filterState.formatFilter,
@@ -176,8 +176,6 @@ struct LessonsRootView: View {
     /// Runs a fetch (and, in search mode, a scan of every write-up), so body
     /// code reads the stored `lessonsForArea` instead of calling this.
     func computeLessonsForArea() -> [CDLesson] {
-        // Parshas mode renders its own view (ParshaBrowseView); skip the fetch entirely.
-        if showingParshas { return [] }
         let hasSearchText = !filterState.debouncedSearchText.trimmed().isEmpty
         // DEDUPLICATION: CloudKit sync can create duplicate records with the same ID.
         // Use uniqueByID to prevent SwiftUI crash on "Duplicate values for key"
@@ -202,7 +200,7 @@ struct LessonsRootView: View {
     }
 
     var canShowEditMapButton: Bool {
-        filterState.debouncedSearchText.trimmed().isEmpty && !showingParshas
+        filterState.debouncedSearchText.trimmed().isEmpty
     }
 
     // MARK: - Body

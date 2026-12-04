@@ -81,7 +81,10 @@ struct LessonRepository: SavingRepository {
     /// are keyed by week, not name, so they are left out on both sides. So are
     /// lessons merged into another (`isRetired`): two twins retired under one
     /// area share a name in its reserved sub-area, and the same-name fold
-    /// would otherwise delete one of them.
+    /// would otherwise delete one of them. The Parsha exemption stayed when
+    /// Parsha left the library (plan "Library essentials", Step 4): the
+    /// launch fold (`DataCleanupService+LessonNameMerge`) reads this rule, and
+    /// without it every week's "Middle Girls" under Parsha would merge into one.
     nonisolated static func participatesInNameUniqueness(_ lesson: CDLesson) -> Bool {
         participatesInNameUniqueness(parshaKey: lesson.parshaKey, sequence: lesson.sequence)
     }

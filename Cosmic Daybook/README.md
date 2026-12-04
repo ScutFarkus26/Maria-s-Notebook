@@ -67,7 +67,7 @@ Cosmic Daybook/
 ├── Utils/            # Extensions/, Formatting/, SwiftUI/, Visibility/, Files/, CoreData/, Platform/, Diagnostics/
 │
 ├── Students/         # Student profiles, detail, meetings, progress, notes, import, reports
-├── Lessons/          # Lesson library, detail, attachments, scope map, parsha lessons
+├── Lessons/          # Lesson library, detail, attachments, scope map
 │   └── Checklist/    #   The Class Grid's Checklist view: Views/, Model/, ViewModels/
 ├── Work/             # Work items, check-ins, practice sessions
 ├── Presentations/    # Presentation scheduling, queues, sessions, record index
@@ -89,7 +89,7 @@ Cosmic Daybook/
 ├── Logs/             # Attendance and meetings log views (Attendance's List, Meetings' History)
 ├── Orders/           # Links to request from the office, tracked to received
 ├── ParentReports/    # Monthly parent reports, guardians, report generator
-├── Parsha/           # Weekly parsha calendar and lesson tagging
+├── Parsha/           # Weekly parsha calendar, lesson tagging, parsha lesson sheets
 ├── PerpetualCalendar/# Calendar notes
 ├── Procedures/       # Procedure documentation
 ├── Projects/         # Project management & sessions
