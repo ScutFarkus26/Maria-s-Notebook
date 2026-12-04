@@ -93,6 +93,16 @@ nonisolated struct LibraryCensus: Codable, Sendable, Equatable {
         self.skipped = Self.skippedKinds
     }
 
+    /// The same census without rows of `kinds`, its totals and fingerprint taken again.
+    func leavingOut(_ kinds: Set<Kind>) -> LibraryCensus {
+        var census = LibraryCensus(
+            rows: Set(rows.filter { !kinds.contains($0.kind) }), lessonNames: lessonNames, childNames: childNames,
+            takenAt: Date()
+        )
+        census.takenAt = takenAt
+        return census
+    }
+
     static func fingerprint(of rows: [Row]) -> String {
         let text = rows.map(\.line).joined(separator: "\n")
         return SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -164,6 +174,11 @@ nonisolated extension LibraryCensus {
         case upNextNotReady, upNextHeld, upNextMoved, strandPick
 
         static func < (lhs: Kind, rhs: Kind) -> Bool { lhs.rawValue < rhs.rawValue }
+
+        /// Kinds a backup doesn't bring back: old project plans are skipped on
+        /// restore and track steps aren't backed up, so a copy restored from a
+        /// backup has none (`LibraryRehearsal`). A real merge still moves them.
+        static let notRestored: Set<Kind> = [.projectTemplate, .projectWeek, .trackStep]
 
         /// Plural, plain.
         var label: String {
