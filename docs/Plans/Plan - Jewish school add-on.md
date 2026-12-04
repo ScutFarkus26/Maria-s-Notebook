@@ -64,13 +64,28 @@ Danny: "The judaic add-on is where the kodesh teacher's schedule should be." No 
 
 ## Progress
 
-- [ ] 1. Add-on switch
-- [ ] 2. Gating
-- [ ] 3. Through a Jewish lens
-- [ ] 4. Adapted lessons
-- [ ] 5. This week
-- [ ] 6. Parsha year map
-- [ ] 7. Claude tools
-- [ ] 8. Retire
-- [ ] 9. Sample Class
+- [x] 1. Add-on switch
+- [x] 2. Gating
+- [x] 3. Through a Jewish lens
+- [x] 4. Adapted lessons
+- [x] 5. This week
+- [x] 6. Parsha year map
+- [x] 7. Claude tools
+- [x] 8. Retire
+- [x] 9. Sample Class
+- [x] 10. Kodesh teacher's schedule
 - [ ] Builds, whole suites, pictures, report
+
+## Results (2026-12-04)
+
+- Builds: iPad simulator (Debug), Mac (Debug), Mac Release and the Daybook Assistant all build with no errors and no new warnings. (The slow type-check timing notes the Debug build prints are in older files and change with how busy the Mac is.)
+- Tests: the suites this touches, 230 tests in 36 suites, pass. The whole notebook suite ran 5,345 tests in 871 suites with one failure: the pinned list of Settings categories didn't have Add-ons yet. That test is fixed and rerun. The Assistant suite (iPhone SE, iOS 26.5): 663 tests in 93 suites pass.
+- New tests: `JewishSchoolAddOnTests` (the switch and its parts, synced keys, Hebrew-data default, header line, chag dates, links, adapted lessons, This week, the Claude tool, and the Kodesh teacher: found by her blocks or by name, her week, her lane hidden with the warnings unchanged) and `JewishSchoolPictureTests`.
+- Pictures (light and dark, drawn from the real views over the Sample Class on Wednesday, December 17, 2025): `docs/Pictures/Jewish school add-on/` 1 Settings Add-ons, 2 Today This week card, 3 This week sheet, 4 Lesson Jewish lens, 5 Parsha year map, 6 This week Kodesh. The picture renderer can't draw system switches and pickers, so in picture 1 they show as yellow placeholder boxes; the words around them are the real ones.
+- Not in this build: the report's "Fill in holidays…" and a parsha note on giving records; the Assistant's Schedule tab still shows the Kodesh teacher's lane; the Parsha exception in the duplicate-name rule and the days-since-last-lesson Parsha skip stay for a later clean-up.
+
+## Open questions for Danny
+
+1. Should the Daybook Assistant's Schedule tab hide the Kodesh teacher's lane when the add-on's Kodesh part is off? It reads the classroom share and has no add-on screen, so today it always shows her.
+2. The Hebrew date line on an assistant's phone follows the assistant's own iCloud, not Danny's switch (it reads iCloud key-value settings). Fine as is?
+3. Merging: this branch grew from `library-essentials`, and main has since taken the essentials merge (students, library, lessons and Today's one list). Bringing this in means rebasing onto main, with care where both touch Today, the roster and Settings.

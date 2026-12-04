@@ -135,7 +135,7 @@ Cosmic Daybook/
 ├── CurriculumMap/    # The loader/store/types the Class Grid and the child's Learning tab read (the per-child Three-Year View was replaced by Learning, 2026-12-04)
 ├── Logs/             # Attendance and meetings log views (Attendance's List, Meetings' History)
 ├── Orders/           # Restock's needs to order: request email, stages, link titles
-├── Parsha/           # Weekly parsha calendar, lesson tagging, and the parsha lesson editor and schedule sheets
+├── Parsha/           # The Jewish school add-on (Settings › Add-ons, synced, off hides): Hebrew dates and parsha, lessons through a Jewish lens (ParshaConnection) and adapted lessons, This week (Today card and sheet), the Parsha year map, the Kodesh teacher's schedule (Kodesh/); plan docs/Plans/Plan - Jewish school add-on.md
 ├── PerpetualCalendar/# Calendar notes
 ├── Schedules/        # Schedules: rooms' and people's weekly blocks, one-day changes, the guide's lessons (Model/, Services/, Views/); old Schedule/ScheduleSlot files kept unused
 ├── Supplies/         # Restock: staples with levels, needs, the one page
@@ -144,7 +144,7 @@ Cosmic Daybook/
 ├── Sharing/          # CloudKit sharing (classroom collaboration)
 ├── Siri/             # App Intents, Siri attendance, Spotlight indexing
 ├── Backup/           # Backup & restore
-├── Settings/         # App configuration, five categories (`SettingsCategory`; a saved Templates pick lands on School Year): Classroom/, Sync/, Intelligence/, DataManagement/, Preferences/, Dashboard/
+├── Settings/         # App configuration, six categories (`SettingsCategory`, Add-ons since 2026-12-04; a saved Templates pick lands on School Year): Classroom/, Sync/, Intelligence/, DataManagement/, Preferences/, Dashboard/
 ├── AppIcon.icon/     # App icon
 ├── Assets.xcassets/  # Asset catalog
 └── CosmicDaybook.xcdatamodeld/ # Core Data model
@@ -157,7 +157,7 @@ Documentation/        # manuals (Manuals/) and their PDFs (Generated/) only
 docs/                 # everything else; start at docs/Start here.md (plans and status); old doc paths in code comments: docs/Old names.md
 ```
 
-Sidebar/tab grouping lives in `RootView.NavigationGroup` (`AppCore/RootView/RootView+NavigationGroup.swift`); `NavigationGroupTests` pins it, and pins every `NavigationItem` raw value (they are persisted — never rename one; alias a retired case via `NavigationItem.aliases`; `landing` / `ScreenLanding` opens it on the right view of its replacement). Six groups, 15 rows (2026-11-22; the rows of features taken out are aliases to Today, Students, Lessons or the Class Grid).
+Sidebar/tab grouping lives in `RootView.NavigationGroup` (`AppCore/RootView/RootView+NavigationGroup.swift`); `NavigationGroupTests` pins it, and pins every `NavigationItem` raw value (they are persisted — never rename one; alias a retired case via `NavigationItem.aliases`; `landing` / `ScreenLanding` opens it on the right view of its replacement). Six groups, 14 rows (2026-12-04; the rows of features taken out are aliases to Today, Students, Lessons or the Class Grid, and This Week's Parsha and the Parsha Calendar land on Today's This week sheet).
 
 ## Architecture
 
@@ -227,7 +227,7 @@ Rules: `docs/Technical notes/ALBUMS.md`. The PDFs stay where they live; never co
 
 ## MCP Server (Claude Desktop)
 
-Rules: `docs/Technical notes/MCP_SERVER.md`. Every write goes through the service the in-app control uses, never straight to Core Data; every tool gets an `MCPToolAnnotations` and a line in `MCPToolRegistryTests`. 65 tools (56 after the 2026-11-22 feature cuts, plus the Up next trial's `up_next`, `set_target` (2026-11-28) `mark_ready` (2026-11-30) and `set_strand` (2026-12-04), and the library clean-up's `library_census`, `compare_census`, `merge_lessons`, `undo_merge` and `rehearse_merge` (2026-12-04)); a retired name answers with a sentence from `MCPNotebookTools.retiredTools`.
+Rules: `docs/Technical notes/MCP_SERVER.md`. Every write goes through the service the in-app control uses, never straight to Core Data; every tool gets an `MCPToolAnnotations` and a line in `MCPToolRegistryTests`. 66 tools (56 after the 2026-11-22 feature cuts, plus the Up next trial's `up_next`, `set_target` (2026-11-28) `mark_ready` (2026-11-30) and `set_strand` (2026-12-04), and the library clean-up's `library_census`, `compare_census`, `merge_lessons`, `undo_merge` and `rehearse_merge` (2026-12-04)) plus the Jewish school add-on's `parsha_week` (66; `update_lesson` sets the parsha links); a retired name answers with a sentence from `MCPNotebookTools.retiredTools`.
 
 ## The lesson loop
 
