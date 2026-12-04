@@ -249,6 +249,9 @@ enum StudentLearningBuilder {
         var followUps: [UUID: PresentationFollowUpAction] = [:]
         var thisYear: DateRange
         var cycle: DateRange
+        /// The strand records' order by area (`CurriculumMapLoader`), so her
+        /// strands follow the library's order.
+        var strandPlaces: [String: [StrandPlace]] = [:]
     }
 
     /// - Parameter schoolDaysSince: school days from a lesson's day to today,
@@ -282,7 +285,10 @@ enum StudentLearningBuilder {
         for area in areas {
             let areaKey = ClassGridEngine.filingKey(area)
             guard let names = sequenceNames[areaKey] else { continue }
-            let sequences = FilterOrderStore.loadSequenceOrder(for: area, existing: sortedNames(Array(names.values)))
+            let sequences = FilterOrderStore.loadSequenceOrder(
+                for: area, existing: sortedNames(Array(names.values)),
+                strands: input.strandPlaces[StrandService.areaKey(area)]
+            )
             for sequence in sequences {
                 let key = ClassGridEngine.sequenceKey(area: area, sequence: sequence)
                 guard let lessons = bySequence[key] else { continue }

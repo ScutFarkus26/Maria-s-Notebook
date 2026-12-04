@@ -63,7 +63,8 @@ enum StudentLearningLoader {
             upNextLessonID: upNextLessonID,
             followUps: followUps,
             thisYear: year.range,
-            cycle: DateRange(start: first.start, end: year.end)
+            cycle: DateRange(start: first.start, end: year.end),
+            strandPlaces: records.input.strandPlaces
         )
         return StudentLearningBuilder.summary(input, schoolDaysSince: schoolDaysSince)
     }

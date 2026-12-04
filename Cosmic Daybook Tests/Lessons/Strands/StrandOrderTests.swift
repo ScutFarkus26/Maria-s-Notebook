@@ -91,7 +91,7 @@ struct StrandOrderTests {
         let viewModel = ClassAreaChecklistViewModel()
         viewModel.selectedArea = area
         viewModel.loadData(context: context)
-        viewModel.applyVisibilityFilter(context: context, show: true, namesRaw: "")
+        viewModel.applyVisibilityFilter(context: context)
         #expect(viewModel.visibleSequences == ["Algebra", "Decimal System", ""], "the grid shows no notes")
 
         viewModel.moveSequence("Decimal System", by: -1)
