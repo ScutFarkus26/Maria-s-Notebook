@@ -131,7 +131,7 @@ Cosmic Daybook/
 ├── ObservationMode/  # Developmental traits and observation quick tags
 │
 ├── Albums/           # Teaching-album PDFs: Library/, Search/, Detail/, LessonLinks/
-├── ClassGrid/        # The Class Grid: Checklist, Three Years and Children views over one engine (Engine/)
+├── ClassGrid/        # The Class Grid: Checklist and By Strand views over one engine (Engine/)
 ├── CurriculumMap/    # Per-child Three-Year View (on the student page) and the loader/store/types the Class Grid reads
 ├── Logs/             # Attendance and meetings log views (Attendance's List, Meetings' History)
 ├── Orders/           # Restock's needs to order: request email, stages, link titles
