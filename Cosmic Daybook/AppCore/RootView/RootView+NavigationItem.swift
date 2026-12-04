@@ -72,7 +72,10 @@ extension RootView {
             .curriculumMap: .planningChecklist,
             .progressDashboard: .planningChecklist,
             .lessonRecall: .planningChecklist,
-            .parshaCalendar: .thisWeeksParsha,
+            // The Jewish school add-on (2026-12-04): the Parsha screens became
+            // Today's This week sheet and its Parsha year map.
+            .thisWeeksParsha: .today,
+            .parshaCalendar: .today,
             .bookClub: .today,
             .askAI: .today,
             // Cut unused features, Phase 1 (2026-11-21): the retired screens'
@@ -92,13 +95,14 @@ extension RootView {
         var canonical: Self { Self.aliases[self] ?? self }
 
         /// Where a retired row opens inside the screen that replaced it: the
-        /// Class Grid on its view, the Parsha screen with the year list showing.
+        /// Class Grid on its view, Today with the This week sheet (on its year map).
         /// Nil for every row still in the sidebar.
         var landing: ScreenLanding? {
             switch self {
             case .curriculumMap, .progressDashboard:
                 return ClassGridViewKind.opening(self).map(ScreenLanding.classGrid)
-            case .parshaCalendar: return .parshaYearList
+            case .thisWeeksParsha: return .thisWeek(opensYearMap: false)
+            case .parshaCalendar: return .thisWeek(opensYearMap: true)
             default: return nil
             }
         }

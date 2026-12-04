@@ -27,12 +27,6 @@ struct FeatureScreenMessagesTests {
         #expect(error.errorDescription == "\"The Rhombus\" is already in Geometry › Area. Choose a different name.")
     }
 
-    @Test("Parsha suggestions with no album lessons say what to add")
-    func parshaNoLessons() {
-        #expect(ParshaSuggestionError.noAlbumLessons.errorDescription
-                == "There are no album lessons yet. Add lessons from your albums, then try again.")
-    }
-
     @Test("An unreadable model answer in the Parsha matcher gets the shared wording")
     func unreadableAnswerIsShared() {
         #expect(AppErrorMessages.aiMessage(for: LocalModelError.invalidJSON, fallback: "fallback")

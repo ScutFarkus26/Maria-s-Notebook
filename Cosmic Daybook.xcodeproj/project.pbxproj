@@ -16,6 +16,7 @@
 		5CED2B0A1E2D3F4A5B6C000C /* TimetableBookingEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CED2B0A1E2D3F4A5B6C000B /* TimetableBookingEntity.swift */; };
 		5CED2B0A1E2D3F4A5B6C000E /* ScheduleDayResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CED2B0A1E2D3F4A5B6C000D /* ScheduleDayResolver.swift */; };
 		5CED2B0A1E2D3F4A5B6C0010 /* HebrewDateText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CED2B0A1E2D3F4A5B6C000F /* HebrewDateText.swift */; };
+		A7D1C0DE0000000000000002 /* JudaicAddOnFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D1C0DE0000000000000001 /* JudaicAddOnFlags.swift */; };
 		5CED2B0A1E2D3F4A5B6C0012 /* HebrewParshaService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CED2B0A1E2D3F4A5B6C0011 /* HebrewParshaService.swift */; };
 		5CED2B0A1E2D3F4A5B6C0014 /* HebrewParshaService+Caching.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CED2B0A1E2D3F4A5B6C0013 /* HebrewParshaService+Caching.swift */; };
 		5CED2B0A1E2D3F4A5B6C0016 /* HebrewParshaService+CombinedKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CED2B0A1E2D3F4A5B6C0015 /* HebrewParshaService+CombinedKeys.swift */; };
@@ -189,6 +190,7 @@
 		5CED2B0A1E2D3F4A5B6C000B /* TimetableBookingEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TimetableBookingEntity.swift; path = "Cosmic Daybook/Schedules/Model/TimetableBookingEntity.swift"; sourceTree = SOURCE_ROOT; };
 		5CED2B0A1E2D3F4A5B6C000D /* ScheduleDayResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleDayResolver.swift; path = "Cosmic Daybook/Schedules/Services/ScheduleDayResolver.swift"; sourceTree = SOURCE_ROOT; };
 		5CED2B0A1E2D3F4A5B6C000F /* HebrewDateText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HebrewDateText.swift; path = "Cosmic Daybook/Parsha/Services/HebrewDateText.swift"; sourceTree = SOURCE_ROOT; };
+		A7D1C0DE0000000000000001 /* JudaicAddOnFlags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = JudaicAddOnFlags.swift; path = "Cosmic Daybook/Parsha/Services/JudaicAddOnFlags.swift"; sourceTree = SOURCE_ROOT; };
 		5CED2B0A1E2D3F4A5B6C0011 /* HebrewParshaService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HebrewParshaService.swift; path = "Cosmic Daybook/Parsha/Services/HebrewParshaService.swift"; sourceTree = SOURCE_ROOT; };
 		5CED2B0A1E2D3F4A5B6C0013 /* HebrewParshaService+Caching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "HebrewParshaService+Caching.swift"; path = "Cosmic Daybook/Parsha/Services/HebrewParshaService+Caching.swift"; sourceTree = SOURCE_ROOT; };
 		5CED2B0A1E2D3F4A5B6C0015 /* HebrewParshaService+CombinedKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "HebrewParshaService+CombinedKeys.swift"; path = "Cosmic Daybook/Parsha/Services/HebrewParshaService+CombinedKeys.swift"; sourceTree = SOURCE_ROOT; };
@@ -597,6 +599,7 @@
 				5CED2B0A1E2D3F4A5B6C000B /* TimetableBookingEntity.swift */,
 				5CED2B0A1E2D3F4A5B6C000D /* ScheduleDayResolver.swift */,
 				5CED2B0A1E2D3F4A5B6C000F /* HebrewDateText.swift */,
+				A7D1C0DE0000000000000001 /* JudaicAddOnFlags.swift */,
 				5CED2B0A1E2D3F4A5B6C0011 /* HebrewParshaService.swift */,
 				5CED2B0A1E2D3F4A5B6C0013 /* HebrewParshaService+Caching.swift */,
 				5CED2B0A1E2D3F4A5B6C0015 /* HebrewParshaService+CombinedKeys.swift */,
@@ -939,6 +942,7 @@
 				5CED2B0A1E2D3F4A5B6C000C /* TimetableBookingEntity.swift in Sources */,
 				5CED2B0A1E2D3F4A5B6C000E /* ScheduleDayResolver.swift in Sources */,
 				5CED2B0A1E2D3F4A5B6C0010 /* HebrewDateText.swift in Sources */,
+				A7D1C0DE0000000000000002 /* JudaicAddOnFlags.swift in Sources */,
 				5CED2B0A1E2D3F4A5B6C0012 /* HebrewParshaService.swift in Sources */,
 				5CED2B0A1E2D3F4A5B6C0014 /* HebrewParshaService+Caching.swift in Sources */,
 				5CED2B0A1E2D3F4A5B6C0016 /* HebrewParshaService+CombinedKeys.swift in Sources */,

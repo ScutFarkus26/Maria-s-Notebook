@@ -49,6 +49,7 @@ struct PlanningCalendarView: View {
     @AppStorage(UserDefaultsKeys.planningCalendarShowEvents) private var showEvents: Bool = true
     @AppStorage(UserDefaultsKeys.planningCalendarShowTodos) private var showTodos: Bool = true
     @AppStorage(UserDefaultsKeys.planningCalendarShowParsha) private var showParsha: Bool = true
+    @Environment(\.judaicAddOn) private var addOn
 
     private static let yearRadius = 5
 
@@ -134,7 +135,7 @@ struct PlanningCalendarView: View {
                 Toggle("Holidays", isOn: $showHolidays)
                 Toggle("Mac Events", isOn: $showEvents)
                 Toggle("Todo Deadlines", isOn: $showTodos)
-                Toggle("Parsha Labels", isOn: $showParsha)
+                if addOn.hebrewDate { Toggle("Parsha Labels", isOn: $showParsha) }
             }
             Divider()
             Button {
@@ -176,7 +177,7 @@ private extension PlanningCalendarView {
             cellID: cellID,
             isToday: isToday,
             isNonSchool: isNonSchool,
-            parsha: showParsha ? CalendarDayText.parsha(for: cellID) : nil,
+            parsha: showParsha && addOn.hebrewDate ? CalendarDayText.parsha(for: cellID) : nil,
             displayText: hasUserNote ? note : holiday ?? "",
             isHoliday: holiday != nil && !hasUserNote,
             isEditing: isEditing,

@@ -56,6 +56,7 @@ extension TodayView {
     @ViewBuilder
     private var phoneSections: some View {
         upNextListSection
+        thisWeekListSection
         agendaListSection
         meetingsListSection
         scheduleListSection
@@ -109,6 +110,7 @@ extension TodayView {
     /// without the plan.
     @ViewBuilder
     private var macRightColumnSections: some View {
+        thisWeekListSection
         dayCardsListSection
         todosListSection
         watchingListSection

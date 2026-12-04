@@ -8,10 +8,10 @@ import Testing
 @Suite("Settings catalog")
 struct SettingsCatalogTests {
 
-    @Test("Five categories, each with at least one card")
+    @Test("Six categories, each with at least one card")
     func everyCategoryHasCards() {
         #expect(SettingsCategory.allCases == [
-            .schoolYear, .classroom, .lookAndFeel, .syncBackup, .intelligence
+            .schoolYear, .classroom, .lookAndFeel, .addOns, .syncBackup, .intelligence
         ])
         for category in SettingsCategory.allCases {
             #expect(!category.groups.isEmpty, "\(category) has no cards")
@@ -51,6 +51,8 @@ struct SettingsCatalogTests {
             ("age indicators", .lookAndFeel),
             ("quick capture", .lookAndFeel),
             ("order requests", .lookAndFeel),
+            ("parsha", .addOns),
+            ("hebrew birthdays", .addOns),
             ("apple calendar", .intelligence),
             ("tide", .intelligence),
             ("private cloud", .intelligence),

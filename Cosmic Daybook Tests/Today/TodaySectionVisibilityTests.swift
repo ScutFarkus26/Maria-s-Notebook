@@ -62,10 +62,11 @@ struct TodaySectionVisibilityTests {
         #expect(order[meetings + 4] == .todos)
     }
 
-    @Test("The phone leads with the plan: lessons (with the Next card), meetings, schedules, Gone quiet")
+    @Test("The phone leads with the plan: This week's card, lessons, meetings, schedules, Gone quiet")
     func phoneLeadsWithThePlan() {
         #expect(
-            Array(TodaySectionVisibility.phoneOrder.prefix(5)) == [.upNext, .agenda, .meetings, .schedule, .goneQuiet]
+            Array(TodaySectionVisibility.phoneOrder.prefix(6))
+                == [.upNext, .thisWeek, .agenda, .meetings, .schedule, .goneQuiet]
         )
     }
 
@@ -100,9 +101,9 @@ struct TodaySectionVisibilityTests {
         )
     }
 
-    @Test("The macOS right column leads with the Needs-a-lesson card, then todos")
+    @Test("The macOS right column leads with This week's card, the Needs-a-lesson card, then todos")
     func macRightColumnLeads() {
-        #expect(Array(TodaySectionVisibility.macRightColumnOrder.prefix(2)) == [.dayCards, .todos])
+        #expect(Array(TodaySectionVisibility.macRightColumnOrder.prefix(3)) == [.thisWeek, .dayCards, .todos])
         #expect(TodaySectionVisibility.macRightColumnOrder.last == .doneToday)
     }
 

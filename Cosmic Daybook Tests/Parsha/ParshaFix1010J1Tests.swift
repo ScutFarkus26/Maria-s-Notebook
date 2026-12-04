@@ -114,46 +114,4 @@ struct ParshaFix1010J1Tests {
         // The new-moon Shabbatot are otherwise unchanged (29 Tishri 5787, the eve of Rosh Chodesh).
         #expect(SpecialShabbatService.specialShabbat(forShabbat: try saturday(2026, 10, 10)) == .macharChodesh)
     }
-
-    // MARK: - Art lessons and suggestions
-
-    @Test("The art-lesson picker finds lessons in an art area, by whole word")
-    func artLessonFilter() {
-        #expect(ParshaLessonEditorSheet.isArtLesson(area: "Art", sequence: "Watercolor"))
-        #expect(ParshaLessonEditorSheet.isArtLesson(area: "Arts & Crafts", sequence: ""))
-        #expect(ParshaLessonEditorSheet.isArtLesson(area: "Practical Life", sequence: "Visual Art"))
-        #expect(!ParshaLessonEditorSheet.isArtLesson(area: "Earth Science", sequence: "Parts of the Earth"))
-        #expect(!ParshaLessonEditorSheet.isArtLesson(area: "Math", sequence: "Fractions"))
-    }
-
-    @Test("The library fingerprint is the same every time and changes when a lesson is renamed")
-    func fingerprintIsStable() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let ark = CoreDataTestHelpers.seedLesson(in: context, name: "The Ark")
-        let tower = CoreDataTestHelpers.seedLesson(in: context, name: "The Tower")
-        let first = ParshaSuggestionService.libraryFingerprint([ark, tower])
-        #expect(ParshaSuggestionService.libraryFingerprint([tower, ark]) == first)
-        #expect(first.count == 64)
-        tower.name = "The Tower of Babel"
-        #expect(ParshaSuggestionService.libraryFingerprint([ark, tower]) != first)
-    }
-
-    @Test("A large library sends the lessons closest to the parsha, not the first 400 by name")
-    func shortlistRanksByParsha() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        var lessons: [CDLesson] = []
-        for index in 0..<450 {
-            lessons.append(CoreDataTestHelpers.seedLesson(in: context, name: String(format: "Lesson %03d", index)))
-        }
-        let mishkan = CoreDataTestHelpers.seedLesson(in: context, name: "Zigzag: building a model Tabernacle")
-        lessons.append(mishkan)
-
-        let shortlist = ParshaSuggestionService.shortlist(
-            lessons, matching: ["Vayakhel", "Construction of the Tabernacle"], limit: 400
-        )
-        #expect(shortlist.count == 400)
-        #expect(shortlist.first === mishkan)
-        let small = ParshaSuggestionService.shortlist(Array(lessons.prefix(10)), matching: ["Tabernacle"], limit: 400)
-        #expect(small.count == 10)
-    }
 }

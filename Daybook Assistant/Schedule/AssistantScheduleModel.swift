@@ -168,7 +168,9 @@ final class AssistantScheduleModel {
         if laneOptions != options { laneOptions = options }
         // A lane the guide removed: the tab picks another (`settleLane`).
         if let laneFilter, !options.contains(where: { $0.id == laneFilter }) { self.laneFilter = nil }
-        let header = HebrewDateText.headerLine(for: start, calendar: calendar)
+        let header = HebrewDateText.headerLine(
+            for: start, calendar: calendar, includesHebrew: JudaicAddOnFlags.showsHebrewDate()
+        )
         if headerLine != header { headerLine = header }
     }
 

@@ -169,7 +169,8 @@ extension MCPNotebookTools {
             title: "Update Lesson",
             description: "Rename a lesson, move it to another sub-area (or area), change its "
                 + "notes or prerequisites, mark it a note for you rather than a lesson, or link it to the "
-                + "album page it is written up on (album_id and album_page from an [albumPage …] citation). "
+                + "album page it is written up on (album_id and album_page from an [albumPage …] citation), "
+                + "or link it to a parsha or chag (parsha_link, parsha_note, parsha_unlink; see parsha_week). "
                 + "Only the fields passed change. A move puts the lesson at the end of its "
                 + "new sub-area; use reorder_lessons to place it. A rename or move onto a name the "
                 + "sub-area already has is refused. Presentations, plans and work reference "
@@ -200,7 +201,10 @@ extension MCPNotebookTools {
                     "is_teacher_note": isTeacherNoteSchema,
                     "album_id": albumIDSchema,
                     "album_page": albumPageSchema,
-                    "prerequisites": prerequisitesSchema
+                    "prerequisites": prerequisitesSchema,
+                    "parsha_link": parshaLinkSchema,
+                    "parsha_note": parshaNoteSchema,
+                    "parsha_unlink": parshaUnlinkSchema
                 ],
                 "required": ["lesson"]
             ],
@@ -245,6 +249,7 @@ extension MCPNotebookTools {
         if let albumLink, let change = applyAlbumLink(albumLink, to: lesson) {
             changes.append(change)
         }
+        if let change = try applyParshaLinks(arguments, to: lesson, in: modelContext) { changes.append(change) }
         if let move {
             changes.append(applyLessonFiling(move, to: lesson, from: lessons))
         }

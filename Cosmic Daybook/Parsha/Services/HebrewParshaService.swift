@@ -77,7 +77,7 @@ enum HebrewParshaService {
             }
             guard date >= simchatTorah else { continue }
 
-            // Memoized per cycle year: `ParshaCalendarView` reads this from a computed
+            // Memoized per cycle year: the Parsha year map reads this from a computed
             // property, so SwiftUI re-ran the whole year walk on every body pass.
             // Checked only after the cycle year is confirmed, so a cached year is never
             // returned for a date that belongs to the previous cycle.

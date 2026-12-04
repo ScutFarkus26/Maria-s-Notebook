@@ -69,7 +69,6 @@ nonisolated extension Logger {
     // MARK: - Feature services
     nonisolated static let curriculumMap = Logger.app(category: "CurriculumMap")
     nonisolated static let parshaMetadataService = Logger.app(category: "ParshaMetadataService")
-    nonisolated static let parshaSuggestionService = Logger.app(category: "ParshaSuggestionService")
     nonisolated static let searchIndex = Logger.app(category: "SearchIndex")
     nonisolated static let searchIndexSnapshot = Logger.app(category: "SearchIndexSnapshot")
     nonisolated static let spotlight = Logger.app(category: "Spotlight")

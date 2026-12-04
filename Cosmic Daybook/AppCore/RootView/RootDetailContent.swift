@@ -41,13 +41,11 @@ struct RootDetailContent: View {
                 resourcesContent
             case .notes, .settings:
                 toolsContent
-            case .thisWeeksParsha:
-                ThisWeeksParshaView()
             // Aliases: `item` is canonical, so these never get here.
             case .note, .more, .perpetualCalendar, .orders, .logs, .curriculumMap,
                  .progressDashboard, .lessonRecall, .parshaCalendar, .stories, .procedures,
                  .resourceLibrary, .goingOut, .bookClub, .askAI, .parentReports, .planningProjects,
-                 .community, .todos:
+                 .community, .todos, .thisWeeksParsha:
                 EmptyView()
             }
         }

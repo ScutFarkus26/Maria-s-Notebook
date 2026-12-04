@@ -29,12 +29,16 @@ enum HebrewDateText {
     /// "Monday, October 26 · 15 Cheshvan · Vayera": the day (Today's
     /// subtitle), the Hebrew date, and the parsha read that week. A part the
     /// calendar can't give, or a week a festival takes the reading, is left out.
+    /// With `includesHebrew` false (the Jewish school add-on's Hebrew date part
+    /// off) it is just the day.
     static func headerLine(
         for date: Date,
         locale: Locale = .autoupdatingCurrent,
-        calendar: Calendar = AppCalendar.shared
+        calendar: Calendar = AppCalendar.shared,
+        includesHebrew: Bool = true
     ) -> String {
         var parts = [TodayHeaderText.subtitle(for: date, locale: locale, calendar: calendar)]
+        guard includesHebrew else { return parts[0] }
         if let hebrew = hebrewDate(for: date) { parts.append(hebrew) }
         if let key = HebrewParshaService.currentParshaKey(on: date) {
             parts.append(HebrewParshaService.displayName(forKey: key))

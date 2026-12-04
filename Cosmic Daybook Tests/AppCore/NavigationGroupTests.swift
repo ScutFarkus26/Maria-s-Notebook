@@ -55,12 +55,12 @@ struct NavigationGroupTests {
 
     // MARK: - Group shape
 
-    @Test("Six groups in order, 15 rows, and only Classroom starts collapsed")
+    @Test("Six groups in order, 14 rows, and only Classroom starts collapsed")
     func groupOrderAndDefaults() {
         #expect(NavigationGroup.all.map(\.id) == [.today, .children, .planning, .classroom, .library, .system])
         #expect(NavigationGroup.all.map(\.title) == ["Today", "Children", "Plan", "Classroom", "Library", "System"])
         #expect(NavigationGroup.all.filter { !$0.isExpandedByDefault }.map(\.id) == [.classroom])
-        #expect(NavigationGroup.all.flatMap(\.items).count == 15)
+        #expect(NavigationGroup.all.flatMap(\.items).count == 14)
         #expect(NavigationGroup.primaryTabs == [.today, .students, .attendance, .planningAgenda])
         // The Plan group keeps the old Planning group's expansion key.
         #expect(RootView.NavigationGroupID.planning.rawValue == "planning")
@@ -72,7 +72,7 @@ struct NavigationGroupTests {
         #expect(rows[.today] == [.today, .attendance])
         #expect(rows[.children] == [.students, .meetings, .notes])
         #expect(rows[.planning] == [.planningAgenda, .smallSequencePlanner, .planningChecklist,
-                                    .planningCalendar, .thisWeeksParsha])
+                                    .planningCalendar])
         #expect(rows[.classroom] == [.supplies, .schedules])
         #expect(rows[.library] == [.lessons, .teachingAlbums])
         #expect(rows[.system] == [.settings])
@@ -160,7 +160,8 @@ struct NavigationGroupTests {
             ("progressDashboard", .planningChecklist, .classGrid(.byStrand)),
             ("lessonRecall", .planningChecklist, nil),
             ("planningChecklist", .planningChecklist, nil),
-            ("parshaCalendar", .thisWeeksParsha, .parshaYearList),
+            ("parshaCalendar", .today, .thisWeek(opensYearMap: true)),
+            ("thisWeeksParsha", .today, .thisWeek(opensYearMap: false)),
             ("stories", .lessons, nil),
             ("procedures", .lessons, nil),
             ("resourceLibrary", .lessons, nil),

@@ -28,6 +28,9 @@ extension TodayView {
         /// Given… from the sweep (someone was absent): the Given sheet set to
         /// the plan's day, back to the sweep after it.
         case sweepGiven(UpNextGiven)
+        /// The This week sheet (the Jewish school add-on), on the week of
+        /// `date`, or straight on its Parsha year map.
+        case thisWeek(date: Date, opensYearMap: Bool)
 
         var id: String {
             switch self {
@@ -38,6 +41,7 @@ extension TodayView {
             case .takeOff(let request): return "takeOff-\(request.id)"
             case .sweep: return "sweep"
             case .sweepGiven(let given): return "sweepGiven-\(given.id)"
+            case .thisWeek: return "thisWeek"
             }
         }
     }
@@ -145,6 +149,8 @@ struct TodayViewSheets: ViewModifier {
                 onReload()
                 if let line { onToast(line) }
             }
+        case .thisWeek(let date, let opensYearMap):
+            ThisWeekSheet(startingDate: date, opensYearMap: opensYearMap)
         }
     }
 
