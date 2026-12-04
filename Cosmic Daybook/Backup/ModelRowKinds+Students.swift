@@ -43,7 +43,7 @@ public enum StudentBackupRow: ModelRowKind {
             ),
             .computed(
                 "nextLessons", .uuids, of: CDStudent.self, required: true,
-                read: { .uuids($0.nextLessonUUIDs) },
+                read: { .uuids((($0.nextLessons as? [String]) ?? []).compactMap(UUID.init(uuidString:))) },
                 write: { student, value, _ in
                     guard case .uuids(let ids)? = value else { return }
                     student.nextLessons = ids.map(\.uuidString) as NSArray

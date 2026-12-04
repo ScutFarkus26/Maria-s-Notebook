@@ -371,7 +371,7 @@ final class BackupFieldCoverageTests {
                 // Parsed into StudentDTO.Level on export — must be a valid, non-default rawValue.
                 // "Adolescent" pins the newest case: a non-exhaustive mapping would clamp it to lower.
                 "levelRaw": "Adolescent",
-                // Exported via `nextLessonUUIDs` (compactMap UUID(uuidString:)) — elements must parse.
+                // Exported as the ids that parse (compactMap UUID(uuidString:)) — elements must parse.
                 "nextLessons": [
                     FieldValueGenerator.uuid("Student.nextLessons.1").uuidString,
                     FieldValueGenerator.uuid("Student.nextLessons.2").uuidString
@@ -648,8 +648,7 @@ final class BackupFieldCoverageTests {
         ),
         FieldSpec(
             "ParentCommunication",
-            // communicationType/status are parsed via their raw-value enums;
-            // includedItemRefs must hold valid JSON for the includedRefs accessor.
+            // Realistic values: a monthly report, reviewed, with JSON refs.
             overrides: [
                 "communicationTypeRaw": "monthlyReport",
                 "statusRaw": "reviewed",
