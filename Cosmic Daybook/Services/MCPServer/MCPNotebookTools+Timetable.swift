@@ -316,14 +316,7 @@ extension MCPNotebookTools {
         _ names: [String], in modelContext: NSManagedObjectContext
     ) throws -> [String] {
         let students = modelContext.safeFetch(CDFetchRequest(CDStudent.self))
-        let enrolled = students.filterEnrolled()
-        let enrolledIDs = Set(enrolled.compactMap(\.id))
-        var byID: [UUID: CDStudent] = [:]
-        for student in students {
-            if let id = student.id, byID[id] == nil { byID[id] = student }
-        }
-        let current = timetableCandidates(enrolled)
-        let former = { timetableCandidates(students.filter { $0.id.map { !enrolledIDs.contains($0) } ?? false }) }
+        let enrolledIDs = Set(students.filterEnrolled().compactMap(\.id))
         return try names.map { name in
             if UUID(uuidString: name) != nil {
                 let student = try resolveStudentReference(name, in: modelContext)
@@ -333,9 +326,7 @@ extension MCPNotebookTools {
                 }
                 return id.uuidString
             }
-            let found = StudentNameMatcher.matches(for: name, current: current, former: former).compactMap {
-                byID[$0.id]
-            }
+            let found = studentsMatching(name, among: students)
             guard !found.isEmpty else { throw MCPToolError("No student named \"\(name)\" was found.") }
             guard found.count == 1, let student = found.first, let id = student.id else {
                 let listed = found.map { "\($0.fullName) (\($0.shortName))" }.sorted().joined(separator: ", ")
@@ -347,37 +338,9 @@ extension MCPNotebookTools {
             guard enrolledIDs.contains(id) else {
                 throw MCPToolError("\(student.fullName) has left the class, so can't be added to a group.")
             }
-            guard isNamed(student, name) else {
-                throw MCPToolError(
-                    "No student is named \"\(name)\". Did you mean \(student.shortName)? Ask the guide, then "
-                        + "pass that child's full name or the short name shown."
-                )
-            }
+            guard isNamed(student, name) else { throw didYouMean(student, for: name) }
             return id.uuidString
         }
-    }
-
-    /// `students` as the name matcher reads them.
-    private static func timetableCandidates(_ students: [CDStudent]) -> [StudentNameMatcher.Candidate] {
-        students.compactMap { student in
-            student.id.map {
-                StudentNameMatcher.Candidate(
-                    id: $0, firstName: student.firstName, lastName: student.lastName, nickname: student.nickname
-                )
-            }
-        }
-    }
-
-    /// Whether `name` is one of `student`'s own names as written: her full or
-    /// short name, first name, nickname or last name, with or without a
-    /// closing period, ignoring case and accents.
-    private static func isNamed(_ student: CDStudent, _ name: String) -> Bool {
-        var token = name.folded()
-        if token.hasSuffix(".") { token.removeLast() }
-        let nickname = (student.nickname ?? "").trimmed()
-        var forms = [student.fullName, student.shortName, student.firstName, student.lastName]
-        if !nickname.isEmpty { forms += [nickname, "\(nickname) \(student.lastName)"] }
-        return forms.contains { $0.folded() == token }
     }
 
     /// A block's values from a tool call's fields; `base` supplies whatever isn't given.

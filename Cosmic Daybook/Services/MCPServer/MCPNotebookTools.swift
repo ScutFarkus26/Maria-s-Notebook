@@ -200,10 +200,15 @@ extension MCPNotebookTools {
         date.map { isoDay.string(from: $0) } ?? "undated"
     }
 
-    /// Resolves a student by first name, full name, short name ("Maya S",
-    /// the form the app uses when two children share a first name, with or
-    /// without a period) or nickname, diacritic- and case-insensitive,
-    /// A full or short name settles a first name two children share.
+    /// Resolves a student by full name, short name ("Maya S", the form the
+    /// app uses when two children share a first name, with or without a
+    /// period), first name, nickname or last name, diacritic- and
+    /// case-insensitive, by `studentsMatching`'s tiers: a child in the class
+    /// before one who has left, and an exact name before one that only
+    /// starts or sounds like it. A full or short name settles a first name
+    /// two children share. A child found only by the start of her name or a
+    /// sound-alike ("Sara" for Sarah) isn't taken: the reply names her and
+    /// asks, as `timetableChildren` does, since these tools write records.
     /// Ambiguity and misses throw tool errors the model can relay to the
     /// teacher.
     static func resolveStudent(named name: String, in context: NSManagedObjectContext) throws -> CDStudent {
@@ -212,16 +217,7 @@ extension MCPNotebookTools {
         guard !token.isEmpty else {
             throw MCPToolError("A student name is required.")
         }
-        let students = context.safeFetch(CDFetchRequest(CDStudent.self))
-        let byWholeName = students.filter { student in
-            token == student.fullName.folded() || token == student.shortName.folded()
-        }
-        let matches = byWholeName.isEmpty
-            ? students.filter { student in
-                let nickname = (student.nickname ?? "").folded()
-                return token == student.firstName.folded() || (!nickname.isEmpty && token == nickname)
-            }
-            : byWholeName
+        let matches = studentsMatching(name, among: context.safeFetch(CDFetchRequest(CDStudent.self)))
         guard !matches.isEmpty else {
             throw MCPToolError("No student named \"\(name)\" was found.")
         }
@@ -232,6 +228,7 @@ extension MCPNotebookTools {
                     + "then pass that child's full name or the short name shown."
             )
         }
+        guard isNamed(student, name) else { throw didYouMean(student, for: name) }
         return student
     }
 
