@@ -1180,7 +1180,6 @@ Settings has five categories (`SettingsCategory`: school year, classroom, look a
 
 AI services:
 - `StudentAnalysisService` — progress analysis per student
-- `LessonPlanningService` — AI-assisted lesson planning
 - `MeetingInsightsService` — meeting insights
 
 ---
