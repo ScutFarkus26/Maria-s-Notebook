@@ -180,6 +180,7 @@ struct AssistantAttendanceView: View {
                             viewModel: viewModel, coreDataStack: coreDataStack, undo: $lateUndo,
                             onEmailFrontDesk: { frontDeskRequests += 1 }
                         )
+                        .environment(\.assistantShortScreen, hidesStatusBar)
                     }
                 }
             }
@@ -481,9 +482,12 @@ extension AssistantAttendanceView {
     static let smallestGroupedTileHeight: CGFloat = 44
     /// How far an SE's tiles may shrink so a class of 22 fits ungrouped:
     /// eight rows of 46 with 6-point gaps are 410 of the about 413 points
-    /// between the count and iOS 26's bottom bar. Only the SE's: the
+    /// between the count and iOS 26's bottom bar. While the bar shows its
+    /// 44-point Close Arrival & Send or Undo (2026-12-04), about 16 points
+    /// taller than the old small capsule, eight rows of 44 take 394 of the
+    /// about 397 left: still a full tap target. Only the SE's: the
     /// notebook's iPhone grid keeps `AttendanceTile.phoneHeight`.
-    static let smallestSETileHeight: CGFloat = 46
+    static let smallestSETileHeight: CGFloat = 44
 
     /// A phone tile's height for `lines` lines of tiles in `gridHeight`
     /// (the room below the count). Any phone but the SE fills the room it

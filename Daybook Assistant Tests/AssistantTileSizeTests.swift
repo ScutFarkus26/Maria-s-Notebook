@@ -15,9 +15,21 @@ struct AssistantTileSizeTests {
         // About 413 points between the count and the bottom bar on iOS 26.
         let height = Screen.phoneTileHeight(gridHeight: 413, columns: 3, lines: 8, levelBlocks: 0, isSE: true)
         let gap = Screen.phoneGridSpacing(isSE: true)
-        #expect(height == Screen.smallestSETileHeight)
+        #expect(height == 46)
         #expect(height < Tile.phoneHeight)
         #expect(height * 8 + gap * 7 <= 413)
+    }
+
+    @Test("With the 44-point Close Arrival & Send or Undo in the bar, an SE still fits 22, at full tap targets")
+    func seFitsBesideTheBigButton() {
+        // The big button on an SE is a regular one, 44 points: about 16 more
+        // than the small capsule it replaced, so about 397 points are left.
+        let room: CGFloat = 413 - (AssistantPrimaryButton.minHeight - 28)
+        let height = Screen.phoneTileHeight(gridHeight: room, columns: 3, lines: 8, levelBlocks: 0, isSE: true)
+        let gap = Screen.phoneGridSpacing(isSE: true)
+        #expect(height == Screen.smallestSETileHeight)
+        #expect(height >= 44)
+        #expect(height * 8 + gap * 7 <= room)
     }
 
     @Test("An SE with room keeps its usual tiles and never grows past them")
@@ -86,13 +98,14 @@ struct AssistantGroupedTileSizeTests {
         #expect(height * 8 + 8 * 7 + 52 <= 490)
     }
 
-    @Test("Grouped on an SE, tiles go down to the grouped minimum, below the SE's own")
+    @Test("Grouped on an SE, tiles go down to the grouped minimum, the same full tap target as the SE's own")
     func groupedOnSE() {
         let height = AssistantAttendanceView.phoneTileHeight(
             gridHeight: 413, columns: 3, lines: 8, levelBlocks: 2, isSE: true
         )
         #expect(height == AssistantAttendanceView.smallestGroupedTileHeight)
-        #expect(height < AssistantAttendanceView.smallestSETileHeight)
+        // Both 44 since 2026-12-04, when the SE's went from 46 to fit the bar's 44-point button.
+        #expect(height == AssistantAttendanceView.smallestSETileHeight)
     }
 
     @Test("It never goes below the grouped minimum")

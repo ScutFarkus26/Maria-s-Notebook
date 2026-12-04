@@ -27,11 +27,14 @@ extension AssistantArrivalBar {
             } label: {
                 Text("Undo")
                     .font(.body.weight(.semibold))
-                    .frame(minWidth: 64)
+                    .frame(
+                        minWidth: 64,
+                        minHeight: shortScreen ? AssistantPrimaryButton.labelHeightInBorderedButton : nil
+                    )
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
-            .controlSize(.large)
+            .controlSize(shortScreen ? .regular : .large)
             .frame(minHeight: AssistantPrimaryButton.minHeight)
             .disabled(!undoTappable)
             .accessibilityHint(undo.stopsSend ? "Puts the marks back and stops the send" : "Puts the marks back")

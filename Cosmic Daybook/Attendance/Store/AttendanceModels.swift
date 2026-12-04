@@ -35,7 +35,11 @@ enum AttendanceStatus: String, Codable, CaseIterable, Sendable {
     nonisolated var spokenWord: String {
         switch self {
         case .unmarked: return "unmarked"
+        #if ASSISTANT_APP
+        case .present: return "here"
+        #else
         case .present: return "present"
+        #endif
         case .absent: return "absent"
         case .tardy: return "late"
         case .leftEarly: return "as left early"

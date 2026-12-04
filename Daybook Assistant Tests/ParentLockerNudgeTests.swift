@@ -109,5 +109,10 @@ struct ParentLockerNudgeTests {
             == "Some of yesterday's changes never reached ParentLocker.")
         #expect(ParentLockerNudge.sendTitle(day: day(12, 3), today: today) == "Send Yesterday's")
         #expect(ParentLockerNudge.sendTitle(day: day(11, 30), today: today) == "Send Monday's")
+        // Friday's dropped send, seen on Monday: the weekday keeps its capital.
+        #expect(ParentLockerNudge.missedLine(day: day(11, 27), hadSend: true, today: day(11, 30))
+            == "Some of Friday's changes never reached ParentLocker.")
+        #expect(ParentLockerNudge.missedLine(day: day(11, 27), hadSend: false, today: day(11, 30))
+            == "Friday's attendance never reached ParentLocker.")
     }
 }

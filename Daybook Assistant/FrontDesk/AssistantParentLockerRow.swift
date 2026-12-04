@@ -32,6 +32,7 @@ struct AssistantParentLockerRow: View {
     var isToday = true
     let onSendNow: () -> Void
     let onSignIn: () -> Void
+    @Environment(\.assistantShortScreen) private var shortScreen
 
     /// Shown when the status has nothing to say yet: a past day not sent, or
     /// today between arrival closing and the send.
@@ -92,13 +93,21 @@ struct AssistantParentLockerRow: View {
             offersSend: offersSend, status: status, isSignedIn: isSignedIn, isSending: isSending, isToday: isToday
         )
         VStack(spacing: 4) {
-            if Self.showsStatusMenu(offersSend: offersSend, status: status, sentSummary: sentSummary) {
-                statusMenu(shown)
-            }
-            if let action {
+            if let action, Self.actionBesideLine(action, primaryTaken: primaryTaken, shortScreen: shortScreen) {
+                // Sign In or Send Again where the bar has no height to spare:
+                // a small button beside the line, as tall as the line was.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { statusLine(shown); actionButton(action) }
+                    VStack(spacing: 4) { statusLine(shown); actionButton(action) }
+                }
+            } else if let action {
+                statusLine(shown)
                 actionButton(action)
             } else if !shown.problems.isEmpty {
+                statusLine(shown)
                 problemsButton(shown.problems)
+            } else {
+                statusLine(shown)
             }
             if let sendNowMessage {
                 Text(sendNowMessage)
@@ -144,7 +153,7 @@ struct AssistantParentLockerRow: View {
     private func actionButton(_ action: Action) -> some View {
         let run = action == .signIn ? onSignIn : onSendNow
         Group {
-            if primaryTaken {
+            if primaryTaken || Self.actionBesideLine(action, primaryTaken: primaryTaken, shortScreen: shortScreen) {
                 AssistantCompactActionButton(action.title, systemImage: action.systemImage, action: run)
             } else {
                 AssistantPrimaryButton(action.title, systemImage: action.systemImage, action: run)
@@ -152,6 +161,24 @@ struct AssistantParentLockerRow: View {
         }
         .disabled(isSending && action != .signIn)
         .accessibilityHint(Self.hint(for: action, isSignedIn: isSignedIn))
+    }
+
+    /// Whether the action is a small button beside the status line rather
+    /// than the big one under it: Sign In and Send Again used to live in the
+    /// line's menu, so where the bar has no height to spare (its big place
+    /// taken, or an SE's short screen) they take no new row. Send to
+    /// ParentLocker stays the big button: it replaced a button of its own.
+    static func actionBesideLine(_ action: Action, primaryTaken: Bool, shortScreen: Bool) -> Bool {
+        action != .send && (primaryTaken || shortScreen)
+    }
+
+    /// The shared status line and its menu, unless there's nothing to say
+    /// beside Send to ParentLocker.
+    @ViewBuilder
+    private func statusLine(_ shown: ParentLockerStatus) -> some View {
+        if Self.showsStatusMenu(offersSend: offersSend, status: status, sentSummary: sentSummary) {
+            statusMenu(shown)
+        }
     }
 
     static func hint(for action: Action, isSignedIn: Bool) -> String {

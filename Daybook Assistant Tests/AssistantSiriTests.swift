@@ -188,7 +188,7 @@ struct AssistantSiriTests {
         #expect(try siri.status(of: ari) == .present)
 
         #expect(AttendanceDayLocks.setLocked(false, for: monday, role: .leadGuide, in: context))
-        #expect(try await siri.undoLast() == "Done. Ari isn't marked present anymore.")
+        #expect(try await siri.undoLast() == "Done. Ari isn't marked here anymore.")
         #expect(try siri.status(of: ari) == .unmarked)
     }
 

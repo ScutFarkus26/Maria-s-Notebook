@@ -12,6 +12,7 @@ struct AssistantPrimaryButton: View {
     let systemImage: String
     var tint: Color?
     let action: () -> Void
+    @Environment(\.assistantShortScreen) private var shortScreen
 
     /// Apple's smallest comfortable tap target is 44 points; large controls
     /// draw about 50.
@@ -33,11 +34,11 @@ struct AssistantPrimaryButton: View {
                 .font(.body.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, minHeight: shortScreen ? Self.labelHeightInBorderedButton : nil)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
-        .controlSize(.large)
+        .controlSize(shortScreen ? .regular : .large)
         .frame(minHeight: Self.minHeight)
         .tint(tint)
         .transition(.opacity)
@@ -70,6 +71,13 @@ struct AssistantCompactActionButton: View {
         .tint(tint)
         .transition(.opacity)
     }
+}
+
+extension EnvironmentValues {
+    /// An iPhone SE's short screen (`AssistantAttendanceView.hidesStatusBar`):
+    /// the bar's big buttons are regular buttons 44 points tall rather than
+    /// large ones, so eight rows of tiles still fit above them.
+    @Entry var assistantShortScreen = false
 }
 
 /// A line that opens a menu: a small chevron after it, so it reads as

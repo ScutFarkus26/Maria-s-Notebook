@@ -57,6 +57,8 @@ struct AssistantArrivalBar: View {
     /// doesn't open by itself again for that send.
     @State var askedToSignIn = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// An SE: no line above the big button, and 44-point buttons.
+    @Environment(\.assistantShortScreen) var shortScreen
     @Environment(AssistantBootstrapper.self) var bootstrapper
 
     /// Side by side normally; stacked at accessibility sizes, where the count
@@ -76,7 +78,8 @@ struct AssistantArrivalBar: View {
                     // place; the Late capsule comes back once it goes.
                     undoRow(undo)
                 } else if showsControl, bigCloseAndSend {
-                    if hasBarLine { barLine }
+                    // On an SE the line would cost the grid its last row.
+                    if hasBarLine, !shortScreen { barLine }
                     closeAndSendButton
                 } else if showsControl {
                     rowLayout {

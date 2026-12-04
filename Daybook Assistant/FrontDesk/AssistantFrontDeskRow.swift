@@ -32,6 +32,7 @@ struct AssistantFrontDeskRow: View {
     /// its Close Arrival & Send and this line).
     var onParentLockerSignIn: () -> Void = {}
     @Environment(AssistantBootstrapper.self) private var bootstrapper
+    @Environment(\.assistantShortScreen) private var shortScreen
 
     /// Bumped at the moments the line changes, to redraw it then.
     @State private var changes = 0
@@ -125,15 +126,15 @@ struct AssistantFrontDeskRow: View {
     }
 
     /// The email's button, the bar's one big button (audit 2026-12-04, item
-    /// 2), with the due time under it. While the bar's big place is taken
-    /// (the Undo's line), the small capsule with the due time beside it, so
-    /// the grid's last row stays in sight on an SE; stacked when the text is
-    /// too large for one line.
+    /// 2), with the due time under it; on an SE beside it, so the grid's last
+    /// row stays in sight. While the bar's big place is taken (the Undo's
+    /// line), the small capsule with the due time beside it. Stacked when
+    /// the text is too large for one line.
     @ViewBuilder
     private func buttonAndDueLine(
         _ title: String, urgency: AttendanceEmailLog.Urgency, action: @escaping () -> Void
     ) -> some View {
-        if primaryTaken {
+        if primaryTaken || shortScreen {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
                     sendButton(title, urgency: urgency, action: action)
