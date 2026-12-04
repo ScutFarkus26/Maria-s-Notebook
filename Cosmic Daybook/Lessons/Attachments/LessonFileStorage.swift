@@ -122,12 +122,12 @@ public enum LessonFileStorage {
     }
 
     /// Whether two lessons are filed in the same area (trimmed, any case).
-    static func sameArea(_ lhs: CDLesson, _ rhs: CDLesson) -> Bool {
+    nonisolated static func sameArea(_ lhs: CDLesson, _ rhs: CDLesson) -> Bool {
         lhs.area.trimmed().caseInsensitiveCompare(rhs.area.trimmed()) == .orderedSame
     }
 
     /// Whether two lessons are filed in the same area and sequence.
-    static func sameSequence(_ lhs: CDLesson, _ rhs: CDLesson) -> Bool {
+    nonisolated static func sameSequence(_ lhs: CDLesson, _ rhs: CDLesson) -> Bool {
         sameArea(lhs, rhs) && lhs.sequence.trimmed().caseInsensitiveCompare(rhs.sequence.trimmed()) == .orderedSame
     }
 

@@ -75,15 +75,10 @@ enum TodayLessonsLoader {
         return result
     }
 
-    /// A primary attachment, or a Pages file by path or bookmark.
+    /// The lesson's pages by the one rule (`LessonPlanDocument`): its
+    /// starred main file, else its newest remade album pages, else its first
+    /// PDF, else the old single pages file.
     static func hasPlanDocument(_ lesson: CDLesson) -> Bool {
-        if let primaryID = lesson.primaryAttachmentIDUUID,
-           LessonFileStorage.getAttachments(forLesson: lesson).contains(where: { $0.id == primaryID }) {
-            return true
-        }
-        if let relativePath = lesson.pagesFileRelativePath, !relativePath.isEmpty {
-            return true
-        }
-        return lesson.pagesFileBookmark != nil
+        LessonPlanDocument.hasPages(lesson)
     }
 }
