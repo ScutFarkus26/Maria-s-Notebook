@@ -42,6 +42,14 @@ Standing rule (CLAUDE.md): every feature names a cut.
 - **Album page in a side panel** instead of switching to the Albums screen.
 - **Print.** Print the next school day's lesson pages in one go (one combined job), and print from a lesson's page view. iPad uses the system print sheet; Mac the print panel.
 
+**As built.**
+- The one rule is `Lessons/Attachments/LessonPlanDocument.swift`: the star when it points at a file the lesson still reaches, else the newest (by attached date) lesson-level file titled "… remade album pages", else the earliest lesson-level PDF; the old pages slot still counts. Sequence- and area-wide files count only when starred, so one area PDF doesn't give every lesson pages. Today's row, its opener and Print use it.
+- `attach_file_to_lesson`: a same-title file is now replaced by default (`replace_existing: false` refuses); `replace` names the file to replace by id or title. The replace keeps the same record, so its star and place stay; the old file goes to the Trash as before.
+- Launch pass `Services/Migrations/RemadePagesStars.swift`, flag `remadePagesStarsDone`, cleared by restore and Re-download.
+- Today's rows show "Open pages", or "No pages yet" with "Album page"; compact rows now show the strand place. The Up next strip has had no lesson cards since 2026-12-03, so its Open pages is the Lessons list's rows (see Questions).
+- `Albums/Detail/AlbumPagePanel.swift`: the album page in an inspector (a sheet on a compact iPhone) from Today's rows and the lesson's Show in Album button, with Open in Albums.
+- Print: `Utils/Platform/PDFPrinting.swift` and `Today/Support/NextDayPages.swift`. Print tomorrow's pages is a printer button in the Up next strip's top row; Print… is in the Files card's row menu (PDFs) and Print Pages… in a Today row's menu. The app has no in-app page viewer (Quick Look on iPhone and iPad, the Mac's default app), so those menus stand in for "where pages are viewed". The print UI itself was not tried.
+
 ### Step 2: Library checks (claude.ai Phase 2, app part)
 
 - `data_checks` gains library checks, also on its Settings screen: same name in two strands, near-duplicate names, placeholder names ("unnamed in the album"), strand names one letter apart, upcoming Up next lessons with no pages.
@@ -79,6 +87,9 @@ A per-subject screen of strands with who asked (the existing mark ready) and a P
 (Collected as the build goes; the report repeats them.)
 
 - ~~Store "teacher note" and "big group OK" on the lesson?~~ Answered 2026-12-04 10:36 PM, see Decisions below.
+- Step 1: the Up next strip no longer shows lesson cards (since 2026-12-03), so Open pages and the strand place sit on the Lessons list's rows instead. Is that enough, or should the strip itself list the day's pages?
+- Step 1: Print tomorrow's pages lives in the Up next strip, so it shows only while Up next is on, and it prints only lessons already planned for the next school day. Should it also be a Today toolbar button (and a Mac menu command)?
+- Step 1: attaching a file with the same title as an existing one now replaces it by default (the plan's wording). Before, it refused unless `replace_existing` was passed. OK?
 
 ## Decisions (Danny, 2026-12-04 10:36 PM)
 
@@ -93,7 +104,7 @@ A per-subject screen of strands with who asked (the existing mark ready) and a P
 ## Progress
 
 - [x] Branch `library-essentials` from `today-one-list`, main merged in
-- [ ] Step 1: pages where you teach, Print
+- [x] Step 1: pages where you teach, Print (a27315581..bb76ae2d0; iOS, Assistant and Mac builds, 107 targeted tests pass; the print UI and the side panel weren't tried on a device; not pushed)
 - [ ] Step 2: library checks, find_lessons prerequisites, strand rename carry-over
 - [ ] Step 3: strands as real records (schema 26, backup 48)
 - [ ] Step 4: retire pages slot, album matcher, AI planner, Parsha in the library
