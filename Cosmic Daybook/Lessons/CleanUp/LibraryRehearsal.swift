@@ -29,24 +29,29 @@ enum LibraryRehearsal {
         var merged: LibraryCensusCompare.Outcome
         /// Before the merges against after every undo: all unchanged when the undo lists are exact.
         var undone: LibraryCensusCompare.Outcome
-        /// Whether the copy, before the merges, has the same census as the
-        /// notebook now, leaving out the kinds a backup doesn't bring back
+        /// The notebook now against the copy before the merges, leaving out
+        /// the kinds a backup doesn't bring back
         /// (`LibraryCensus.Kind.notRestored`): nil when not asked. A backup
-        /// older than the latest change differs, which is not itself a problem.
-        var copyMatchesNotebook: Bool?
+        /// older than the latest change differs, and so does a record a
+        /// backup can't carry as it is (one with no date goes out dated
+        /// now); neither is itself a problem for the rehearsal.
+        var copyAgainstNotebook: LibraryCensusCompare.Outcome?
         /// The notebook's links of the kinds a backup doesn't bring back,
         /// which the copy couldn't try: 0 when not asked.
         var notTried = 0
 
+        var copyMatchesNotebook: Bool? { copyAgainstNotebook?.isClean }
         var isClean: Bool { merged.isClean && undone.isClean }
 
         var summary: String {
             var lines = ["Rehearsed \(reports.count) merge(s) on a copy of \(backupName). The notebook wasn't touched."]
-            if let copyMatchesNotebook {
-                lines.append(copyMatchesNotebook
+            if let copyAgainstNotebook {
+                lines.append(copyAgainstNotebook.isClean
                     ? "The copy's records match the notebook's now."
-                    : "The copy's records differ from the notebook's now: the backup is older than the latest "
-                        + "changes. Make a new backup and rehearse again before the real run.")
+                    : "The copy differs from the notebook now in \(copyAgainstNotebook.problems.count.formatted()) "
+                        + "place(s), from changes made since the backup or records a backup can't carry as they "
+                        + "are; the results below are for the copy as it is:")
+                lines += copyAgainstNotebook.problems.prefix(10).map { "  - \($0.detail)" }
             }
             if notTried > 0 {
                 lines.append("\(notTried.formatted()) link(s) from old project plans and track steps aren't brought "
@@ -115,8 +120,8 @@ enum LibraryRehearsal {
         return Outcome(
             backupName: backupName, copyBefore: before, reports: reports, merged: merged,
             undone: LibraryCensusCompare.compare(before: before, after: back),
-            copyMatchesNotebook: notebook.map {
-                $0.leavingOut(notRestored).fingerprint == before.leavingOut(notRestored).fingerprint
+            copyAgainstNotebook: notebook.map {
+                LibraryCensusCompare.compare(before: $0.leavingOut(notRestored), after: before.leavingOut(notRestored))
             },
             notTried: notebook?.rows.count { notRestored.contains($0.kind) } ?? 0
         )

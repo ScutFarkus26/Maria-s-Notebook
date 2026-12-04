@@ -262,4 +262,29 @@ struct LibraryCleanUpSafetyTests {
         #expect(!fixture.retired.isRetired && !fixture.context.hasChanges)
         #expect(UserDefaults.standard.object(forKey: flagKey) as? Bool == flag, "no launch flag changed")
     }
+
+    @Test("A rehearsal on a backup older than the notebook lists what differs, and still rehearses")
+    func rehearsalOnAnOlderBackup() async throws {
+        let fixture = try LibraryCleanUpFixture.make()
+        let url = BackupTestUtil.tempBackupURL()
+        defer { BackupTestUtil.cleanup(url) }
+        try await BackupTestUtil.writeCurrentBackup(from: fixture.context, to: url)
+        let later = fixture.insert("Note", ["lessonID": fixture.keptID, "body": "Written after the backup.",
+                                            "createdAt": try LibraryCleanUpFixture.date("2026-12-01")]) as? CDNote
+        later?.scope = .all
+        #expect(CoreDataTestHelpers.save(fixture.context))
+
+        let outcome = try await LibraryRehearsal.rehearse(
+            backupAt: url, pairs: [fixture.pair],
+            marks: LibraryCleanUp.marks(in: fixture.context, ledger: fixture.ledger),
+            model: try CoreDataStack.sharedModel(), notebook: fixture.census()
+        )
+
+        #expect(outcome.copyMatchesNotebook == false)
+        let missing = outcome.copyAgainstNotebook?.problems.filter { $0.kind == .missing } ?? []
+        #expect(missing.count == 1, "only the note written after the backup")
+        #expect(outcome.summary.contains("The copy differs from the notebook now in "))
+        #expect(outcome.summary.contains("  - Missing: a note for the whole class on Long division"))
+        #expect(outcome.isClean, "the merge and its undo are still checked on the copy as it is")
+    }
 }
