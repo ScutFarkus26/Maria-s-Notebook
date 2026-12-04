@@ -106,12 +106,15 @@ extension BackupService {
     /// - the project check-in work repair (`repairProjectWorkContextTypeIfDue`):
     ///   a backup from before 2026-10-11 brings that work back untyped (bug
     ///   hunt 2026-11-02, #24).
+    /// - the remade album pages stars (`RemadePagesStars.runIfDue`): a backup
+    ///   from before 2026-12-04 brings back lessons whose remade pages have no
+    ///   star.
     ///
     /// The other one-time repairs aren't here: the importer itself files each
     /// session under its project, `Reminder` rows aren't restored, and a note
     /// is restored with its scope index set.
     nonisolated static var launchRepairFlagsClearedByRestore: [String] {
-        [UserDefaultsKeys.projectWorkContextTypeDone]
+        [UserDefaultsKeys.projectWorkContextTypeDone, UserDefaultsKeys.remadePagesStarsDone]
     }
 
     /// Clears `launchRepairFlagsClearedByRestore`. Every restore calls it as

@@ -426,6 +426,8 @@ extension CoreDataStack {
         defaults.removeObject(forKey: UserDefaultsKeys.projectSessionRelinkDone)
         defaults.removeObject(forKey: UserDefaultsKeys.retiredReminderLinksCleared)
         defaults.removeObject(forKey: UserDefaultsKeys.integrityRepairsLastRun)
+        // The remade album pages stars of 2026-12-04 look at the fresh download again.
+        defaults.removeObject(forKey: UserDefaultsKeys.remadePagesStarsDone)
         #endif
         clearLocalCacheResetRequest(in: defaults)
     }

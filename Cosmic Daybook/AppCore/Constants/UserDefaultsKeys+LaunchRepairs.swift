@@ -55,6 +55,15 @@ nonisolated extension UserDefaultsKeys {
         CloudKitEnvironment.scoped("DataMigrations.retiredReminderLinksCleared")
     }
 
+    /// Set once remade album pages have been starred as their lessons' main files and
+    /// saved on this device outside the first download (`RemadePagesStars.runIfDue`,
+    /// plan "Library essentials", Step 1). Per store environment; every restore clears
+    /// it (a backup can bring back lessons with no main file), and so does Reset Local
+    /// Cache.
+    static var remadePagesStarsDone: String {
+        CloudKitEnvironment.scoped("DataMigrations.remadePagesStarsDone")
+    }
+
     /// When the launch pass's integrity repairs (orphaned students on lessons, a pass
     /// over the whole table) last finished on this device; they run again once it is
     /// seven days old (`MigrationRunner.integrityRepairsDue`). Per store environment;

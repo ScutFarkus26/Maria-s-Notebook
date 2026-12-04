@@ -272,6 +272,9 @@ enum MigrationRunner {
         // Uniform check-in work saved without its project type, once per device and after
         // each restore; it saves on its own (see +ProjectWorkContext).
         DataCleanupService.repairProjectWorkContextTypeIfDue(using: context, firstDownloadPending: firstDownloadArmed)
+        // Remade album pages become their lessons' main files when they have none, once per
+        // device and after each restore; it saves on its own (see RemadePagesStars).
+        RemadePagesStars.runIfDue(using: context, firstDownloadPending: firstDownloadArmed)
         // Every launch outside the first download, each saving on its own: work rows with no
         // assignment get one (WorkAssignmentFill, after the repair above, which it reads), retired
         // practice sessions become practice check-ins, and lesson-order ties and year plans are put right.
