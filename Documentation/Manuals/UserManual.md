@@ -47,7 +47,7 @@ Some screens you may remember now live inside others, and old links and saved wi
 | If you are looking for… | Find it in… |
 |-------------------------|-------------|
 | Logs | **Notes** for observations; **History** or **List** inside Meetings, Attendance and Lessons & Work for the rest |
-| Three-Year View, Progress Dashboard | **Class Grid**, on that view |
+| Three-Year View, Progress Dashboard | **Class Grid**, on By Strand |
 | Parsha Calendar | **This Week’s Parsha**, with the year list beside it (the **Year** button on iPhone) |
 | Todos | **Today** (your to-dos are listed there) |
 
@@ -613,15 +613,14 @@ The shared planning workspace for presentations, follow-up, active child work, a
 
 ## Class Grid
 
-The **Class Grid** is one screen for seeing the whole class against the curriculum, with three views. On the Mac, switch between them with the segmented control in the toolbar; on iPad and iPhone, use the tabs under the title.
+The **Class Grid** is one screen for seeing the whole class against the curriculum, with two views. On the Mac, switch between them with the segmented control in the toolbar; on iPad and iPhone, use the tabs under the title.
 
 | View | What it shows |
 |------|---------------|
 | Checklist | The class-wide checklist by area and group: which children have had which lessons. Check off items as you go — useful for weekly or monthly planning. |
-| Three Years | Children grouped by year in class, with the Great Lessons first and then one row per area, showing each child's furthest mark. Pick an area to see its key lessons (or all of them). |
-| Children | One row per child, grouped by level, with a strip for each sequence they have started (for example "4/8"). Click a strip to open that sequence: work, presentations, and notes. |
+| By Strand | One row per child and one column per strand of the area, in the album's order: how many of the strand's lessons each child has had ("3 of 8", Done, or – for one not started), her current Up next strand filled in, and her next lesson in it in the last column ("Pick a strand" when she has none). Click a cell to make that strand her Up next strand, open her next lesson in it, or see her work, presentations and notes in it. |
 
-The **area menu** ("All areas" or one area), **search**, and the **children filter** carry across all three views, so you can switch views without losing your place.
+The **area menu**, **search**, and the **children filter** carry across both views, so you can switch views without losing your place. (Three Years and Children were folded into By Strand on 2026-12-04; the child's own Three-Year View is still on her page.)
 
 ### Marks
 
@@ -920,6 +919,6 @@ Create a manual backup at least once a week, or enable auto-backup in Settings. 
 | Command Bar | The natural-language text input for typing commands in plain English |
 | Needs Attention | The Lessons & Work view that combines open presentation follow-ups with work that needs a guide check |
 | Mastery | When a student demonstrates proficiency in a lesson or skill |
-| Class Grid | One screen, three views (Checklist, Three Years, Children), showing the whole class against the curriculum |
+| Class Grid | One screen, two views (Checklist, By Strand), showing the whole class against the curriculum |
 | Quick note | A short note saved right after a lesson, linked to the lesson and its children and tagged **to fill in** until you write the full observation |
 | Ready, check first | A readiness level: the child is ready for the next lesson, but something from the previous one (open work, a check-in asking for practice, an old shaky recall check) deserves a look first |

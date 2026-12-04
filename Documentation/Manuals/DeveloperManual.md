@@ -46,7 +46,7 @@ RootView (main shell)
             +-- LessonsListView / LessonDetailView
             +-- WorkListView / WorkDetailView
             +-- AttendanceView
-            +-- PlanningViews (agenda, Groups) + ClassGridView (Checklist, Three Years, Children)
+            +-- PlanningViews (agenda, Groups) + ClassGridView (Checklist, By Strand)
             +-- InboxView
             +-- SettingsView
             +-- ... (40+ feature views)
@@ -1088,7 +1088,7 @@ Multiple planning views:
 | View | Purpose |
 |------|---------|
 | Agenda | Drag-and-drop lesson scheduler |
-| Class Grid (`ClassGrid/`) | Checklist (class-wide subject tracking), Three Years and Children, over one engine (`ClassGridEngine`) |
+| Class Grid (`ClassGrid/`) | Checklist (class-wide subject tracking) and By Strand (children by strands, with Up next picks), over one engine (`ClassGridEngine`) |
 | Open Work | All active work items |
 | Classroom Jobs | Job rotation management |
 
@@ -1593,7 +1593,7 @@ Cosmic Daybook/
 |   +-- Workflow/                         Presentation and follow-up workflow
 |   +-- Services/                         Presentation splitting
 +-- Attendance/                          Daily tracking
-+-- ClassGrid/                           The Class Grid: Checklist, Three Years, Children
++-- ClassGrid/                           The Class Grid: Checklist, By Strand
 |   +-- Engine/                           ClassGridEngine (one ladder, one mark)
 |   +-- ThreeYears/, Children/             The other two views
 +-- CurriculumMap/                       Per-child Three-Year View on the student page, and its loader/store/types

@@ -84,6 +84,9 @@ struct ClassGridStrandsView: View {
         .task { await reload() }
         .task { await watchForChanges() }
         .onChange(of: area) { _, _ in readCurrent() }
+        // The Up next column is read again with each load, so a burst of
+        // saves reads it once, after the store's pause.
+        .onChange(of: store.loadedAt) { _, _ in readCurrent() }
         .sheet(item: $detailTarget) { target in
             StudentSequenceDetailSheet(target: target) { detailTarget = nil }
                 #if os(macOS)
@@ -97,7 +100,6 @@ struct ClassGridStrandsView: View {
     }
 
     private func reload() async {
-        readCurrent()
         await store.load(from: viewContext)
     }
 
@@ -113,7 +115,6 @@ struct ClassGridStrandsView: View {
             .map { Self.touched(in: $0) }
         for await touched in saves where !touched.isEmpty {
             store.scheduleReload(from: viewContext)
-            readCurrent()
         }
     }
 
