@@ -34,7 +34,7 @@ struct StudentProgressionCard: Identifiable {
 
     /// "Upper · Year 2 · 3 areas".
     var subtitle: String {
-        var parts = [level.rawValue]
+        var parts = [level.shortTitle]
         if let yearInClass { parts.append(CurriculumTimeline.yearBadge(yearInClass)) }
         parts.append("\(subjects.count) area\(subjects.count == 1 ? "" : "s")")
         return parts.joined(separator: " · ")

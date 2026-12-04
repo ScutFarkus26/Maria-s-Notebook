@@ -83,13 +83,7 @@ extension StudentsView {
         let level: CDStudent.Level
         let students: [CDStudent]
 
-        var title: String {
-            switch level {
-            case .lower: return "Lower Elementary"
-            case .upper: return "Upper Elementary"
-            case .adolescent: return "Adolescent"
-            }
-        }
+        var title: String { level.title }
     }
 
     /// The shown children grouped by level, youngest level first, each group

@@ -42,9 +42,9 @@ struct AddStudentView: View {
 
                 Section {
                     Picker("Level", selection: $level) {
-                        Text("Lower").tag(CDStudent.Level.lower)
-                        Text("Upper").tag(CDStudent.Level.upper)
-                        Text("Adolescent").tag(CDStudent.Level.adolescent)
+                        ForEach(CDStudent.Level.allCases, id: \.self) { level in
+                            Text(level.shortTitle).tag(level)
+                        }
                     }
                 }
             }

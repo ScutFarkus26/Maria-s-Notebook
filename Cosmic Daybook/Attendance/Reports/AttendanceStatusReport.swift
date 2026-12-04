@@ -277,7 +277,7 @@ struct AttendanceStatusReport: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(row.student.fullName)
                             .font(.body)
-                        Text("\(row.student.level.rawValue) · \(row.daysEnrolled) school days")
+                        Text("\(row.student.level.shortTitle) · \(row.daysEnrolled) school days")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

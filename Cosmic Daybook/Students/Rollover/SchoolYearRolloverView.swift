@@ -127,7 +127,7 @@ struct SchoolYearRolloverView: View {
                     }
                 } header: {
                     HStack {
-                        Text(group.level.rawValue)
+                        Text(group.level.shortTitle)
                         Spacer()
                         bulkMenu(for: group.level)
                     }
@@ -255,7 +255,7 @@ struct SchoolYearRolloverView: View {
         for level in CDStudent.Level.allCases {
             let promoted = viewModel.students(with: .promote(to: level))
             if !promoted.isEmpty {
-                buckets.append(("Promote to \(level.rawValue)", promoted))
+                buckets.append(("Promote to \(level.shortTitle)", promoted))
             }
         }
         buckets.append(("Transfer Out", viewModel.students(with: .transfer)))

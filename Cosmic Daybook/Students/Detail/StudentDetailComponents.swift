@@ -104,9 +104,9 @@ struct StudentEditForm: View {
             BornAfterSunsetToggle(isOn: $draftBornAfterSunset, birthday: hasDraftBirthday ? draftBirthday : nil)
             DatePicker("Start Date", selection: $draftStartDate, displayedComponents: .date)
             Picker("Level", selection: $draftLevel) {
-                Text(CDStudent.Level.lower.rawValue).tag(CDStudent.Level.lower)
-                Text(CDStudent.Level.upper.rawValue).tag(CDStudent.Level.upper)
-                Text(CDStudent.Level.adolescent.rawValue).tag(CDStudent.Level.adolescent)
+                ForEach(CDStudent.Level.allCases, id: \.self) { level in
+                    Text(level.shortTitle).tag(level)
+                }
             }
             .pickerStyle(.segmented)
 
@@ -211,18 +211,6 @@ struct StudentInfoRows: View {
         student.birthday.map { FloridaGradeCalculator.grade(for: $0).displayString } ?? Self.notOnFile
     }
 
-    private func promotionDescription(from previous: CDStudent.Level) -> String {
-        var text = "\(previous.rawValue) → \(student.level.rawValue)"
-        if let date = student.dateLastPromoted {
-            text += " on \(DateFormatters.mediumDate.string(from: date))"
-        }
-        return text
-    }
-
-    private func levelRank(_ level: CDStudent.Level) -> Int {
-        CDStudent.Level.allCases.firstIndex(of: level) ?? 0
-    }
-
     private var attendanceInfoRow: some View {
         AttendanceInfoRow(student: student)
     }
@@ -266,14 +254,13 @@ struct StudentInfoRows: View {
             icon: "graduationcap", title: "Florida Grade Equivalent",
             value: gradeDescription
         )
-        if let previous = student.previousLevel, previous != student.level {
-            // Her latest level step: the history keeps these two fields matching it
-            // (`StudentLevelHistory`), and a step back down isn't a promotion.
-            let isPromotion = levelRank(student.level) > levelRank(previous)
+        if let step = StudentLevelHistory.latestStep(of: student), step.from != step.to {
+            // Her latest level step, from her level history (`CDLevelChange`);
+            // a step back down isn't a promotion.
             InfoRowView(
-                icon: isPromotion ? "arrow.up.circle" : "arrow.down.circle",
-                title: isPromotion ? "Promoted" : "Level Changed",
-                value: promotionDescription(from: previous)
+                icon: step.isPromotion ? "arrow.up.circle" : "arrow.down.circle",
+                title: step.title,
+                value: step.detail
             )
         }
         DaysSinceLastLessonView(student: student)

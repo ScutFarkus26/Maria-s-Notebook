@@ -39,7 +39,7 @@ struct StudentHeaderView: View {
     // Convenience initializer that derives display values from a CDStudent model.
     init(student: CDStudent, layout: Layout = .centered, onChangeLevel: ((CDStudent.Level) -> Void)? = nil) {
         let fullName = student.fullName
-        let levelDisplay = student.level.rawValue
+        let levelDisplay = student.level.shortTitle
         let levelColor = AppColors.color(forLevel: student.level)
         let initials: String = {
             let parts = student.fullName.split(separator: " ")
@@ -128,10 +128,10 @@ struct StudentHeaderView: View {
                     Button {
                         onChangeLevel(level)
                     } label: {
-                        if level.rawValue == levelDisplay {
-                            Label(level.rawValue, systemImage: "checkmark")
+                        if level.shortTitle == levelDisplay {
+                            Label(level.shortTitle, systemImage: "checkmark")
                         } else {
-                            Text(level.rawValue)
+                            Text(level.shortTitle)
                         }
                     }
                 }
