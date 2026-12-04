@@ -81,7 +81,8 @@ struct MCPStudentNameLookupTests {
         ])
         let given = fixture.context.safeFetch(CDFetchRequest(CDLessonAssignment.self))
         #expect(given.count == 1)
-        #expect(given.first?.resolvedStudentIDs == [try #require(fixture.mayaGone.id)])
+        let goneID = try #require(fixture.mayaGone.id)
+        #expect(given.first?.resolvedStudentIDs == [goneID])
     }
 
     @Test("A name that only sounds like a child's is asked about, naming her")

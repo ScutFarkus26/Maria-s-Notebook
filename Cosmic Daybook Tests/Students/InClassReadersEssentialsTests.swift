@@ -57,11 +57,12 @@ struct InClassReadersEssentialsTests {
         let everyone = roster.context.safeFetch(CDFetchRequest(CDStudent.self))
 
         let today = TodayFollowUpLoader.departedStudents(in: everyone, now: roster.now)
-        #expect(Set(today.keys) == [try #require(roster.gone.id)])
+        let goneID = try #require(roster.gone.id), leavingID = try #require(roster.leavingLater.id)
+        #expect(Set(today.keys) == [goneID])
 
         let afterFriday = TodayFollowUpLoader.departedStudents(
             in: everyone, now: try CoreDataTestHelpers.day("2026-12-07")
         )
-        #expect(Set(afterFriday.keys) == [try #require(roster.gone.id), try #require(roster.leavingLater.id)])
+        #expect(Set(afterFriday.keys) == [goneID, leavingID])
     }
 }

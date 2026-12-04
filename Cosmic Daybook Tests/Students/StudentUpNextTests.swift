@@ -115,14 +115,16 @@ struct StudentUpNextTests {
             ledger: .inMemory(), settings: UpNextSettings()
         )
 
-        let avas = try #require(answers[try #require(ava.id)])
+        let avaID = try #require(ava.id)
+        let avas = try #require(answers[avaID])
         #expect(avas.lessonName == "Fractions 2")
         #expect(avas.subject == "Math")
         #expect(avas.upNextDay == fixture.today)
         #expect(avas.isUpNextPick)
         #expect(avas.scheduledFor == nil, "not on the calendar until the Mac's morning write")
 
-        let dinas = try #require(answers[try #require(fixture.adolescent.id)])
+        let dinaID = try #require(fixture.adolescent.id)
+        let dinas = try #require(answers[dinaID])
         #expect(dinas.lessonName == "Fractions 3")
         #expect(dinas.lessonID == fixture.fractions[2].id)
         #expect(!dinas.isUpNextPick)
