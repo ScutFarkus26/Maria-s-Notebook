@@ -47,12 +47,12 @@ struct UpNextLedger {
     static let strandsKeyPrefix = keyPrefix + "strands."
     private static func strandsKey(_ childID: String) -> String { strandsKeyPrefix + childID }
     private static let bigGroupKey = keyPrefix + "bigGroup"
-    private static let notALessonKey = keyPrefix + "notALesson"
-    private static func notReadyKey(_ childID: String) -> String { keyPrefix + "notReady." + childID }
+    static let notALessonKey = keyPrefix + "notALesson"
+    static func notReadyKey(_ childID: String) -> String { keyPrefix + "notReady." + childID }
     private static func notTodayKey(_ day: Date) -> String { keyPrefix + "notToday." + dayString(day) }
     private static func writtenKey(_ day: Date) -> String { keyPrefix + "written." + dayString(day) }
-    private static let heldKey = keyPrefix + "held"
-    private static let postponedKey = keyPrefix + "postponed"
+    static let heldKey = keyPrefix + "held"
+    static let postponedKey = keyPrefix + "postponed"
     private static let notGivenKey = keyPrefix + "notGiven"
     private static let returnedKey = keyPrefix + "returned"
     private static let restingKey = keyPrefix + "resting"
