@@ -18,7 +18,6 @@ struct StudentObserveWorkspace: View {
 
     let student: CDStudent
     @State private var viewMode: ViewMode = .timeline
-    @State private var showingGuideReview = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,10 +31,6 @@ struct StudentObserveWorkspace: View {
                     }
                     Button("Developmental Characteristics", systemImage: "leaf") {
                         viewMode = .characteristics
-                    }
-                    Divider()
-                    Button("Guide Review…", systemImage: "brain.head.profile") {
-                        showingGuideReview = true
                     }
                 } label: {
                     Label("View", systemImage: "rectangle.3.group")
@@ -55,18 +50,6 @@ struct StudentObserveWorkspace: View {
                 DevelopmentalTraitsView(studentID: student.id ?? UUID())
                     .padding(.horizontal, 32)
                     .padding(.bottom, 24)
-            }
-        }
-        .sheet(isPresented: $showingGuideReview) {
-            NavigationStack {
-                StudentInsightsView(student: student)
-                    // A sheet with no close button doesn't close on the Mac
-                    // (Escape needs a cancel or confirm action to press).
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showingGuideReview = false }
-                        }
-                    }
             }
         }
     }
