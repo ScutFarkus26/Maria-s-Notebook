@@ -78,7 +78,6 @@ final class PresentationDetailViewModel {
     var pendingWorkRetraction: [WorkRemovalPlan] = []
     var showsWorkRetraction = false
     var showingMoveStudentsSheet: Bool = false
-    var showingFindStudentsSheet: Bool = false
 
     /// Earlier, Date Unknown waiting on its save: the children not ticked as
     /// there, kept on a plan of their own, and what the sheet showed before.
