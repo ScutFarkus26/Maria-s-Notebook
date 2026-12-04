@@ -9,8 +9,8 @@ final class Phase7PostTests {
 
     // MARK: - Entity Registry Updated
 
-    @Test("BackupEntityRegistry contains exactly 75 entity types")
-    func backupEntityRegistryCountIs75() {
+    @Test("BackupEntityRegistry contains exactly 76 entity types")
+    func backupEntityRegistryCountIs76() {
         // 67th–72nd types are the teaching-album annotations (bookmarks, page
         // notes, recent visits, reading positions, highlights, and Pencil ink;
         // format v21); the 73rd is Orders (format v27); the 74th is locked
@@ -25,9 +25,9 @@ final class Phase7PostTests {
         // The 72nd is the children's level history (format v47, schema 25);
         // the 73rd–75th are the library's strands, the children's Up next
         // strand picks and the lessons' parsha connections (format v48,
-        // schema 26).
+        // schema 26); the 76th is Up next's marks (format v49, schema 27).
         // This count is a change detector for accidental registry edits.
-        #expect(BackupEntityRegistry.allTypes.count == 75)
+        #expect(BackupEntityRegistry.allTypes.count == 76)
     }
 
     @Test("ClassroomMembership IS now in BackupEntityRegistry")

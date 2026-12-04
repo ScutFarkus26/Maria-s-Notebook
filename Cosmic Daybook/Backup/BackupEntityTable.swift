@@ -387,6 +387,7 @@ nonisolated enum BackupEntityTable {
         .optional("StrandPick", CDStrandPick.self, \.strandPicks, StrandPickDTO.rows, since: 48),
         .optional(
             "ParshaConnection", CDParshaConnection.self, \.parshaConnections, ParshaConnectionDTO.rows, since: 48
-        )
+        ),
+        .optional("UpNextMark", CDUpNextMark.self, \.upNextMarks, UpNextMarkDTO.rows, since: 49)
     ]
 }

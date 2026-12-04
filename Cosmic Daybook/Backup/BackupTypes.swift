@@ -129,6 +129,7 @@ nonisolated public struct BackupPayload: Codable, Sendable {
         case timetableLanes, timetableBlocks, timetableChanges, timetableBookings
         case levelChanges
         case strands, strandPicks, parshaConnections
+        case upNextMarks
         case preferences
     }
 
@@ -286,6 +287,9 @@ nonisolated public struct BackupPayload: Codable, Sendable {
     public var strands: [StrandDTO]?
     public var strandPicks: [StrandPickDTO]?
     public var parshaConnections: [ParshaConnectionDTO]?
+
+    // Up next's marks (format v49+, schema 27), the guide's own.
+    public var upNextMarks: [UpNextMarkDTO]?
 
     // Lightweight app/user metadata (preferences) as typed dictionary
     public var preferences: PreferencesDTO

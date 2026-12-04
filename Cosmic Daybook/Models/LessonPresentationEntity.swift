@@ -29,6 +29,11 @@ nonisolated public class CDLessonPresentation: NSManagedObject {
     @NSManaged public var needsPractice: NSNumber?
     @NSManaged public var needsAnotherPresentation: NSNumber?
     @NSManaged public var manuallyUnblocked: NSNumber?
+    /// How the lesson went for her when it was recorded (schema 27): a
+    /// `LessonOutcome` raw value, `hadIt` or `practising`; a child not
+    /// ready or absent gets no row. Nil on every row recorded before, which
+    /// reads as it always has (`recordedOutcome`).
+    @NSManaged public var outcome: String?
 
     // MARK: - Convenience Initializer
     @discardableResult
@@ -62,5 +67,17 @@ nonisolated extension CDLessonPresentation {
     var state: LessonPresentationState {
         get { LessonPresentationState(rawValue: stateRaw) ?? .presented }
         set { stateRaw = newValue.rawValue }
+    }
+
+    /// The outcome the recorder wrote, or nil on a row from before schema 27.
+    var recordedOutcome: LessonOutcome? { outcome.flatMap(LessonOutcome.init(rawValue:)) }
+
+    /// The state that holds her ladder's floor (`ChecklistDisplayStatus.floor`):
+    /// a Practicing or Ready for assessment state stored on an older row, or,
+    /// since schema 27, Practicing when the lesson was recorded with her
+    /// practising (`outcome`). Nil when the row holds no floor.
+    var floorState: LessonPresentationState? {
+        if ChecklistDisplayStatus.floor(for: state) != nil { return state }
+        return recordedOutcome == .practising ? .practicing : nil
     }
 }

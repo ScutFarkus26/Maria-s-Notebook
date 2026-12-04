@@ -119,6 +119,7 @@ struct BackupReplaceOlderFormatTests {
         for entity in Fix1029.scheduleTypes { #expect(since[entity] == 42, "\(entity)") }
         #expect(since["LevelChange"] == 47)
         for entity in ["Strand", "StrandPick", "ParshaConnection"] { #expect(since[entity] == 48, "\(entity)") }
+        #expect(since["UpNextMark"] == 49)
         #expect(BackupEntityTable.entities.allSatisfy { $0.isCarried(by: BackupWriter.formatVersion) })
     }
 

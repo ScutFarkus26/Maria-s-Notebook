@@ -124,6 +124,8 @@ extension BackupService {
     /// - the old pages files' move (`PagesSlotMove.runIfDue`): a backup keeps
     ///   a lesson's old pages slot path, so one from before the move brings
     ///   the slot back.
+    /// - the Up next marks pass (`UpNextMarkRecordsPass.runIfDue`): a backup
+    ///   from before format 49 has no mark records.
     ///
     /// The other one-time repairs aren't here: the importer itself files each
     /// session under its project, `Reminder` rows aren't restored, and a note
@@ -131,7 +133,8 @@ extension BackupService {
     nonisolated static var launchRepairFlagsClearedByRestore: [String] {
         [
             UserDefaultsKeys.projectWorkContextTypeDone, UserDefaultsKeys.remadePagesStarsDone,
-            UserDefaultsKeys.strandRecordsDone, UserDefaultsKeys.pagesSlotMoveDone
+            UserDefaultsKeys.strandRecordsDone, UserDefaultsKeys.pagesSlotMoveDone,
+            UserDefaultsKeys.upNextMarkRecordsDone
         ]
     }
 

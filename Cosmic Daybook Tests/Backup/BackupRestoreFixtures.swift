@@ -130,7 +130,7 @@ enum BackupRestoreFixtures {
         "AlbumPageInk", "OrderItem", "AttendanceDayLock", "SupplyTransaction",
         "AttendanceEmailSend", "AttendanceEmailSettings", "ClassroomPerson",
         "TimetableLane", "TimetableBlock", "TimetableChange", "TimetableBooking", "LevelChange",
-        "Strand", "StrandPick", "ParshaConnection"
+        "Strand", "StrandPick", "ParshaConnection", "UpNextMark"
     ]
 
     /// Restores `url` into two fresh stores prepared alike, the old way and

@@ -25,8 +25,9 @@ enum LibraryCleanUp {
         LibraryCensus.take(in: context, marks: marks(in: context, ledger: ledger))
     }
 
+    /// The ledger's lesson marks, its records in `context` (schema 27) read with it.
     static func marks(in context: NSManagedObjectContext, ledger: UpNextLedger) -> LibraryCensus.LedgerMarks {
-        ledger.lessonMarks(childIDs: childIDs(in: context), in: context)
+        ledger.withRecords(in: context).lessonMarks(childIDs: childIDs(in: context), in: context)
     }
 
     /// Every child in the notebook, departed ones too, by the id the ledger keys her by.
@@ -79,7 +80,7 @@ enum LibraryCleanUp {
             context.rollback()
             throw error
         }
-        ledger.apply(plan.ledgerChanges)
+        applyMarks(plan.ledgerChanges, reversed: false, ledger: ledger, in: context)
         return (plan, undoFile)
     }
 
@@ -95,8 +96,19 @@ enum LibraryCleanUp {
             context.rollback()
             throw error
         }
-        ledger.apply(list.ledgerChanges, reversed: true)
+        applyMarks(list.ledgerChanges, reversed: true, ledger: ledger, in: context)
         return outcome
+    }
+
+    /// The merge's changes to the ledger's marks, after its save, and their
+    /// records saved too. A failed save leaves the key-value marks, which
+    /// still read the same.
+    private static func applyMarks(
+        _ changes: [LessonMergeService.LedgerChange], reversed: Bool, ledger: UpNextLedger,
+        in context: NSManagedObjectContext
+    ) {
+        ledger.withRecords(in: context).apply(changes, reversed: reversed)
+        if context.hasChanges, !context.safeSave() { context.rollback() }
     }
 
     private static func currentStrandID(of lessonID: String, in context: NSManagedObjectContext) -> String? {

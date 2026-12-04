@@ -152,6 +152,8 @@ nonisolated extension DataCleanupService {
             canonical.state = .proficient
         }
         if (canonical.notes ?? "").isEmpty { canonical.notes = duplicate.notes }
+        // How it went for her (schema 27): kept from whichever copy has it.
+        if canonical.outcome == nil { canonical.outcome = duplicate.outcome }
 
         // Follow-up is one conflict-resolution bundle. Mixing an older action with
         // a newer resolution can accidentally reopen a responsibility on another

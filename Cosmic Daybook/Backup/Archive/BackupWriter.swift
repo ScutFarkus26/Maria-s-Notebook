@@ -155,7 +155,13 @@ nonisolated public enum BackupWriter {
     ///   additive: an older backup leaves a record's own strand and mark, and
     ///   the launch pass builds strands for what it restores
     ///   (`StrandRecordsPass`).
-    public static let formatVersion: Int = 48
+    /// - v49: plan "Lessons essentials", step 8 (schema 27). `LessonPresentation`
+    ///   entries carry `outcome` (left out while unset); new `UpNextMark`
+    ///   entries under `private/`, Up next's marks with their cleared ones.
+    ///   Purely additive: an older backup leaves a row's own outcome, and the
+    ///   launch pass copies the marks key-value storage still holds
+    ///   (`UpNextMarkRecordsPass`).
+    public static let formatVersion: Int = 49
 
     public enum WriterError: LocalizedError {
         case entityEncodingFailed(entityName: String, underlying: Error)

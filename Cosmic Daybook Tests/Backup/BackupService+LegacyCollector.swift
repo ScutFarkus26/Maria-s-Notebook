@@ -369,5 +369,7 @@ extension BackupService {
             CDStrandPick.self, using: viewContext) { StrandPickDTO.rows($0) }
         payload.parshaConnections = fetchAndTransformInBatches(
             CDParshaConnection.self, using: viewContext) { ParshaConnectionDTO.rows($0) }
+        payload.upNextMarks = fetchAndTransformInBatches(
+            CDUpNextMark.self, using: viewContext) { UpNextMarkDTO.rows($0) }
     }
 }

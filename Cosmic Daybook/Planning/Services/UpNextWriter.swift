@@ -87,8 +87,13 @@ struct UpNextWriter {
             Self.logger.error("Up next: today's picks could not be saved")
             return nil
         }
-        ledger.recordHolds(result.today.held, postponed: result.today.postponed, on: today)
-        ledger.setWritten(written, on: today)
+        // The marks only once the picks are saved; as records, they save too.
+        let marks = ledger.withRecords(in: context)
+        marks.recordHolds(result.today.held, postponed: result.today.postponed, on: today)
+        marks.setWritten(written, on: today)
+        if context.hasChanges, !context.safeSave() {
+            Self.logger.error("Up next: today's marks could not be saved as records")
+        }
         return written
     }
 

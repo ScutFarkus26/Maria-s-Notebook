@@ -40,11 +40,11 @@ nonisolated enum LegacyRows {
     /// (plan "Library essentials", Step 3). The frozen code never knew them,
     /// so every comparison with it leaves them out (`BackupSpecOracleTests`,
     /// `BackupStreamingFixtures.comparable`, `BackupRestoreFixtures.snapshot`);
-    /// `BackupSchema25Tests` and `BackupSchema26Tests` check that each is
-    /// written and restored.
+    /// `BackupSchema25Tests`, `BackupSchema26Tests` and `BackupSchema27Tests`
+    /// check that each is written and restored (schema 27: a child's outcome).
     static let fieldsAddedSinceFreeze: [String: Set<String>] = [
         "WorkModel": ["assignmentID", "isSharedRow"],
-        "LessonPresentation": ["needsPractice", "needsAnotherPresentation", "manuallyUnblocked"],
+        "LessonPresentation": ["needsPractice", "needsAnotherPresentation", "manuallyUnblocked", "outcome"],
         "Lesson": ["strandID", "isTeacherNote"]
     ]
 

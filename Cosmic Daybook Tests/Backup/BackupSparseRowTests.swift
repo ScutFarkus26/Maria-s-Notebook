@@ -32,7 +32,7 @@ struct BackupSparseRowTests {
         "BookClubMeeting", nil, "MeetingWorkReview", "AttendanceDayLock",
         "SupplyTransaction", "AttendanceEmailSend", "AttendanceEmailSettings", "ClassroomPerson",
         "TimetableLane", "TimetableBlock", "TimetableChange", "TimetableBooking", "LevelChange",
-        "Strand", "StrandPick", "ParshaConnection"
+        "Strand", "StrandPick", "ParshaConnection", "UpNextMark"
     ]
 
     /// The entity types written through `ModelRow`.

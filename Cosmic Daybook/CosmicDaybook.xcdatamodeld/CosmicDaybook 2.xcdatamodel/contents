@@ -110,6 +110,18 @@
             <fetchIndexElement property="studentID" type="Binary" order="ascending"/>
         </fetchIndex>
     </entity>
+    <!-- ==================== UpNextMark ==================== -->
+    <entity name="UpNextMark" representedClassName="CDUpNextMark" syncable="YES">
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="key" attributeType="String" defaultValueString=""/>
+        <attribute name="entry" attributeType="String" defaultValueString=""/>
+        <attribute name="removedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="modifiedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <fetchIndex name="byKey">
+            <fetchIndexElement property="key" type="Binary" order="ascending"/>
+        </fetchIndex>
+    </entity>
     <!-- ==================== ParshaConnection ==================== -->
     <entity name="ParshaConnection" representedClassName="CDParshaConnection" syncable="YES">
         <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
@@ -220,6 +232,7 @@
         <attribute name="needsPractice" optional="YES" attributeType="Boolean" usesScalarValueType="NO"/>
         <attribute name="needsAnotherPresentation" optional="YES" attributeType="Boolean" usesScalarValueType="NO"/>
         <attribute name="manuallyUnblocked" optional="YES" attributeType="Boolean" usesScalarValueType="NO"/>
+        <attribute name="outcome" optional="YES" attributeType="String"/>
         <fetchIndex name="byStudentLesson">
             <fetchIndexElement property="studentID" type="Binary" order="ascending"/>
             <fetchIndexElement property="lessonID" type="Binary" order="ascending"/>

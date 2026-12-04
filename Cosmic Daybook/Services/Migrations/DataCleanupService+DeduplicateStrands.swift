@@ -25,6 +25,14 @@ nonisolated extension DataCleanupService {
     /// devices): the kept copy takes the later write's stamp and place, so
     /// it stays in the set it was last written with (`StrandPickStore
     /// .currentSet`) and isn't deleted with an older one.
+    /// Two copies of one Up next mark: the one that decides it
+    /// (`UpNextMarkStore.wins`) gives its state to the one kept.
+    static func mergeUpNextMark(canonical: CDUpNextMark, duplicate: CDUpNextMark) {
+        guard UpNextMarkStore.wins(duplicate, over: canonical) else { return }
+        canonical.removedAt = duplicate.removedAt
+        canonical.modifiedAt = duplicate.modifiedAt
+    }
+
     static func mergeStrandPick(canonical: CDStrandPick, duplicate: CDStrandPick) {
         guard StrandPickStore.stampKey(duplicate) > StrandPickStore.stampKey(canonical) else { return }
         canonical.modifiedAt = duplicate.modifiedAt

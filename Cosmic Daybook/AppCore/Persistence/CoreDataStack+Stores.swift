@@ -432,6 +432,8 @@ extension CoreDataStack {
         defaults.removeObject(forKey: UserDefaultsKeys.strandRecordsDone)
         // And the move of the old pages files into lesson files.
         defaults.removeObject(forKey: UserDefaultsKeys.pagesSlotMoveDone)
+        // And the Up next marks pass of schema 27.
+        defaults.removeObject(forKey: UserDefaultsKeys.upNextMarkRecordsDone)
         #endif
         clearLocalCacheResetRequest(in: defaults)
     }

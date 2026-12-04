@@ -235,7 +235,7 @@ struct UpNextLoader {
         children: [String], library: Library, given: [String: [String: [Date]]], today: Date
     ) -> [String: [UpNextSubject: [UpNextStrand]]] {
         let yearStart = Self.schoolYearStart(containing: today, calendar: calendar)
-        let ledger = ledger.withPickRecords(in: context)
+        let ledger = ledger.withRecords(in: context)
         var result: [String: [UpNextSubject: [UpNextStrand]]] = [:]
         for child in children {
             let picks = ledger.strandPicks(for: child) { library.strandLessons[$0] != nil }

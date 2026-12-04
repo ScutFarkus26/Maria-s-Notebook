@@ -221,6 +221,7 @@ extension UpNextTodayModel {
     ) {
         let notReadyIDs = Set(notReady.map(\.uuidString))
         let absentIDs = Set(absent.map(\.uuidString))
+        let ledger = ledger.withRecords(in: context)
         for child in card.pick.children {
             let id = child.uppercased()
             if notReadyIDs.contains(id) {
@@ -260,6 +261,7 @@ extension UpNextTodayModel {
         _ children: Set<String>, from card: Card, notReady: Bool, context: NSManagedObjectContext
     ) throws {
         guard let today, !children.isEmpty else { return }
+        let ledger = ledger.withRecords(in: context)
         for child in children {
             if notReady {
                 ledger.markNotReady(childID: child, lessonID: card.pick.lessonID, on: today)

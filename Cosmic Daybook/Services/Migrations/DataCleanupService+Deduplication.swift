@@ -384,6 +384,11 @@ nonisolated extension DataCleanupService {
             results["StrandPick (older sets)"] = keepOneStrandPickSet(using: context, container: c)
         }
         results["ParshaConnection"] = deduplicate(CDParshaConnection.self, using: context, container: c, scope: s)
+        // Up next's marks (schema 27): two devices copying or making the same
+        // mark make the same id; the newest stamp wins, a removal at a tie.
+        results["UpNextMark"] = deduplicate(
+            CDUpNextMark.self, using: context, container: c, scope: s, merge: mergeUpNextMark
+        )
         return results
     }
 }

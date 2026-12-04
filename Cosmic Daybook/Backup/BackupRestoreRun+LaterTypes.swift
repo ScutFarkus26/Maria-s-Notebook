@@ -369,4 +369,18 @@ extension BackupRestoreRun {
             )
         }
     }
+
+    /// v49+ entities: Up next's marks, keyed by their ledger key and entry
+    /// only, cleared ones included so a restore can't bring a mark back.
+    func importV49Entities() throws {
+        let viewContext = context
+        let index = self.index
+
+        if let marks = try rows(\.upNextMarks) {
+            BackupEntityImporter.importRows(
+                marks, as: CDUpNextMark.self, into: viewContext,
+                existing: { try index.existing(CDUpNextMark.self, id: $0) }
+            )
+        }
+    }
 }

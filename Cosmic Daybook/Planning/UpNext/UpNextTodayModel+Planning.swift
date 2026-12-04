@@ -46,7 +46,7 @@ extension UpNextTodayModel {
     func pickStrands(
         _ strands: [UpNextStrand], subject: UpNextSubject, for children: [String], context: NSManagedObjectContext
     ) {
-        let ledger = ledger.withPickRecords(in: context)
+        let ledger = ledger.withRecords(in: context)
         for child in children { ledger.setStrands(Array(strands.prefix(2)), subject: subject, for: child) }
         if context.hasChanges { _ = context.safeSave() }
         requestTopUp()
@@ -183,7 +183,8 @@ extension UpNextTodayModel {
     /// Try again: her Not ready marks on the lesson are cleared, and she is
     /// back in line for it.
     func tryAgain(_ item: UpNextFlagItem, context: NSManagedObjectContext) {
-        ledger.clearNotReady(childID: item.flag.childID, lessonID: item.flag.lessonID)
+        ledger.withRecords(in: context).clearNotReady(childID: item.flag.childID, lessonID: item.flag.lessonID)
+        if context.hasChanges { _ = context.safeSave() }
         message = "\(names[item.flag.childID] ?? "She") is back in line for \(lessonNames[item.flag.lessonID] ?? "it")."
         refresh(context: context)
     }
@@ -201,7 +202,8 @@ extension UpNextTodayModel {
             lessonID: earlier, children: [child], day: day, countsAs: nil,
             context: context, ledger: ledger, calendar: calendar
         )
-        ledger.clearNotReady(childID: item.flag.childID, lessonID: item.flag.lessonID)
+        ledger.withRecords(in: context).clearNotReady(childID: item.flag.childID, lessonID: item.flag.lessonID)
+        if context.hasChanges { _ = context.safeSave() }
         message = "\(lessonNames[ids[index - 1]] ?? "The lesson before") is planned for "
             + "\(names[item.flag.childID] ?? "her") on \(UpNextWords.weekday(day))."
         refresh(context: context)
@@ -213,7 +215,8 @@ extension UpNextTodayModel {
             ?? (isHistory(item.flag.lessonID) ? .geography : nil) else { return }
         let last = YearPlanPacing.advance(from: input.today, bySchoolDays: 5, in: context)
         ledger.rest(childID: item.flag.childID, subject: subject, through: last)
-        ledger.clearNotReady(childID: item.flag.childID, lessonID: item.flag.lessonID)
+        ledger.withRecords(in: context).clearNotReady(childID: item.flag.childID, lessonID: item.flag.lessonID)
+        if context.hasChanges { _ = context.safeSave() }
         message = "\(names[item.flag.childID] ?? "She") rests \(subject.title) until \(UpNextWords.weekday(last))."
         refresh(context: context)
     }

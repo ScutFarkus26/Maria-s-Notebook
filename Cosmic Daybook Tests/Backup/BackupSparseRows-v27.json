@@ -108,6 +108,9 @@
     "TimetableLane" : [
       "rejected"
     ],
+    "UpNextMark" : [
+      "rejected"
+    ],
     "WorkStep" : [
       "rejected"
     ],
@@ -296,6 +299,10 @@
     "TimetableLane" : [
       "{\"colorRaw\":\"\",\"id\":\"00000000-0000-4000-8000-000000000021\",\"isGuide\":false,\"kindRaw\":\"room\",\"name\":\"\",\"sortOrder\":0}",
       "{\"colorRaw\":\"\",\"id\":\"<new id>\",\"isGuide\":false,\"kindRaw\":\"room\",\"name\":\"\",\"sortOrder\":0}"
+    ],
+    "UpNextMark" : [
+      "{\"entry\":\"\",\"id\":\"00000000-0000-4000-8000-000000000029\",\"key\":\"\"}",
+      "{\"entry\":\"\",\"id\":\"<new id>\",\"key\":\"\"}"
     ],
     "WorkStep" : [
       "{\"createdAt\":\"<now>\",\"id\":\"00000000-0000-4000-8000-000000000014\",\"instructions\":\"\",\"notes\":\"\",\"orderIndex\":0,\"title\":\"\"}",

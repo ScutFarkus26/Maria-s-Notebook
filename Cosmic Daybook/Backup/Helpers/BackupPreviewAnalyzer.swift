@@ -208,7 +208,7 @@ enum BackupPreviewAnalyzer {
         "ParentCommunication", "OrderItem", "AttendanceDayLock", "SupplyTransaction",
         "AttendanceEmailSend", "AttendanceEmailSettings", "ClassroomPerson",
         "TimetableLane", "TimetableBlock", "TimetableChange", "TimetableBooking", "LevelChange",
-        "Strand", "StrandPick", "ParshaConnection"
+        "Strand", "StrandPick", "ParshaConnection", "UpNextMark"
     ]
 
     // MARK: - Merge Mode Analysis

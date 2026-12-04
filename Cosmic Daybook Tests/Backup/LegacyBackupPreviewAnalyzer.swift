@@ -204,7 +204,8 @@ enum LegacyBackupPreviewAnalyzer {
             "LevelChange": payload.levelChanges?.count ?? 0,
             "Strand": payload.strands?.count ?? 0,
             "StrandPick": payload.strandPicks?.count ?? 0,
-            "ParshaConnection": payload.parshaConnections?.count ?? 0
+            "ParshaConnection": payload.parshaConnections?.count ?? 0,
+            "UpNextMark": payload.upNextMarks?.count ?? 0
         ]
     }
 

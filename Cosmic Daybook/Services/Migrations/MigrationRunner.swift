@@ -43,6 +43,9 @@ enum MigrationRunner {
         // here on the main actor (see StrandRecordsPass).
         let strandSeeds = StrandRecordsPass.isDue(firstDownloadPending: firstDownloadArmed)
             ? StrandRecordsPass.Seeds.current() : nil
+        // And what the Up next marks pass reads (see UpNextMarkRecordsPass).
+        let markSeeds = UpNextMarkRecordsPass.isDue(firstDownloadPending: firstDownloadArmed)
+            ? UpNextMarkRecordsPass.Seeds.current() : nil
         // The post-import dedup waits while this pass runs (and this pass waits
         // for one already running): two passes on two contexts could each fold
         // the same rows from a view the other is changing.
@@ -61,6 +64,7 @@ enum MigrationRunner {
                         firstDownloadArmed: firstDownloadArmed,
                         noteScopeRepairDue: noteScopeRepairDue,
                         strandSeeds: strandSeeds,
+                        markSeeds: markSeeds,
                         lastImport: lastImport
                     )
                 }
@@ -237,6 +241,7 @@ enum MigrationRunner {
         firstDownloadArmed: Bool = FirstDownloadGate.isArmed(),
         noteScopeRepairDue: Bool,
         strandSeeds: StrandRecordsPass.Seeds? = nil,
+        markSeeds: UpNextMarkRecordsPass.Seeds? = nil,
         lastImport: @escaping @Sendable (ImportStoreKind) -> Date?
     ) -> [String: Int] {
         // Remove duplicate records that may have been created by CloudKit sync conflicts.
@@ -285,6 +290,9 @@ enum MigrationRunner {
         // connections become records (schema 26), once per device and after each restore;
         // it saves on its own (see StrandRecordsPass).
         StrandRecordsPass.runIfDue(using: context, seeds: strandSeeds, firstDownloadPending: firstDownloadArmed)
+        // Up next's marks become records (schema 27), once per device and after each restore;
+        // it saves on its own (see UpNextMarkRecordsPass).
+        UpNextMarkRecordsPass.runIfDue(using: context, seeds: markSeeds, firstDownloadPending: firstDownloadArmed)
         // Every launch outside the first download, each saving on its own: work rows with no
         // assignment get one (WorkAssignmentFill, after the repair above, which it reads), retired
         // practice sessions become practice check-ins, and lesson-order ties and year plans are put right.

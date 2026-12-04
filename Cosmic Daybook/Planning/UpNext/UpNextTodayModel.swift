@@ -80,7 +80,9 @@ final class UpNextTodayModel {
     /// What the line reads; a change to any of them redraws it.
     nonisolated static let inputEntities: Set<String> = [
         "LessonAssignment", "LessonPresentation", "Student", "Lesson", "AttendanceRecord",
-        "NonSchoolDay", "SchoolDayOverride", "TimetableBlock", "TimetableChange", "WorkModel"
+        "NonSchoolDay", "SchoolDayOverride", "TimetableBlock", "TimetableChange", "WorkModel",
+        // Up next's own marks, as records since schema 27 (`UpNextLedger+MarkRecords`).
+        "UpNextMark"
     ]
 
     /// The Sample Class: its marks would land in the real notebook's
@@ -112,6 +114,7 @@ final class UpNextTodayModel {
     /// writes today's picks if they haven't been, and rebuilds everything shown.
     func refresh(context: NSManagedObjectContext, now: Date? = nil) {
         let now = now ?? loaded?.input.today ?? Date()
+        let ledger = ledger.withRecords(in: context)
         let loader = UpNextLoader(context: context, ledger: ledger, calendar: calendar)
         var loaded = loader.load(today: now)
         guard loaded.isSchoolDay, !loaded.input.children.isEmpty else {

@@ -40,7 +40,10 @@ enum UpNextTargetWriter {
             context.delete(plan)
             throw TargetError.saveFailed
         }
-        if let countsAs, let id = plan.id?.uuidString { ledger.setCountsAs(countsAs, planID: id) }
+        if let countsAs, let id = plan.id?.uuidString {
+            ledger.withRecords(in: context).setCountsAs(countsAs, planID: id)
+            if context.hasChanges { _ = context.safeSave() }
+        }
         return plan
     }
 }

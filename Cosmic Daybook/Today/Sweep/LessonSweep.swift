@@ -62,7 +62,7 @@ enum LessonSweep {
     static func unanswered(
         today: Date, notGiven: Set<String>? = nil, context: NSManagedObjectContext
     ) -> [CDLessonAssignment] {
-        let answered = notGiven ?? UpNextLedger.synced.notGivenPlans
+        let answered = notGiven ?? UpNextLedger.synced.withRecords(in: context).notGivenPlans
         let calendar = AppCalendar.shared
         let start = calendar.startOfDay(for: today)
         guard let end = calendar.date(byAdding: .day, value: 1, to: start),

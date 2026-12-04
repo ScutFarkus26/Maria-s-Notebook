@@ -142,6 +142,7 @@ extension BackupService {
         importV42Entities(from: payload, into: viewContext, index: index)
         importV47Entities(from: payload, into: viewContext, index: index)
         importV48Entities(from: payload, into: viewContext, index: index)
+        importV49Entities(from: payload, into: viewContext, index: index)
 
         // Notes import early, but many of their relationship targets (work,
         // check-ins, meetings, etc.) import in later phases — relink them now
@@ -970,6 +971,20 @@ extension BackupService {
                 connections, as: CDParshaConnection.self, into: viewContext,
                 existing: { try index.existing(CDParshaConnection.self, id: $0) },
                 parents: ["lesson": { try index.related(CDLesson.self, id: $0) }]
+            )
+        }
+    }
+
+    /// v49+ entities: Up next's marks, kept in step with the live restore.
+    private func importV49Entities(
+        from payload: BackupPayload,
+        into viewContext: NSManagedObjectContext,
+        index: BackupEntityIndex
+    ) {
+        if let marks = payload.upNextMarks {
+            BackupEntityImporter.importRows(
+                marks, as: CDUpNextMark.self, into: viewContext,
+                existing: { try index.existing(CDUpNextMark.self, id: $0) }
             )
         }
     }

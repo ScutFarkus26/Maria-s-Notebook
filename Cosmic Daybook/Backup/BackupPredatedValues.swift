@@ -70,7 +70,9 @@ nonisolated enum BackupFieldsAddedLater {
             "followUpResolvedAt": 20, "followUpReviewAt": 20, "followUpSupportRaw": 20, "followUpUpdatedAt": 20,
             // One child's own facts on her row (schema 25): nil is "not set
             // here", so an older backup leaves the record's own.
-            "needsPractice": 47, "needsAnotherPresentation": 47, "manuallyUnblocked": 47
+            "needsPractice": 47, "needsAnotherPresentation": 47, "manuallyUnblocked": 47,
+            // How it went for her (schema 27): an older backup leaves the row's own.
+            "outcome": 49
         ],
         "TodoItem": ["moodRaw": 20, "tideLink": 41],
         // Non-optional, but exported as nil when empty: "" is its "missing".

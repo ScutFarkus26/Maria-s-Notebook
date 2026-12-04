@@ -8,17 +8,19 @@
 //  wrote, Danny's "not given" answers and what a target counts as.
 //
 //  Kept in iCloud key-value storage (`SyncedPreferencesStore`) under the
-//  `UpNext.` prefix, the way `DepartureSkipLedger` keeps its list, so the
-//  trial needs no Core Data schema change and every device sees the same
-//  line. Everything is a dated fact or a plain set, never a counter, so
-//  planning the same day twice reads the same thing. Not backed up: a trial
-//  that ends in a week or two (plan › Defaults taken). Tests pass `inMemory()`.
+//  `UpNext.` prefix, the way `DepartureSkipLedger` keeps its list, so every
+//  device sees the same line. Everything is a dated fact or a plain set,
+//  never a counter, so planning the same day twice reads the same thing.
+//  The strand picks (schema 26) and the Not ready, held, moved, Not given,
+//  counts-as and written marks (schema 27) are records too, synced and
+//  backed up, when the ledger is given a context (`withRecords(in:)`); see
+//  `UpNextLedger+MarkRecords`. Tests pass `inMemory()`.
 //
 
 import Foundation
 
 struct UpNextLedger {
-    static let keyPrefix = "UpNext."
+    nonisolated static let keyPrefix = "UpNext."
 
     let read: (String) -> [String]
     let write: (String, [String]?) -> Void
@@ -26,6 +28,9 @@ struct UpNextLedger {
     /// read over the key-value picks, a subject at a time, and written with
     /// them. Nil keeps them in key-value storage alone (`withPickRecords`).
     var picks: PickRecords?
+    /// Whether `read` and `write` already keep the marks as records
+    /// (`withRecords(in:)`).
+    var marksInRecords = false
 
     static var synced: UpNextLedger {
         UpNextLedger(
@@ -48,15 +53,17 @@ struct UpNextLedger {
     private static func strandsKey(_ childID: String) -> String { strandsKeyPrefix + childID }
     private static let bigGroupKey = keyPrefix + "bigGroup"
     static let notALessonKey = keyPrefix + "notALesson"
-    static func notReadyKey(_ childID: String) -> String { keyPrefix + "notReady." + childID }
+    nonisolated static let notReadyKeyPrefix = keyPrefix + "notReady."
+    static func notReadyKey(_ childID: String) -> String { notReadyKeyPrefix + childID }
     private static func notTodayKey(_ day: Date) -> String { keyPrefix + "notToday." + dayString(day) }
-    private static func writtenKey(_ day: Date) -> String { keyPrefix + "written." + dayString(day) }
-    static let heldKey = keyPrefix + "held"
-    static let postponedKey = keyPrefix + "postponed"
-    private static let notGivenKey = keyPrefix + "notGiven"
+    nonisolated static let writtenKeyPrefix = keyPrefix + "written."
+    private static func writtenKey(_ day: Date) -> String { writtenKeyPrefix + dayString(day) }
+    nonisolated static let heldKey = keyPrefix + "held"
+    nonisolated static let postponedKey = keyPrefix + "postponed"
+    nonisolated static let notGivenKey = keyPrefix + "notGiven"
     private static let returnedKey = keyPrefix + "returned"
     private static let restingKey = keyPrefix + "resting"
-    private static let countsAsKey = keyPrefix + "countsAs"
+    nonisolated static let countsAsKey = keyPrefix + "countsAs"
 
     // MARK: - Strands
 

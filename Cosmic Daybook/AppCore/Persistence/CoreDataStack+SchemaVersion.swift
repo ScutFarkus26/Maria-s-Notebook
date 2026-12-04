@@ -176,7 +176,15 @@ nonisolated extension CoreDataStack {
     ///   `Lesson.parshaConnections`, nullify both ways), and on `Lesson`
     ///   `strandID` and `isTeacherNote`. Additive: three entities, two
     ///   attributes and one relationship pair.
-    nonisolated static let currentSchemaVersion = 26
+    /// - `27` — plan "Lessons essentials", step 8, private and optional or
+    ///   defaulted: `LessonPresentation.outcome` (how the lesson went for that
+    ///   child when it was recorded: `hadIt` or `practising`; nil on every
+    ///   older row, which reads as before), and the new entity `UpNextMark`
+    ///   (one of Up next's marks under its ledger key: Not ready, held, moved,
+    ///   Not given, counts as, written; moved from iCloud key-value storage,
+    ///   a cleared one kept with `removedAt`). Additive: one entity, one
+    ///   attribute.
+    nonisolated static let currentSchemaVersion = 27
 
     /// Store-metadata key holding the writing build's ``currentSchemaVersion``.
     nonisolated static let schemaVersionMetadataKey = "MNSchemaVersion"

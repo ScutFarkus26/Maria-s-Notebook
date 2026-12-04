@@ -195,6 +195,9 @@ extension CoreDataStack {
         "Strand",
         "StrandPick",
         "ParshaConnection",
+        // Up next's marks as records (schema 27, plan "Lessons essentials",
+        // step 8): Not ready, holds, moves, Not given, counts as, written.
+        "UpNextMark",
         "MeetingWorkReview",
         "StudentFocusItem",
         "DayPad",

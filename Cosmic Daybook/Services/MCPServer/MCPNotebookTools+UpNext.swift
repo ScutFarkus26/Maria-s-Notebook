@@ -38,7 +38,10 @@ extension MCPNotebookTools {
             inputSchema: ["type": "object", "properties": [:]],
             annotations: .readOnly,
             handler: { _ in
-                let loaded = UpNextLoader(context: context()).load()
+                let modelContext = context()
+                let loaded = UpNextLoader(
+                    context: modelContext, ledger: UpNextLedger.synced.withRecords(in: modelContext)
+                ).load()
                 guard loaded.isSchoolDay else { return "Today is not a school day, so Up next has nothing planned." }
                 return describeUpNext(UpNextEngine.plan(loaded.input), loaded: loaded)
             }

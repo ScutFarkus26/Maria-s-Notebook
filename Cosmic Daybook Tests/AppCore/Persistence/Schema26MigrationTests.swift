@@ -27,8 +27,9 @@ enum Schema26Additions {
     ]
 
     /// `model` (a copy, not yet in use) without schema 26's entities and
-    /// properties.
+    /// properties, nor any later schema's.
     static func strip(_ model: NSManagedObjectModel) {
+        Schema27Additions.strip(model)
         model.entities = model.entities.filter { !entities.contains($0.name ?? "") }
         for entity in model.entities {
             guard let added = properties[entity.name ?? ""] else { continue }
@@ -253,7 +254,7 @@ struct Schema26MigrationTests {
         for url in stores.urls {
             #expect(try Self.stamp(at: url) == CoreDataStack.currentSchemaVersion, "\(url.lastPathComponent)")
         }
-        #expect(CoreDataStack.currentSchemaVersion == 26)
+        #expect(CoreDataStack.currentSchemaVersion >= 26)
     }
 }
 

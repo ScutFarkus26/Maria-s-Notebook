@@ -710,7 +710,9 @@ final class BackupFieldCoverageTests {
             // A `CDParshaConnection.Kind` raw value; linked to the seeded lesson.
             overrides: ["kind": "chag"],
             customize: { object, seeded in object.setValue(seeded["Lesson"], forKey: "lesson") }
-        )
+        ),
+        // Up next's marks (schema 27): a ledger key and its entry.
+        FieldSpec("UpNextMark")
     ]
 
     /// Inserts this suite's fixture — one instance of every backed-up entity,

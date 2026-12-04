@@ -57,6 +57,7 @@ nonisolated enum BackupPlainNames {
         "Strand": "Strands",
         "StrandPick": "Up next strands",
         "ParshaConnection": "Parsha connections",
+        "UpNextMark": "Up next marks",
         // Attendance and the calendar
         "AttendanceRecord": "Attendance",
         "AttendanceDayLock": "Locked attendance days",
