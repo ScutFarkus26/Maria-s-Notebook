@@ -75,8 +75,8 @@ struct StudentsSmallFixesFix1010ITests {
 
         let vm = StudentDetailViewModel(student: ada)
         vm.loadData(viewContext: context)
-        #expect(vm.lessons.count == 1_010)
-        #expect(!vm.lessons.contains { $0.name == "Not hers" })
+        #expect(vm.lessonsByID.count == 1_010)
+        #expect(!vm.lessonsByID.values.contains { $0.name == "Not hers" })
     }
 
     @Test("The lesson cache holds every lesson past 2,000")

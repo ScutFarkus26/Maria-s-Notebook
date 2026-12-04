@@ -15,8 +15,6 @@ final class StudentDetailViewModel {
     let student: CDStudent
 
     // MARK: - Caches
-    private(set) var lessons: [CDLesson] = []
-    private(set) var lessonAssignments: [CDLessonAssignment] = []
     private(set) var lessonsByID: [UUID: CDLesson] = [:]
     private(set) var nextLessonsForStudent: [LessonAssignmentSnapshot] = []
     /// Her next lesson by the one rule the roster's column reads
@@ -29,23 +27,30 @@ final class StudentDetailViewModel {
     }
 
     // MARK: - Data Loading
-    /// Load lessons and lesson assignments from the database using NSFetchRequest.
+    /// Loads her presentations not yet given and their lessons. Only hers
+    /// leave the store (`StudentAssignmentsFetch`): this read every
+    /// presentation in the notebook, given ones included, and kept hers.
     /// `readsUpNext` false (the Sample Class) leaves the Up next line out of
     /// her next lesson.
     func loadData(viewContext: NSManagedObjectContext, readsUpNext: Bool = true) {
         upNext = student.id.flatMap {
             StudentUpNext.nextLesson(for: $0, in: viewContext, readsUpNext: readsUpNext)
         }
-        let laDescriptor = CDFetchRequest(CDLessonAssignment.self)
-        laDescriptor.sortDescriptors = [
+        guard let studentID = student.id else {
+            updateData(lessons: [], lessonAssignments: [])
+            return
+        }
+        let open = StudentAssignmentsFetch.assignments(
+            of: studentID,
+            matching: NSPredicate(format: "stateRaw != %@", LessonAssignmentState.presented.rawValue),
+            sortedBy: [
                 NSSortDescriptor(keyPath: \CDLessonAssignment.scheduledFor, ascending: true),
                 NSSortDescriptor(keyPath: \CDLessonAssignment.createdAt, ascending: true)
-            ]
-        let allLAs = viewContext.safeFetch(laDescriptor)
-        let studentID = student.id ?? UUID()
-        let filteredLAs = allLAs.filter { $0.resolvedStudentIDs.contains(studentID) }
+            ],
+            in: viewContext
+        )
 
-        let neededLessonIDs = Set(filteredLAs.map(\.resolvedLessonID))
+        let neededLessonIDs = Set(open.map(\.resolvedLessonID))
         let fetchedLessons: [CDLesson]
         if !neededLessonIDs.isEmpty {
             // Just her lessons, by id. A capped whole-library read (the first
@@ -57,10 +62,7 @@ final class StudentDetailViewModel {
             fetchedLessons = []
         }
 
-        self.lessons = fetchedLessons
-        self.lessonAssignments = filteredLAs
-
-        updateData(lessons: fetchedLessons, lessonAssignments: filteredLAs)
+        updateData(lessons: fetchedLessons, lessonAssignments: open)
     }
 
     // MARK: - Public API
@@ -112,6 +114,22 @@ final class StudentDetailViewModel {
         return WorkOwnership.work(
             of: studentID, among: viewContext.safeFetch(descriptor), in: viewContext
         )
+    }
+
+    /// The lessons `work` comes from, by id, for the work cards' names:
+    /// `lessonsByID` holds only her lessons not yet given, and most work
+    /// follows a given one.
+    func lessonsForWork(_ work: [CDWorkModel], viewContext: NSManagedObjectContext) -> [UUID: CDLesson] {
+        let ids = Set(work.compactMap { UUID(uuidString: $0.lessonID) })
+        let missing = ids.subtracting(lessonsByID.keys)
+        var lessons = lessonsByID.filter { ids.contains($0.key) }
+        guard !missing.isEmpty else { return lessons }
+        let descriptor = CDFetchRequest(CDLesson.self)
+        descriptor.predicate = NSPredicate(format: "id IN %@", Array(missing))
+        for lesson in viewContext.safeFetch(descriptor) {
+            if let id = lesson.id, lessons[id] == nil { lessons[id] = lesson }
+        }
+        return lessons
     }
 
 }
