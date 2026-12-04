@@ -66,7 +66,7 @@ enum ChecklistBatchActionExecutor {
         // Given today, as Today's Given records it (`LessonRecorder`): the
         // next lesson in each strand is queued, undated, for those children.
         guard !marked.isEmpty else { return }
-        let catalog = DataQueryService(context: context).fetchAllLessons()
+        let catalog = SharedRecordReads.lessons(in: context)
         for (lessonID, children) in marked {
             guard let lesson = lessons.first(where: { $0.id == lessonID }) else { continue }
             LessonRecorder.queueNextLesson(after: lesson, for: children, lessons: catalog, context: context)

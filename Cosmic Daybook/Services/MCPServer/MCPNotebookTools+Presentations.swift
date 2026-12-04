@@ -193,7 +193,7 @@ extension MCPNotebookTools {
     ) throws -> String {
         try refuseSharedPlans(filings)
         // The lessons, read once: the next lesson and the warnings both ask.
-        let catalog = DataQueryService(context: modelContext).fetchAllLessons()
+        let catalog = SharedRecordReads.lessons(in: modelContext)
         // The record is read once, before anything is resolved or written, so
         // the guard and the second-pass flag both see it as it stands; a lesson
         // an earlier filing in this call wrote is read again (`fileInOrder`).

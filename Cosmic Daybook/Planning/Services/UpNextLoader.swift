@@ -56,7 +56,8 @@ struct UpNextLoader {
         let adolescentIDs = Set(students.filter { $0.level == .adolescent }.compactMap { $0.id?.uuidString })
 
         let library = lineLibrary()
-        let index = PresentationRecordIndex(students: Set(childIDs), in: context)
+        // The shared whole-record read: kept until the record changes.
+        let index = SharedRecordReads.recordIndex(in: context)
         var given: [String: [String: [Date]]] = [:]
         for child in childIDs {
             for (lessonID, detail) in index.givenByStudent[child] ?? [:] where library.lessons[lessonID] != nil {
@@ -195,7 +196,7 @@ struct UpNextLoader {
 
     /// The lessons in the five subjects' areas and History, in sequence order.
     func lineLibrary() -> Library {
-        let all = DataQueryService(context: context).fetchAllLessons()
+        let all = SharedRecordReads.lessons(in: context)
         // Notes for the guide (`isTeacherNote`) never reach `order`; the
         // ledger's Not a lesson marks still count until the launch pass has
         // turned them into the flag. Its Big group OK marks are no longer read:

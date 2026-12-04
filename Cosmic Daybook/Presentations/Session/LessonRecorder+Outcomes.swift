@@ -70,7 +70,7 @@ extension LessonRecorder {
         guard !entries.isEmpty, let presentationID = assignment.id, let lessonID = lesson.id else {
             return Applied()
         }
-        let catalog = lessons ?? DataQueryService(context: context).fetchAllLessons()
+        let catalog = lessons ?? SharedRecordReads.lessons(in: context)
         let working = Set(entries.filter { $0.followUp.createsWork }.map(\.studentID))
         let timed = working.isEmpty || checkIns == nil ? [:] : PracticeCheckInTiming.checkInDays(
             lessonID: lessonID.uuidString, givenOn: assignment.presentedAt ?? now, studentIDs: working,
@@ -115,7 +115,7 @@ extension LessonRecorder {
         context: NSManagedObjectContext
     ) -> CDLessonAssignment? {
         guard !ready.isEmpty else { return nil }
-        let catalog = lessons ?? DataQueryService(context: context).fetchAllLessons()
+        let catalog = lessons ?? SharedRecordReads.lessons(in: context)
         guard let next = PlanNextLessonService.findNextLesson(
             after: lesson, in: catalog, skipping: skipping ?? UpNextLedger.synced.notALessons
         ),

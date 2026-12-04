@@ -223,7 +223,7 @@ final class UpNextTodayModel {
             uniquingKeysWith: { first, _ in first }
         )
         guard !requests.isEmpty else { return [:] }
-        let lessons = DataQueryService(context: context).fetchAllLessons()
+        let lessons = SharedRecordReads.lessons(in: context)
         let found = WorkToShowFirst.find(requests, sequences: WorkToShowFirst.Sequences(lessons: lessons), in: context)
         return found.mapValues { byChild in
             var lines: [String: String] = [:]
