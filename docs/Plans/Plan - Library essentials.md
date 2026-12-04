@@ -192,6 +192,14 @@ A per-subject screen of strands with who asked (the existing mark ready) and a P
 - Step 4: a lesson's old Pages file becomes one of its lesson files, starred (opened by Open pages) only when the lesson had no pages already, so what Open pages opens doesn't change. OK, or should the old file always win?
 - Step 4: the app can now only remove an album page link; setting one is by Claude (`update_lesson` with `album_id` and `album_page`). Fine, or do you want a simple page picker in the lesson page?
 - Step 4: the Parsha exception in the duplicate-name rule was kept, not removed as the plan said: removing it would fold every week's same-named parsha lessons into one at the next launch. OK?
+- Step 5: the mockup's sidebar rows "Class activities" and "Retired" aren't built: neither exists in the notebook, and "Retired (merged)" stays hidden. Wanted?
+- Step 5: the note reader leaves out the mockup's "read on" date, the "Show this note above…" switch and "Ask Claude to remake". Wanted?
+- Step 5: "Not yet ready" on a lesson is the children who haven't had it and don't have it next. Is that the meaning you want?
+- Step 5: the Mac's separate lesson window has no path line and no Give. OK?
+- Step 5: dragging a lesson onto another strand is gone; moving it is in the lesson's edit form. OK?
+- Step 6: Plan group plans (and so records) only the first lesson of a step whose lessons share one file, because a record covers one lesson. Should it cover the whole step?
+- Step 6: the mockup's "Split in two" (break a big ask group in two) isn't built. Wanted?
+- Step 7: Sequence Recap was kept (the By Strand grid doesn't show what it shows). Keep it, or fold it too?
 
 ## Decisions (Danny, 2026-12-04 10:36 PM)
 
