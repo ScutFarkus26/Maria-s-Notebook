@@ -65,9 +65,31 @@ struct UpNextLedger {
     /// strand holds an empty list; one he never set is absent (the loader
     /// then reads the strand of her latest lesson in it this school year).
     func strandPicks(for childID: String) -> [UpNextSubject: [UpNextStrand]] {
-        var picks = storedStrandPicks(for: childID)
-        for (subject, strands) in self.picks?.read(childID) ?? [:] { picks[subject] = strands }
-        return picks
+        strandPicks(for: childID) { _ in true }
+    }
+
+    /// Her picks as the planner follows them: only strands `keeping` keeps
+    /// (the ones with lessons in the library). A subject's records that keep
+    /// none (every lesson moved away, or another device renamed the strand
+    /// and this device's record kept the old name) fall back to its
+    /// key-value picks, and those to unset, so the loader reads her latest
+    /// lesson's strand rather than nothing next. "No strand" stays.
+    func strandPicks(
+        for childID: String, keeping: (UpNextStrand) -> Bool
+    ) -> [UpNextSubject: [UpNextStrand]] {
+        let records = picks?.read(childID) ?? [:]
+        let stored = storedStrandPicks(for: childID)
+        var result: [UpNextSubject: [UpNextStrand]] = [:]
+        for subject in UpNextSubject.allCases {
+            for picked in [records[subject], stored[subject]].compactMap({ $0 }) {
+                let kept = picked.filter(keeping)
+                if picked.isEmpty || !kept.isEmpty {
+                    result[subject] = kept
+                    break
+                }
+            }
+        }
+        return result
     }
 
     /// The key-value picks alone, as an older build wrote them.

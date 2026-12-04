@@ -237,7 +237,7 @@ struct UpNextLoader {
         let ledger = ledger.withPickRecords(in: context)
         var result: [String: [UpNextSubject: [UpNextStrand]]] = [:]
         for child in children {
-            let picks = ledger.strandPicks(for: child)
+            let picks = ledger.strandPicks(for: child) { library.strandLessons[$0] != nil }
             let had = Set((given[child] ?? [:]).keys)
             for subject in UpNextSubject.allCases {
                 if let picked = picks[subject] {

@@ -9,9 +9,16 @@ nonisolated extension DataCleanupService {
     /// takes Danny's switches from either. "Whole class for now" on either
     /// stays on, since turning it off is the deliberate act a later edit
     /// makes on the kept copy; a mode or "needs first" the kept copy lacks is
-    /// filled in. Its name, area and place are the kept copy's.
+    /// filled in. Its area and place are the kept copy's; its name is the
+    /// one of the copy changed last (to the millisecond), so a rename made on
+    /// one device isn't lost to the other copy's old name.
     static func mergeStrand(canonical: CDStrand, duplicate: CDStrand) {
         StrandService.fold(duplicate, into: canonical)
+        let later = (millisecondKey(duplicate.modifiedAt) ?? .min) > (millisecondKey(canonical.modifiedAt) ?? .min)
+        if later, !duplicate.name.trimmed().isEmpty, duplicate.name != canonical.name {
+            canonical.name = duplicate.name
+            canonical.modifiedAt = duplicate.modifiedAt
+        }
     }
 
     /// Two copies of one pick (one child, subject and strand, written on two

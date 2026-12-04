@@ -191,4 +191,105 @@ struct StrandPickReviewFixTests {
         #expect(results.isEmpty)
         #expect(registered == 0, "the pass left \(registered) objects registered")
     }
+
+    // MARK: - 5. A pick whose strand has no lessons falls back
+
+    private struct Picked {
+        let context: NSManagedObjectContext
+        let ledger: UpNextLedger
+        let today: Date
+        let numeration: [CDLesson]
+
+        func currentMath() -> [UpNextStrand]? {
+            UpNextLoader(context: context, ledger: ledger).load(today: today)
+                .input.currentStrands[StrandPickReviewFixTests.ava]?[.math]
+        }
+    }
+
+    /// Ava, given Fractions 1, with Numeration picked through the app (a
+    /// record and the key-value copy), on a Monday.
+    private func pickedNumeration() throws -> Picked {
+        let context = try CoreDataTestHelpers.makeContext()
+        func lessons(_ sequence: String) -> [CDLesson] {
+            (1...3).map { number in
+                let lesson = filed("\(sequence) \(number)", "Math", sequence, in: context)
+                lesson.orderInSequence = Int64(number)
+                return lesson
+            }
+        }
+        let fractions = lessons("Fractions")
+        let numeration = lessons("Numeration")
+        let child = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ava", lastName: "Upper", level: .upper)
+        child.id = UUID(uuidString: Self.ava)
+        _ = PresentationFactory.makePresented(
+            lesson: fractions[0], students: [child], presentedAt: try CoreDataTestHelpers.day("2026-11-02"),
+            context: context
+        )
+        #expect(CoreDataTestHelpers.save(context))
+        let ledger = UpNextLedger.inMemory()
+        ledger.withPickRecords(in: context).setStrands(
+            [UpNextStrand(area: "Math", sequence: "Numeration")], subject: .math, for: Self.ava
+        )
+        #expect(CoreDataTestHelpers.save(context))
+        return Picked(
+            context: context, ledger: ledger, today: try CoreDataTestHelpers.day("2026-11-30"),
+            numeration: numeration
+        )
+    }
+
+    @Test("A picked strand whose lessons all moved away falls back to her latest lesson's strand")
+    func emptyStrandFallsBack() throws {
+        let picked = try pickedNumeration()
+        #expect(picked.currentMath() == [UpNextStrand(area: "Math", sequence: "Numeration")])
+
+        for lesson in picked.numeration {
+            lesson.sequence = "Number Work"
+            StrandService.assign(lesson)
+        }
+        #expect(CoreDataTestHelpers.save(picked.context))
+
+        #expect(picked.currentMath() == [UpNextStrand(area: "Math", sequence: "Fractions")])
+    }
+
+    @Test("A pick whose strand record kept an old name reads the key-value copy another device renamed")
+    func staleNameReadsRenamedCopy() throws {
+        let picked = try pickedNumeration()
+        // Another device renamed the strand: its lessons and the key-value
+        // pick say Number Sense; this device's copy of the strand kept the
+        // old name through the duplicate cleanup.
+        for lesson in picked.numeration { lesson.sequence = "Number Sense" }
+        picked.ledger.renameStrandInStoredPicks(
+            area: "Math", from: "Numeration", to: "Number Sense", childIDs: [Self.ava]
+        )
+        #expect(CoreDataTestHelpers.save(picked.context))
+
+        #expect(picked.currentMath() == [UpNextStrand(area: "Math", sequence: "Number Sense")])
+    }
+
+    @Test("Two copies of one strand keep the name of the copy changed last")
+    func sameIDCopiesKeepTheLaterName() throws {
+        let context = try makeContext()
+        let id = UUID()
+        let older = CDStrand(context: context)
+        older.id = id
+        older.area = "Math"
+        older.name = "Fractions"
+        older.createdAt = Date(timeIntervalSince1970: 1_000)
+        older.modifiedAt = Date(timeIntervalSince1970: 1_000)
+        let renamed = CDStrand(context: context)
+        renamed.id = id
+        renamed.area = "Math"
+        renamed.name = "Fractions I"
+        renamed.createdAt = Date(timeIntervalSince1970: 2_000)
+        renamed.modifiedAt = Date(timeIntervalSince1970: 5_000)
+        #expect(CoreDataTestHelpers.save(context))
+
+        DataCleanupService.deduplicateAllModels(
+            using: context, scope: DeduplicationScope(insertedEntities: ["Strand"])
+        )
+        let left = StrandService.fetchAll(in: context)
+        #expect(left.count == 1)
+        #expect(left.first?.name == "Fractions I")
+        #expect(left.first?.createdAt == Date(timeIntervalSince1970: 1_000))
+    }
 }
