@@ -35,12 +35,12 @@ struct StudentDeletionReport: Equatable {
 
     var deletedTotal: Int { deleted.values.reduce(0, +) }
 
-    fileprivate mutating func countDeleted(_ entity: String, _ count: Int = 1) {
+    mutating func countDeleted(_ entity: String, _ count: Int = 1) {
         guard count > 0 else { return }
         deleted[entity, default: 0] += count
     }
 
-    fileprivate mutating func countDetached(_ entity: String, _ count: Int = 1) {
+    mutating func countDetached(_ entity: String, _ count: Int = 1) {
         guard count > 0 else { return }
         detached[entity, default: 0] += count
     }
@@ -122,6 +122,7 @@ enum StudentDeletion {
 
         detachFromNotes(studentID, in: context, report: &report)
         detachFromSharedLists(studentID, in: context, report: &report)
+        detachFromTimetable(idString, in: context, report: &report)
         dropDeletedWork(deletedWorkIDs, fromPracticeSessionsIn: context)
 
         let students = CDFetchRequest(CDStudent.self)
