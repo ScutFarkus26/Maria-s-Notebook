@@ -22,16 +22,17 @@ extension MCPNotebookTools {
         MCPToolDefinition(
             name: "record_presentation",
             title: "Record Presentation",
-            description: "Record a lesson the guide gave, with what they observed and what they decided for "
-                + "each child (practice, follow-up work, re-present, ready for the next lesson, keep "
-                + "observing); each observation is linked to the presentation. A plan already waiting "
+            description: "Record a lesson the guide gave, with what they observed and each child's outcome "
+                + "in the app's Given words (had it, the default; practising; mastered; not ready or absent, "
+                + "who are not recorded and stay planned); each observation is linked to the presentation. "
+                + "Everyone recorded is ready for the next lesson in the sequence, queued with no date. "
+                + "A plan already waiting "
                 + "for those same students is completed rather than duplicated, and the same lesson, "
                 + "students and day filed twice updates the first. A new record for a child who "
                 + "already has the lesson is refused unless purpose says why she is having it again; "
                 + "re-filing the same day, and completing a plan, are exempt. Pass "
                 + "planned_presentation_id to complete a particular plan even when the group differs. "
-                + "Practice and follow-up work come back for a check the school day before the child's "
-                + "next planned lesson in the sequence (three school days later with none), and the reply "
+                + "Practice and follow-up work get no due date and no check-in, and the reply "
                 + "names any child still practicing an earlier lesson in it. Use find_lessons first "
                 + "so the lesson is unambiguous. To file a whole day pass presentations, an array of "
                 + "these same fields: every name is checked before anything is written and one save "
@@ -84,8 +85,27 @@ extension MCPNotebookTools {
         let observations: [UUID: String]
         /// Students whose observation the guide flagged for the follow-up inbox.
         let followUpIDs: Set<UUID>
-        /// The guide's decision per child, in `student_observations` order.
+        /// The guide's decision per recorded child, in `student_observations` order.
         let outcomes: [CaptureFollowUpPersistence.Entry]
+        /// The words the guide used, per child, for the receipt.
+        let words: [(studentID: UUID, word: FollowUpArgument)]
+        /// Recorded children marked mastered.
+        let masteredIDs: Set<UUID>
+        /// Named children not recorded (not ready, absent): they stay planned.
+        let notRecorded: [CDStudent]
+
+        /// The decisions to write: the guide's, and Had it for every other
+        /// recorded child, unless the record was already there (filing again
+        /// to add a note changes nobody's decision).
+        func entries(for origin: PresentationOrigin) -> [CaptureFollowUpPersistence.Entry] {
+            guard origin != .alreadyRecorded else { return outcomes }
+            let decided = Set(outcomes.map(\.studentID))
+            return outcomes + studentIDs.filter { !decided.contains($0) }.map {
+                CaptureFollowUpPersistence.Entry(
+                    studentID: $0, observation: "", followUp: .readyForNextLesson, followUpDetail: ""
+                )
+            }
+        }
     }
 
     private static func makeFiling(
@@ -102,10 +122,17 @@ extension MCPNotebookTools {
         guard !names.isEmpty else {
             throw MCPToolError("At least one student name is required.")
         }
-        let students = try names.map { try resolveStudentReference($0, in: modelContext) }.uniqueByID
-        let studentIDs = students.compactMap(\.id)
-        guard studentIDs.count == students.count else {
+        let named = try names.map { try resolveStudentReference($0, in: modelContext) }.uniqueByID
+        guard named.allSatisfy({ $0.id != nil }) else {
             throw MCPToolError("A matched student record has no identifier.")
+        }
+        let observed = try studentObservations(arguments, presented: named.compactMap(\.id), in: modelContext)
+        let students = named.filter { $0.id.map { !observed.notRecorded.contains($0) } ?? false }
+        let studentIDs = students.compactMap(\.id)
+        guard !studentIDs.isEmpty else {
+            throw MCPToolError(
+                "Everyone named is marked not_ready or absent, so nothing was recorded. They stay planned."
+            )
         }
 
         if let plan, Set(plan.resolvedStudentIDs).isDisjoint(with: studentIDs) {
@@ -115,7 +142,6 @@ extension MCPNotebookTools {
             )
         }
 
-        let observed = try studentObservations(arguments, presented: studentIDs, in: modelContext)
         return PresentationFiling(
             lesson: lesson,
             lessonID: lessonID,
@@ -127,60 +153,11 @@ extension MCPNotebookTools {
             groupObservation: arguments["group_observation"]?.stringValue?.trimmed() ?? "",
             observations: observed.bodies,
             followUpIDs: observed.followUpIDs,
-            outcomes: observed.outcomes
+            outcomes: observed.outcomes,
+            words: observed.words,
+            masteredIDs: observed.masteredIDs,
+            notRecorded: named.filter { $0.id.map(observed.notRecorded.contains) ?? false }
         )
-    }
-
-    /// What `student_observations` said: each child's note text, who was
-    /// flagged for the inbox, and the guide's decisions.
-    private struct ParsedObservations {
-        let bodies: [UUID: String]
-        let followUpIDs: Set<UUID>
-        let outcomes: [CaptureFollowUpPersistence.Entry]
-    }
-
-    /// Parses `student_observations`, refusing an observation about a child who
-    /// is not in `student_names` — that is the model mis-reading the account,
-    /// not a note to file quietly against the wrong presentation.
-    private static func studentObservations(
-        _ arguments: [String: JSONValue],
-        presented studentIDs: [UUID],
-        in modelContext: NSManagedObjectContext
-    ) throws -> ParsedObservations {
-        var bodies: [UUID: String] = [:]
-        var followUpIDs: Set<UUID> = []
-        var outcomes: [CaptureFollowUpPersistence.Entry] = []
-
-        for entry in arguments["student_observations"]?.arrayValue ?? [] {
-            guard let fields = entry.objectValue else {
-                throw MCPToolError("Each student_observations entry must be an object.")
-            }
-            let student = try resolveStudentReference(requireString(fields, "student"), in: modelContext)
-            guard let studentID = student.id, studentIDs.contains(studentID) else {
-                throw MCPToolError(
-                    "\(student.fullName) has an observation but is not in student_names. List every "
-                        + "child the lesson was given to, or file that note with create_observation."
-                )
-            }
-            let body = try requireString(fields, "observation")
-            bodies[studentID] = bodies[studentID].map { "\($0)\n\n\(body)" } ?? body
-            if fields["needs_follow_up"]?.boolValue == true {
-                followUpIDs.insert(studentID)
-            }
-            if let raw = nonEmpty(fields["follow_up"]?.stringValue) {
-                guard let argument = FollowUpArgument(rawValue: raw) else {
-                    let allowed = FollowUpArgument.allCases.map(\.rawValue).joined(separator: ", ")
-                    throw MCPToolError("follow_up must be one of \(allowed), not \"\(raw)\".")
-                }
-                outcomes.append(CaptureFollowUpPersistence.Entry(
-                    studentID: studentID,
-                    observation: body,
-                    followUp: argument.outcome,
-                    followUpDetail: fields["follow_up_detail"]?.stringValue ?? ""
-                ))
-            }
-        }
-        return ParsedObservations(bodies: bodies, followUpIDs: followUpIDs, outcomes: outcomes)
     }
 
     /// One presentation's written rows, before the save.
@@ -192,6 +169,7 @@ extension MCPNotebookTools {
         /// One of the observations filed, for the note lists' announcement.
         let firstNoteID: UUID?
         let workCount: Int
+        let nextLessonQueued: Bool
         /// The receipt's account of the regive guard, empty unless a purpose
         /// was given.
         let repeatNote: String
@@ -199,12 +177,23 @@ extension MCPNotebookTools {
         let warnings: [String]
     }
 
+    /// What one call reads once and every filing in it shares.
+    private struct FilingReads {
+        /// Every lesson: the next lesson and the warnings both ask.
+        let catalog: [CDLesson]
+        let sequences: WorkToShowFirst.Sequences
+        /// Every lesson the call records, with its children: a plan for one
+        /// of them is being given now, so it doesn't time another lesson's
+        /// practice.
+        let recordedNow: [UUID: Set<UUID>]
+    }
+
     private static func file(
         _ filings: [PresentationFiling], in modelContext: NSManagedObjectContext
     ) throws -> String {
         try refuseSharedPlans(filings)
-        // The sequences, read once: practice timing and the warnings both ask.
-        let sequences = WorkToShowFirst.Sequences(lessons: DataQueryService(context: modelContext).fetchAllLessons())
+        // The lessons, read once: the next lesson and the warnings both ask.
+        let catalog = DataQueryService(context: modelContext).fetchAllLessons()
         // The record is read once, before anything is resolved or written, so
         // the guard and the second-pass flag both see it as it stands; a lesson
         // an earlier filing in this call wrote is read again (`fileInOrder`).
@@ -222,17 +211,17 @@ extension MCPNotebookTools {
         }
         // Every presentation in the call lands, or none does; a refusal or a
         // failed save undoes only this call's rows.
-        // Every lesson the call records, with its children: a plan for one of
-        // them is being given now, so it doesn't time another lesson's practice.
-        let recordedNow = Dictionary(
-            filings.map { ($0.lessonID, Set($0.studentIDs)) }, uniquingKeysWith: { $0.union($1) }
+        let reads = FilingReads(
+            catalog: catalog, sequences: WorkToShowFirst.Sequences(lessons: catalog),
+            recordedNow: Dictionary(
+                filings.map { ($0.lessonID, Set($0.studentIDs)) }, uniquingKeysWith: { $0.union($1) }
+            )
         )
         let filed: [FiledPresentation] = try undoingOnFailure(modelContext) { modelContext in
             let filed: [FiledPresentation]
             do {
                 filed = try fileInOrder(
-                    order.map { filings[$0] }, index: index, sequences: sequences,
-                    recordedNow: recordedNow, in: modelContext
+                    order.map { filings[$0] }, index: index, reads: reads, in: modelContext
                 )
             } catch let error as MCPToolError {
                 throw error
@@ -269,8 +258,7 @@ extension MCPNotebookTools {
     /// takes back whatever was written.
     private static func fileInOrder(
         _ filings: [PresentationFiling], index: PresentationRecordIndex,
-        sequences: WorkToShowFirst.Sequences,
-        recordedNow: [UUID: Set<UUID>],
+        reads: FilingReads,
         in modelContext: NSManagedObjectContext
     ) throws -> [FiledPresentation] {
         var filed: [FiledPresentation] = []
@@ -292,7 +280,7 @@ extension MCPNotebookTools {
                 continue
             }
             filed.append(try write(
-                resolved, index: record, sequences: sequences, recordedNow: recordedNow, in: modelContext
+                resolved, index: record, reads: reads, in: modelContext
             ))
             writtenLessons.insert(lessonID)
         }
@@ -305,8 +293,7 @@ extension MCPNotebookTools {
     private static func write(
         _ resolved: ResolvedFiling,
         index: PresentationRecordIndex,
-        sequences: WorkToShowFirst.Sequences,
-        recordedNow: [UUID: Set<UUID>],
+        reads: FilingReads,
         in modelContext: NSManagedObjectContext
     ) throws -> FiledPresentation {
         let filing = resolved.filing
@@ -327,12 +314,14 @@ extension MCPNotebookTools {
             }
         }
 
-        var workCount = 0
-        if !filing.outcomes.isEmpty, let presentationID = assignment.id {
-            workCount = try persistOutcomes(
-                filing, assignment: assignment, presentationID: presentationID,
-                sequences: sequences, recordedNow: recordedNow, in: modelContext
-            )
+        // The outcomes the way Today's Given writes them (`LessonRecorder`).
+        let applied = try LessonRecorder.applyOutcomes(
+            assignment, lesson: filing.lesson, entries: filing.entries(for: resolved.origin),
+            lessons: reads.catalog, checkIns: .init(recordedNow: reads.recordedNow), context: modelContext
+        )
+        let mastered = filing.studentIDs.filter(filing.masteredIDs.contains)
+        if !mastered.isEmpty {
+            MasteryMarking.mark(mastered, lessonID: filing.lessonID, on: filing.presentedAt, in: modelContext)
         }
 
         if let purpose = filing.purpose {
@@ -347,13 +336,14 @@ extension MCPNotebookTools {
 
         return FiledPresentation(
             filing: filing, assignment: assignment, origin: resolved.origin,
-            noteCount: notes.count, firstNoteID: notes.lazy.compactMap(\.id).first, workCount: workCount,
+            noteCount: notes.count, firstNoteID: notes.lazy.compactMap(\.id).first,
+            workCount: applied.workCount, nextLessonQueued: applied.nextLessonQueued,
             repeatNote: repeatReceipt(
                 filing.purpose, conflicts: resolved.conflicts.count, of: filing.students.count
             ),
             warnings: practiceWarningLines(
                 lessonID: filing.lessonID.uuidString, studentIDs: filing.studentIDs,
-                sequences: sequences, in: modelContext
+                sequences: reads.sequences, in: modelContext
             )
         )
     }
@@ -377,17 +367,23 @@ extension MCPNotebookTools {
         var text = "\(opening) [presentation id=\(id)]: \(filing.lesson.name) "
             + "to \(who) on \(dayString(filing.presentedAt)) — \(notes)\(filed.repeatNote)."
 
-        if !filing.outcomes.isEmpty {
-            let names = Dictionary(filing.students.compactMap { student in
+        if !filing.words.isEmpty {
+            let names = Dictionary((filing.students + filing.notRecorded).compactMap { student in
                 student.id.map { ($0, student.fullName) }
             }, uniquingKeysWith: { first, _ in first })
-            let decisions = filing.outcomes.map { entry in
-                "\(names[entry.studentID] ?? "?") — \(entry.followUp.displayName.lowercased())"
+            let decisions = filing.words.map { pair in
+                "\(names[pair.studentID] ?? "?") — \(pair.word.rawValue.replacingOccurrences(of: "_", with: " "))"
             }
-            text += " Decisions: \(decisions.joined(separator: "; "))."
-            if filed.workCount > 0 {
-                text += " \(filed.workCount) work item(s) created."
-            }
+            text += " Outcomes: \(decisions.joined(separator: "; "))."
+        }
+        if !filing.notRecorded.isEmpty {
+            text += " Not recorded, still planned: \(filing.notRecorded.map(\.fullName).joined(separator: ", "))."
+        }
+        if filed.workCount > 0 {
+            text += " \(filed.workCount) work item(s) created."
+        }
+        if filed.nextLessonQueued {
+            text += " The next lesson in the sequence is queued for them with no date."
         }
         return text + practiceWarningSuffix(filed.warnings)
     }

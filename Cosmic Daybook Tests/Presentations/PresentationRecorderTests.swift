@@ -87,7 +87,7 @@ struct PresentationRecorderTests {
         #expect(fixture.assignment.resolvedStudentIDs.count == 2)
     }
 
-    @Test("One click follows the lesson's practice rule, and Undo takes all of it back")
+    @Test("One click makes no practice, even when the lesson's rule asks for it, and Undo takes it all back")
     func quickRecordAndUndo() throws {
         let fixture = try makeFixture(requiresPractice: true)
         let presentID = try #require(fixture.present.id)
@@ -95,10 +95,10 @@ struct PresentationRecorderTests {
             fixture.assignment, lessons: [fixture.lesson],
             context: fixture.context, saveCoordinator: fixture.coordinator, today: fixture.today
         )
-        #expect(receipt.decision == .practice)
         #expect(receipt.presentIDs == [presentID])
-        #expect(receipt.createdWorkIDs.count == 1)
         #expect(fixture.assignment.isPresented)
+        let works = CDFetchRequest(CDWorkModel.self)
+        #expect(fixture.context.safeFetch(works).isEmpty)
 
         try PresentationQuickRecord.undo(receipt, context: fixture.context, saveCoordinator: fixture.coordinator)
         #expect(!fixture.assignment.isPresented)
@@ -174,15 +174,14 @@ struct PresentationRecorderTests {
         #expect(hers.lessonAssignment == fixture.assignment)
     }
 
-    @Test("Without a practice rule, one click records and keeps watching")
+    @Test("Without a practice rule, one click records and says who stays planned")
     func quickRecordKeepsWatching() throws {
         let fixture = try makeFixture(requiresPractice: false)
         let receipt = try PresentationQuickRecord.record(
             fixture.assignment, lessons: [fixture.lesson],
             context: fixture.context, saveCoordinator: fixture.coordinator, today: fixture.today
         )
-        #expect(receipt.decision == .continueObserving)
-        #expect(receipt.createdWorkIDs.isEmpty)
+        #expect(fixture.context.safeFetch(CDFetchRequest(CDWorkModel.self)).isEmpty)
         let names = [
             try #require(fixture.present.id): "Maya S",
             try #require(fixture.absent.id): "Theo S"

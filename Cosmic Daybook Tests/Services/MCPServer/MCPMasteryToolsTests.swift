@@ -87,15 +87,8 @@ struct MCPProficiencyMarkToolTests {
             "date": .string("2026-09-09")
         ])
 
-        // Etty gets the same mark through the checklist's batch path.
-        let prefetched = context.safeFetch(CDFetchRequest(CDLessonPresentation.self))
-        ChecklistBatchActionExecutor.upsertLessonPresentation(
-            studentID: try #require(classroom.etty.id).uuidString,
-            lessonID: try #require(classroom.commutative.id).uuidString,
-            state: .proficient,
-            from: prefetched,
-            context: context
-        )
+        // Etty gets the same mark through the checklist's Mastered.
+        ChecklistCellRecords.markMastered(student: classroom.etty, lesson: classroom.commutative, in: context)
         #expect(CoreDataTestHelpers.save(context))
 
         let avitalRows = rows(for: classroom.avital, lesson: classroom.commutative, in: context)

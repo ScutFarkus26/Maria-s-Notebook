@@ -33,8 +33,10 @@ struct PlanNextLessonService {
     ///   - current: The current lesson to find the successor for
     ///   - allLessons: All available lessons to search through
     /// - Returns: The next lesson in the sequence, or nil if none exists
-    static func findNextLesson(after current: CDLesson, in allLessons: [CDLesson]) -> CDLesson? {
-        LessonOrder.next(after: current, in: allLessons)
+    static func findNextLesson(
+        after current: CDLesson, in allLessons: [CDLesson], skipping: Set<String> = []
+    ) -> CDLesson? {
+        LessonOrder.next(after: current, in: allLessons, skipping: skipping)
     }
 
     // MARK: - Check for Existing

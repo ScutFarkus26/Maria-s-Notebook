@@ -3,11 +3,11 @@
 //  Cosmic Daybook
 //
 //  "Given — quick note" on Today (plan "Cut unused features and close the
-//  lesson loop", Phase 4): mark the lesson given and type a line about it in
-//  one step. The note itself is `QuickNote` (tagged "to fill in", so the
-//  end-of-day chat asks for the rest); this file is the action around it:
-//  recording the lesson, remembering it, finding the lesson a menu command
-//  means, and saving what was typed.
+//  lesson loop", Phase 4): type a line about a lesson just given. The note
+//  itself is `QuickNote` (tagged "to fill in", so the end-of-day chat asks
+//  for the rest); this file is the action around it: finding the lesson a
+//  menu command means and saving what was typed. Recording the lesson is
+//  `LessonRecorder`, which remembers it as the lesson just given.
 //
 //  On the Mac the note is typed in a small window of its own
 //  (`LessonQuickNoteWindow`), which reads the lesson from
@@ -22,24 +22,6 @@ enum LessonQuickNote {
 
     /// The Mac window's scene id.
     static let windowID = "quick-note"
-
-    /// Records `assignment` as given today for the children who were there,
-    /// as "Mark Presented Now" does (`TodayMarkPresented`), and remembers it
-    /// as the lesson just given. An absent child stays on the plan; the
-    /// recorded presentation is still `assignment`, so the note goes on it.
-    @MainActor
-    static func markGiven(
-        _ assignment: CDLessonAssignment,
-        now: Date = Date(),
-        context: NSManagedObjectContext,
-        saveCoordinator: SaveCoordinator
-    ) throws -> PresentationRecorder.Result {
-        let result = try TodayMarkPresented.record(
-            assignment, now: now, context: context, saveCoordinator: saveCoordinator
-        )
-        LessonQuickNoteTarget.shared.lastGivenID = assignment.id
-        return result
-    }
 
     /// Saves `text` as a quick note on the presentation with `presentationID`
     /// (`QuickNote.save`).

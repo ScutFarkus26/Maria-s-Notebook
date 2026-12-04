@@ -36,7 +36,8 @@ enum ChecklistBatchActionExecutor {
 
     // MARK: - Batch Mark Presented
 
-    /// Marks selected cells as presented. Only ever adds: a cell the grid
+    /// Marks selected cells as presented today, and queues the next lesson in
+    /// each strand for them. Only ever adds: a cell the grid
     /// drew as not presented may have been given on another device since, and
     /// a batch mark must not take her off it (bug hunt 2026-10-17 #48).
     static func batchMarkPresented(
@@ -49,6 +50,7 @@ enum ChecklistBatchActionExecutor {
         // Pre-fetch all LessonPresentations once for upsert operations
         let allLPs = context.safeFetch(CDFetchRequest(CDLessonPresentation.self))
 
+        var marked: [UUID: Set<UUID>] = [:]
         for cell in selectedCells {
             guard let student = students.first(where: { $0.id == cell.studentID }),
                   let lesson = lessons.first(where: { $0.id == cell.lessonID }) else { continue }
@@ -58,7 +60,16 @@ enum ChecklistBatchActionExecutor {
                     student: student, lesson: lesson, attachment: .today,
                     prefetchedLPs: allLPs, context: context
                 )
+                marked[cell.lessonID, default: []].insert(cell.studentID)
             }
+        }
+        // Given today, as Today's Given records it (`LessonRecorder`): the
+        // next lesson in each strand is queued, undated, for those children.
+        guard !marked.isEmpty else { return }
+        let catalog = DataQueryService(context: context).fetchAllLessons()
+        for (lessonID, children) in marked {
+            guard let lesson = lessons.first(where: { $0.id == lessonID }) else { continue }
+            LessonRecorder.queueNextLesson(after: lesson, for: children, lessons: catalog, context: context)
         }
     }
 

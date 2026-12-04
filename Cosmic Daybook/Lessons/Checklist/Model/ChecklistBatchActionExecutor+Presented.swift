@@ -97,11 +97,9 @@ extension ChecklistBatchActionExecutor {
         let rows = prefetchedLPs.filter { lp in
             !lp.isDeleted && lp.studentID == studentID && lp.lessonID == lessonID
         }
+        // Mastery is never set here: it is `MasteryMarking`'s alone
+        // (`ChecklistCellRecords.markMastered`).
         if let existing = latestRow(of: rows) {
-            if state == .proficient && existing.state != .proficient {
-                existing.state = .proficient
-                existing.masteredAt = Date()
-            }
             existing.lastObservedAt = Date()
         } else {
             let lp = CDLessonPresentation(context: context)
@@ -110,7 +108,6 @@ extension ChecklistBatchActionExecutor {
             lp.state = state
             lp.presentedAt = givenOn
             lp.lastObservedAt = Date()
-            lp.masteredAt = state == .proficient ? Date() : nil
         }
     }
 

@@ -147,17 +147,8 @@ extension CommandBarViewModel {
             observedOn: presentedAt,
             context: context
         )
-        let persistence = CapturePersistenceContext(
-            lessonID: lessonID,
-            lessonName: lesson.name,
-            presentationID: presentationID,
-            context: context
-        )
         let workCount = try persistFollowUps(
-            proposal.studentEntries,
-            assignment: assignment,
-            lesson: lesson,
-            persistence: persistence
+            proposal.studentEntries, assignment: assignment, lesson: lesson, context: context
         )
 
         return CaptureSaveReceipt(
@@ -183,14 +174,20 @@ extension CommandBarViewModel {
         return try PresentationRecorder.recordResolved(resolved, on: request.presentedAt, context: request.context)
     }
 
+    /// The guide's decisions, written the way Today's Given writes them
+    /// (`LessonRecorder.applyOutcomes`): work with no due date or check-in,
+    /// and the next lesson in the strand queued undated for every child ready
+    /// for it. A child with no decision is left as she is.
     private func persistFollowUps(
         _ entries: [StudentCaptureProposal],
         assignment: CDLessonAssignment,
         lesson: CDLesson,
-        persistence: CapturePersistenceContext
+        context: NSManagedObjectContext
     ) throws -> Int {
-        try CaptureFollowUpPersistence.persist(
-            entries.map {
+        try LessonRecorder.applyOutcomes(
+            assignment,
+            lesson: lesson,
+            entries: entries.map {
                 CaptureFollowUpPersistence.Entry(
                     studentID: $0.studentID,
                     observation: $0.observation,
@@ -198,10 +195,8 @@ extension CommandBarViewModel {
                     followUpDetail: $0.followUpDetail
                 )
             },
-            assignment: assignment,
-            lesson: lesson,
-            persistence: persistence
-        )
+            context: context
+        ).workCount
     }
 }
 

@@ -69,47 +69,62 @@ extension MCPNotebookTools {
                     ],
                     "observation": [
                         "type": "string",
-                        "description": "The observation, as the guide phrased it"
+                        "description": "The observation, as the guide phrased it (optional)"
                     ],
                     "follow_up": [
                         "type": "string",
                         "enum": .array(FollowUpArgument.allCases.map { .string($0.rawValue) }),
-                        "description": .string("The guide's decision for this child: practice (a practice work "
-                            + "item), follow_up_work (a follow-up work item, titled from follow_up_detail), "
-                            + "re_present (the lesson goes back on her planning list), ready_for_next_lesson "
-                            + "(confirms her on the presentation), continue_observing (flags the observation "
-                            + "for the follow-up inbox). Omit when the guide made no decision.")
+                        "description": .string("This child's outcome, in the words of the app's Given sheet: "
+                            + "had_it (the default for a child with none: recorded, ready for the next lesson), "
+                            + "practising (recorded, one practice work item with no due date or check-in), "
+                            + "mastered (recorded and marked mastered), not_ready or absent (not recorded: "
+                            + "she stays planned for it). Older words still work: practice = practising, "
+                            + "ready_for_next_lesson = had_it, follow_up_work (a follow-up work item, titled "
+                            + "from follow_up_detail), re_present (back on her planning list), "
+                            + "continue_observing (flags the observation for the follow-up inbox). Everyone "
+                            + "recorded is ready for the next lesson in the sequence, which is queued for "
+                            + "them with no date.")
                     ],
                     "follow_up_detail": [
                         "type": "string",
-                        "description": "For practice or follow_up_work: the work's title, if the guide named one"
+                        "description": .string("For practising or follow_up_work: the work's title, if the "
+                            + "guide named one")
                     ],
                     "needs_follow_up": [
                         "type": "boolean",
                         "description": "Flag this observation for the follow-up inbox (same as continue_observing)"
                     ]
                 ],
-                "required": ["student", "observation"]
+                "required": ["student"]
             ]
         ]
     ]
 
-    /// The `follow_up` argument's vocabulary, mapped onto the capture review's
-    /// own outcomes so the same rows are written either way.
+    /// The `follow_up` argument's vocabulary: the Given sheet's words
+    /// (plan "Lessons essentials") and the older capture-review words, kept
+    /// as aliases.
     enum FollowUpArgument: String, CaseIterable {
+        case hadIt = "had_it"
+        case practising
+        case mastered
+        case notReady = "not_ready"
+        case absent
         case practice
         case followUpWork = "follow_up_work"
         case rePresent = "re_present"
         case readyForNextLesson = "ready_for_next_lesson"
         case continueObserving = "continue_observing"
 
-        var outcome: CaptureFollowUp {
+        /// The decision written for a recorded child; nil for one who is not
+        /// recorded (not ready, absent).
+        var outcome: CaptureFollowUp? {
             switch self {
-            case .practice: return .practice
+            case .hadIt, .mastered, .readyForNextLesson: return .readyForNextLesson
+            case .practising, .practice: return .practice
             case .followUpWork: return .followUpWork
             case .rePresent: return .represent
-            case .readyForNextLesson: return .readyForNextLesson
             case .continueObserving: return .continueObserving
+            case .notReady, .absent: return nil
             }
         }
     }

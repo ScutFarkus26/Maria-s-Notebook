@@ -1,6 +1,6 @@
 // ReadyToPresentSection+QuickRecord.swift
-// Presented, from the row: the everyday case — the whole group, the lesson's
-// usual next step — without opening the sheet. The toast carries Undo and
+// Presented, from the row: the everyday case — everyone who was there had it
+// (`LessonRecorder`'s defaults) — without opening the sheet. The toast carries Undo and
 // Details…, which opens How It Went on the same record.
 
 import CoreData
@@ -39,11 +39,9 @@ extension ReadyToPresentSection {
                 }
             )
         } catch {
-            // The one click took everything back, so a failed follow-up save
-            // reads as the recording not happening, not as notes kept.
+            // The one click writes all of it or nothing (`LessonRecorder`).
             let fallback = "Couldn't record the presentation. Nothing was changed. Try again."
-            let message = PresentationFailureMessage.message(for: error, fallback: fallback)
-            dependencies.toastService.showError(error is PresentationSessionCommit.CommitError ? fallback : message)
+            dependencies.toastService.showError(PresentationFailureMessage.message(for: error, fallback: fallback))
         }
     }
 
@@ -52,12 +50,7 @@ extension ReadyToPresentSection {
             try PresentationQuickRecord.undo(receipt, context: viewContext, saveCoordinator: saveCoordinator)
             PresentationDetailUtilities.notifyInboxRefresh()
         } catch {
-            // The work deletion's own wording ("Couldn't save the change")
-            // says less than this.
-            let fallback = "Couldn't undo. Try again."
-            let message = PresentationFailureMessage.message(for: error, fallback: fallback)
-            let isRecordingError = error is ImmediatePresentationRecordingService.RecordingError
-            dependencies.toastService.showError(isRecordingError ? message : fallback)
+            dependencies.toastService.showError("Couldn't undo. Try again.")
         }
     }
 }

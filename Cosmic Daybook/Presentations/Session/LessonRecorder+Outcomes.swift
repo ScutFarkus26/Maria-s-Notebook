@@ -1,0 +1,195 @@
+// LessonRecorder+Outcomes.swift
+// The after-the-record half of `LessonRecorder` (plan "Lessons essentials",
+// step 1): each child's decision, the next lesson in the strand queued
+// undated, and earlier practice answered. Saves nothing.
+
+import CoreData
+import Foundation
+
+extension LessonRecorder {
+
+    /// What `applyOutcomes` wrote.
+    struct Applied: Equatable {
+        var workCount = 0
+        /// The undated plan the next lesson in the strand went on, when one was made.
+        var nextLessonQueued = false
+    }
+
+    /// Claude's `record_presentation` only: new practice gets a check-in on
+    /// the day `PracticeCheckInTiming` gives it, as it did before. Today's
+    /// Given, the sweep, Siri and the command bar make none.
+    struct CheckInTiming {
+        /// Lessons recorded in the same call, with their children: a plan for
+        /// one of them is being given, so it times nobody's practice.
+        var recordedNow: [UUID: Set<UUID>] = [:]
+    }
+
+    /// The outcomes on a lesson already on record, one decision per child.
+    /// See `applyOutcomes(entries:)`.
+    @discardableResult
+    static func applyOutcomes(
+        _ assignment: CDLessonAssignment,
+        lesson: CDLesson,
+        decisions: [UUID: CaptureFollowUp],
+        practiceTitle: String = "",
+        lessons: [CDLesson]? = nil,
+        skipping: Set<String>? = nil,
+        context: NSManagedObjectContext,
+        now: Date = Date()
+    ) throws -> Applied {
+        let entries = decisions.map { id, decision in
+            CaptureFollowUpPersistence.Entry(
+                studentID: id, observation: "", followUp: decision,
+                followUpDetail: decision.createsWork ? practiceTitle : ""
+            )
+        }
+        return try applyOutcomes(
+            assignment, lesson: lesson, entries: entries, lessons: lessons, skipping: skipping,
+            context: context, now: now
+        )
+    }
+
+    /// The outcomes on a lesson already on record, the one way every path
+    /// writes them: each child's decision and her follow-up row
+    /// (`CaptureFollowUpPersistence`), work with no due date and no check-in
+    /// unless `checkIns` asks for one, and the next lesson in the strand
+    /// queued undated for every child who is ready for it, Practising ones
+    /// included. Claude and the command bar, which find the record their own
+    /// way, call this directly. Saves nothing.
+    @discardableResult
+    static func applyOutcomes(
+        _ assignment: CDLessonAssignment,
+        lesson: CDLesson,
+        entries: [CaptureFollowUpPersistence.Entry],
+        lessons: [CDLesson]? = nil,
+        skipping: Set<String>? = nil,
+        checkIns: CheckInTiming? = nil,
+        context: NSManagedObjectContext,
+        now: Date = Date()
+    ) throws -> Applied {
+        guard !entries.isEmpty, let presentationID = assignment.id, let lessonID = lesson.id else {
+            return Applied()
+        }
+        let catalog = lessons ?? DataQueryService(context: context).fetchAllLessons()
+        let working = Set(entries.filter { $0.followUp.createsWork }.map(\.studentID))
+        let timed = working.isEmpty || checkIns == nil ? [:] : PracticeCheckInTiming.checkInDays(
+            lessonID: lessonID.uuidString, givenOn: assignment.presentedAt ?? now, studentIDs: working,
+            sequences: WorkToShowFirst.Sequences(lessons: catalog), recordedNow: checkIns?.recordedNow ?? [:],
+            in: context, now: now
+        )
+        // Filed again: work that already has a check-in keeps its day, and so
+        // does her follow-up row.
+        let days = PracticeCheckInTiming.keepingDaysAlreadySet(timed, forWorkFrom: presentationID, in: context)
+        let persistence = CapturePersistenceContext(
+            lessonID: lessonID, lessonName: lesson.name, presentationID: presentationID, context: context
+        )
+        var applied = Applied()
+        // One pass per check-in day: each child's follow-up row carries hers.
+        for (day, group) in Dictionary(grouping: entries, by: { days[$0.studentID] }) {
+            applied.workCount += try CaptureFollowUpPersistence.persist(
+                group, assignment: assignment, lesson: lesson, persistence: persistence, reviewAt: day, now: now
+            )
+        }
+        PracticeCheckInTiming.scheduleCheckIns(forWorkFrom: presentationID, on: timed, in: context)
+        // Practising is ready for the next lesson too, alongside the practice.
+        let ready = Set(entries.filter {
+            $0.followUp == .readyForNextLesson || $0.followUp.createsWork
+        }.map(\.studentID))
+        for id in ready { assignment.confirmStudent(id) }
+        applied.nextLessonQueued = queueNextLesson(
+            after: lesson, for: ready, lessons: catalog, skipping: skipping, context: context
+        ) != nil
+        return applied
+    }
+
+    /// The next lesson in `lesson`'s strand, on one undated plan (Next up)
+    /// for the children in `ready` who haven't had it and aren't already
+    /// planned for it. Never dated
+    /// from the year plan; their year-plan entries for it point at the plan.
+    /// The one next-lesson rule: `LessonOrder`'s order, stepping over what
+    /// Up next marks "not a lesson", the same lesson the Given sheet's
+    /// "Next:" line and Up next's strands name. Saves nothing.
+    @discardableResult
+    static func queueNextLesson(
+        after lesson: CDLesson, for ready: Set<UUID>, lessons: [CDLesson]?, skipping: Set<String>? = nil,
+        context: NSManagedObjectContext
+    ) -> CDLessonAssignment? {
+        guard !ready.isEmpty else { return nil }
+        let catalog = lessons ?? DataQueryService(context: context).fetchAllLessons()
+        guard let next = PlanNextLessonService.findNextLesson(
+            after: lesson, in: catalog, skipping: skipping ?? UpNextLedger.synced.notALessons
+        ),
+              let nextID = next.id else { return nil }
+        let existing = PresentationNextLessonContext.unpresentedPlans(for: nextID, in: context)
+        // Had it already (given on another day, or "previously presented"):
+        // Up next's line skips it for her, so nothing is queued either.
+        let had = Set(
+            (PresentationRecordIndex(lessonIDs: [nextID.uuidString], in: context)
+                .givenByLesson[nextID.uuidString] ?? [:]).keys.compactMap(UUID.init(uuidString:))
+        )
+        let toPlan = ready.subtracting(existing.flatMap(\.resolvedStudentIDs)).subtracting(had)
+        guard !toPlan.isEmpty, case .success(let plan) = PlanNextLessonService.planLesson(
+            next, forStudents: toPlan, allStudents: [], allLessons: catalog,
+            existingLessonAssignments: existing, context: context, autoPromoteFromYearPlan: false
+        ) else { return nil }
+        YearPlanPromotionService.promoteMatchingEntries(into: plan, context: context)
+        return plan
+    }
+
+    // MARK: - Earlier practice
+
+    /// Today's "Look first" buttons: one answer to one piece of earlier
+    /// practice, saved on its own. Nothing is left behind on a failed save.
+    static func settle(
+        _ answers: [NSManagedObjectID: PracticeAnswer], on day: Date = Date(),
+        context: NSManagedObjectContext, saveCoordinator: SaveCoordinator
+    ) throws {
+        let transaction = ContextMutationTransaction(context: context)
+        do {
+            guard try answerEarlierPractice(answers, on: AppCalendar.startOfDay(day), context: context) > 0 else {
+                transaction.commit()
+                return
+            }
+            guard saveCoordinator.save(context, reason: "Answering earlier practice", alertOnFailure: false) else {
+                throw RecordError.saveFailed
+            }
+            transaction.commit()
+        } catch {
+            transaction.rollback()
+            throw error
+        }
+    }
+
+    /// Still going is a "seen" log, Done closes the row as Finished, Mastered
+    /// marks the child mastered on that row's lesson (which closes it as
+    /// Mastered). Saves nothing. Returns how many rows were answered.
+    static func answerEarlierPractice(
+        _ answers: [NSManagedObjectID: PracticeAnswer], on day: Date, context: NSManagedObjectContext
+    ) throws -> Int {
+        var count = 0
+        for (objectID, answer) in answers {
+            guard let work = context.existing(CDWorkModel.self, objectID), !work.isDeleted, work.status.isOpen
+            else { continue }
+            switch answer {
+            case .stillGoing:
+                try WorkLogService.log([.init(work: work)], on: day, context: context, saveImmediately: false)
+            case .done:
+                try WorkLogService.log(
+                    [.init(work: work, status: .done)], on: day, context: context, saveImmediately: false
+                )
+            case .mastered:
+                guard let lessonID = UUID(uuidString: work.lessonID),
+                      let studentID = UUID(uuidString: work.studentID) else { continue }
+                let outcome = MasteryMarking.mark([studentID], lessonID: lessonID, on: day, in: context)
+                if work.status.isOpen, outcome.unrecorded.contains(studentID) {
+                    // No record of the lesson to mark: the practice still closes as Mastered.
+                    try WorkLogService.log(
+                        [.init(work: work, status: .mastered)], on: day, context: context, saveImmediately: false
+                    )
+                }
+            }
+            count += 1
+        }
+        return count
+    }
+}

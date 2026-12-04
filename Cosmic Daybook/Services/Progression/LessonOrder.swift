@@ -99,12 +99,17 @@ nonisolated enum LessonOrder {
     }
 
     /// The lesson after `lesson` in its sub-area, or nil at the end or with
-    /// no sub-area.
-    static func next(after lesson: CDLesson, in lessons: [CDLesson]) -> CDLesson? {
+    /// no sub-area. Lessons in `skipping` (ids; Up next's "not a lesson"
+    /// marks) are stepped over, so the lesson queued after a record is the
+    /// one Up next and the Given sheet's "Next:" line name.
+    static func next(
+        after lesson: CDLesson, in lessons: [CDLesson], skipping: Set<String> = []
+    ) -> CDLesson? {
         let ordered = subArea(of: lesson, in: lessons)
-        guard let index = ordered.firstIndex(where: { $0.id == lesson.id }), index + 1 < ordered.count
-        else { return nil }
-        return ordered[index + 1]
+        guard let index = ordered.firstIndex(where: { $0.id == lesson.id }) else { return nil }
+        return ordered[(index + 1)...].first { lesson in
+            !skipping.contains(lesson.id?.uuidString ?? "")
+        }
     }
 
     /// The lesson before `lesson` in its sub-area, or nil at the start or

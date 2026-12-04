@@ -80,7 +80,14 @@ struct MarkLessonPresentedIntent: AppIntent {
         _ lesson: CDLesson, for student: CDStudent, on day: Date, in context: NSManagedObjectContext
     ) throws -> PresentationRecorder.PlanOrigin {
         let resolved = PresentationRecorder.resolvePlan(lesson: lesson, present: [student], on: day, context: context)
-        try PresentationRecorder.recordResolved(resolved, on: day, context: context)
+        let record = try PresentationRecorder.recordResolved(resolved, on: day, context: context)
+        // Had it, as Today's Given records it (`LessonRecorder`): ready for the
+        // next lesson in the strand, queued undated. No work is made.
+        if resolved.origin != .alreadyRecorded, let studentID = student.id {
+            try LessonRecorder.applyOutcomes(
+                record, lesson: lesson, decisions: [studentID: .readyForNextLesson], context: context
+            )
+        }
         return resolved.origin
     }
 

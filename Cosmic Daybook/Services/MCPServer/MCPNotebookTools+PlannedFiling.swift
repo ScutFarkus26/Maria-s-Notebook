@@ -2,9 +2,9 @@
 //  MCPNotebookTools+PlannedFiling.swift
 //  Cosmic Daybook
 //
-//  `record_presentation`'s `planned_presentation_id`, and when the practice it
-//  files comes back (plan "Cut unused features and close the lesson loop",
-//  2026-11-21).
+//  `record_presentation`'s `planned_presentation_id` (plan "Cut unused
+//  features and close the lesson loop", 2026-11-21). Since plan "Lessons
+//  essentials" the practice it files gets no check-in (`LessonRecorder`).
 //
 //  A planned lesson given to a slightly different group used to leave the
 //  plan behind: `PresentationRecorder.resolvePlan` only takes a plan holding
@@ -143,47 +143,5 @@ extension MCPNotebookTools {
             case .students(let ids): return !present.isDisjoint(with: ids)
             }
         }
-    }
-
-    // MARK: - Practice coming back
-
-    /// The guide's decisions, with each work-giving child's check-in on the
-    /// day `PracticeCheckInTiming` gives her. Returns how many work items
-    /// were made.
-    static func persistOutcomes(
-        _ filing: PresentationFiling,
-        assignment: CDLessonAssignment,
-        presentationID: UUID,
-        sequences: WorkToShowFirst.Sequences,
-        recordedNow: [UUID: Set<UUID>] = [:],
-        in modelContext: NSManagedObjectContext
-    ) throws -> Int {
-        let working = Set(filing.outcomes.filter { $0.followUp.createsWork }.map(\.studentID))
-        let timed = working.isEmpty ? [:] : PracticeCheckInTiming.checkInDays(
-            lessonID: filing.lessonID.uuidString, givenOn: filing.presentedAt, studentIDs: working,
-            sequences: sequences, recordedNow: recordedNow, in: modelContext
-        )
-        // Filed again: work that already has a check-in keeps its day, and
-        // so does her follow-up row.
-        let days = PracticeCheckInTiming.keepingDaysAlreadySet(
-            timed, forWorkFrom: presentationID, in: modelContext
-        )
-        let persistence = CapturePersistenceContext(
-            lessonID: filing.lessonID,
-            lessonName: filing.lesson.name,
-            presentationID: presentationID,
-            context: modelContext
-        )
-        var workCount = 0
-        // One pass per check-in day: each child's follow-up row carries hers.
-        for (day, entries) in Dictionary(grouping: filing.outcomes, by: { days[$0.studentID] }) {
-            workCount += try CaptureFollowUpPersistence.persist(
-                entries, assignment: assignment, lesson: filing.lesson, persistence: persistence, reviewAt: day
-            )
-        }
-        // New work takes her timed day: the kept day belongs to work that
-        // already has a check-in, which this leaves alone anyway.
-        PracticeCheckInTiming.scheduleCheckIns(forWorkFrom: presentationID, on: timed, in: modelContext)
-        return workCount
     }
 }

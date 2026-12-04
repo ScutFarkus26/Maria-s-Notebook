@@ -56,7 +56,7 @@ struct MCPPresentationOutcomeToolsTests {
                             detail: "Checkerboard: three two-digit problems")
             ])
         ])
-        #expect(output.contains("Decisions: Ora Levi — offer practice; Etty Klein — specific follow-up work."))
+        #expect(output.contains("Outcomes: Ora Levi — practice; Etty Klein — follow up work."))
         #expect(output.contains("2 work item(s) created."))
 
         let assignment = try #require(presentations(in: context).first)
@@ -135,7 +135,7 @@ struct MCPPresentationOutcomeToolsTests {
                 "lesson": .string("Bead Frame"),
                 "student_names": .array([.string("Ora")]),
                 "student_observations": .array([
-                    observation("Ora", "Fine.", followUp: "mastered")
+                    observation("Ora", "Fine.", followUp: "nearly_there")
                 ])
             ])
         }
