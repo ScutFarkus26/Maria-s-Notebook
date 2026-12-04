@@ -134,6 +134,7 @@ A per-subject screen of strands with who asked (the existing mark ready) and a P
 - [x] Step 1: pages where you teach, Print (a27315581 onward; iOS, Assistant and Mac builds, 162 targeted tests in 20 suites pass; the print UI and the side panel weren't tried on a device; not pushed)
 - [x] Step 2: library checks, find_lessons prerequisites (checks, prerequisites and the always-there print button built and tested 2026-12-04; strand rename carry-over moved into Step 3, where strand ids make it hold)
 - [x] Step 3: strands as real records (schema 26, backup 48; ca9b2d958, 61dd39f0c and the take-back fix after them; 938 targeted tests in 161 suites pass on the last commit (backup, migration, strands, order, Class Grid, map, MCP, Up next); iOS, Assistant and Mac builds clean; no screen looked at; CloudKit Development schema run and Production deploy still to do)
+- [ ] Step 3 review fixes (cold review 2026-12-04): rename only takes lessons still filed under the strand; rename refuses a name that exists as lesson text; strand twins folded after every import; one set of picks per child and subject after import and restore; an empty or renamed pick falls back
 - [ ] Step 3b: safe clean-up tools (`library_census`, compare, rehearsal on a copy from a backup, `merge_lessons` with undo list and link forwarding) and a census-before-and-after test of the Step 3 migration
 - [ ] Step 4: retire pages slot, album matcher, AI planner, Parsha in the library
 - [ ] Step 5: library screen
