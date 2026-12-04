@@ -82,7 +82,9 @@ nonisolated extension DataCleanupService {
         var byKey: [String: [NSManagedObjectID]] = [:]
         for row in rows {
             guard let objectID = row["objectID"] as? NSManagedObjectID,
-                  LessonRepository.participatesInNameUniqueness(parshaKey: row["parshaKey"] as? String)
+                  LessonRepository.participatesInNameUniqueness(
+                      parshaKey: row["parshaKey"] as? String, sequence: row["sequence"] as? String
+                  )
             else { continue }
             let key = LessonRepository.nameKey(
                 name: row["name"] as? String ?? "",

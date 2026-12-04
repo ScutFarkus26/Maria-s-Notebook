@@ -194,11 +194,15 @@ nonisolated enum StrandService {
         case emptyName
         /// Another strand in the area already has the name.
         case nameTaken(String)
+        /// The strand merged-away lessons are kept in (`LessonRetirement`):
+        /// renaming it, or another strand to its name, would show or hide lessons.
+        case reserved
 
         var errorDescription: String? {
             switch self {
             case .emptyName: "A strand needs a name."
             case .nameTaken(let name): "\(name) is already a strand in this area. Choose a different name."
+            case .reserved: "That name is kept for lessons merged into others. Choose a different name."
             }
         }
     }
@@ -216,6 +220,9 @@ nonisolated enum StrandService {
         guard let context = strand.managedObjectContext, let id = strand.id?.uuidString else { return 0 }
         let name = newName.trimmed()
         guard let newKey = key(area: strand.area, name: name) else { throw .emptyName }
+        if LessonRetirement.isRetiredSequence(name) || LessonRetirement.isRetiredSequence(strand.name) {
+            throw .reserved
+        }
         let oldName = strand.name
         let oldKey = key(of: strand)
         if newKey != oldKey,

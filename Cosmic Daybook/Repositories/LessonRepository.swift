@@ -78,15 +78,18 @@ struct LessonRepository: SavingRepository {
     }
 
     /// Whether a lesson takes part in the name-uniqueness rule. Parsha lessons
-    /// are keyed by week, not name, so they are left out on both sides.
+    /// are keyed by week, not name, so they are left out on both sides. So are
+    /// lessons merged into another (`isRetired`): two twins retired under one
+    /// area share a name in its reserved sub-area, and the same-name fold
+    /// would otherwise delete one of them.
     nonisolated static func participatesInNameUniqueness(_ lesson: CDLesson) -> Bool {
-        participatesInNameUniqueness(parshaKey: lesson.parshaKey)
+        participatesInNameUniqueness(parshaKey: lesson.parshaKey, sequence: lesson.sequence)
     }
 
-    /// The same rule on the raw column, for callers that read `parshaKey`
-    /// without materialising the lesson.
-    nonisolated static func participatesInNameUniqueness(parshaKey: String?) -> Bool {
-        (parshaKey ?? "").trimmed().isEmpty
+    /// The same rule on the raw columns, for callers that read `parshaKey`
+    /// and `sequence` without materialising the lesson.
+    nonisolated static func participatesInNameUniqueness(parshaKey: String?, sequence: String?) -> Bool {
+        (parshaKey ?? "").trimmed().isEmpty && !LessonRetirement.isRetiredSequence(sequence ?? "")
     }
 
     /// The lesson already filed under `name` in this sub-area, if any.

@@ -219,7 +219,8 @@ private struct UpNextStrandSwitches: View {
         let strands = StrandService.fetchAll(in: viewContext).sorted {
             ($0.area.lowercased(), $0.orderIndex, $0.name) < ($1.area.lowercased(), $1.orderIndex, $1.name)
         }
-        for strand in strands {
+        // The strand merged-away lessons are kept in is never planned (`LessonRetirement`).
+        for strand in strands where !LessonRetirement.isRetiredSequence(strand.name) {
             guard let subject = UpNextSubject.strandSubject(forArea: strand.area) else { continue }
             grouped[subject, default: []].append(
                 Row(id: strand.objectID, name: strand.name, area: strand.area, isWholeClass: strand.wholeClassForNow)

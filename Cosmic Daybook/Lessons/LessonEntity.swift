@@ -125,11 +125,16 @@ nonisolated extension CDLesson {
 
 nonisolated extension CDLesson {
     /// Whether the lesson can be given to a child: false for a note for the
-    /// guide (`isTeacherNote`), which no record, plan or picker offers.
-    var isGivable: Bool { !isTeacherNote }
+    /// guide (`isTeacherNote`) and for a lesson merged into another
+    /// (`isRetired`), which no record, plan or picker offers.
+    var isGivable: Bool { !isTeacherNote && !isRetired }
 
     /// Lessons that can be given (`isGivable`), for a fetch request.
-    static var givablePredicate: NSPredicate { NSPredicate(format: "isTeacherNote == NO") }
+    static var givablePredicate: NSPredicate {
+        NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "isTeacherNote == NO"), LessonRetirement.notRetiredPredicate
+        ])
+    }
 
     var source: LessonSource {
         get { LessonSource(rawValue: sourceRaw) ?? .album }
@@ -191,11 +196,14 @@ nonisolated extension CDLesson {
         }
     }
 
-    /// Fetches every lesson linked into the given album, in page order.
+    /// Fetches every lesson linked into the given album, in page order; a
+    /// lesson merged into another (`isRetired`) is left out.
     static func lessonsInAlbum(_ albumID: String,
                                context: NSManagedObjectContext) -> [CDLesson] {
         let req = CDFetchRequest(CDLesson.self)
-        req.predicate = NSPredicate(format: "albumID == %@", albumID)
+        req.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "albumID == %@", albumID), LessonRetirement.notRetiredPredicate
+        ])
         req.sortDescriptors = [NSSortDescriptor(keyPath: \CDLesson.albumPageIndex, ascending: true)]
         return context.safeFetch(req)
     }
@@ -288,10 +296,13 @@ nonisolated extension CDLesson {
         return ctx.object(CDLesson.self, id: uuid)
     }
 
-    /// Fetches all lessons tagged to the given parsha key, sorted by name.
+    /// Fetches all lessons tagged to the given parsha key, sorted by name; a
+    /// lesson merged into another (`isRetired`) is left out.
     static func lessonsForParsha(_ key: String, context: NSManagedObjectContext) -> [CDLesson] {
         let req = CDFetchRequest(CDLesson.self)
-        req.predicate = NSPredicate(format: "parshaKey == %@", key)
+        req.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "parshaKey == %@", key), LessonRetirement.notRetiredPredicate
+        ])
         req.sortDescriptors = [NSSortDescriptor(keyPath: \CDLesson.name, ascending: true)]
         return context.safeFetch(req)
     }
@@ -299,7 +310,9 @@ nonisolated extension CDLesson {
     /// Returns lesson counts grouped by parshaKey across all lessons that are tagged.
     static func parshaLessonCounts(context: NSManagedObjectContext) -> [String: Int] {
         let req = CDFetchRequest(CDLesson.self)
-        req.predicate = NSPredicate(format: "parshaKey != nil AND parshaKey != %@", "")
+        req.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "parshaKey != nil AND parshaKey != %@", ""), LessonRetirement.notRetiredPredicate
+        ])
         let tagged: [CDLesson] = context.safeFetch(req)
         var counts: [String: Int] = [:]
         for lesson in tagged {

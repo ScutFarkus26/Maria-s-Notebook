@@ -65,7 +65,7 @@ extension MCPNotebookTools {
 
         let matches = modelContext.safeFetch(CDFetchRequest(CDLesson.self))
             .compactMap { lesson -> (lesson: CDLesson, rank: Int)? in
-                guard let rank = matchRank(of: lesson, against: token) else { return nil }
+                guard !lesson.isRetired, let rank = matchRank(of: lesson, against: token) else { return nil }
                 return (lesson, rank)
             }
             .sorted {
@@ -144,7 +144,11 @@ extension MCPNotebookTools {
                 } else {
                     modelContext.object(CDLesson.self, id: id)
                 }
-                guard let lesson = match else {
+                guard let lesson = match, !lesson.isRetired else {
+                    // A lesson merged into another is never recorded or planned again.
+                    if let retired = match ?? modelContext.object(CDLesson.self, id: id), retired.isRetired {
+                        throw MCPToolError(MCPNotebookTools.mergedLessonMessage(retired))
+                    }
                     throw MCPToolError("No lesson with id \(reference) was found.")
                 }
                 return lesson
@@ -172,13 +176,25 @@ extension MCPNotebookTools {
             )
         }
 
+        /// The lesson table, less the lessons merged into another (`isRetired`):
+        /// a retired twin left in it would make every name its kept twin
+        /// answers to ambiguous.
         private func loadTable() -> [CDLesson] {
             if let table { return table }
-            let lessons = modelContext.safeFetch(CDFetchRequest(CDLesson.self))
+            let lessons = modelContext.safeFetch(CDFetchRequest(CDLesson.self)).filter { !$0.isRetired }
             table = lessons
             tableReads += 1
             return lessons
         }
+    }
+
+    /// What a tool says when it is handed a lesson merged into another: the
+    /// lesson to use instead.
+    static func mergedLessonMessage(_ retired: CDLesson) -> String {
+        guard let kept = LessonRetirement.destination(of: retired), kept !== retired else {
+            return "\(retired.name) was merged into another lesson and is no longer used."
+        }
+        return "\(retired.name) was merged into \(describeLesson(kept)). Use that lesson."
     }
 
     private static func ambiguityMessage(reference: String, candidates: [CDLesson]) -> String {

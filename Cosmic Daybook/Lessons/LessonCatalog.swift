@@ -11,7 +11,9 @@ import Foundation
 /// rows are the managed objects themselves.
 ///
 /// `all` is every row in curriculum order (area, sequence, order in sequence,
-/// name). Rows are not de-duplicated: no lesson view did, and `byID` keeps the
+/// name) but the lessons merged into another (`CDLesson.isRetired`), which no
+/// list shows; `byID` still finds them, so an old record or link that names
+/// one resolves. Rows are not de-duplicated: no lesson view did, and `byID` keeps the
 /// first row per ID the way each view's `uniquingKeysWith: { first, _ in first }`
 /// dictionary did. `lessons(area:sequence:)` matches the way the presentation
 /// views did — trimmed, case-insensitive — and returns the sequence in
@@ -131,7 +133,7 @@ final class LessonCatalog {
     /// their next read.
     private func refresh() {
         let rows = table.objects
-        all = rows
+        all = rows.filter { !$0.isRetired }
         byID = Dictionary(
             rows.compactMap { lesson in lesson.id.map { ($0, lesson) } },
             uniquingKeysWith: { first, _ in first }

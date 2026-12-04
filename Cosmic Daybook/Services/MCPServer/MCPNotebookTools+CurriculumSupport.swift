@@ -32,7 +32,9 @@ extension MCPNotebookTools {
     }
 
     static func allCurriculumLessons(in modelContext: NSManagedObjectContext) -> [CDLesson] {
-        modelContext.safeFetch(CDFetchRequest(CDLesson.self))
+        // A lesson merged into another (`isRetired`) is in no area listing and
+        // answers to no name (plan "Library clean-up, safely").
+        modelContext.safeFetch(CDFetchRequest(CDLesson.self)).filter { !$0.isRetired }
     }
 
     /// The top-level areas, in the order the scope map shows them.

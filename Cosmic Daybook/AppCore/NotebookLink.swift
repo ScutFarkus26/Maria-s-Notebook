@@ -5,10 +5,12 @@
 //
 // A link only opens: it never changes data. Anything malformed, of a kind
 // this doesn't know, or naming an id that isn't in this notebook opens
-// nothing and is logged. The main window receives it beside Handoff
-// (`HandoffContinuationModifier`), and once the window's screen is up the
-// screen looks the id up (`RootView.openLinkInThisWindow`) and opens it
-// through the same route a Handoff takes.
+// nothing and is logged. A link to a lesson merged into another opens the
+// one it was merged into (`LessonRetirement.destination`). The main window
+// receives it beside Handoff (`HandoffContinuationModifier`), and once the
+// window's screen is up the screen looks the id up
+// (`RootView.openLinkInThisWindow`) and opens it through the same route a
+// Handoff takes.
 
 import CoreData
 import Foundation
@@ -89,7 +91,11 @@ nonisolated enum NotebookLink {
         case .student(let id):
             return studentExists(id, in: context) ? .handoff(.student(id)) : nil
         case .lesson(let id):
-            return context.object(CDLesson.self, id: id) != nil ? .handoff(.lesson(id)) : nil
+            // A lesson merged into another (plan "Library clean-up, safely")
+            // opens the one it was merged into, so a Tide row's old link still lands.
+            guard let lesson = context.object(CDLesson.self, id: id) else { return nil }
+            let destination = LessonRetirement.destination(of: lesson) ?? lesson
+            return .handoff(.lesson(destination.id ?? id))
         case .followUp(let id):
             return followUpLanding(id, in: context)
         }

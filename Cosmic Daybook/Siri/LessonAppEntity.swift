@@ -77,10 +77,14 @@ struct LessonEntityQuery: EntityStringQuery {
     func entities(matching string: String) async throws -> [LessonEntity] {
         let context = try await AppBootstrapping.sharedCoreDataStackForIntent().viewContext
         let request = CDFetchRequest(CDLesson.self)
-        request.predicate = NSPredicate(
-            format: "name CONTAINS[cd] %@ OR area CONTAINS[cd] %@ OR sequence CONTAINS[cd] %@",
-            string, string, string
-        )
+        // A lesson merged into another (`isRetired`) is never offered.
+        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(
+                format: "name CONTAINS[cd] %@ OR area CONTAINS[cd] %@ OR sequence CONTAINS[cd] %@",
+                string, string, string
+            ),
+            LessonRetirement.notRetiredPredicate
+        ])
         request.sortDescriptors = [NSSortDescriptor(keyPath: \CDLesson.name, ascending: true)]
         request.fetchLimit = 50
         return context.safeFetch(request).compactMap { LessonEntity(lesson: $0) }
@@ -90,6 +94,7 @@ struct LessonEntityQuery: EntityStringQuery {
     func suggestedEntities() async throws -> [LessonEntity] {
         let context = try await AppBootstrapping.sharedCoreDataStackForIntent().viewContext
         let request = CDFetchRequest(CDLesson.self)
+        request.predicate = LessonRetirement.notRetiredPredicate
         request.sortDescriptors = [NSSortDescriptor(keyPath: \CDLesson.name, ascending: true)]
         request.fetchLimit = 100
         return context.safeFetch(request).compactMap { LessonEntity(lesson: $0) }
