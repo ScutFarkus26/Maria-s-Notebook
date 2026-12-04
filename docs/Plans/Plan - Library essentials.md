@@ -116,6 +116,7 @@ A per-subject screen of strands with who asked (the existing mark ready) and a P
 - [x] Step 1: pages where you teach, Print (a27315581 onward; iOS, Assistant and Mac builds, 162 targeted tests in 20 suites pass; the print UI and the side panel weren't tried on a device; not pushed)
 - [x] Step 2: library checks, find_lessons prerequisites (checks, prerequisites and the always-there print button built and tested 2026-12-04; strand rename carry-over moved into Step 3, where strand ids make it hold)
 - [ ] Step 3: strands as real records (schema 26, backup 48)
+- [ ] Step 3b: safe clean-up tools (`library_census`, compare, rehearsal on a copy from a backup, `merge_lessons` with undo list and link forwarding) and a census-before-and-after test of the Step 3 migration
 - [ ] Step 4: retire pages slot, album matcher, AI planner, Parsha in the library
 - [ ] Step 5: library screen
 - [ ] Step 6: cultural strands children ask for
