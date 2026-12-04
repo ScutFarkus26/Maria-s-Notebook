@@ -33,11 +33,6 @@ extension StudentsView {
         .toolbar {
             ToolbarItem(placement: .primaryAction) { addStudentMenu }
         }
-        .overlay {
-            ParsingOverlay(isParsing: $isParsing) {
-                parsingTask?.cancel()
-            }
-        }
     }
 
     private func macSubtitle(_ snapshot: RosterSnapshot) -> String {

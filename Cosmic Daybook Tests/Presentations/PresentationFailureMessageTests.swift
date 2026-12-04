@@ -39,10 +39,7 @@ struct PresentationFailureMessageTests {
         StudentDocumentFileStorage.StudentDocumentError.sourceMissing,
         StudentDocumentFileStorage.StudentDocumentError.writeFailed(
             underlying: CocoaError(.fileWriteOutOfSpace, userInfo: [NSFilePathErrorKey: "/Users/x/Student Files"])
-        ),
-        StudentCSVImporter.ImportError.cantOpen,
-        StudentCSVImporter.ImportError.unreadableText,
-        StudentCSVImporter.ImportError.needsMapping
+        )
     ]
 
     /// Words and marks that only ever come from raw errors or developer labels.

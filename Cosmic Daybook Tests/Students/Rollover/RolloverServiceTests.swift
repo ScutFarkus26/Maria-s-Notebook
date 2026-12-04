@@ -228,14 +228,4 @@ struct FormerStudentRosterTests {
         #expect(!LevelFilter.adolescent.matches(.upper))
         #expect(LevelFilter.all.matches(.adolescent))
     }
-
-    @Test("CSV level parsing accepts adolescent synonyms")
-    func parseLevelAdolescent() {
-        #expect(StudentCSVImporter.parseLevel(from: "Adolescent") == .adolescent)
-        #expect(StudentCSVImporter.parseLevel(from: "adol") == .adolescent)
-        #expect(StudentCSVImporter.parseLevel(from: "12-15") == .adolescent)
-        #expect(StudentCSVImporter.parseLevel(from: "Erdkinder") == .adolescent)
-        #expect(StudentCSVImporter.parseLevel(from: "lower el") == .lower)
-        #expect(StudentCSVImporter.parseLevel(from: "nonsense") == nil)
-    }
 }

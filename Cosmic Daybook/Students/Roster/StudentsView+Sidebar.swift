@@ -22,11 +22,6 @@ extension StudentsView {
                 }
             }
             .toolbar { sidebarToolbar }
-            .overlay {
-                ParsingOverlay(isParsing: $isParsing) {
-                    parsingTask?.cancel()
-                }
-            }
             .background {
                 // Keeps ⌘N working regardless of whether the add menu is open.
                 Button("") { showingAddStudent = true }

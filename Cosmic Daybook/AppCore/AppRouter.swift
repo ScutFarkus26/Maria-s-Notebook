@@ -22,14 +22,12 @@ final class AppRouter {
     enum NavigationDestination: Identifiable, Equatable {
         case newLesson(defaultArea: String?, defaultSequence: String?)
         case newStudent
-        case importStudents
         case openStudentDetail(UUID)
         
         var id: String {
             switch self {
             case .newLesson: return "newLesson"
             case .newStudent: return "newStudent"
-            case .importStudents: return "importStudents"
             case .openStudentDetail(let id): return "openStudentDetail_\(id.uuidString)"
             }
         }
@@ -40,7 +38,7 @@ final class AppRouter {
         var answeringSection: RootView.NavigationItem? {
             switch self {
             case .newLesson: return .lessons
-            case .newStudent, .importStudents: return .students
+            case .newStudent: return .students
             case .openStudentDetail:
                 #if os(macOS)
                 return nil
@@ -178,12 +176,6 @@ final class AppRouter {
     /// Students next appeared, when the sheet popped up out of nowhere.
     func requestNewStudent() {
         navigationDestination = .newStudent
-        selectedNavItem = .students
-    }
-
-    /// Opens Students with its file importer.
-    func requestImportStudents() {
-        navigationDestination = .importStudents
         selectedNavItem = .students
     }
     
