@@ -33,10 +33,10 @@ extension AssistantAttendanceView {
             Button {
                 showingClassroom = true
             } label: {
-                Label("Classroom", systemImage: "person.crop.circle")
+                Label(AssistantClassroomSheet.title, systemImage: AssistantClassroomSheet.buttonImage)
                     .labelStyle(.iconOnly)
             }
-            .accessibilityHint("Your guide, what the tiles mean, your name, and leaving the classroom")
+            .accessibilityHint(AssistantClassroomSheet.buttonHint)
         }
     }
 

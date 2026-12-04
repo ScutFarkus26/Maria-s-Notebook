@@ -17,7 +17,13 @@ enum AttendanceStatus: String, Codable, CaseIterable, Sendable {
     var displayName: String {
         switch self {
         case .unmarked: return "Unmarked"
+        // The Daybook Assistant says Here, as its count line does ("20
+        // here"); the notebook keeps Present (Assistant audit 2026-12-04, item 7).
+        #if ASSISTANT_APP
+        case .present: return "Here"
+        #else
         case .present: return "Present"
+        #endif
         case .absent: return "Absent"
         case .tardy: return "Late"
         case .leftEarly: return "Left Early"

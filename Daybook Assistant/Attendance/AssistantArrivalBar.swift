@@ -71,7 +71,14 @@ struct AssistantArrivalBar: View {
         VStack(spacing: 6) {
             if viewModel.dayOff == nil, !viewModel.rows.isEmpty {
                 let showsControl = showsArrivalControl && !emailClosesArrival
-                if showsControl {
+                if let undo, viewModel.canMark {
+                    // The Undo's own full-width line, in the big button's
+                    // place; the Late capsule comes back once it goes.
+                    undoRow(undo)
+                } else if showsControl, bigCloseAndSend {
+                    if hasBarLine { barLine }
+                    closeAndSendButton
+                } else if showsControl {
                     rowLayout {
                         // The button takes its width first; the line gets
                         // what's left, so it knows when to shorten.
@@ -88,6 +95,7 @@ struct AssistantArrivalBar: View {
             }
             AssistantFrontDeskRow(
                 viewModel: viewModel,
+                primaryTaken: primaryTaken,
                 onSend: onEmailFrontDesk,
                 onCloseAndSend: {
                     emailAfterClose = true
@@ -193,37 +201,33 @@ struct AssistantArrivalBar: View {
 
     /// Whether `barLine` has anything to say.
     private var hasBarLine: Bool {
-        (undo != nil && viewModel.canMark) || welcomeLine != nil
-            || (finishedLine != nil && viewModel.unmarkedCount == 0)
+        welcomeLine != nil || (finishedLine != nil && viewModel.unmarkedCount == 0)
     }
 
-    /// The Undo, a welcome back, or everyone being marked; nothing otherwise.
+    /// The bar's big button place is taken here (the Undo's line, or Close
+    /// Arrival & Send), so the rows below keep their actions small.
+    private var primaryTaken: Bool {
+        guard viewModel.dayOff == nil, !viewModel.rows.isEmpty else { return false }
+        if undo != nil, viewModel.canMark { return true }
+        return showsArrivalControl && !emailClosesArrival && bigCloseAndSend
+    }
+
+    /// Close Arrival & Send is the next thing to do: one big button
+    /// (Assistant audit 2026-12-04, item 2). A plain Close Arrival stays the
+    /// small capsule: it sends nothing.
+    private var bigCloseAndSend: Bool { viewModel.phase == .arrival && sendsOnClose }
+
+    private var closeAndSendButton: some View {
+        AssistantPrimaryButton("Close Arrival & Send", systemImage: "paperplane.fill") {
+            if unmarkedNames.isEmpty { closeArrival() } else { confirmingClose = true }
+        }
+        .accessibilityHint("Asks before marking everyone not here yet absent, then sends the class to ParentLocker")
+    }
+
+    /// A welcome back, or everyone being marked; nothing otherwise.
     private var barLine: some View {
         Group {
-            if let undo, viewModel.canMark {
-                HStack(spacing: 12) {
-                    Text("Marked \(undo.count) absent")
-                    Button("Undo") {
-                        // A send taken to run since the bar last drew: it's
-                        // no Undo's to stop now (review of the 2026-11-05 fixes, W6).
-                        guard undoTappable else { return }
-                        let undone = withAnimation(.smooth(duration: 0.3)) {
-                            let undone = viewModel.returnToArrival(undo: true)
-                            self.undo = nil
-                            return undone
-                        }
-                        // Only an Undo that went through stops the send: on a
-                        // day the guide locked meanwhile the absences stand,
-                        // and the send was gone until his backstop (#24).
-                        if undone, undo.stopsSend { bootstrapper.parentLockerForScreens?.cancelCloseArrivalSend() }
-                    }
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.tint)
-                    .disabled(!undoTappable)
-                }
-                .minimumScaleFactor(0.8)
-                .transition(.opacity)
-            } else if let welcomeLine {
+            if let welcomeLine {
                 Label(welcomeLine, systemImage: "hand.wave.fill")
                     .foregroundStyle(.primary)
                     .fontWeight(.medium)
@@ -240,36 +244,8 @@ struct AssistantArrivalBar: View {
         .font(.footnote)
         .foregroundStyle(.secondary)
         .lineLimit(1)
-        .animation(.smooth(duration: 0.3), value: undo?.id)
         .animation(.smooth(duration: 0.3), value: finishedLine)
         .animation(.smooth(duration: 0.3), value: welcomeLine)
-    }
-
-    /// The class filling up along the bar's top edge: green for here, purple
-    /// for left early, gray for absent, nothing yet for the rest.
-    @ViewBuilder
-    private var fillLine: some View {
-        let rows = viewModel.rows
-        if viewModel.dayOff == nil, !rows.isEmpty {
-            let here = rows.count(where: \.isInRoom)
-            let gone = rows.count { $0.status == .leftEarly }
-            let away = rows.count { $0.status == .absent }
-            GeometryReader { proxy in
-                let unit = proxy.size.width / CGFloat(rows.count)
-                HStack(spacing: 0) {
-                    Rectangle().fill(Color.green).frame(width: unit * CGFloat(here))
-                    Rectangle().fill(Color.purple).frame(width: unit * CGFloat(gone))
-                    Rectangle().fill(Color(.tertiaryLabel)).frame(width: unit * CGFloat(away))
-                    Spacer(minLength: 0)
-                }
-            }
-            .frame(height: 3)
-            .animation(.smooth(duration: 0.35), value: here)
-            .animation(.smooth(duration: 0.35), value: gone)
-            .animation(.smooth(duration: 0.35), value: away)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
     }
 
     /// Close Arrival while anyone's unmarked, or after Reopen Arrival while
@@ -313,7 +289,12 @@ struct AssistantArrivalBar: View {
                         }
                     }
                 } label: {
-                    Label("Late", systemImage: "clock.fill")
+                    HStack(spacing: 4) {
+                        Label("Late", systemImage: "clock.fill")
+                        Image(systemName: "chevron.down")
+                            .font(.caption2.weight(.bold))
+                            .accessibilityHidden(true)
+                    }
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)

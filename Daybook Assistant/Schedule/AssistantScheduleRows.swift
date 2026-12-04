@@ -174,7 +174,7 @@ enum AssistantScheduleRows {
         }
     }
 
-    /// "Danny's turn", "Mr. Cohen's turn", or "Morah Devora is out".
+    /// "With Danny", "With Mr. Cohen", or "Morah Devora is out".
     private static func teacherLine(_ block: ScheduleDay.Block, day: ScheduleDay, names: Names) -> String? {
         let teacher: String
         if let laneID = block.teacherLaneID, let lane = day.lane(laneID) {
@@ -183,7 +183,7 @@ enum AssistantScheduleRows {
             teacher = block.values.teacherName.trimmed()
         }
         guard !teacher.isEmpty else { return nil }
-        return block.teacherIsOut ? "\(teacher) is out" : "\(possessive(teacher)) turn"
+        return block.teacherIsOut ? "\(teacher) is out" : "With \(teacher)"
     }
 
     private static func noteText(_ block: ScheduleDay.Block) -> String? {

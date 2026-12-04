@@ -74,7 +74,7 @@ extension AttendanceTile {
     /// that holding changes the mark.
     static func voiceOverHint(tapTarget: AttendanceStatus?, reason: String) -> String {
         switch tapTarget {
-        case .present: return "Double tap to mark present"
+        case .present: return "Double tap to mark \(AttendanceStatus.present.displayName.lowercased())"
         case .tardy: return "Double tap to mark late"
         case .absent: return "Double tap to mark absent again"
         case .unmarked: return "Double tap to clear the mark"

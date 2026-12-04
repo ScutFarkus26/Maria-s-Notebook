@@ -20,8 +20,35 @@ extension AssistantBootstrapper {
         let sync = ParentLockerSync(context: stack.viewContext) { context, created in
             AssistantSave.save(context, container: container, created: created)
         }
+        // Before start: a launch the morning after drops yesterday's owed send in `start`.
+        let context = stack.viewContext
+        sync.onUnsentDayDropped = { day in
+            let sent = AttendanceEmailLog.channels(on: day, in: context)
+                .contains(AttendanceSendMethod.parentLocker.rawValue)
+            ParentLockerNudge.recordMissedDay(day, hadSend: sent)
+        }
         sync.start(watching: stack.viewContext)
         parentLocker = sync
+        followParentLockerForNudge(sync)
+    }
+
+    /// Brings the reminders (the ParentLocker nudge among them) up to date
+    /// whenever the sync's state moves: a send going, failing, waiting for a
+    /// sign-in, or its Undo. A send that lands with the phone locked, in its
+    /// background window, takes the nudge away then.
+    private func followParentLockerForNudge(_ sync: ParentLockerSync) {
+        withObservationTracking {
+            _ = sync.status
+            _ = sync.awaitsSignIn
+            _ = sync.closeArrivalSendUnsent
+            _ = sync.undoEndsAt
+        } onChange: { [weak self, weak sync] in
+            Task { @MainActor in
+                guard let self, let sync, self.parentLocker === sync else { return }
+                self.pickupRemindersMayHaveChanged()
+                self.followParentLockerForNudge(sync)
+            }
+        }
     }
 
     /// How long a rebuild waits for a ParentLocker send under way.

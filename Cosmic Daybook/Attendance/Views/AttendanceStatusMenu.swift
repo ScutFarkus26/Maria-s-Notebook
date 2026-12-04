@@ -62,7 +62,7 @@ struct AttendanceStatusMenu: View {
         }
         if let onPickup {
             Button(
-                leavesAt == nil ? "Leaving Early…" : "Change Pickup Time…",
+                leavesAt == nil ? Self.setPickupTitle : "Change Pickup Time…",
                 systemImage: "figure.walk.departure",
                 action: onPickup
             )
@@ -97,6 +97,17 @@ struct AttendanceStatusMenu: View {
     }
 
     /// A status's glyph in the menu.
+    /// The menu's way to a pickup time: "Set Pickup Time…" in the Daybook
+    /// Assistant, which calls the feature its pickup time everywhere
+    /// (Assistant audit 2026-12-04, item 7); the notebook keeps its own words.
+    static var setPickupTitle: String {
+        #if ASSISTANT_APP
+        "Set Pickup Time…"
+        #else
+        "Leaving Early…"
+        #endif
+    }
+
     static func glyph(_ status: AttendanceStatus) -> String {
         switch status {
         case .unmarked: return "circle.dashed"

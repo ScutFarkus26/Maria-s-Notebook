@@ -71,6 +71,31 @@ extension ParentLockerSync {
             || !importedChildren.isEmpty || earlyLocalDue != nil
     }
 
+    /// This device still owes ParentLocker today's class or a change to it,
+    /// once arrival has closed: a whole-class send of its own (Close Arrival &
+    /// Send, Send Now, one owed after failing; waiting, waiting for a sign-in,
+    /// or to retry), or a change of its own made since. Not the guide's
+    /// backstop, changes synced in (their own device sends them), nor marks
+    /// made before arrival closed, which nothing owes yet. The Assistant's
+    /// "hasn't reached ParentLocker yet" nudge follows it.
+    var owesSendToday: Bool {
+        guard !isStopped, let owedDay, isToday(owedDay) else { return false }
+        return owesSendForOwedDay
+    }
+
+    /// `owesSendToday` for the owed day, whichever day it is.
+    var owesSendForOwedDay: Bool {
+        // The guide's backstops (after arrival closed, after the due time) are his device's to send.
+        let guides: Set<ParentLockerJob.Reason> = [.backstop, .deadline]
+        guard let owedDay else { return false }
+        func owes(_ job: ParentLockerJob?) -> Bool {
+            guard let job else { return false }
+            return !guides.contains(job.reason) && !job.preview && isSameDay(job.day, owedDay)
+        }
+        if let wholeClass, wholeClass.reason != .backstop { return true }
+        return owes(retry?.job) || owes(runningJob) || !localChanges.isEmpty
+    }
+
     /// Today's whole-class send still owed, as what's owed keeps it: waiting,
     /// waiting to retry, or under way, so a mark made during a run or a
     /// retry's wait doesn't write it off (bug hunt 2026-11-05 #2). Today's

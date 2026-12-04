@@ -159,7 +159,7 @@ struct AssistantScheduleTests: AssistantScheduleFixture {
         // mixed lessons are With rows by half.
         let humanities = try #require(tab.rows.first { $0.title == "Humanities" })
         #expect(humanities.laneName == "Adolescent room")
-        #expect(humanities.teacher == "Danny's turn")
+        #expect(humanities.teacher == "With Danny")
         #expect(humanities.children == ["Noah L", "Tamar R"])
         let with = tab.rows.filter { $0.kind == .withGuide }
         #expect(with.map(\.title) == ["With Danny", "With Danny"])

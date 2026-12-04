@@ -139,10 +139,10 @@ struct AssistantScheduleView: View {
             Button {
                 showingClassroom = true
             } label: {
-                Label("Classroom", systemImage: "person.crop.circle")
+                Label(AssistantClassroomSheet.title, systemImage: AssistantClassroomSheet.buttonImage)
                     .labelStyle(.iconOnly)
             }
-            .accessibilityHint("Your guide, your name, and leaving the classroom")
+            .accessibilityHint(AssistantClassroomSheet.buttonHint)
         }
     }
 

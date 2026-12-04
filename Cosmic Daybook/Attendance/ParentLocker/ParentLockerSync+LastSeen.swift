@@ -210,7 +210,11 @@ extension ParentLockerSync {
     /// wrote come back too (review of the 2026-11-05 fixes, E5, W3).
     func loadOwed() {
         guard let saved = dependencies.unsent.load() else { return }
-        guard saved.day == AppCalendar.dayID(today) else { return dependencies.unsent.save(nil) }
+        guard saved.day == AppCalendar.dayID(today) else {
+            // An earlier day's send still owed at the last launch never went.
+            if let day = saved.owedDayStart, saved.owedASend { onUnsentDayDropped?(day) }
+            return dependencies.unsent.save(nil)
+        }
         owedDay = today
         catchUpChildren = saved.children
         arrivalClosedHere = saved.arrivalClosed
@@ -307,4 +311,19 @@ extension ParentLockerSync {
         }
         return (unfinished, refused)
     }
+}
+
+// MARK: - A day dropped with a send still owed
+
+extension ParentLockerUnsent {
+
+    /// The start of `day`, read back from its `AppCalendar.dayID`.
+    var owedDayStart: Date? {
+        guard day.hasPrefix("day_"), let seconds = Int(day.dropFirst(4)) else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(seconds))
+    }
+
+    /// A send was still owed: a whole-class one, or changes made after this
+    /// device closed arrival (changes from before arrival closed owe nothing yet).
+    var owedASend: Bool { wholeClass || (arrivalClosed && !children.isEmpty) }
 }

@@ -10,7 +10,7 @@ struct EarlyPickupReminderRows: View {
     @AppStorage(EarlyPickupReminder.leadKey) private var lead = EarlyPickupReminder.defaultLeadMinutes
 
     var body: some View {
-        Toggle("Early pickup reminder", isOn: $isOn)
+        Toggle("Pickup time reminder", isOn: $isOn)
             .task(id: "\(isOn)|\(lead)") {
                 guard let context else { return }
                 // After setup's Not Now, opening Classroom doesn't ask iOS

@@ -46,8 +46,8 @@ struct AssistantTileKey: View {
                 )
                 entry(.present, note: true, "Note", "Someone left a note about the day. Hold the tile to read it.")
                 entry(
-                    .present, pickup: true, "Leaving early",
-                    "Being picked up early today. Hold the tile to see when; mark Left Early when they go."
+                    .present, pickup: true, "Pickup time",
+                    "Being picked up early today. The tile shows when; mark Left Early when they go."
                 )
             }
 

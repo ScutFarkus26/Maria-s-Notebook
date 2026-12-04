@@ -188,6 +188,6 @@ struct AssistantTileHintTests {
         #expect(!withPeriod.contains(".."))
         // A tap that marks says so, whatever the reason line.
         #expect(AttendanceTile.voiceOverHint(tapTarget: .present, reason: "Absences only")
-            == "Double tap to mark present")
+            == "Double tap to mark here")
     }
 }

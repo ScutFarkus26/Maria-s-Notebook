@@ -272,13 +272,12 @@ struct AssistantAttendanceView: View {
     @ViewBuilder
     private func content(_ viewModel: AssistantAttendanceViewModel) -> some View {
         if let dayOff = viewModel.dayOff {
-            AssistantDayOffView(dayOff: dayOff, isToday: viewModel.isToday) { viewModel.load() }
-                .background { AssistantBackdrop(isToday: viewModel.isToday, isLate: false, date: viewModel.date) }
+            dayOffView(dayOff, viewModel: viewModel)
         } else if viewModel.rows.isEmpty, bootstrapper.removedFromClass {
             AssistantRemovedFromClassView()
         } else if viewModel.rows.isEmpty {
             ContentUnavailableView {
-                Label("No students yet", systemImage: "person.3")
+                Label("No children yet", systemImage: "person.3")
             } description: {
                 Text("The class list downloads from iCloud. It can take a minute after you join.")
             } actions: {
