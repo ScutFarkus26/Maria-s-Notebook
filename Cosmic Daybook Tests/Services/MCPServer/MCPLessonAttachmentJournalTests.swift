@@ -44,9 +44,11 @@ struct MCPLessonAttachmentJournalTests {
         let source = try fixture.write(LessonFileToolFixture.pdf(0.1), named: "circle.pdf")
         let path = source.path
 
-        // Attach (journaled), the same title again (refused), the same bytes (no-op).
+        // Attach (journaled), the same title with replace_existing false (refused), the same bytes (no-op).
         #expect(try await send("attach_file_to_lesson", ["lesson": lessonID, "path": path], to: handler) == false)
-        #expect(try await send("attach_file_to_lesson", ["lesson": lessonID, "path": path], to: handler) == true)
+        #expect(try await send(
+            "attach_file_to_lesson", ["lesson": lessonID, "path": path, "replace_existing": false], to: handler
+        ) == true)
         #expect(try await send(
             "attach_file_to_lesson", ["lesson": lessonID, "path": path, "replace_existing": true], to: handler
         ) == false)

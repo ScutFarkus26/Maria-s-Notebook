@@ -132,7 +132,8 @@ struct MCPLessonAttachmentToolsTests {
         let id = try #require(stored.id)
         let lessonID = try #require(fixture.lesson.id)
         #expect(receipt == "Attached '\(stored.title)' (PDF, \(stored.sizeFormatted)) to [lesson id=\(lessonID)] "
-            + "Area of a Circle — Geometry › Circle [lessonAttachment id=\(id)].")
+            + "Area of a Circle — Geometry › Circle [lessonAttachment id=\(id)]."
+            + " It is now the lesson's main file, so Today's Open pages opens it.")
         #expect(receipt.contains("'Area of a Circle — remade album pages'"))
     }
 
@@ -173,7 +174,7 @@ struct MCPLessonAttachmentToolsTests {
         #expect(listing.contains(stored.sizeFormatted))
     }
 
-    @Test("Without replace_existing, or with it false, a same-title file is refused and nothing changes")
+    @Test("replace_existing: false refuses a same-title file and nothing changes")
     func replaceExistingFalseRefused() async throws {
         let fixture = try LessonFileToolFixture()
         defer { fixture.remove() }
@@ -185,17 +186,37 @@ struct MCPLessonAttachmentToolsTests {
         let folderBefore = try fixture.lessonFolderNames()
         try fixture.write(LessonFileToolFixture.pdf(0.9), named: "circle.pdf")
 
-        for replace in [nil, false] as [Bool?] {
-            let message = try await fixture.refusal(
-                "attach_file_to_lesson", fixture.attach(source.path, title: "Area of a Circle", replace: replace)
-            )
-            #expect(message.contains("already has a file titled 'Area of a Circle' [lessonAttachment id="))
-            #expect(message.contains("replace_existing: true"))
-            #expect(try fixture.stored() == before)
-            #expect(try fixture.lessonFolderNames() == folderBefore)
-            #expect(try fixture.bytes(of: first) == oldBytes)
-            #expect(!fixture.context.hasChanges)
-        }
+        let message = try await fixture.refusal(
+            "attach_file_to_lesson", fixture.attach(source.path, title: "Area of a Circle", replace: false)
+        )
+        #expect(message.contains("already has a file titled 'Area of a Circle' [lessonAttachment id="))
+        #expect(message.contains("Leave out replace_existing"))
+        #expect(try fixture.stored() == before)
+        #expect(try fixture.lessonFolderNames() == folderBefore)
+        #expect(try fixture.bytes(of: first) == oldBytes)
+        #expect(!fixture.context.hasChanges)
+    }
+
+    @Test("Without replace_existing, a same-title file replaces the old one (plan 'Library essentials')")
+    func sameTitleReplacesByDefault() async throws {
+        let fixture = try LessonFileToolFixture()
+        defer { fixture.remove() }
+        let source = try fixture.write(LessonFileToolFixture.pdf(0.1), named: "circle.pdf")
+        _ = try await fixture.call("attach_file_to_lesson", fixture.attach(source.path, title: "Area of a Circle"))
+        let before = try #require(try fixture.stored().first)
+        let newBytes = LessonFileToolFixture.pdf(0.9)
+        try fixture.write(newBytes, named: "circle.pdf")
+
+        let receipt = try await fixture.call(
+            "attach_file_to_lesson", fixture.attach(source.path, title: "Area of a Circle")
+        )
+
+        let after = try fixture.stored()
+        #expect(after.count == 1)
+        #expect(after.first?.id == before.id)
+        #expect(try fixture.bytes(of: try #require(after.first)) == newBytes)
+        #expect(receipt.hasPrefix("Replaced 'Area of a Circle'"))
+        #expect(fixture.trash.urls.count == 1, "the old copy went to the Trash")
     }
 
     @Test("Replacing with identical bytes changes nothing and says so")

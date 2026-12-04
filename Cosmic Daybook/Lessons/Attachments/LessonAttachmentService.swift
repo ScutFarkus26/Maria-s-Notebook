@@ -114,6 +114,10 @@ final class LessonAttachmentService {
     /// throws to refuse it. The MCP tools pass their folder check
     /// (`MCPAttachFolders.Recheck`), so a file swapped for a link leading out
     /// of the guide's folders after the path was checked is never read.
+    ///
+    /// `starringRemadePages`: when the new file is remade album pages and the
+    /// lesson has no main file it still reaches, the same save makes it the
+    /// main file (`shouldStarAsPages`). The MCP attach tool passes true.
     @discardableResult
     func add(
         fileAt url: URL,
@@ -122,6 +126,7 @@ final class LessonAttachmentService {
         title: String? = nil,
         notes: String = "",
         allowedTypes: [UTType],
+        starringRemadePages: Bool = false,
         confirmingSource: (URL) throws -> Void = { _ in }
     ) throws -> CDLessonAttachment {
         guard !isSampleClassroom else { throw Problem.sampleClass }
@@ -152,6 +157,9 @@ final class LessonAttachmentService {
                 attachment.scope = scope
                 attachment.notes = notes.trimmed()
                 attachment.lesson = lesson
+                if starringRemadePages, Self.shouldStarAsPages(attachment, on: lesson) {
+                    lesson.primaryAttachmentID = attachment.id?.uuidString
+                }
                 return attachment
             }
         } catch {
@@ -335,7 +343,7 @@ final class LessonAttachmentService {
     /// Runs `change` and saves. A failed save (or a `change` that throws)
     /// takes back exactly this change and throws `Problem.saveFailed`.
     @discardableResult
-    private func commit<T>(_ change: () throws -> T) throws -> T {
+    func commit<T>(_ change: () throws -> T) throws -> T {
         let transaction = ContextMutationTransaction(context: context)
         do {
             let result = try change()
