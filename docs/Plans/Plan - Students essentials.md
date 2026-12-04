@@ -1,6 +1,6 @@
 # Students essentials
 
-> **Working on it.** Built 2026-12-04 on branch `students-essentials`, not merged to main.
+> **Done 2026-12-04** (d6251e662). Merged to main with the library and lessons work; not yet seen running on a device.
 > In short: The Students roster and the child's page cut down to what Danny uses every day: six roster columns, one header, three tabs (Overview, Learning, Notes), and about 4,900 fewer lines of app code.
 
 Danny approved this on 2026-12-03 from a plain-English report and three mockups (roster, child Overview, child Learning). No Core Data model change, no backup format change, no TestFlight.

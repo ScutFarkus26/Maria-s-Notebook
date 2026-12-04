@@ -1,6 +1,6 @@
 # Lessons essentials
 
-> **Working on it.** Steps 1–8 built and checked on branch `lessons-essentials` (rebased onto the finished `library-essentials`, cd5ab0f5c, on 2026-12-04; not merged). Up next's load off the main thread (step 7) is still open.
+> **Done 2026-12-04** (d6251e662). Steps 1–8 on main; schema 27 still needs its CloudKit Development setup and Production deploy. Up next's load off the main thread (step 7) is still open.
 > In short: one way to record a lesson as given, one Given sheet everywhere, Given on every Today row, an end-of-day sweep that never closes a plan for you, Next up kept undated, a weekly look at who is being missed, and one shared next-lesson rule.
 
 This file is the handoff: a fresh session reads it and continues from the first unticked box in Status.

@@ -1,6 +1,6 @@
 # One lesson list on Today
 
-> **Working on it.** (built 2026-12-03 on branch `today-one-list`, not merged: waiting on Danny's review and the questions below)
+> **Done 2026-12-04** (d6251e662). Reached main inside the library and lessons work; the questions below are still Danny's to answer.
 > In short: Today draws each lesson once, in the Lessons list, with the useful parts of the Up next cards moved onto its rows; Up next shrinks to a strip of notices and buttons above the list.
 
 Status checklist at the bottom. This file is the handoff: a fresh session reads it and continues from the first unticked box.

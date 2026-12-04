@@ -1,6 +1,6 @@
 # Library essentials
 
-> **Working on it.** (built 2026-12-04 on branch `library-essentials`, from `today-one-list` with main merged in; every step built and the whole suites pass; waiting on Danny: not merged, no TestFlight)
+> **Done 2026-12-04** (d6251e662). Merged to main with the students and lessons work; schema 26 still needs its CloudKit Development setup and Production deploy.
 > In short: the lesson library cut to its essentials: remade pages open where Danny teaches and print, library checks, strands as real records, the old pages slot / album guesser / AI planner / Parsha-in-the-library retired, a pages-first library screen, cultural strands children ask for, and a Class Grid by strand.
 
 This file is the handoff: a fresh session reads it and continues from the first unticked box in the Progress list at the bottom.

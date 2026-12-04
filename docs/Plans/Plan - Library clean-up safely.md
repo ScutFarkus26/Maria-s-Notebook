@@ -1,6 +1,6 @@
 # Library clean-up, safely
 
-> **Working on it.** (the tools are built and tested on made-up notebooks, 2026-12-04, branch `library-essentials`, not merged; no batch has run)
+> **Working on it.** (the tools are on main since 2026-12-04, d6251e662; no batch has run)
 > In short: the library clean-up (renames, merges, moves) is applied in small batches, each checked by a before-and-after count of every child's records, tried first on a copy of the notebook, with an exact undo; nothing is deleted.
 
 Asked by Danny on 2026-12-04: "apply the library clean up very carefully so no student records get lost … compare before and after to confirm all student records are accurate and nothing was lost." The tools are built on branch `library-essentials` (see `Plan - Library essentials.md`); the clean-up itself runs later by chat, after Danny reads the album clean-up list and approves each batch.
