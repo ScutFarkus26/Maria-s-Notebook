@@ -46,8 +46,9 @@ struct LessonDeletionPlan {
     var notes = 0
     /// Sequence- and area-wide attachments, each with the lesson it moves to.
     var handedOver: [(attachment: CDLessonAttachment, heir: CDLesson)] = []
-    /// Relative paths of the files that leave with the lesson: its Pages file
-    /// and the attachments that go with it.
+    /// Relative paths of the files that leave with the lesson: the attachments
+    /// that go with it. (A retired old pages slot's file isn't listed; the
+    /// weekly sweep of files no record uses picks it up.)
     var filePaths: [String] = []
 
     var summary: LessonDeletionSummary {
@@ -142,7 +143,6 @@ enum LessonDeletion {
 
         let leaving = Set(plan.lessons.map(\.objectID))
         for lesson in plan.lessons {
-            if let path = LessonFileStorage.managedPagesPath(of: lesson) { plan.filePaths.append(path) }
             let attachments = ((lesson.attachments?.allObjects as? [CDLessonAttachment]) ?? [])
                 .filter { !$0.isDeleted }
                 .sorted { ($0.id?.uuidString ?? "") < ($1.id?.uuidString ?? "") }

@@ -1,6 +1,5 @@
 import OSLog
 import SwiftUI
-import UniformTypeIdentifiers
 #if os(macOS)
 import AppKit
 import CoreData
@@ -86,15 +85,10 @@ struct LessonDetailView: View {
     @State var showingPrerequisitePicker = false
     @State var pickedPrerequisite: CDLesson?
 
-    @State var showingPagesImporter = false
-    @State var resolvedPagesURL: URL?
-    @State var importError: String?
     @State var deleteError: String?
     /// Non-nil while Save is refused: the lesson's sub-area already has one by
     /// that name (`LessonRepository.CreationError`, Add Lesson's wording).
     @State var saveRefusal: String?
-    /// Shown when a file can't be added in the Sample Class.
-    @State var showingSampleClassFileNotice = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -201,11 +195,6 @@ struct LessonDetailView: View {
         } message: { refusal in
             Text(refusal)
         }
-        .alert(LessonAttachmentsSection.sampleClassFilesTitle, isPresented: $showingSampleClassFileNotice) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(LessonAttachmentsSection.sampleClassFilesMessage)
-        }
         .sheet(isPresented: $showingGreatLessonTagEditor) {
             NavigationStack {
                 GreatLessonTagEditor(lesson: lesson)
@@ -225,33 +214,6 @@ struct LessonDetailView: View {
         }
         .onAppear {
             seedDrafts()
-            resolvedPagesURL = resolveLessonFileURL()
-        }
-        .fileImporter(
-            isPresented: $showingPagesImporter,
-            allowedContentTypes: [UTType(filenameExtension: "pages")!]
-        ) { result in
-            switch result {
-            case .success(let pickedURL):
-                Task(priority: .userInitiated) { importPagesFile(from: pickedURL) }
-            case .failure(let error):
-                Task {
-                    importError = AppErrorMessages.importMessage(for: error, fileType: "Pages file")
-                }
-            }
-        }
-        .alert("Couldn't Add the Pages File", isPresented: Binding(get: {
-            importError != nil
-        }, set: { newValue in
-            if !newValue {
-                importError = nil
-            }
-        })) {
-            Button("OK", role: .cancel) {
-                importError = nil
-            }
-        } message: {
-            Text(importError ?? "")
         }
     }
 }

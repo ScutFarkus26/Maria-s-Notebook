@@ -79,8 +79,6 @@ extension SampleClassroomSeeder {
                 lessonFormatRaw: lesson.lessonFormatRaw,
                 parentStoryID: lesson.parentStoryID,
                 defaultWorkKindRaw: lesson.defaultWorkKindRaw,
-                pagesFileBookmark: lesson.pagesFileBookmark,
-                pagesFileRelativePath: lesson.pagesFileRelativePath,
                 primaryAttachmentID: lesson.primaryAttachmentID,
                 requiresPracticeOverride: lesson.requiresPracticeOverride,
                 requiresConfirmationOverride: lesson.requiresConfirmationOverride,
@@ -136,8 +134,6 @@ extension SampleClassroomSeeder {
             lesson.lessonFormatRaw = snapshot.lessonFormatRaw
             lesson.parentStoryID = snapshot.parentStoryID
             lesson.defaultWorkKindRaw = snapshot.defaultWorkKindRaw
-            lesson.pagesFileBookmark = snapshot.pagesFileBookmark
-            lesson.pagesFileRelativePath = snapshot.pagesFileRelativePath
             lesson.primaryAttachmentID = snapshot.primaryAttachmentID
             lesson.requiresPracticeOverride = snapshot.requiresPracticeOverride
             lesson.requiresConfirmationOverride = snapshot.requiresConfirmationOverride
@@ -207,8 +203,6 @@ extension SampleClassroomSeeder {
         let current = Set(lessons.map(\.id))
         for lesson in existing where !lesson.isDeleted {
             guard let id = lesson.id, !current.contains(id) else { continue }
-            if lesson.pagesFileRelativePath != nil { lesson.pagesFileRelativePath = nil }
-            if lesson.pagesFileBookmark != nil { lesson.pagesFileBookmark = nil }
             for attachment in (lesson.attachments as? Set<CDLessonAttachment>) ?? [] where !attachment.isDeleted {
                 context.delete(attachment)
             }

@@ -104,11 +104,12 @@ struct LessonPlanDocumentTests {
         #expect(LessonPlanDocument.attachment(for: scratch.lesson) === wide)
     }
 
-    @Test("The old pages file still counts for the row's button when nothing else does")
+    @Test("The retired old pages slot no longer counts, for the rule or the row's button")
     func oldPagesSlot() throws {
         let scratch = try Scratch()
         scratch.lesson.pagesFileRelativePath = "Geometry/Circle/Area.pages"
         #expect(LessonPlanDocument.attachment(for: scratch.lesson) == nil)
-        #expect(TodayLessonsLoader.hasPlanDocument(scratch.lesson))
+        #expect(!LessonPlanDocument.hasPages(scratch.lesson))
+        #expect(!TodayLessonsLoader.hasPlanDocument(scratch.lesson))
     }
 }

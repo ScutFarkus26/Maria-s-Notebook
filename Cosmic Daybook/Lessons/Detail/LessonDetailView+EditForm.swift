@@ -106,27 +106,6 @@ extension LessonDetailView {
             }
 
             VStack(alignment: .leading, spacing: AppTheme.Spacing.verySmall) {
-                Text("Imported Pages File")
-                    .font(AppTheme.ScaledFont.calloutSemibold)
-                    .foregroundStyle(.secondary)
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.small) {
-                    HStack(spacing: AppTheme.Spacing.small) {
-                        if editFormPagesURL != nil {
-                            Button("Remove") { removePagesFile() }
-                        }
-                        Button("Import\u{2026}") { beginPagesImport() }
-                    }
-                    if let url = editFormPagesURL {
-                        OpenInPagesButton(title: "Open in Pages") { openInPages(url) }
-                            .padding(.top, AppTheme.Spacing.xsmall)
-                    } else {
-                        Text("No file selected")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.verySmall) {
                 Text("Notes")
                     .font(AppTheme.ScaledFont.calloutSemibold)
                     .foregroundStyle(.secondary)

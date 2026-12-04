@@ -9,8 +9,8 @@ struct PresentationHeaderBand<MenuItems: View>: View {
     let sequence: String
     let areaColor: Color
     let statusLine: String
-    /// Opens the lesson's Pages file; nil when the lesson has none, which
-    /// hides the button and leaves the title plain.
+    /// Opens the lesson's pages (`LessonPlanDocument`); nil when the lesson
+    /// has none, which hides the button and leaves the title plain.
     var onOpenLessonPlan: (() -> Void)?
     @ViewBuilder let menuItems: MenuItems
 
@@ -78,9 +78,9 @@ struct PresentationHeaderBand<MenuItems: View>: View {
         }
         .fixedSize()
         .keyboardShortcut("l", modifiers: .command)
-        .help("Open the lesson plan in Pages (⌘L)")
+        .help("Open the lesson's pages (⌘L)")
         .accessibilityLabel("Lesson Plan")
-        .accessibilityHint("Opens the lesson's Pages file")
+        .accessibilityHint("Opens the lesson's pages")
     }
 
     @ViewBuilder
@@ -92,8 +92,8 @@ struct PresentationHeaderBand<MenuItems: View>: View {
                     .multilineTextAlignment(.leading)
             }
             .buttonStyle(.plain)
-            .help("Open the lesson's Pages file")
-            .accessibilityHint("Opens the lesson's Pages file")
+            .help("Open the lesson's pages")
+            .accessibilityHint("Opens the lesson's pages")
         } else {
             Text(lessonName)
                 .font(.title2.weight(.bold))

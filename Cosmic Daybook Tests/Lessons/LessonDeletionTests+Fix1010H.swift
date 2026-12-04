@@ -165,8 +165,9 @@ struct LessonDeletionFix1010HTests {
     @Test("A file another lesson uses stays; the lesson's own files go to the Trash after the save")
     func filesTrashedOnlyWhenUnused() throws {
         let fixture = try makeFixture()
+        // A retired old pages slot the move never reached: its file is left for
+        // the weekly sweep, not trashed with the lesson.
         fixture.lesson.pagesFileRelativePath = "Math/Decimal/Golden Beads.pages"
-        fixture.sibling.pagesFileRelativePath = "Math/Decimal/Golden Beads.pages"
         _ = fixture.attachment("Math/Decimal/Own Card.pdf", on: fixture.lesson)
         _ = fixture.attachment("Math/Decimal/Shared Chart.pdf", on: fixture.lesson)
         _ = fixture.attachment("math/decimal/shared chart.pdf", on: fixture.elsewhere)

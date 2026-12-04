@@ -25,6 +25,11 @@ nonisolated public class CDLesson: NSManagedObject {
     @NSManaged public var lessonFormatRaw: String
     @NSManaged public var parentStoryID: String?
     @NSManaged public var defaultWorkKindRaw: String?
+    /// The old single pages file, retired (plan "Library essentials", Step 4):
+    /// read only by the launch pass that moves it into the lesson's files
+    /// (`PagesSlotMove`), the duplicate fold that carries it to the kept copy
+    /// first, and the checks that keep a file it names out of the Trash. Kept
+    /// in the model and the backup (CloudKit is additive-only).
     @NSManaged public var pagesFileBookmark: Data?
     @NSManaged public var pagesFileRelativePath: String?
     @NSManaged public var primaryAttachmentID: String?
@@ -93,8 +98,6 @@ nonisolated public class CDLesson: NSManagedObject {
         self.lessonFormatRaw = "standard"
         self.parentStoryID = nil
         self.defaultWorkKindRaw = nil
-        self.pagesFileBookmark = nil
-        self.pagesFileRelativePath = nil
         self.primaryAttachmentID = nil
         self.requiresPracticeOverride = "inherit"
         self.requiresConfirmationOverride = "inherit"
@@ -213,14 +216,11 @@ nonisolated extension CDLesson {
         set { primaryAttachmentID = newValue?.uuidString }
     }
 
-    /// The Lessons screen's "Has File": a Pages file or an attachment of its own.
-    /// It used to look only at the Pages file, so a lesson whose files were
-    /// all attachments never matched.
+    /// The Lessons screen's "Has File": an attachment of its own. The old
+    /// single Pages file no longer counts: it is retired, and the launch pass
+    /// `PagesSlotMove` made it one of the lesson's attachments.
     var hasAnyFile: Bool {
-        if !(pagesFileRelativePath ?? "").trimmingCharacters(in: .whitespaces).isEmpty || pagesFileBookmark != nil {
-            return true
-        }
-        return ((attachments?.allObjects as? [CDLessonAttachment]) ?? []).contains { !$0.isDeleted }
+        ((attachments?.allObjects as? [CDLessonAttachment]) ?? []).contains { !$0.isDeleted }
     }
 
     /// Helper to access suggested follow-up work as an array of individual items

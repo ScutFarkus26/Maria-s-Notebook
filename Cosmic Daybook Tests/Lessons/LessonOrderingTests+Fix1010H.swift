@@ -107,7 +107,7 @@ struct LessonOrderingFix1010HTests {
         #expect(Set(shown.map(\.name)) == ["A", "B", "C", "D"])
     }
 
-    @Test("Has File counts a lesson's attachments, not only its Pages file")
+    @Test("Has File counts a lesson's attachments; the retired old Pages slot doesn't")
     func hasFileCountsAttachments() throws {
         let context = try CoreDataTestHelpers.makeContext()
         let plain = CoreDataTestHelpers.seedLesson(in: context, name: "Plain")
@@ -120,6 +120,6 @@ struct LessonOrderingFix1010HTests {
 
         #expect(!plain.hasAnyFile)
         #expect(attached.hasAnyFile)
-        #expect(pages.hasAnyFile)
+        #expect(!pages.hasAnyFile)
     }
 }

@@ -77,7 +77,7 @@ enum TodayLessonsLoader {
 
     /// The lesson's pages by the one rule (`LessonPlanDocument`): its
     /// starred main file, else its newest remade album pages, else its first
-    /// PDF, else the old single pages file.
+    /// PDF.
     static func hasPlanDocument(_ lesson: CDLesson) -> Bool {
         LessonPlanDocument.hasPages(lesson)
     }

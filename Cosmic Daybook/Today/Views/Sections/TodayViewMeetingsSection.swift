@@ -81,18 +81,12 @@ extension TodayView {
     }
 
     /// Opens the lesson's pages (`LessonPlanDocument`: the starred file, the
-    /// newest remade album pages, the first PDF, else the old pages file).
-    /// Access to a bookmarked file isn't started here: `openLessonPlan(at:)`
-    /// holds it while the file is open (review of the 2026-10-17 fixes, a2 #7).
+    /// newest remade album pages, else the first PDF). Access to a bookmarked
+    /// file isn't started here: `LessonPlanDocument.open(fileAt:)` holds it
+    /// while the file is open (review of the 2026-10-17 fixes, a2 #7).
     func openLessonPlan(for presentation: CDLessonAssignment) {
         guard let lesson = lessonForPresentation(presentation) else { return }
-        guard let url = LessonPlanDocument.fileURL(for: lesson) else {
-            ToastService.shared.showError(
-                "Couldn't open the pages. The file may have been moved or deleted. Try again in a moment."
-            )
-            return
-        }
-        openLessonPlan(at: url)
+        LessonPlanDocument.open(for: lesson)
     }
 
     /// Print Pages… in a lesson row's menu: the lesson's pages (the one rule,
@@ -113,27 +107,6 @@ extension TodayView {
             if let message = await PDFPrinting.printFile(at: url, jobName: lesson.name) {
                 ToastService.shared.showError(message)
             }
-        }
-    }
-
-    /// Opens the plan once its file is on this device (an iCloud file may
-    /// still have to download; see `UbiquitousFile`). On iPhone and iPad,
-    /// where `UIApplication.open` can't open a file, a Pages plan goes to the
-    /// share sheet (where Pages offers itself) and any other file to Quick
-    /// Look; `DocumentPresenter` holds access until it closes (#22's last
-    /// button, review a2 #7).
-    private func openLessonPlan(at url: URL) {
-        Task {
-#if os(iOS)
-            let style: DocumentPresenter.Style = url.pathExtension.lowercased() == "pages" ? .share : .preview
-            if let message = await DocumentPresenter.open(url, as: style).message {
-                ToastService.shared.showError(message)
-            }
-#elseif os(macOS)
-            let needsAccess = url.startAccessingSecurityScopedResource()
-            defer { if needsAccess { url.stopAccessingSecurityScopedResource() } }
-            NSWorkspace.shared.open(await UbiquitousFile.localURL(for: url))
-#endif
         }
     }
 }

@@ -15,9 +15,9 @@
 //  ahead of the lessons already there (bug hunt 2026-11-03, #7), and both
 //  areas' `sortIndex` is rebuilt, as Claude's tools and a drag rebuild it
 //  (domain-logic review A15). The prerequisites list is edited here too
-//  (review A6). The Pages
-//  file's Import… and Remove wait here for Save too, so Cancel undoes them
-//  (#17); they used to save at once.
+//  (review A6). The old single Pages file had an Import… and Remove here
+//  until it was retired (plan "Library essentials", Step 4): a lesson's files
+//  are all on its Files card now.
 //
 
 import CoreData
@@ -31,12 +31,10 @@ struct LessonEditDraft: Equatable {
     /// below is what the picker shows.
     private var storedPersonalKindRaw: String?
     /// What `restore` puts back: the draft has no field for these, but Save
-    /// changes them (a move renumbers, the Pages file follows the form).
+    /// changes them (a move renumbers).
     private var storedOrderInSequence: Int64 = 0
     private var storedSortIndex: Int64 = 0
     private var storedPrerequisiteLessonIDs = ""
-    private var storedPagesBookmark: Data?
-    private var storedPagesRelativePath: String?
     /// The strand the lesson was filed under; Save points it at the new one
     /// (`StrandService.assign`).
     private var storedStrandID: String?
@@ -62,28 +60,6 @@ struct LessonEditDraft: Equatable {
     /// missing one reads "Check first: <lesson> not yet presented" wherever
     /// readiness is shown (`ReadyForNextEngine.PrerequisiteRecord`).
     var prerequisiteLessonIDs: [UUID] = []
-    /// Import… and Remove for the Pages file, written to the lesson on Save.
-    var pagesFileChange: PagesFileChange = .unchanged
-
-    /// A Pages file copied in by Import… while the form is open.
-    struct PagesFileCopy: Equatable {
-        var url: URL
-        var bookmark: Data
-        var relativePath: String
-    }
-
-    /// What the form did to the lesson's Pages file.
-    enum PagesFileChange: Equatable {
-        case unchanged
-        case imported(PagesFileCopy)
-        case removed
-    }
-
-    /// The copy Import… made and Save hasn't used yet: Cancel deletes it.
-    var pendingPagesCopyURL: URL? {
-        if case .imported(let copy) = pagesFileChange { return copy.url }
-        return nil
-    }
 
     init() {}
 
@@ -112,8 +88,6 @@ struct LessonEditDraft: Equatable {
         storedSortIndex = lesson.sortIndex
         storedPrerequisiteLessonIDs = lesson.prerequisiteLessonIDs
         prerequisiteLessonIDs = lesson.prerequisiteLessonUUIDs
-        storedPagesBookmark = lesson.pagesFileBookmark
-        storedPagesRelativePath = lesson.pagesFileRelativePath
         storedStrandID = lesson.strandID
     }
 
@@ -162,16 +136,6 @@ struct LessonEditDraft: Equatable {
         lesson.isKeyLesson = isKeyLesson
         let prerequisites = prerequisiteLessonIDs.filter { $0 != lesson.id }
         if prerequisites != lesson.prerequisiteLessonUUIDs { lesson.prerequisiteLessonUUIDs = prerequisites }
-        switch pagesFileChange {
-        case .unchanged:
-            break
-        case .imported(let copy):
-            lesson.pagesFileBookmark = copy.bookmark
-            lesson.pagesFileRelativePath = copy.relativePath
-        case .removed:
-            lesson.pagesFileBookmark = nil
-            lesson.pagesFileRelativePath = nil
-        }
         if moves, let context = lesson.managedObjectContext {
             Self.rebuildSortIndex(areas: [previousArea, lesson.area], in: context)
         }
@@ -221,8 +185,6 @@ struct LessonEditDraft: Equatable {
         lesson.orderInSequence = storedOrderInSequence
         lesson.sortIndex = storedSortIndex
         lesson.prerequisiteLessonIDs = storedPrerequisiteLessonIDs
-        lesson.pagesFileBookmark = storedPagesBookmark
-        lesson.pagesFileRelativePath = storedPagesRelativePath
         lesson.strandID = storedStrandID
         if let context = lesson.managedObjectContext { StrandService.dropUnsavedOrphans(in: context) }
     }

@@ -136,7 +136,7 @@ extension LessonAttachmentService {
     }
 
     /// The bytes of every file inside a package.
-    nonisolated private static func packageSize(_ url: URL) -> Int64 {
+    nonisolated static func packageSize(_ url: URL) -> Int64 {
         let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey]
         guard let items = FileManager.default.enumerator(at: url, includingPropertiesForKeys: keys) else { return 0 }
         var total: Int64 = 0

@@ -62,8 +62,6 @@ enum SampleClassroomSeeder {
         let lessonFormatRaw: String
         let parentStoryID: String?
         let defaultWorkKindRaw: String?
-        let pagesFileBookmark: Data?
-        let pagesFileRelativePath: String?
         let primaryAttachmentID: String?
         let requiresPracticeOverride: String
         let requiresConfirmationOverride: String

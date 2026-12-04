@@ -92,7 +92,6 @@ struct LessonCardFix1010HTests {
         let real = try CoreDataTestHelpers.makeContext()
         let sample = try CoreDataTestHelpers.makeContext()
         let deleted = CoreDataTestHelpers.seedLesson(in: real, name: "Golden Beads")
-        deleted.pagesFileRelativePath = "Math/Counting/Golden Beads.pages"
         let kept = CoreDataTestHelpers.seedLesson(in: real, name: "Bank Game")
         for lesson in [deleted, kept] {
             let attachment = CDLessonAttachment(context: real)
@@ -112,7 +111,6 @@ struct LessonCardFix1010HTests {
         let copies = sample.safeFetch(CDFetchRequest(CDLesson.self))
         let deletedCopy = try #require(copies.first { $0.name == "Golden Beads" })
         let keptCopy = try #require(copies.first { $0.name == "Bank Game" })
-        #expect(deletedCopy.pagesFileRelativePath == nil)
         #expect((deletedCopy.attachments?.count ?? 0) == 0)
         #expect(keptCopy.attachments?.count == 1)
         #expect(copies.contains { $0.objectID == madeInSample.objectID })

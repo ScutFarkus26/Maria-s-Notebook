@@ -234,6 +234,17 @@ final class AppBootstrapper {
             StudentDeparture.finishOwedAndSave(in: viewContext)
         }
 
+        // A lesson's old single pages file joins its lesson files, once, on the
+        // Mac only (two devices would each make a record of it); it waits out a
+        // first download and unsaved edits, and saves lesson by lesson (see
+        // PagesSlotMove). After the background repairs, which fold duplicate
+        // lessons and carry a duplicate's slot over first.
+        #if os(macOS)
+        if CoreDataStack.isPrimaryProcess, !DatabaseInitializationService.isInMemorySession() {
+            await PagesSlotMove.runIfDue(in: viewContext, firstDownloadPending: FirstDownloadGate.isArmed())
+        }
+        #endif
+
         // Classroom records this device created before the classroom share's
         // pin arrived (a new device) go in now, if the share is here. Nothing
         // else is swept in: see SharedStoreOrphanGuard.

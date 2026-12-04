@@ -118,6 +118,9 @@ final class LessonAttachmentService {
     /// `starringRemadePages`: when the new file is remade album pages and the
     /// lesson has no main file it still reaches, the same save makes it the
     /// main file (`shouldStarAsPages`). The MCP attach tool passes true.
+    ///
+    /// `alongside` runs inside the same save, after the new record is made
+    /// (the old pages slot's move clears the slot with it).
     @discardableResult
     func add(
         fileAt url: URL,
@@ -127,7 +130,8 @@ final class LessonAttachmentService {
         notes: String = "",
         allowedTypes: [UTType],
         starringRemadePages: Bool = false,
-        confirmingSource: (URL) throws -> Void = { _ in }
+        confirmingSource: (URL) throws -> Void = { _ in },
+        alongside: (CDLessonAttachment) -> Void = { _ in }
     ) throws -> CDLessonAttachment {
         guard !isSampleClassroom else { throw Problem.sampleClass }
         guard !lesson.isDeleted, lesson.managedObjectContext != nil else { throw Problem.noLesson }
@@ -160,6 +164,7 @@ final class LessonAttachmentService {
                 if starringRemadePages, Self.shouldStarAsPages(attachment, on: lesson) {
                     lesson.primaryAttachmentID = attachment.id?.uuidString
                 }
+                alongside(attachment)
                 return attachment
             }
         } catch {

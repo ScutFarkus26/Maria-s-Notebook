@@ -121,6 +121,9 @@ extension BackupService {
     /// - the strand records pass (`StrandRecordsPass.runIfDue`): a backup from
     ///   before format 48 brings back lessons with no strand, and none of the
     ///   strands, picks or "note for you" marks it makes.
+    /// - the old pages files' move (`PagesSlotMove.runIfDue`): a backup keeps
+    ///   a lesson's old pages slot path, so one from before the move brings
+    ///   the slot back.
     ///
     /// The other one-time repairs aren't here: the importer itself files each
     /// session under its project, `Reminder` rows aren't restored, and a note
@@ -128,7 +131,7 @@ extension BackupService {
     nonisolated static var launchRepairFlagsClearedByRestore: [String] {
         [
             UserDefaultsKeys.projectWorkContextTypeDone, UserDefaultsKeys.remadePagesStarsDone,
-            UserDefaultsKeys.strandRecordsDone
+            UserDefaultsKeys.strandRecordsDone, UserDefaultsKeys.pagesSlotMoveDone
         ]
     }
 

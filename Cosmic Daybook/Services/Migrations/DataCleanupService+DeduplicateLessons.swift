@@ -99,6 +99,9 @@ nonisolated extension DataCleanupService {
             canonical.orderInSequence = duplicate.orderInSequence
         }
         if canonical.sortIndex == 0 && duplicate.sortIndex != 0 { canonical.sortIndex = duplicate.sortIndex }
+        // The old pages slot is retired (Library essentials, Step 4), but a copy's
+        // slot not moved yet still names a file: carried over so the launch pass
+        // (`PagesSlotMove`, after this fold) moves it, rather than lose it with the copy.
         if canonical.pagesFileBookmark == nil { canonical.pagesFileBookmark = duplicate.pagesFileBookmark }
         if canonical.pagesFileRelativePath == nil { canonical.pagesFileRelativePath = duplicate.pagesFileRelativePath }
         if canonical.personalKindRaw == nil { canonical.personalKindRaw = duplicate.personalKindRaw }

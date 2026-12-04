@@ -203,13 +203,6 @@ extension LessonDetailView {
                     )
                 }
             }
-
-            if let url = resolvedPagesURL {
-                HStack { Spacer() }
-                OpenInPagesButton(title: "Open in Pages") { openInPages(url) }
-                    .padding(.vertical, AppTheme.Spacing.small)
-                HStack { Spacer() }
-            }
         }
         .padding(.horizontal, AppTheme.Spacing.small)
     }

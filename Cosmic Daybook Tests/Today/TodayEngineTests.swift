@@ -239,8 +239,14 @@ struct TodayEngineTests {
     func lessonIDsWithPlan() throws {
         let context = try CoreDataTestHelpers.makeContext()
         let withPlan = CoreDataTestHelpers.seedLesson(in: context, name: "Stamp Game")
-        withPlan.pagesFileRelativePath = "Lessons/Stamp Game.pages"
+        let plan = CDLessonAttachment(context: context)
+        plan.fileName = "Stamp Game.pdf"
+        plan.fileType = "pdf"
+        plan.fileRelativePath = "Math/Stamp Game/Stamp Game.pdf"
+        plan.lesson = withPlan
         let without = CoreDataTestHelpers.seedLesson(in: context, name: "Bead Frame")
+        // The retired old pages slot gives a lesson no plan button.
+        without.pagesFileRelativePath = "Lessons/Bead Frame.pages"
         let withPlanID = try #require(withPlan.id)
         let withoutID = try #require(without.id)
         let lessons = [withPlanID, withoutID, UUID()].map {

@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import CosmicDaybook
 
-// Bug hunt 2026-11-03, #7, #16 and #17 (the lesson page's part).
+// Bug hunt 2026-11-03, #7 and #16 (the lesson page's part).
 //
 // #7: moving a lesson to another area or sub-area in the edit form kept its
 // old order number, so it tied with or jumped ahead of lessons already there.
@@ -12,10 +12,10 @@ import Testing
 // #16: the Lesson Journey named and counted hidden test students and
 // children who left.
 //
-// #17: Import… and Remove for the Pages file saved at once, so Cancel undid
-// neither. The form now holds the change in its draft until Save.
+// #17's tests (the form's Pages file Import… and Remove) went with the form's
+// Pages file, retired in plan "Library essentials", Step 4.
 
-@Suite("The lesson page: moves, the Journey's roster, the Pages file (bug hunt 11-03)")
+@Suite("The lesson page: moves and the Journey's roster (bug hunt 11-03)")
 @MainActor
 struct LessonPageFix1103LTests {
 
@@ -110,56 +110,5 @@ struct LessonPageFix1103LTests {
             [maya, left, moved, test], showTestStudents: false, testStudentNames: "Lil Dan D"
         )
         #expect(shown.map(\.shortName) == ["Maya S"])
-    }
-
-    // MARK: - #17 The Pages file waits for Save
-
-    @Test("Remove in the form leaves the lesson's Pages file until Save, and a failed save puts it back")
-    func removeWaitsForSave() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let lesson = CoreDataTestHelpers.seedLesson(in: context, name: "Timeline of Life")
-        lesson.pagesFileBookmark = Data([1, 2, 3])
-        lesson.pagesFileRelativePath = "Timeline of Life.pages"
-        #expect(CoreDataTestHelpers.save(context))
-
-        let onDisk = LessonEditDraft(lesson: lesson)
-        var draft = onDisk
-        draft.pagesFileChange = .removed
-        #expect(lesson.pagesFileRelativePath == "Timeline of Life.pages")
-
-        #expect(try draft.apply(to: lesson))
-        #expect(lesson.pagesFileBookmark == nil)
-        #expect(lesson.pagesFileRelativePath == nil)
-
-        onDisk.restore(lesson)
-        #expect(lesson.pagesFileBookmark == Data([1, 2, 3]))
-        #expect(lesson.pagesFileRelativePath == "Timeline of Life.pages")
-    }
-
-    @Test("Import in the form points the lesson at the copy only on Save; an untouched draft keeps the file")
-    func importWaitsForSave() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let lesson = CoreDataTestHelpers.seedLesson(in: context, name: "Timeline of Life")
-        lesson.pagesFileRelativePath = "Old.pages"
-        #expect(CoreDataTestHelpers.save(context))
-
-        var untouched = LessonEditDraft(lesson: lesson)
-        untouched.writeUp = "Unroll it slowly."
-        #expect(try untouched.apply(to: lesson))
-        #expect(lesson.pagesFileRelativePath == "Old.pages")
-
-        var draft = LessonEditDraft(lesson: lesson)
-        let copy = LessonEditDraft.PagesFileCopy(
-            url: URL(fileURLWithPath: "/tmp/Timeline of Life 2.pages"),
-            bookmark: Data([9]),
-            relativePath: "Timeline of Life 2.pages"
-        )
-        draft.pagesFileChange = .imported(copy)
-        #expect(draft.pendingPagesCopyURL == copy.url)
-        #expect(lesson.pagesFileRelativePath == "Old.pages")
-
-        #expect(try draft.apply(to: lesson))
-        #expect(lesson.pagesFileBookmark == Data([9]))
-        #expect(lesson.pagesFileRelativePath == "Timeline of Life 2.pages")
     }
 }

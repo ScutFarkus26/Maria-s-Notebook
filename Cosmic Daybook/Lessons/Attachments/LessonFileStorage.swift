@@ -45,25 +45,6 @@ public enum LessonFileStorage {
         try storage.deleteIfManaged(url)
     }
 
-    /// Imports a file or package directory from a source URL into the managed lesson files directory.
-    /// The destination filename is the sanitized lesson name plus the source file extension,
-    /// numbered on collision. Returns the final destination URL.
-    public static func importFile(
-        from sourceURL: URL,
-        forLessonWithID lessonID: UUID,
-        lessonName: String?
-    ) throws -> URL {
-        let destDir = try lessonFilesDirectory()
-        let sourceExt = sourceURL.pathExtension
-        let destinationURL = storage.uniqueDestination(
-            in: destDir,
-            baseName: storage.sanitizedBaseName(lessonName?.trimmed()),
-            extWithDot: sourceExt.isEmpty ? "" : "." + sourceExt
-        )
-        try UbiquitousFile.coordinatedCopy(from: sourceURL, to: destinationURL)
-        return destinationURL
-    }
-
     /// Creates a standard bookmark Data for the given URL without security scope.
     public static func makeBookmark(for url: URL) throws -> Data {
         try storage.makeBookmark(for: url)

@@ -64,6 +64,15 @@ nonisolated extension UserDefaultsKeys {
         CloudKitEnvironment.scoped("DataMigrations.remadePagesStarsDone")
     }
 
+    /// Set once every lesson's old single pages file has been moved into its lesson files
+    /// on this device (the Mac) outside the first download, with none left to try again
+    /// (`PagesSlotMove.runIfDue`, plan "Library essentials", Step 4). Per store
+    /// environment; every restore clears it (a backup keeps the old slot's path, so it can
+    /// bring one back), and so does Reset Local Cache.
+    static var pagesSlotMoveDone: String {
+        CloudKitEnvironment.scoped("DataMigrations.pagesSlotMoveDone")
+    }
+
     /// Set once the library's strands have been made as records and saved on this device
     /// outside the first download (`StrandRecordsPass.runIfDue`, schema 26, plan "Library
     /// essentials", Step 3). Per store environment; every restore clears it (a backup from

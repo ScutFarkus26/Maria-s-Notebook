@@ -59,7 +59,7 @@ extension PresentationDetailContentView {
             }
         }
         if lessonHasFile {
-            Button("Open Lesson File", systemImage: "doc.richtext") {
+            Button("Open Pages", systemImage: "doc.richtext") {
                 openLessonFile()
             }
         }
@@ -69,16 +69,16 @@ extension PresentationDetailContentView {
         }
     }
 
+    /// Whether the lesson has pages by the one rule (`LessonPlanDocument`),
+    /// as Today's rows decide.
     var lessonHasFile: Bool {
-        guard let lesson = currentLesson else { return false }
-        if let rel = lesson.pagesFileRelativePath, !rel.isEmpty { return true }
-        return lesson.pagesFileBookmark != nil
+        currentLesson.map(LessonPlanDocument.hasPages) ?? false
     }
 
+    /// Opens the lesson's pages as Today's Open pages does.
     func openLessonFile() {
-        if let url = resolveLessonPagesURL() {
-            openInPages(url)
-        }
+        guard let lesson = currentLesson else { return }
+        LessonPlanDocument.open(for: lesson)
     }
 
     // MARK: - Lesson picker

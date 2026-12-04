@@ -21,8 +21,8 @@ import Foundation
 ///
 /// Only the lesson's own files (lesson scope) count for 2 and 3, so one
 /// area-wide PDF doesn't give every lesson in the area "pages". The old
-/// single pages-file slot is not part of the rule; the callers that still
-/// read it do so after this (a later step retires it).
+/// single pages-file slot is retired (Step 4): `PagesSlotMove` made its file
+/// one of the lesson's files, starred when it was the lesson's only pages.
 ///
 /// Nonisolated, so the launch pass can ask on a background context; call it
 /// on the context's queue.
