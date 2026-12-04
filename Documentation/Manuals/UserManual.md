@@ -236,29 +236,25 @@ Documents attached to this student's profile — report cards, assessments, phot
 
 ## The Lesson Library
 
-Tap **Lessons** to browse your curriculum. Lessons are organized hierarchically:
+Tap **Lessons** to browse your curriculum. On a Mac or an iPad held sideways it has three columns:
 
-- **Subjects** (e.g., Math, Language, Science, Practical Life, Sensorial)
-  - **Groups** within each subject (e.g., "Counting," "Phonics," "Botany")
-    - **Individual lessons** in each group
+- **Left:** **Coming up** (this week's **Up next** lessons, and **No pages yet**, those of them still without pages), then your **albums** (subjects). Open an album to see its **strands** in the order you teach them. **Introduction and notes** at the top of an album holds its notes for you.
+- **Middle:** the chosen strand's lessons, numbered, under their section headings. Notes for you are pinned on top under "Read first", with no number: they are never part of a child's record. A paperclip means the lesson has pages; "had 6 · next for 3" says how many children have had it and how many have it next. The chips narrow the list to **Has pages**, **No pages yet** or **Planned**. Arrow keys move, Space previews the pages, and dragging a row reorders the strand.
+- **Right:** the lesson, pages first. The top line shows where it sits ("Geometry › Lines › 3 of 3"), with ‹ › to step through the strand, and who has it next, with **Give**. Switch between the **Remade pages** and the **Album page**, and **Print**. Everything else is folded below.
 
-You can search by lesson name, filter by subject, or scroll through the full library.
+On an iPad held upright, or an iPhone, the list comes first and the lesson opens full screen. **Overview** in the toolbar shows every album's strands at a glance; there you can reorder strands. **Edit** in the toolbar edits the lesson. Search finds lessons by name, strand, section or write-up.
 
 ## Lesson Detail
 
-Tap any lesson to see its full details:
+Below a lesson's pages, these fold open:
 
 | Section | What it shows |
 |---------|-------------|
-| Name & Subject | Title, subject, and group |
-| Write-Up | The full lesson plan and presentation script |
 | Materials | What you need to have ready |
-| Purpose | The educational objective |
-| Age Range | Recommended student ages |
-| Teacher Notes | Your personal notes about teaching this lesson |
-| Follow-Up Work | Suggested activities for after the presentation |
-| Files | The lesson's attachments (PDFs, images, Pages documents); tap one to open it |
-| Lesson Journey | A timeline showing which students have received this lesson and their progress |
+| Notes and follow-up work | Purpose, presentation notes, your notes, and follow-up work |
+| Who has had it | The children who have had it, and when |
+| History | A timeline of who has received it and how they are doing |
+| Files | The album page link and the lesson's attachments |
 
 ## Adding a Lesson
 
