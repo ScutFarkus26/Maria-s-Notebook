@@ -63,4 +63,13 @@ Settings search (SettingsCopy.swift anchors .backups, .syncHistory, .maintenance
 
 ## Decisions made while building
 
-(Filled in as the build goes.)
+- **Restore footer.** The spec's "a copy is saved first, so you can undo this" isn't true: the safety copy is made for Replace only and deleted once the restore works. The footer says "A restore can't be undone. To keep a copy of your notebook as it is now, back up first.", and Replace adds "If the restore stops partway, your notebook is put back as it was."
+- **Replace asks once more** ("Replace" or Cancel) before it runs. Add what's missing doesn't.
+- **Two checkmark rows** ("Add what's missing", "Replace my notebook") replace the Merge/Replace picker. The counts come from one read of the backup for both ways, so switching is instant. The word "Import" is gone from the restore.
+- **The restore list shows automatic backups only.** A Back Up Now copy is found with Choose a Backup File….
+- **Backup problems live on the status line.** A failed Back Up Now no longer shows an alert, and the "Backed up" toast is gone: the status line says it (with Try Again, or the first-download warning).
+- **"Back up automatically" governs the timed backups too**, so turning it off stops the every-N-hours backups (`AutoBackupManager.timedBackupsRun`).
+- **Search.** "Backup schedule" is a new search group; "Sync problems" is now "Sync details and history" and "Database maintenance" is "Repairs". On iPhone, a search result inside Advanced opens Advanced; on Mac and iPad the Advanced row is outlined instead, so the sidebar isn't covered.
+- **Moved into Advanced:** Library check, the classroom-share hold message (in Sync details) and the "sync stopped" advice (Sync details and Repairs). There was no "Test students" debug item to move; the in-memory store row (debug builds only) sits in Repairs.
+- **Mac backup folder** is a "Change…" menu (Choose Another Folder…, Show in Finder, Reset to iCloud Drive).
+- **Not checked on screen:** the restore sheet's second step (the simulator's Files picker can't reach the app's own backups), the Mac page, and the iPad layout.

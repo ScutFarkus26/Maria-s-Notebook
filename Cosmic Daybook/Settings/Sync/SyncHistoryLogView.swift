@@ -24,9 +24,12 @@ struct SyncHistoryLogView: View {
                         .monospacedDigit()
                 }
                 if let error = dependencies.cloudKitSyncStatusService.lastSyncError {
-                    LabeledContent("Last problem") {
+                    // A sentence, so it reads under its label rather than squeezed beside it.
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Last problem")
                         Text(error)
-                            .multilineTextAlignment(.trailing)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             } footer: {

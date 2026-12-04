@@ -193,9 +193,18 @@ extension SyncBackupForm {
         Menu {
             folderMenuItems
         } label: {
-            LabeledContent("Backup folder", value: viewModel.defaultFolderName)
-                .foregroundStyle(.primary)
+            // A menu tints its label; the row reads as a setting, not a link.
+            HStack {
+                Text("Backup folder")
+                    .foregroundStyle(Color.primary)
+                Spacer()
+                Text(viewModel.defaultFolderName)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
         }
+        .tint(.primary)
         #endif
     }
 

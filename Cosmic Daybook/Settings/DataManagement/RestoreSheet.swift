@@ -118,9 +118,11 @@ struct RestoreSheet: View {
                 }
             } header: {
                 VStack(alignment: .leading, spacing: 12) {
+                    // Plain body text, not a heading: a header's own style is bold and dimmed.
                     Text("Choose the backup to go back to. Nothing changes until the next step.")
                         .textCase(nil)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline.weight(.regular))
+                        .foregroundStyle(Color.primary)
                     Text("Automatic backups")
                 }
             }
