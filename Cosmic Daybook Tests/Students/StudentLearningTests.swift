@@ -274,19 +274,10 @@ struct StudentLearningStoreTests {
             lessonID: try #require(thirds.id), studentIDs: [benID], context: context
         )
         // Linked copies: each names both, each owned by one; hers is closed, Ben's open.
-        let assignment = UUID().uuidString
-        for (owner, status) in [(mayaID, WorkStatus.done), (benID, .active)] {
-            let copy = CoreDataTestHelpers.seedWorkModel(
-                in: context, title: "Halves work", studentID: owner, lessonID: halvesID
-            )
-            copy.assignmentID = assignment
-            copy.status = status
-            for named in [mayaID, benID] {
-                let participant = CDWorkParticipantEntity(context: context)
-                participant.studentID = named.uuidString
-                copy.addToParticipants(participant)
-            }
-        }
+        linkedCopies(of: halvesID, for: [mayaID, benID], assignment: UUID().uuidString, in: context)
+        // Older copies with no assignment stamped, read by the guess.
+        let quarters = CoreDataTestHelpers.seedLesson(in: context, name: "Quarters", sequence: "Fractions")
+        linkedCopies(of: try #require(quarters.id), for: [mayaID, benID], assignment: nil, in: context)
         // A shared project row Ben owns, naming her, and practice on her own work.
         let shared = CoreDataTestHelpers.seedWorkModel(
             in: context, title: "Bridge model", studentID: benID, lessonID: try #require(bridge.id)
@@ -305,6 +296,27 @@ struct StudentLearningStoreTests {
         practice.purpose = PracticeCheckIns.purpose
         #expect(CoreDataTestHelpers.save(context))
         return (mayaID, halvesID)
+    }
+
+    /// One copy of the lesson's work per child, each naming them all, made
+    /// together: the first child's closed, the rest open.
+    private func linkedCopies(
+        of lessonID: UUID, for children: [UUID], assignment: String?, in context: NSManagedObjectContext
+    ) {
+        let madeAt = Date()
+        for (index, owner) in children.enumerated() {
+            let copy = CoreDataTestHelpers.seedWorkModel(
+                in: context, title: "Linked work", studentID: owner, lessonID: lessonID
+            )
+            copy.assignmentID = assignment
+            copy.createdAt = madeAt
+            copy.status = index == 0 ? .done : .active
+            for named in children {
+                let participant = CDWorkParticipantEntity(context: context)
+                participant.studentID = named.uuidString
+                copy.addToParticipants(participant)
+            }
+        }
     }
 
     @Test("Loaded from the store: a planned lesson not given yet is the strand's Up next")

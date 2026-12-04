@@ -2,8 +2,8 @@ import SwiftUI
 import CoreData
 
 /// One child on one lesson sequence: her progress ring and the timeline of
-/// its lessons. Opened from a Current Learning card or a finished sequence
-/// in Past Learning; the standing is re-read from the store on open.
+/// its lessons. Opened from a strand on the Learning tab; the standing is
+/// re-read from the store on open.
 struct StudentTrackDetailView: View {
     let student: CDStudent
     /// The standing the card was built from; the sheet reloads it on open.

@@ -10,8 +10,9 @@ import Testing
 /// `LEARNING_PICTURES` set (pass `TEST_RUNNER_LEARNING_PICTURES=<folder>` to
 /// the run) each is saved there.
 ///
-/// Not pictured: the scroll view around the content and the segmented
-/// This year / All 3 years control, which `ImageRenderer` draws blank.
+/// Not pictured: the scroll view around the content. The segmented This
+/// year / All 3 years control is drawn, but `ImageRenderer` draws it as a
+/// yellow placeholder.
 @Suite("Learning tab pictures")
 @MainActor
 struct StudentLearningPictureTests {
@@ -160,22 +161,29 @@ struct StudentLearningPictureTests {
     /// What the pictures should show, checked before they are drawn.
     private func checkWhatThePicturesShow(_ summary: StudentLearningSummary) {
         var lines: [String: String] = [:]
-        for strand in summary.strands { lines[strand.sequence] = strand.line }
-        #expect(lines["Fractions"] == "Next: Equivalence · in the line")
-        #expect(lines["Multiplication"] == "Practicing Long multiplication · watching")
-        #expect(lines["Triangles"] == "Next: Congruence · 9 school days since last")
-        #expect(lines["Solids"] == "Not started")
-        #expect(lines["Grammar symbols"] == "All 4 mastered")
-        let fractions: String? = summary.strands.first { $0.sequence == "Fractions" }?.accessibilityLabel
-        let expected = "Fractions, Math: 4 of 9 mastered, 2 practicing. Next: Equivalence, in the line."
-        #expect(fractions == expected)
-        let thisYear: Set<String> = Set(summary.strands(in: .thisYear).map(\.sequence))
-        let expectedThisYear: Set<String> = ["Fractions", "Multiplication", "Triangles", "Adverbs", "Timeline of life"]
+        var labels: [String: String] = [:]
+        for strand in summary.strands {
+            lines[strand.sequence] = strand.line
+            labels[strand.sequence] = strand.accessibilityLabel
+        }
+        let expectedLines: [String: String] = [
+            "Fractions": "Next: Equivalence · in the line",
+            "Multiplication": "Practicing Long multiplication · watching",
+            "Triangles": "Next: Congruence · 9 school days since last",
+            "Solids": "Not started",
+            "Grammar symbols": "All 4 mastered",
+            "Adverbs": "Next: Adverb grammar box",
+            "Timeline of life": "Next: Clock of eras"
+        ]
+        #expect(lines == expectedLines)
+        let fractionsLabel = "Fractions, Math: 4 of 9 mastered, 2 practicing. Next: Equivalence, in the line."
+        #expect(labels["Fractions"] == fractionsLabel)
+        let thisYear: [String] = summary.strands(in: .thisYear).map(\.sequence).sorted()
+        let expectedThisYear: [String] = ["Adverbs", "Fractions", "Multiplication", "Timeline of life", "Triangles"]
         #expect(thisYear == expectedThisYear)
         #expect(summary.strands(in: .allYears).count == strands.count)
-        let latest: LearningGivenLesson? = summary.given(in: .thisYear).first
-        #expect(latest?.name == "Adding like denominators")
-        #expect(latest?.groupSize == 4)
+        let latest: [String] = summary.given(in: .thisYear).prefix(1).map { "\($0.name), \($0.groupSize)" }
+        #expect(latest == ["Adding like denominators, 4"])
     }
 
     @Test("The Learning tab: This year and All 3 years wide, This year on a phone")
