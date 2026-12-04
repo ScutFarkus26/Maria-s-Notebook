@@ -114,7 +114,7 @@ A per-subject screen of strands with who asked (the existing mark ready) and a P
 
 - [x] Branch `library-essentials` from `today-one-list`, main merged in
 - [x] Step 1: pages where you teach, Print (a27315581 onward; iOS, Assistant and Mac builds, 162 targeted tests in 20 suites pass; the print UI and the side panel weren't tried on a device; not pushed)
-- [ ] Step 2: library checks, find_lessons prerequisites, strand rename carry-over (checks, prerequisites and the always-there print button built and tested 2026-12-04; strand rename carry-over waits for Step 3)
+- [x] Step 2: library checks, find_lessons prerequisites (checks, prerequisites and the always-there print button built and tested 2026-12-04; strand rename carry-over moved into Step 3, where strand ids make it hold)
 - [ ] Step 3: strands as real records (schema 26, backup 48)
 - [ ] Step 4: retire pages slot, album matcher, AI planner, Parsha in the library
 - [ ] Step 5: library screen
