@@ -60,6 +60,19 @@ public struct BackupVerification {
         )
     }
 
+    /// Every complete automatic backup any device made, newest first, for the
+    /// restore sheet's list. Partial ones (made during a first download) are
+    /// left out, as Restore's newest is; another device's not downloaded here
+    /// yet are in (the sheet brings a chosen one down first).
+    public static func automaticBackups() -> [URL] {
+        autoBackupDirectories()
+            .flatMap(AutoBackupFolders.backupFiles(in:))
+            .filter { !AutoBackupFolders.isPartial($0.lastPathComponent) }
+            .map { (url: $0, date: AutoBackupFolders.backupDate(of: $0)) }
+            .sorted { $0.date > $1.date }
+            .map(\.url)
+    }
+
     private static func verifyArchive(at url: URL) throws -> BackupInfo {
         let verification = try BackupReader.verifyStructure(at: url)
         let manifest = verification.manifest

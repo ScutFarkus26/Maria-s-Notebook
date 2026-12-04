@@ -11,6 +11,22 @@ struct SettingsPaneScrollView<Content: View>: View {
     let focus: String?
     @ViewBuilder var content: Content
 
+    var body: some View {
+        SettingsAnchorScroller(focus: focus) {
+            ScrollView {
+                content
+            }
+        }
+    }
+}
+
+/// Jumps to the view marked with `focus` (`settingsAnchor`) inside `content`,
+/// which scrolls itself (a `ScrollView`, or a grouped `Form` such as Sync and
+/// backup's), and outlines it briefly. Once per anchor, after a short pause.
+struct SettingsAnchorScroller<Content: View>: View {
+    let focus: String?
+    @ViewBuilder var content: Content
+
     @State private var highlighted: String?
     @State private var jumpedTo: String?
 
@@ -19,13 +35,11 @@ struct SettingsPaneScrollView<Content: View>: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView {
-                content
-            }
-            .environment(\.settingsHighlightedAnchor, highlighted)
-            .task(id: focus) {
-                await jump(to: focus, with: proxy)
-            }
+            content
+                .environment(\.settingsHighlightedAnchor, highlighted)
+                .task(id: focus) {
+                    await jump(to: focus, with: proxy)
+                }
         }
     }
 

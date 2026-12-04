@@ -31,6 +31,19 @@ final class AutoBackupManager {
     @ObservationIgnored
     @AppStorage(UserDefaultsKeys.autoBackupIntervalHours) private var intervalHours = 4
 
+    /// Whether the timed backups run: their own switch, under "Back up
+    /// automatically", which governs every automatic backup (Settings ›
+    /// Sync and backup, 2026-12-04). The timed switch keeps its own value
+    /// while the main one is off, so turning that back on restores it.
+    private var timedBackupsOn: Bool {
+        Self.timedBackupsRun(automaticOn: isEnabled, timedOn: scheduledEnabled)
+    }
+
+    /// The rule behind `timedBackupsOn`, pure so it's tested.
+    nonisolated static func timedBackupsRun(automaticOn: Bool, timedOn: Bool) -> Bool {
+        automaticOn && timedOn
+    }
+
     // MARK: - State
 
     private(set) var lastScheduledBackupDate: Date?
@@ -138,7 +151,7 @@ final class AutoBackupManager {
         self.viewContext = viewContext
         stopScheduledBackups()
 
-        guard scheduledEnabled && intervalHours > 0 else { return }
+        guard timedBackupsOn && intervalHours > 0 else { return }
 
         #if os(macOS)
         armScheduledActivity()
@@ -173,7 +186,7 @@ final class AutoBackupManager {
                 }
 
                 // Check if still enabled and not cancelled
-                guard !Task.isCancelled, self.scheduledEnabled else { break }
+                guard !Task.isCancelled, self.timedBackupsOn else { break }
 
                 // Perform scheduled backup
                 await self.performScheduledBackup()
@@ -200,7 +213,7 @@ final class AutoBackupManager {
         guard let delay = nextScheduledBackupDelay() else { return }
         scheduledActivity.arm(after: delay) { [weak self] in
             // The loop's check after its sleep: switched off meanwhile?
-            guard let self, self.scheduledEnabled else { return nil }
+            guard let self, self.timedBackupsOn else { return nil }
             await self.performScheduledBackup()
             return self.nextScheduledBackupDelay()
         }
@@ -208,7 +221,7 @@ final class AutoBackupManager {
 
     private func nextScheduledBackupDelay() -> TimeInterval? {
         ScheduledBackupTiming.nextDelay(
-            enabled: scheduledEnabled,
+            enabled: timedBackupsOn,
             intervalHours: intervalHours,
             lastBackup: lastScheduledBackupDate,
             now: Date()
@@ -588,10 +601,10 @@ extension AutoBackupManager {
         date(forKey: Self.lastWrittenKey)
     }
 
-    /// Whether automatic backups run on this device at all: on leaving the
-    /// app (quitting it on the Mac), or on a timer.
+    /// Whether automatic backups run on this device at all: "Back up
+    /// automatically", which the timer runs under too.
     var automaticBackupsOn: Bool {
-        isEnabled || scheduledEnabled
+        isEnabled
     }
 
     /// A failure the guide should hear about. A run the system ended on

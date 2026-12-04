@@ -9,41 +9,28 @@ import UIKit
 
 // MARK: - Settings Transfer
 
-/// Sync and backup › Move settings to another device: export the settings to a
+/// Sync and backup › Advanced › Move settings to another device: export the settings to a
 /// file, or import one written on another device.
 struct SettingsTransferView: View {
     @State private var showingImporter = false
     @State private var resultMessage: String?
 
     var body: some View {
-        SettingsGroup(
-            .settingsTransfer,
-            footer: "Saves your settings as a file to import on another device: the school year, messages, " +
-                "look and feel, Intelligence, backup choices and how your screens are arranged. Students, " +
-                "lessons and other records aren't included; iCloud and backups carry those."
-        ) {
-            HStack(spacing: AppTheme.Spacing.md) {
-                Button {
-                    exportSettingsToFile()
-                } label: {
-                    Label("Export…", systemImage: "square.and.arrow.up")
-                        .font(.subheadline.weight(.medium))
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-
-                Button {
-                    showingImporter = true
-                } label: {
-                    Label("Import…", systemImage: "square.and.arrow.down")
-                        .font(.subheadline.weight(.medium))
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+        Form {
+            Section {
+                Button("Export Settings…", action: exportSettingsToFile)
+                Button("Import Settings…") { showingImporter = true }
+            } footer: {
+                Text(
+                    "Saves your settings as a file to import on another device: the school year, messages, "
+                        + "look and feel, Intelligence, backup choices and how your screens are arranged. "
+                        + "Students, lessons and other records aren't included; iCloud and backups carry those."
+                )
             }
         }
+        .formStyle(.grouped)
+        .navigationTitle(SettingsCopy.Group.settingsTransfer.title)
+        .inlineNavigationTitle()
         .fileImporter(
             isPresented: $showingImporter,
             allowedContentTypes: [.json],

@@ -20,7 +20,9 @@ struct SettingsSearchTests {
 
     @Test("A control's label finds its card")
     func keywordFindsCard() {
-        #expect(SettingsSearch.firstMatchingGroup(in: .syncBackup, query: "Include note photos") == .backups)
+        #expect(SettingsSearch.firstMatchingGroup(in: .syncBackup, query: "Include note photos") == .backupSchedule)
+        #expect(SettingsSearch.firstMatchingGroup(in: .syncBackup, query: "Back up now") == .backups)
+        #expect(SettingsSearch.firstMatchingGroup(in: .syncBackup, query: "restore from a backup") == .backups)
         #expect(SettingsSearch.firstMatchingGroup(in: .syncBackup, query: "reset local cache") == .maintenance)
         #expect(SettingsSearch.firstMatchingGroup(in: .lookAndFeel, query: "pie menu") == .quickCapture)
         // School year's cards are being split up; ask by words, not by card.
@@ -44,6 +46,23 @@ struct SettingsSearchTests {
         #expect(SettingsSearch.matchingGroups(in: .syncBackup, query: "sync").contains(.syncHistory))
         // Intelligence's own cards come before the connections it took in.
         #expect(SettingsSearch.firstMatchingGroup(in: .intelligence, query: "to-dos") == .tide)
+    }
+
+    @Test("Sync and backup's rare cards sit under Advanced; search opens it first")
+    func advancedCards() {
+        #expect(SettingsSearch.firstMatchingGroup(in: .syncBackup, query: "sync details") == .syncHistory)
+        #expect(SettingsSearch.firstMatchingGroup(in: .syncBackup, query: "back up every") == .backupSchedule)
+        #expect(SettingsSearch.firstMatchingGroup(in: .syncBackup, query: "export settings") == .settingsTransfer)
+        #expect(SettingsSearch.firstMatchingGroup(in: .syncBackup, query: "re-download") == .maintenance)
+        let advanced: [SettingsCopy.Group] = [
+            .syncHistory, .backupSchedule, .settingsTransfer, .maintenance, .cleanUp, .libraryCheck
+        ]
+        for group in SettingsCopy.Group.allCases where group.category == .syncBackup {
+            #expect(group.isInSyncBackupAdvanced == advanced.contains(group), "\(group)")
+        }
+        #if os(macOS)
+        #expect(SettingsSearch.firstMatchingGroup(in: .syncBackup, query: "leftovers") == .cleanUp)
+        #endif
     }
 
     @Test("A card in another category is never the jump target")

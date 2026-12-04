@@ -375,13 +375,17 @@ nonisolated public struct RestorePreview: Codable, Sendable, Equatable {
     public var totalInserts: Int
     public var totalDeletes: Int
     public var warnings: [String]
+    /// When the backup was made (its manifest's time); nil where a preview
+    /// was made without one.
+    public var backupCreatedAt: Date?
     public init(
         mode: String,
         entityInserts: [String: Int], entitySkips: [String: Int],
         entityDeletes: [String: Int],
         entityKept: [String: Int] = [:],
         totalInserts: Int, totalDeletes: Int,
-        warnings: [String]
+        warnings: [String],
+        backupCreatedAt: Date? = nil
     ) {
         self.mode = mode
         self.entityInserts = entityInserts
@@ -391,6 +395,7 @@ nonisolated public struct RestorePreview: Codable, Sendable, Equatable {
         self.totalInserts = totalInserts
         self.totalDeletes = totalDeletes
         self.warnings = warnings
+        self.backupCreatedAt = backupCreatedAt
     }
 
     /// How many records the restore leaves as they are.

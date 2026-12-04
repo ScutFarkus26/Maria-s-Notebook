@@ -44,7 +44,7 @@ enum CloudKitConfigurationService {
 
     /// Represents a structured CloudKit error for logging and diagnostics.
     /// Plain names and advice for each live with the screen that shows them
-    /// (`SyncProblemCopy` in CloudKitStatusSettingsView).
+    /// (`SyncProblemCopy` in SyncDetailsView).
     enum ErrorCategory: String, Codable {
         case authentication
         case network

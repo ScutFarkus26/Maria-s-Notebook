@@ -29,11 +29,12 @@ enum SettingsCopy {
         case appleCalendar
         case tide
         case claudeDesktop
-        // Sync and backup, then its repairs
+        // Sync and backup, then what sits under its Advanced and troubleshooting
         case iCloud
         case backups
-        case settingsTransfer
         case syncHistory
+        case backupSchedule
+        case settingsTransfer
         case maintenance
         case cleanUp
         case libraryCheck
@@ -51,7 +52,8 @@ enum SettingsCopy {
                 return .lookAndFeel
             case .appleIntelligence, .siri, .appleCalendar, .tide, .claudeDesktop:
                 return .intelligence
-            case .iCloud, .backups, .settingsTransfer, .syncHistory, .maintenance, .cleanUp, .libraryCheck:
+            case .iCloud, .backups, .syncHistory, .backupSchedule, .settingsTransfer, .maintenance, .cleanUp,
+                 .libraryCheck:
                 return .syncBackup
             }
         }
@@ -75,8 +77,9 @@ enum SettingsCopy {
             case .iCloud: return "iCloud"
             case .backups: return "Backups"
             case .settingsTransfer: return "Move settings to another device"
-            case .syncHistory: return "Sync history"
-            case .maintenance: return "If sync gets stuck"
+            case .syncHistory: return "Sync details and history"
+            case .backupSchedule: return "Backup schedule"
+            case .maintenance: return "Repairs"
             case .cleanUp: return "Clean up leftovers"
             case .libraryCheck: return "Library check"
             }
@@ -102,6 +105,7 @@ enum SettingsCopy {
             case .backups: return "externaldrive.fill"
             case .settingsTransfer: return "arrow.left.arrow.right"
             case .syncHistory: return "clock.arrow.circlepath"
+            case .backupSchedule: return "calendar.badge.clock"
             case .maintenance: return "wrench.and.screwdriver.fill"
             case .cleanUp: return "sparkles"
             case .libraryCheck: return "checklist"
@@ -150,23 +154,39 @@ enum SettingsCopy {
                 return ["Siri", "Shortcuts", "Voice", "Attendance by voice", "Undo attendance",
                         "Log an observation", "Mark presented"]
             case .iCloud:
-                return ["Sync", "Sync now", "iCloud sync", "Sync with iCloud", "Last synced"]
+                return ["Sync", "Sync now", "iCloud sync", "Sync with iCloud", "Last synced", "Status"]
             case .backups:
-                return ["Backup", "Back up now", "Restore", "Merge", "Replace", "Automatic backups",
-                        "Keep", "Include note photos", "Backup folder", "Back up every",
-                        "Restore last automatic backup", "How to restore"]
+                return ["Backup", "Back up now", "Last backup", "Back up automatically", "Automatic backups",
+                        "Backup folder", "Show in Finder", "Reset to iCloud Drive", "Restore",
+                        "Restore from a backup", "Merge", "Replace", "Add what's missing", "Replace my notebook"]
+            case .syncHistory:
+                return ["Sync details", "Sync history", "Changes waiting to send", "Errors", "Problems",
+                        "Advanced", "Troubleshooting"]
+            case .backupSchedule:
+                return ["Back up every", "Also back up every", "Hours", "Keep", "Last backups",
+                        "Include note photos", "Photos"]
             case .settingsTransfer:
                 return ["Export settings", "Import settings", "Settings profile", "Settings file", "New device"]
-            case .syncHistory:
-                return ["Sync", "Sync details", "Sync problems", "Send changes now", "Errors", "Conflicts"]
             case .maintenance:
-                return ["Reset local cache", "Re-download from iCloud", "Maintenance", "Repair"]
+                return ["Reset local cache", "Re-download from iCloud", "Maintenance", "Repair",
+                        "If sync gets stuck", "Out of date"]
             case .cleanUp:
                 return ["Junk", "Leftovers", "Old records", "Orphaned records", "Duplicates", "Wasted space",
                         "Clean up"]
             case .libraryCheck:
                 return ["Lessons", "Duplicate lessons", "Same name", "Untitled", "Album order", "No pages", "Strands",
                         "Check the library"]
+            }
+        }
+
+        /// Whether the card sits on Sync and backup's Advanced and troubleshooting
+        /// screen, which search opens before it scrolls.
+        var isInSyncBackupAdvanced: Bool {
+            switch self {
+            case .syncHistory, .backupSchedule, .settingsTransfer, .maintenance, .cleanUp, .libraryCheck:
+                return true
+            default:
+                return false
             }
         }
 

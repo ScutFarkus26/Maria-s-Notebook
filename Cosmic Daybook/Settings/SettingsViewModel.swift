@@ -29,6 +29,15 @@ final class SettingsViewModel {
     var resultSummary: BackupResultNote?
     var operationSummary: BackupOperationSummary?
     var restorePreviewData: RestorePreview?
+    /// The chosen backup's preview for each way it can come back, read once
+    /// (`previewImportedURL`); `restorePreviewData` is the one for `restoreMode`.
+    var restorePreviews: [BackupService.RestoreMode: RestorePreview] = [:]
+    /// Why the last Back Up Now didn't work, in plain words, for the status
+    /// line (its Try Again backs up again); nil once a backup starts or works.
+    var backupFailure: String?
+    /// The grey line under "Backed up just now" when the backup just saved
+    /// may be missing some of the notebook (a first download under way).
+    var backupWarning: String?
     var defaultFolderName: String = ""
     /// A finished backup in the temporary folder, for the iOS file exporter
     /// when the backup folder couldn't take it: the exporter copies the file,
@@ -85,40 +94,41 @@ final class SettingsViewModel {
         }
     }
 
-    // MARK: - Restore Quick Action
+    // MARK: - Choosing a Backup
 
-    /// Locates the most recent auto-backup file (any device's, across the
-    /// user-chosen folder and the legacy Documents/Backups/Auto path) and runs
-    /// it through the preview pipeline. The user still has to confirm in the
-    /// preview sheet before the restore actually happens.
-    /// Returns `true` if a candidate was found and presented; `false` if no
-    /// auto-backup files exist.
-    @discardableResult
-    func restoreMostRecentAutoBackup(viewContext: NSManagedObjectContext) async -> Bool {
-        guard let newest = coordinator.backupStatus().mostRecentAutoBackupURL else {
-            #if os(macOS)
-            let when = "each time you quit Cosmic Daybook"
-            #else
-            let when = "each time you leave Cosmic Daybook"
-            #endif
-            importErrorTitle = "No Automatic Backup Yet"
-            importError = "There's no automatic backup yet. With Automatic backups on, one is saved \(when). " +
-                "To restore now, choose Import and pick a backup file."
-            return false
-        }
-        // The newest may be another device's, not downloaded here yet (#18).
-        guard let candidate = await downloadedBackup(newest) else {
-            importErrorTitle = "Couldn't Download the Backup"
-            importError = "The newest automatic backup is still in iCloud and couldn't be downloaded to this " +
-                "device. Check that it's online, then try again."
-            return true
-        }
-        await previewImportedURL(viewContext: viewContext, url: candidate)
-        return true
+    /// The automatic backups the restore sheet lists, newest first.
+    func automaticBackups() -> [URL] {
+        BackupVerification.automaticBackups()
     }
 
-    /// How long Restore last automatic backup waits for the newest backup to
-    /// download: a backup with photos can be large.
+    /// A backup chosen in the restore sheet: brought down from iCloud first
+    /// when it's another device's that isn't on this one yet, then read for
+    /// the sheet's second step. Nothing is restored until that step's Restore.
+    func previewBackupFile(viewContext: NSManagedObjectContext, url: URL) async {
+        guard let local = await downloadedBackup(url) else {
+            importErrorTitle = "Couldn't Download the Backup"
+            importError = "This backup is still in iCloud and couldn't be downloaded to this " +
+                "device. Check that it's online, then try again."
+            return
+        }
+        await previewImportedURL(viewContext: viewContext, url: local)
+    }
+
+    /// The way the chosen backup should come back changed in the sheet.
+    func chooseRestoreMode(_ mode: BackupService.RestoreMode) {
+        restoreMode = mode
+        if let preview = restorePreviews[mode] { restorePreviewData = preview }
+    }
+
+    /// Back from the sheet's second step to its list: nothing chosen.
+    func clearRestoreChoice() {
+        restorePreviewData = nil
+        restorePreviews = [:]
+        pendingImportURL = nil
+    }
+
+    /// How long a chosen backup may take to download: a backup with photos
+    /// can be large.
     private static let backupDownloadTimeout: Duration = .seconds(300)
 
     /// `url` with its bytes on this device, downloading them from iCloud first
@@ -150,17 +160,19 @@ final class SettingsViewModel {
             importProgress = 0
             importMessage = "Reading file…"
             resultSummary = nil
-            // Coordinator accepts only the current backup format for manual restore.
-            let preview = try await coordinator.previewImport(
+            // Coordinator accepts only the current backup format for manual
+            // restore. Both ways are read at once: the sheet asks which after.
+            let previews = try await coordinator.previewImport(
                 viewContext: viewContext,
                 from: url,
-                mode: restoreMode
+                modes: BackupService.RestoreMode.allCases
             ) { [weak self] p, m in
                 self?.importProgress = p
                 self?.importMessage = m
             }
             restoreConfirmed = false
-            restorePreviewData = preview
+            restorePreviews = previews
+            restorePreviewData = previews[restoreMode]
             pendingImportURL = url
         } catch {
             showRestoreFailure(error, operation: "read the backup file")
@@ -207,6 +219,7 @@ final class SettingsViewModel {
                 self?.importMessage = m
             }
             restorePreviewData = nil
+            restorePreviews = [:]
             pendingImportURL = nil
             importError = nil
             LastBackupStamp.shared.keep(atLeast: lastBackupBeforeRestore)
@@ -228,12 +241,12 @@ final class SettingsViewModel {
 
     // MARK: - Error Handling Helpers
 
-    /// The backup alert: a plain message, with the raw error in the log.
+    /// A backup that didn't work: a plain reason for the status line, with
+    /// the raw error in the log.
     func showBackupFailure(_ error: Error, operation: String) {
         let raw = String(describing: error)
         Self.logger.error("Backup failed (\(operation, privacy: .public)): \(raw, privacy: .public)")
-        importErrorTitle = "Couldn't Save the Backup"
-        importError = AppErrorMessages.backupMessage(for: error, operation: operation)
+        backupFailure = AppErrorMessages.backupMessage(for: error, operation: operation)
     }
 
     /// The restore alert: a plain message, with the raw error in the log.

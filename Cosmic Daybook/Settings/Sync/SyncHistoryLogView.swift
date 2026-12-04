@@ -7,52 +7,48 @@ struct SyncHistoryLogView: View {
     let logger: SyncEventLogger
     @State private var showingClearConfirmation = false
 
+    @Environment(\.dependencies) private var dependencies
+
+    private var problemCount: Int { logger.events.filter { $0.status == "error" }.count }
+
     var body: some View {
-        Group {
-            if logger.events.isEmpty {
-                ContentUnavailableView(
-                    "No sync history yet",
-                    systemImage: "clock.arrow.circlepath",
-                    description: Text("Each time iCloud, Calendar or Reminders syncs, it shows up here.")
-                )
-            } else {
-                List {
+        Form {
+            // What the cut Sync problems page told: what's waiting and what last went wrong.
+            Section {
+                LabeledContent("Changes waiting to send") {
+                    Text(dependencies.cloudKitSyncStatusService.pendingLocalChanges, format: .number)
+                        .monospacedDigit()
+                }
+                LabeledContent("Problems in this list") {
+                    Text(problemCount, format: .number)
+                        .monospacedDigit()
+                }
+                if let error = dependencies.cloudKitSyncStatusService.lastSyncError {
+                    // A sentence, so it reads under its label rather than squeezed beside it.
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Last problem")
+                        Text(error)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            } footer: {
+                Text("When the same thing is changed on two devices, the most recent change wins.")
+            }
+
+            Section {
+                if logger.events.isEmpty {
+                    Text("Each time iCloud, Calendar or Reminders syncs, it shows up here.")
+                        .foregroundStyle(.secondary)
+                } else {
                     ForEach(logger.events) { event in
-                        HStack(spacing: 10) {
-                            Circle()
-                                .fill(statusColor(event.status))
-                                .frame(width: 8, height: 8)
-                            VStack(alignment: .leading, spacing: AppTheme.Spacing.xxsmall) {
-                                HStack(spacing: AppTheme.Spacing.verySmall) {
-                                    Text(typeName(event.type))
-                                        .font(.caption2.weight(.medium))
-                                        .padding(.horizontal, AppTheme.Spacing.verySmall)
-                                        .padding(.vertical, AppTheme.Spacing.xxsmall)
-                                        .capsuleFill(typeColor(event.type).opacity(UIConstants.OpacityConstants.accent))
-                                        .foregroundStyle(typeColor(event.type))
-                                    Text(event.shownMessage)
-                                        .font(.subheadline)
-                                        .lineLimit(2)
-                                    if event.count > 1 {
-                                        Text("×\(event.count)")
-                                            .font(.caption2.monospacedDigit())
-                                            .foregroundStyle(.secondary)
-                                            .accessibilityLabel("repeated \(event.count) times")
-                                    }
-                                }
-                                Text(event.timestamp.formatted(.relative(presentation: .named)))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                if let detail = event.shownDetail {
-                                    TechnicalDetailsDisclosure(details: detail)
-                                }
-                            }
-                        }
+                        eventRow(event)
                     }
                 }
             }
         }
-        .navigationTitle("Sync History")
+        .formStyle(.grouped)
+        .navigationTitle("Sync history")
         .inlineNavigationTitle()
         .toolbar {
             if !logger.events.isEmpty {
@@ -60,7 +56,6 @@ struct SyncHistoryLogView: View {
                     Button("Clear", role: .destructive) {
                         showingClearConfirmation = true
                     }
-                    .font(.caption)
                 }
             }
         }
@@ -69,7 +64,7 @@ struct SyncHistoryLogView: View {
             isPresented: $showingClearConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Clear history", role: .destructive) {
+            Button("Clear History", role: .destructive) {
                 logger.clearHistory()
             }
             Button("Cancel", role: .cancel) { }
@@ -87,7 +82,7 @@ struct SyncHistoryLogView: View {
         }
     }
 
-    /// The pill's name for a logged sync type ("cloudkit" reads as "iCloud").
+    /// The name for a logged sync type ("cloudkit" reads as "iCloud").
     private func typeName(_ type: String) -> String {
         switch type {
         case "cloudkit": return "iCloud"
@@ -97,12 +92,31 @@ struct SyncHistoryLogView: View {
         }
     }
 
-    private func typeColor(_ type: String) -> Color {
-        switch type {
-        case "cloudkit": return AppColors.info
-        case "calendar": return AppColors.warning
-        case "reminders": return .purple
-        default: return .secondary
+    /// One event: a dot that's red for a problem, what happened, which sync and when.
+    private func eventRow(_ event: SyncEventLogger.SyncEvent) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Circle()
+                .fill(statusColor(event.status))
+                .frame(width: 8, height: 8)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(event.shownMessage)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(event.status == "error" ? "Problem: \(event.shownMessage)" : event.shownMessage)
+                Text(eventSubtitle(event))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                if let detail = event.shownDetail {
+                    TechnicalDetailsDisclosure(details: detail)
+                }
+            }
         }
+    }
+
+    /// "iCloud · 5 minutes ago · 3 times".
+    private func eventSubtitle(_ event: SyncEventLogger.SyncEvent) -> String {
+        var parts = [typeName(event.type), event.timestamp.formatted(.relative(presentation: .named))]
+        if event.count > 1 { parts.append("\(event.count) times") }
+        return parts.joined(separator: " · ")
     }
 }

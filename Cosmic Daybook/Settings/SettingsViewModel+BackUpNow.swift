@@ -62,6 +62,7 @@ extension SettingsViewModel {
         // progress bar up, and Back up now and Import off, until a relaunch.
         defer { backupProgress = 0; backupMessage = "" }
         backupProgress = 0; backupMessage = "Preparing…"; resultSummary = nil
+        backupFailure = nil; backupWarning = nil
         let name = defaultBackupFilename()
         let progress: BackupService.ProgressCallback = { [weak self] progress, message in
             self?.backupProgress = progress
@@ -90,7 +91,8 @@ extension SettingsViewModel {
         await exportForSaving(viewContext: viewContext, name: name, progress: progress)
     }
 
-    /// The banner, the last-backup date and the toast for a saved backup.
+    /// The last-backup date and the note for a saved backup. The status line
+    /// says "Backed up just now", so no toast repeats it.
     private func backupSaved(as fileName: String, notes: [String]) {
         setLastBackupNow()
         let pending = FirstDownloadGate.isPending()
@@ -98,7 +100,7 @@ extension SettingsViewModel {
             text: Self.savedText(fileName: fileName, notes: notes, firstDownloadPending: pending),
             tone: pending ? .neutral : .success
         )
-        dependencies.toastService.showSuccess("Backup saved successfully")
+        backupWarning = pending ? AutoBackupManager.firstDownloadWarning : nil
         loadDefaultFolderName()
     }
 
@@ -156,6 +158,7 @@ extension SettingsViewModel {
         case .success(let url):
             setLastBackupNow()
             let pending = FirstDownloadGate.isPending()
+            backupWarning = pending ? AutoBackupManager.firstDownloadWarning : nil
             resultSummary = BackupResultNote(
                 text: Self.savedText(
                     fileName: url.lastPathComponent, notes: pendingExportNotes, firstDownloadPending: pending
