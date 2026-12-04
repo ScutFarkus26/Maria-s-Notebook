@@ -56,12 +56,11 @@ struct StudentWatchingSection: View {
     var body: some View {
         let all = allItems
         let items = student.id.map { WatchListBuilder.items(for: $0, in: all) } ?? []
-        VStack(alignment: .leading, spacing: AppTheme.Spacing.compact) {
+        VStack(alignment: .leading, spacing: 6) {
             header(count: items.count)
             if items.isEmpty {
                 Text("Nothing being watched.")
                     .foregroundStyle(.secondary)
-                    .padding(.top, AppTheme.Spacing.verySmall)
             } else {
                 VStack(spacing: AppTheme.Spacing.small) {
                     ForEach(items) { item in
@@ -70,7 +69,6 @@ struct StudentWatchingSection: View {
                 }
             }
         }
-        .padding(.vertical, AppTheme.Spacing.small)
         .modifier(StudentWatchingSheets(
             noteBeingEdited: $noteBeingEdited,
             todoBeingEdited: $todoBeingEdited,
@@ -87,15 +85,15 @@ struct StudentWatchingSection: View {
     }
 
     private func header(count: Int) -> some View {
+        // Captioned like the other Overview cards (`OverviewCard`).
         HStack(alignment: .firstTextBaseline) {
             Text("Watching")
-                .font(AppTheme.ScaledFont.header)
             Spacer()
             Text("\(count)")
-                .font(AppTheme.ScaledFont.calloutSemibold)
-                .foregroundStyle(.secondary)
         }
-        .padding(.top, AppTheme.Spacing.xsmall)
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.secondary)
+        .textCase(.uppercase)
     }
 
     private func row(_ item: WatchItem, in all: [WatchItem]) -> some View {

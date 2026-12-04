@@ -28,7 +28,7 @@ struct DaysSinceLastLessonFix1017ReviewA1Tests {
         #expect(CoreDataTestHelpers.save(context))
         let mayaID = try #require(maya.id)
 
-        #expect(DaysSinceLastLessonView.lastLessonDate(studentID: mayaID, in: context) == given)
+        #expect(DaysSinceLastLesson.lastLessons(in: context)[mayaID]?.date == given)
         #expect(DaysSinceLastLesson.lastLessons(in: context)[mayaID]?.date == given)
     }
 
@@ -46,7 +46,8 @@ struct DaysSinceLastLessonFix1017ReviewA1Tests {
         )
         #expect(CoreDataTestHelpers.save(context))
 
-        #expect(DaysSinceLastLessonView.lastLessonDate(studentID: try #require(maya.id), in: context) == nil)
+        let mayaKey = try #require(maya.id)
+        #expect(DaysSinceLastLesson.lastLessons(in: context)[mayaKey]?.date == nil)
     }
 
     @Test("Today's window floor is the oldest presentation date in the window")

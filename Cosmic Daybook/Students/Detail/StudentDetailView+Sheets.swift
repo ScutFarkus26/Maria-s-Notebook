@@ -4,12 +4,13 @@ import SwiftUI
 
 extension StudentDetailView {
 
-    /// The one sheet the record can show at a time. The delete alert, the
-    /// view model's give-lesson and presentation-detail items, and the work
-    /// selection (a sheet on iOS, a window on macOS) keep their own state.
+    /// The one sheet the page can show at a time. The work selection (a sheet
+    /// on iOS, a window on macOS) keeps its own state.
     enum ActiveSheet: Identifiable {
-        case aiPlanning
         case quickNote
+        case edit
+        /// Give a lesson: the new draft presentation with her on it.
+        case lessonDraft(UUID)
         #if os(iOS)
         case documents
         case meetingSession
@@ -17,8 +18,9 @@ extension StudentDetailView {
 
         var id: String {
             switch self {
-            case .aiPlanning: return "aiPlanning"
             case .quickNote: return "quickNote"
+            case .edit: return "edit"
+            case .lessonDraft(let id): return "lesson-\(id)"
             #if os(iOS)
             case .documents: return "documents"
             case .meetingSession: return "meetingSession"
@@ -30,10 +32,13 @@ extension StudentDetailView {
     @ViewBuilder
     func sheetContent(for sheet: ActiveSheet) -> some View {
         switch sheet {
-        case .aiPlanning:
-            AIPlanningAssistantView(mode: .singleStudent(student.id ?? UUID()))
         case .quickNote:
             QuickNoteSheet(initialStudentID: student.id)
+        case .edit:
+            StudentEditSheet(student: student, onDeleted: handleDeleted)
+        case .lessonDraft(let draftID):
+            PresentationDraftSheet(id: draftID) { activeSheet = nil }
+                .largeSheetSizing()
         #if os(iOS)
         case .documents:
             NavigationStack {

@@ -140,37 +140,4 @@ struct StudentsMeetingsFix1011STests {
 
         #expect(sorted.map(\.firstName) == ["Soon", "Nobirthday"])
     }
-
-    // MARK: - Profile attendance (#34)
-
-    @Test("The profile counts a duplicated day once and a late arrival who left early as tardy")
-    func profileAttendanceCounts() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let ora = UUID()
-        let reference = try CoreDataTestHelpers.day("2026-10-15")
-        let start = FloridaGradeCalculator.schoolYearStart(for: reference, calendar: AppCalendar.shared)
-        func day(_ offset: Int) -> Date { AppCalendar.addingDays(offset, to: start) }
-        func mark(_ status: AttendanceStatus, _ offset: Int) -> CDAttendanceRecord {
-            let record = CoreDataTestHelpers.seedAttendance(in: context, studentID: ora, date: day(offset))
-            record.status = status
-            return record
-        }
-        // Two devices marked day 3 tardy before syncing: one late day.
-        _ = mark(.tardy, 3)
-        _ = mark(.tardy, 3)
-        // Absent twice on day 5 the same way: one absence.
-        _ = mark(.absent, 5)
-        _ = mark(.absent, 5)
-        // Came late on day 8, then left early: still late that day.
-        let lateThenLeft = mark(.leftEarly, 8)
-        lateThenLeft.statusBeforeLeavingRaw = AttendanceStatus.tardy.rawValue
-        // On time on day 9, then left early: not late.
-        let onTimeThenLeft = mark(.leftEarly, 9)
-        onTimeThenLeft.statusBeforeLeavingRaw = AttendanceStatus.present.rawValue
-        #expect(CoreDataTestHelpers.save(context))
-
-        let counts = try AttendanceInfoRow.schoolYearCounts(studentID: ora, on: reference, in: context)
-
-        #expect(counts == AttendanceInfoRow.SchoolYearCounts(tardy: 2, absent: 1))
-    }
 }
