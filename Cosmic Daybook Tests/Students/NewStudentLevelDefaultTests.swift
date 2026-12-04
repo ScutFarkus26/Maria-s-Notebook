@@ -30,6 +30,17 @@ struct NewStudentLevelDefaultTests {
         #expect(older.level == .adolescent)
     }
 
+    @Test("Add Student's form starts at Upper, with no enrollment change")
+    func addFormStartsAtUpper() {
+        let draft = StudentProfileDraft()
+        #expect(draft.level == .upper)
+        #expect(draft.enrollmentStatus == .enrolled)
+        #expect(draft.dateDeparted == nil)
+        #expect(!draft.canSave)
+        #expect(StudentProfileDraft(firstName: "Ada", lastName: " Marsh ").canSave)
+        #expect(!StudentProfileDraft(firstName: "Ada", lastName: "  ").canSave)
+    }
+
     @Test("A stored level the app doesn't know still reads as Lower")
     func unknownRawStillReadsLower() throws {
         let context = try CoreDataTestHelpers.makeContext()
