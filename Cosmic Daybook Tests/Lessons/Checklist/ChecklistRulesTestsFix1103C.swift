@@ -175,18 +175,6 @@ struct ChecklistRulesFix1103CTests {
         #expect(fixture.status(noa, fixture.first) == .ready)
     }
 
-    @Test("#14: a refresh keeps hidden test students hidden")
-    func refreshKeepsTestStudentsHidden() throws {
-        let fixture = try Fixture.make()
-        fixture.viewModel.applyVisibilityFilter(context: fixture.context, show: false, namesRaw: "Eli Park")
-        #expect(!fixture.viewModel.rosterStudents.contains { $0.id == fixture.eli.id })
-
-        fixture.viewModel.refreshMatrix(context: fixture.context)
-
-        #expect(!fixture.viewModel.rosterStudents.contains { $0.id == fixture.eli.id })
-        #expect(fixture.viewModel.rosterStudents.contains { $0.id == fixture.maya.id })
-    }
-
     // MARK: - #15 Mastered marks the latest row
 
     // Since the domain logic fixes (Phase 4, R2) every path marks every row she

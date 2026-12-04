@@ -13,8 +13,6 @@ struct SchoolYearRolloverView: View {
     /// Enrolled students from the workspace's live roster.
     private var enrolledStudents: [CDStudent] { dependencies.roster.enrolled }
 
-    @TestStudentVisibility private var testStudents
-
     @State private var viewModel = SchoolYearRolloverViewModel()
     /// Asking before a rollover dated inside the year still under way (#35).
     @State private var confirmingYearInProgress = false
@@ -36,7 +34,7 @@ struct SchoolYearRolloverView: View {
         }
         .onAppear {
             viewModel.load(
-                students: testStudents.visible(enrolledStudents),
+                students: enrolledStudents.visibleRoster(),
                 store: store
             )
         }

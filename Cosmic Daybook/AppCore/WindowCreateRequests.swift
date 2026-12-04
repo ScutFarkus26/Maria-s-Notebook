@@ -2,12 +2,12 @@
 //  WindowCreateRequests.swift
 //  Cosmic Daybook
 //
-//  New Lesson, New Student and Import Students asked for in one main window.
+//  New Lesson and New Student asked for in one main window.
 //
 
 import SwiftUI
 
-/// One main window's pending New Lesson / New Student / Import Students
+/// One main window's pending New Lesson / New Student
 /// request, for that window's Lessons or Students screen to answer.
 ///
 /// RootView makes one per window and passes it down by environment. File ›
@@ -22,13 +22,12 @@ final class WindowCreateRequests {
     enum Request: Equatable {
         case newLesson(defaultArea: String?, defaultSequence: String?)
         case newStudent
-        case importStudents
 
         /// The section that shows the request's sheet.
         var answeringSection: RootView.NavigationItem {
             switch self {
             case .newLesson: .lessons
-            case .newStudent, .importStudents: .students
+            case .newStudent: .students
             }
         }
     }
@@ -46,8 +45,7 @@ final class WindowCreateRequests {
         return AppRouter.NewLessonRequest(defaultArea: area, defaultSequence: sequence)
     }
 
-    /// Takes a pending New Student or Import Students request, leaving a New
-    /// Lesson one in place.
+    /// Takes a pending New Student request, leaving a New Lesson one in place.
     func consumeStudentRequest() -> Request? {
         guard let request = pending, request.answeringSection == .students else { return nil }
         pending = nil

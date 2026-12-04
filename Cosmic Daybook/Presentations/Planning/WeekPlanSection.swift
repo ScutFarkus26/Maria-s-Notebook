@@ -33,7 +33,6 @@ struct WeekPlanSection: View {
 
     @AppStorage(UserDefaultsKeys.calendarVisibleKinds)
     var visibleKindsRaw: String = CalendarKindFilter.everything.rawValue
-    @TestStudentVisibility var testStudents
 
     /// The curriculum and the roster, fetched once for the whole strip and
     /// handed to every day column. Each card used to fetch both tables itself.

@@ -79,12 +79,6 @@ extension RootSidebar {
                 } label: {
                     Label("New Student", systemImage: "person.badge.plus")
                 }
-
-                Button {
-                    quickCapture?.importStudents()
-                } label: {
-                    Label("Import Students…", systemImage: "square.and.arrow.down")
-                }
             }
         case .planningAgenda:
             row.contextMenu {

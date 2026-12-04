@@ -74,10 +74,10 @@ extension LessonPlanningService {
     }
 
     /// Every student on file, by last name only — planning modes resolve ids
-    /// against the full roster, withdrawn and test students included.
+    /// against the full roster, withdrawn students included.
     func fetchAllStudents() -> [CDStudent] {
         DataQueryService(context: managedObjectContext).fetchAllStudents(
-            excludeTest: false, excludeWithdrawn: false,
+            excludeWithdrawn: false,
             sortBy: [NSSortDescriptor(key: "lastName", ascending: true)]
         )
     }

@@ -18,13 +18,9 @@ extension Sequence where Element == CDStudent {
         filter { !$0.hasLeft(by: now) }
     }
 
-    /// Produces the active roster: drops former students, removes CloudKit duplicate-ID
-    /// artifacts, and hides configured test students unless `showTest` is true.
-    func visibleRoster(showTest: Bool, testNames: String) -> [CDStudent] {
-        TestStudentsFilter.filterVisible(
-            Array(self).filterEnrolled().uniqueByID,
-            show: showTest,
-            namesRaw: testNames
-        )
+    /// Produces the active roster: drops former students and removes CloudKit
+    /// duplicate-ID artifacts.
+    func visibleRoster() -> [CDStudent] {
+        Array(self).filterEnrolled().uniqueByID
     }
 }

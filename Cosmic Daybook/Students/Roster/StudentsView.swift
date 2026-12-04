@@ -18,7 +18,7 @@ import UniformTypeIdentifiers
 struct StudentsView: View {
     @Environment(\.managedObjectContext) var viewContext
     @Environment(\.appRouter) private var appRouter
-    /// This window's New Student / Import Students (File menu, sidebar).
+    /// This window's New Student (File menu, sidebar).
     @Environment(\.windowCreateRequests) private var windowCreateRequests
     @Environment(\.calendar) var calendar
     @Environment(\.dependencies) var dependencies
@@ -36,7 +36,6 @@ struct StudentsView: View {
     // MARK: - Persisted Display Options
     @AppStorage(UserDefaultsKeys.studentsViewSortOrder) var studentsSortOrderRaw: String = "alphabetical"
     @AppStorage(UserDefaultsKeys.studentsViewSelectedFilter) var studentsFilterRaw: String = "all"
-    @TestStudentVisibility var testStudents
 
     // MARK: - State
     @State var searchText: String = ""
@@ -53,17 +52,6 @@ struct StudentsView: View {
     /// from the scope bar. iPhone and iPad keep a collapsible section.
     @State var isShowingWithdrawnRoster = false
     #endif
-
-    // MARK: - State for CSV Import
-    @State var showingStudentCSVImporter: Bool = false
-    @State var importAlert: StudentsCSVImportHandler.ImportAlert?
-    @State var mappingHeaders: [String] = []
-    @State var pendingMapping: StudentCSVImporter.Mapping?
-    @State var pendingFileURL: URL?
-    @State var pendingParsedImport: StudentCSVImporter.Parsed?
-    @State var showingMappingSheet: Bool = false
-    @State var isParsing: Bool = false
-    @State var parsingTask: Task<Void, Never>?
 
     /// A quick action started from a roster row.
     enum RosterSheet: Identifiable {
@@ -114,27 +102,6 @@ struct StudentsView: View {
                     .largeSheetSizing()
             }
         }
-        .alert(item: $importAlert) { alert in
-            Alert(title: Text(alert.title), message: Text(alert.message), dismissButton: .default(Text("OK")))
-        }
-        .modifier(CSVImportSheets(
-            showingImporter: $showingStudentCSVImporter,
-            showingMappingSheet: $showingMappingSheet,
-            mappingHeaders: mappingHeaders,
-            pendingParsedImport: $pendingParsedImport,
-            pendingFileURL: $pendingFileURL,
-            onFileImport: handleFileImport,
-            onMappingCancel: {
-                showingMappingSheet = false
-                pendingFileURL = nil
-            },
-            onMappingConfirm: handleMappingConfirm,
-            onImportCancel: {
-                pendingParsedImport = nil
-                pendingFileURL = nil
-            },
-            onImportConfirm: handleImportCommit
-        ))
         .onChange(of: appRouter.navigationDestination) { _, destination in
             handleNavigationDestinationChange(destination)
         }
@@ -342,7 +309,6 @@ extension StudentsView {
     private func handleWindowCreateRequest() {
         switch windowCreateRequests?.consumeStudentRequest() {
         case .newStudent: showingAddStudent = true
-        case .importStudents: showingStudentCSVImporter = true
         case .newLesson, nil: break
         }
     }
@@ -351,9 +317,6 @@ extension StudentsView {
         guard let destination else { return }
         if case .newStudent = destination {
             showingAddStudent = true
-            appRouter.clearNavigation()
-        } else if case .importStudents = destination {
-            showingStudentCSVImporter = true
             appRouter.clearNavigation()
         } else if case .openStudentDetail(let studentID) = destination {
             selectedStudentID = studentID

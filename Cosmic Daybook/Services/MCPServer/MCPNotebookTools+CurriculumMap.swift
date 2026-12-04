@@ -56,9 +56,8 @@ extension MCPNotebookTools {
         let reference = try requireString(arguments, "lesson_or_area")
         let filter: ChecklistDisplayStatus? = try stateArgument(arguments)
         let input = CurriculumMapLoader.snapshot(in: modelContext)
-        let hidden = TestStudentsFilter.normalizedHiddenNames()
         let students = input.students
-            .filter { $0.isEnrolled && !hidden.contains($0.fullName.normalizedForComparison()) }
+            .filter(\.isEnrolled)
             .sorted(by: enrollmentOrder)
         guard !students.isEmpty else { return "No enrolled students." }
 

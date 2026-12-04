@@ -45,11 +45,9 @@ struct NoAttendanceEmptyState: View {
 
 // MARK: - Add Student Menu
 
-/// Add-student menu with the CSV import surfaced as a visible menu item
-/// (instead of hiding it behind a context menu on the plus button).
+/// Add-student menu: New Student, and School Year Rollover where offered.
 struct AddStudentMenu: View {
     let onAddStudent: () -> Void
-    let onImportCSV: () -> Void
     var onRollover: (() -> Void)?
 
     var body: some View {
@@ -60,14 +58,6 @@ struct AddStudentMenu: View {
                 Label("New Student", systemImage: "person.badge.plus")
             }
             .keyboardShortcut("n", modifiers: [.command])
-
-            Divider()
-
-            Button {
-                onImportCSV()
-            } label: {
-                Label("Import Students from CSV…", systemImage: "arrow.down.doc")
-            }
 
             if let onRollover {
                 Divider()

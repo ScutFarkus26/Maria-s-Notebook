@@ -94,7 +94,7 @@ extension MCPNotebookTools {
         arguments: [String: JSONValue], in modelContext: NSManagedObjectContext
     ) throws -> String {
         var students = DataQueryService(context: modelContext)
-            .fetchAllStudents(excludeTest: true, excludeWithdrawn: true)
+            .fetchAllStudents(excludeWithdrawn: true)
             .filter { $0.id != nil }
         if let reference = nonEmpty(arguments["student"]?.stringValue) {
             let wanted = try resolveStudentReference(reference, in: modelContext)

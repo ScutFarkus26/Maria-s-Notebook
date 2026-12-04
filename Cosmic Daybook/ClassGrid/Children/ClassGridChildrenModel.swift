@@ -59,7 +59,7 @@ final class ClassGridChildrenModel {
     func loadData(context: NSManagedObjectContext) {
         let queries = DataQueryService(context: context)
         let visibleStudents = queries.fetchAllStudents(
-            excludeTest: true, excludeWithdrawn: true, sortBy: CDStudent.sortByName
+            excludeWithdrawn: true, sortBy: CDStudent.sortByName
         )
         let allLessons = queries.fetchAllLessons(sortBy: CDLesson.sortByCurriculumOrder, batchSize: 200)
         let allAssignments = fetchAllAssignments(context: context)

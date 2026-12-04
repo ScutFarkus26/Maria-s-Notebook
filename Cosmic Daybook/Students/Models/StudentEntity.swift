@@ -124,18 +124,6 @@ nonisolated extension CDStudent {
         }
     }
 
-    /// Access nextLessons as a Swift [String] array
-    var nextLessonsArray: [String] {
-        get { (nextLessons as? [String]) ?? [] }
-        set { nextLessons = newValue as NSArray }
-    }
-
-    /// Convenience computed property to get nextLessons as UUIDs
-    var nextLessonUUIDs: [UUID] {
-        get { nextLessonsArray.compactMap { UUID(uuidString: $0) } }
-        set { nextLessonsArray = newValue.map(\.uuidString) }
-    }
-
     /// Cross-store inverse: fetches Documents whose studentID matches this student.
     var documents: [CDDocument] {
         guard let id, let ctx = managedObjectContext else { return [] }

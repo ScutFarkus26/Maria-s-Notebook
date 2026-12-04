@@ -183,18 +183,6 @@ struct AttendanceStoreMarkTests {
         #expect(allRecords(context).isEmpty)
     }
 
-    @Test("A test student this device hides is refused")
-    func refusesAHiddenTestStudent() throws {
-        let fixture = try setUp(), context = fixture.context, store = fixture.store
-        // "Lil Dan D", one of the names hidden until the teacher edits the list.
-        let tester = CoreDataTestHelpers.seedStudent(in: context, firstName: "Lil", lastName: "Dan D")
-        try #require(TestStudentsFilter.filterVisible([tester]).isEmpty)
-        #expect(throws: AttendanceMarkRefusal.notOnRoll(.testStudent)) {
-            try store.mark(student: tester, status: .present, on: try CoreDataTestHelpers.day("2026-09-14"))
-        }
-        #expect(allRecords(context).isEmpty)
-    }
-
     @Test("A child who hasn't started is refused as not started")
     func refusesBeforeTheStart() throws {
         let fixture = try setUp(), context = fixture.context, store = fixture.store

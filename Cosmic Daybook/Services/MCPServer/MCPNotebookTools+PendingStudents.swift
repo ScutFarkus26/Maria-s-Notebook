@@ -73,7 +73,7 @@ extension MCPNotebookTools {
             throw MCPToolError("\"\(lesson.name)\" has no saved identifier.")
         }
         let students = DataQueryService(context: modelContext)
-            .fetchAllStudents(excludeTest: true, excludeWithdrawn: true)
+            .fetchAllStudents(excludeWithdrawn: true)
             .filter { $0.id != nil }
             .sorted { ($0.lastName, $0.firstName) < ($1.lastName, $1.firstName) }
         guard !students.isEmpty else { return "No students are enrolled." }

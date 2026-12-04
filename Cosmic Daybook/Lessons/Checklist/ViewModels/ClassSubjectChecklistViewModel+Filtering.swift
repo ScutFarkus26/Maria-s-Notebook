@@ -17,7 +17,7 @@ extension ClassAreaChecklistViewModel {
     func applyFilters() {
         let pruned = studentFilterIDs.intersection(Set(rosterStudents.compactMap(\.id)))
         if pruned != studentFilterIDs {
-            // A student left the roster (or test students were hidden) while filtered to them.
+            // A student left the roster while filtered to them.
             // Without this the grid would silently render zero columns.
             studentFilterIDs = pruned
         }

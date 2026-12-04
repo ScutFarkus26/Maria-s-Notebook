@@ -11,7 +11,6 @@ struct StartReportSheet: View {
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dependencies) private var dependencies
-    @TestStudentVisibility private var testStudents
 
     @State private var topic = ""
     @State private var partnerIDs: Set<UUID> = []
@@ -19,13 +18,9 @@ struct StartReportSheet: View {
     @State private var lessons: [CDLesson] = []
 
     private var classmates: [CDStudent] {
-        TestStudentsFilter.filterVisible(
-            dependencies.roster.enrolled
-                .filter { $0.id != studentID }
-                .sorted { ($0.firstName, $0.lastName) < ($1.firstName, $1.lastName) },
-            show: testStudents.show,
-            namesRaw: testStudents.namesRaw
-        )
+        dependencies.roster.enrolled
+            .filter { $0.id != studentID }
+            .sorted { ($0.firstName, $0.lastName) < ($1.firstName, $1.lastName) }
     }
 
     private var canStart: Bool {

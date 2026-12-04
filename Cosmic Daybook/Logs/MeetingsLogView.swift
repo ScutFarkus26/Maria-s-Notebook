@@ -13,23 +13,15 @@ struct MeetingsLogView: View {
     @Environment(\.dependencies) private var dependencies
     @Environment(\.calendar) private var calendar
 
-    // Test student filtering
-    @TestStudentVisibility private var testStudents
-
     @FetchRequest(
         sortDescriptors: [NSSortDescriptor(keyPath: \CDStudentMeeting.date, ascending: false)]
     )
     private var allMeetings: FetchedResults<CDStudentMeeting>
 
-    // Filter out test students when setting is disabled.
     // All students, not enrolled-only: this log spans all time, so former
     // students' meeting history must keep resolving.
     private var students: [CDStudent] {
-        TestStudentsFilter.filterVisible(
-            dependencies.roster.all,
-            show: testStudents.show,
-            namesRaw: testStudents.namesRaw
-        )
+        dependencies.roster.all
     }
 
     // Filter state

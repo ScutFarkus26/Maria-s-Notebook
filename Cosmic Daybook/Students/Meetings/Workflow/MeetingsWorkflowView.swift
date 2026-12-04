@@ -14,8 +14,6 @@ struct MeetingsWorkflowView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
 
-    @TestStudentVisibility private var testStudents
-
     @State private var queueModel = MeetingQueueModel()
     @State private var selectedStudentID: UUID?
     @State var searchText = ""
@@ -43,9 +41,9 @@ struct MeetingsWorkflowView: View {
 
     private var order: MeetingQueueOrder { MeetingQueueOrder(rawValue: orderRaw) ?? .need }
 
-    /// Enrolled children, test students hidden when the setting is off.
+    /// Enrolled children.
     private var enrolledStudents: [CDStudent] {
-        testStudents.visible(dependencies.roster.enrolled)
+        dependencies.roster.enrolled.visibleRoster()
     }
 
     /// The levels the enrolled children are in, youngest first.

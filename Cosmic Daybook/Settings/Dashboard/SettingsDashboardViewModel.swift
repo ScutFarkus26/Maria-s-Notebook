@@ -86,12 +86,8 @@ final class SettingsDashboardViewModel {
     }
 
     /// The same count the School year pane's Carried-over year plans button shows.
-    func refreshCarriedOverPlans(context: NSManagedObjectContext, showTestStudents: Bool, testStudentNames: String) {
-        carriedOverPlans = CarriedOverPlanSweepViewModel.badgeCount(
-            context: context,
-            showTestStudents: showTestStudents,
-            testStudentNames: testStudentNames
-        )
+    func refreshCarriedOverPlans(context: NSManagedObjectContext) {
+        carriedOverPlans = CarriedOverPlanSweepViewModel.badgeCount(context: context)
     }
 
     /// The Classroom pane's read-only "not in the share" count. Only the lead

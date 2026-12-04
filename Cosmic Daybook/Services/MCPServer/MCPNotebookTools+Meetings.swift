@@ -249,7 +249,7 @@ extension MCPNotebookTools {
         )
         // Named, a child's goals and notes all show, whatever her status.
         // Otherwise only the class as it is now: a goal or a flagged note about
-        // a child who left, or a hidden test student, isn't an open thread
+        // a child who left isn't an open thread
         // (bug hunt 2026-10-11 #51).
         let current: Set<UUID> = filterID == nil ? currentRosterIDs(in: modelContext) : []
         let focusItems = modelContext.safeFetch(focusRequest)
@@ -295,12 +295,11 @@ extension MCPNotebookTools {
         return sections.joined(separator: "\n\n")
     }
 
-    /// The children in the class now, as the app's roster shows them:
-    /// enrolled, less the test students hidden in Settings.
+    /// The children in the class now, as the app's roster shows them: enrolled.
     static func currentRosterIDs(in modelContext: NSManagedObjectContext) -> Set<UUID> {
         let request = CDFetchRequest(CDStudent.self)
         request.predicate = CDStudent.enrolledPredicate
-        return Set(TestStudentsFilter.filterVisible(modelContext.safeFetch(request)).compactMap(\.id))
+        return Set(modelContext.safeFetch(request).compactMap(\.id))
     }
 
     /// A whole-class note always is; one about named children is when any of

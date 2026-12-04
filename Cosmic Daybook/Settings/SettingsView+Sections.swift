@@ -124,12 +124,5 @@ extension SettingsView {
         #if os(macOS)
         NotebookCleanupCard()
         #endif
-
-        #if DEBUG
-        SettingsGroup(.testStudents) {
-            TestStudentsSettingsView()
-                .frame(maxWidth: .infinity)
-        }
-        #endif
     }
 }

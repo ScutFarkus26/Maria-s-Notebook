@@ -6,8 +6,8 @@
 // calendar once per child, so doing it on every return to Today (and on every
 // date step) was the most expensive thing an appearance did. Its inputs are
 // the roster, the lessons (the Parsha exclusion), the presented assignments,
-// the school calendar, the day, the counter epoch, the hidden test names and
-// the one-year window's lower edge; a change to any of them recomputes it.
+// the school calendar, the day, the counter epoch and the one-year window's
+// lower edge; a change to any of them recomputes it.
 
 import CoreData
 import Foundation
@@ -31,15 +31,12 @@ extension TodayViewModel {
         let epoch: Date?
         /// Bumped whenever school-day data changes (or its cache is dropped).
         let schoolDayVersion: Int
-        /// The test-student names the roster hides.
-        let hiddenNames: Set<String>
 
         init(calendar: Calendar, now: Date) {
             day = AppCalendar.startOfDay(now)
             self.calendar = calendar
             epoch = SchoolYearCounters.epoch
             schoolDayVersion = SchoolDayDataVersion.current
-            hiddenNames = TestStudentsFilter.normalizedHiddenNames()
         }
     }
 
@@ -56,7 +53,7 @@ extension TodayViewModel {
 
     /// Recomputes `needsLessonCount` when something it reads has moved since
     /// the last computation — an edit to one of its entities, a new day, the
-    /// counter epoch, the school calendar, the hidden test names, or an
+    /// counter epoch, the school calendar, or an
     /// assignment ageing out of the one-year window — or when `force`.
     func reloadDerivedCountsIfNeeded(calendar: Calendar, now: Date = Date(), force: Bool = false) {
         let inputsMoved = derivedCountFlag().consume(pendingIn: context)
@@ -74,13 +71,13 @@ extension TodayViewModel {
         if count != needsLessonCount { needsLessonCount = count }
     }
 
-    /// Children overdue for a lesson: enrolled, visible, and either never
+    /// Children overdue for a lesson: enrolled, and either never
     /// presented one or seven or more school days since the last. Exactly the
     /// computation TodayView ran on every appearance.
     static func computeNeedsLessonCount(in context: NSManagedObjectContext, calendar: Calendar) -> Int {
         let request = CDFetchRequest(CDStudent.self)
         request.predicate = CDStudent.enrolledPredicate
-        let students = TestStudentsFilter.filterVisible(context.safeFetch(request)).uniqueByID
+        let students = context.safeFetch(request).uniqueByID
         guard !students.isEmpty else { return 0 }
         let daysMap = StudentsViewModel.computeDaysSinceLastLessonCache(
             for: students,

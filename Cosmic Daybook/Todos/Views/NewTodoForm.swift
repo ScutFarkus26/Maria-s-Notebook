@@ -10,12 +10,9 @@ struct NewTodoForm: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dependencies) private var dependencies
-    @TestStudentVisibility private var testStudents
 
     private var allStudents: [CDStudent] {
-        TestStudentsFilter.filterVisible(
-            dependencies.roster.enrolled, show: testStudents.show, namesRaw: testStudents.namesRaw
-        )
+        dependencies.roster.enrolled
     }
 
     /// Optional initial title from the command bar

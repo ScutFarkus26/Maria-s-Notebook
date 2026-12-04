@@ -52,15 +52,11 @@ struct PresentationsBacklogFix1010ITests {
         )
     }
 
-    private func update(
-        _ vm: PresentationsViewModel, _ room: Room, showTestStudents: Bool = true, testNames: String = ""
-    ) async {
+    private func update(_ vm: PresentationsViewModel, _ room: Room) async {
         vm.update(
             viewContext: room.context,
             calendar: AppCalendar.shared,
             inboxOrderRaw: "",
-            showTestStudents: showTestStudents,
-            testStudentNamesRaw: testNames,
             lessons: room.context.safeFetch(CDFetchRequest(CDLesson.self)),
             students: room.context.safeFetch(CDFetchRequest(CDStudent.self))
         )
@@ -154,22 +150,16 @@ struct PresentationsBacklogFix1010ITests {
         #expect(vm.readyLessons.contains(plan))
     }
 
-    @Test("A withdrawal and the test-students setting refresh the roster the backlog uses")
-    func withdrawalAndTestStudentsRefresh() async throws {
+    @Test("A withdrawal refreshes the roster the backlog uses")
+    func withdrawalRefreshes() async throws {
         let room = try makeRoom()
-        let tester = CoreDataTestHelpers.seedStudent(in: room.context, firstName: "Test", lastName: "Kid")
-        #expect(CoreDataTestHelpers.save(room.context))
-
         let vm = PresentationsViewModel()
-        await update(vm, room, showTestStudents: true, testNames: "Test Kid")
-        #expect(Set(vm.cachedStudents) == [room.ada, tester])
-
-        await update(vm, room, showTestStudents: false, testNames: "Test Kid")
+        await update(vm, room)
         #expect(vm.cachedStudents == [room.ada])
 
         room.ada.enrollmentStatus = .withdrawn
         #expect(CoreDataTestHelpers.save(room.context))
-        await update(vm, room, showTestStudents: false, testNames: "Test Kid")
+        await update(vm, room)
         #expect(vm.cachedStudents.isEmpty)
     }
 }

@@ -151,10 +151,6 @@ final class AppDependencies {
     // MARK: - AI Services (backing stores for AppDependencies+AIServices.swift)
 
     @ObservationIgnored lazy var _aiRouter = AIClientRouter()
-    @ObservationIgnored lazy var _studentAnalysisService = StudentAnalysisService(
-        modelContext: viewContext,
-        mcpClient: mcpClient
-    )
     @ObservationIgnored lazy var _meetingInsightsService = MeetingInsightsService(
         modelContext: viewContext,
         mcpClient: mcpClient

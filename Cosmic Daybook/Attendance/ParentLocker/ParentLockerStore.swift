@@ -320,14 +320,14 @@ final class ParentLockerCoreDataStore: ParentLockerStore {
     }
 
     /// The day's roll, as the grids show it (`AttendanceRoster`): a record
-    /// puts a child on it whatever their dates say, test students are left
-    /// out, and a child who synced in twice counts once.
+    /// puts a child on it whatever their dates say, and a child who synced in
+    /// twice counts once.
     private func roll(on start: Date, recordStudentIDs: Set<String>) -> [CDStudent] {
         let request = CDFetchRequest(CDStudent.self)
         request.predicate = AttendanceRoster.predicate(on: start, recordStudentIDs: recordStudentIDs)
         scopeToClassroom(request)
         var seen = Set<UUID>()
-        return TestStudentsFilter.filterVisible(context.safeFetch(request)).filter { student in
+        return context.safeFetch(request).filter { student in
             guard let id = student.id else { return false }
             return seen.insert(id).inserted
         }

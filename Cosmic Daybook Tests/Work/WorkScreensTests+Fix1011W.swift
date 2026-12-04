@@ -185,7 +185,7 @@ struct WorkScreensFix1011WTests {
 
     // MARK: - Children not on screen (#24)
 
-    @Test("Work of a child not on the roster (a hidden test student) stays off the grid")
+    @Test("Work of a child not on the roster stays off the grid")
     func workOfHiddenChildrenIsLeftOut() throws {
         let fixture = try makeFixture()
         let mayas = try #require(try quickNewWork(fixture, for: [fixture.maya]).first)

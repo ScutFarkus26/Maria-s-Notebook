@@ -39,14 +39,14 @@ struct InClassReadersEssentialsTests {
     func spotlightFollowsTheLastDay() throws {
         let roster = try seed()
         let ids = Set(SpotlightIndexer.loadSnapshot(
-            in: roster.context, hiddenStudentNames: [], now: roster.now
+            in: roster.context, now: roster.now
         ).studentIDs)
         #expect(ids.contains(try #require(roster.here.id)))
         #expect(ids.contains(try #require(roster.leavingLater.id)))
         #expect(!ids.contains(try #require(roster.gone.id)))
 
         let afterFriday = Set(SpotlightIndexer.loadSnapshot(
-            in: roster.context, hiddenStudentNames: [], now: try CoreDataTestHelpers.day("2026-12-07")
+            in: roster.context, now: try CoreDataTestHelpers.day("2026-12-07")
         ).studentIDs)
         #expect(!afterFriday.contains(try #require(roster.leavingLater.id)))
     }

@@ -171,26 +171,10 @@ struct TodayFix1012TTests {
         #expect(fetch.neededStudentIDs.contains(partner))
     }
 
-    // MARK: - #51 Test students
+    // MARK: - #51 Reports
 
-    @Test("Today's Watching leaves out hidden test students")
-    func watchingHidesTestStudents() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let maya = CoreDataTestHelpers.seedStudent(in: context, firstName: "Maya", lastName: "Sasson")
-        let tester = CoreDataTestHelpers.seedStudent(in: context, firstName: "Danny", lastName: "De Berry")
-
-        let hidden = TodayWatchingSectionView.watchedRoster(
-            [maya, tester], testStudents: .init(show: false, namesRaw: "Danny De Berry")
-        )
-        #expect(hidden.map(\.objectID) == [maya.objectID])
-        let shown = TodayWatchingSectionView.watchedRoster(
-            [maya, tester], testStudents: .init(show: true, namesRaw: "Danny De Berry")
-        )
-        #expect(shown.count == 2)
-    }
-
-    @Test("The Absence and Tardy reports leave out hidden test students and keep former students")
-    func reportsHideTestStudents() throws {
+    @Test("The Absence and Tardy reports keep former students")
+    func reportsKeepFormerStudents() throws {
         let context = try CoreDataTestHelpers.makeContext()
         let start = try CoreDataTestHelpers.day("2026-09-01")
         let end = try CoreDataTestHelpers.day("2026-10-01")
@@ -199,12 +183,7 @@ struct TodayFix1012TTests {
             in: context, firstName: "Naomi", lastName: "Levin", enrollmentStatus: .withdrawn,
             dateWithdrawn: try CoreDataTestHelpers.day("2026-09-15")
         )
-        let tester = CoreDataTestHelpers.seedStudent(in: context, firstName: "Lil Dan", lastName: "D")
-
-        let students = AttendanceStatusReport.reportStudents(
-            [maya, naomi, tester], in: DateRange(start: start, end: end),
-            testStudents: .init(show: false, namesRaw: "Danny De Berry,Lil Dan D")
-        )
+        let students = AttendanceStatusReport.reportStudents([maya, naomi], in: DateRange(start: start, end: end))
         #expect(Set(students.map(\.objectID)) == [maya.objectID, naomi.objectID])
     }
 

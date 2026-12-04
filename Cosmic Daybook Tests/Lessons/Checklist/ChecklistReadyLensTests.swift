@@ -98,7 +98,7 @@ struct ChecklistReadyLensTests {
         viewModel.collapsedSequencesDefaults = defaults
         viewModel.selectedArea = "Math"
         viewModel.loadData(context: context)
-        viewModel.applyVisibilityFilter(context: context, show: true, namesRaw: "")
+        viewModel.applyVisibilityFilter(context: context)
         return Fixture(
             viewModel: viewModel, context: context, ada: ada, bruno: bruno, chava: chava,
             decimal: decimal, geometry: geometry

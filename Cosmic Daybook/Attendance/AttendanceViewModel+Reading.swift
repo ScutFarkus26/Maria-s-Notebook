@@ -56,10 +56,6 @@ extension AttendanceViewModel {
 
     // MARK: - Filtering
 
-    func visibleStudents(from all: [CDStudent]) -> [CDStudent] {
-        TestStudentsFilter.filterVisible(all)
-    }
-
     func sortedAndFiltered(students: [CDStudent]) -> [CDStudent] {
         switch sortKey {
         case .firstName:

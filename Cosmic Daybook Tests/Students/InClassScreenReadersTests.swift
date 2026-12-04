@@ -45,14 +45,11 @@ struct InClassScreenReadersTests {
         )
         let ada = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ada")
 
-        let shown = LessonJourneyTimeline.shownStudents(
-            [maya, leo, ada], showTestStudents: true, testStudentNames: "", now: monday
-        )
+        let shown = LessonJourneyTimeline.shownStudents([maya, leo, ada], now: monday)
         #expect(shown.map(\.firstName) == ["Maya", "Ada"])
 
         let afterFriday = LessonJourneyTimeline.shownStudents(
-            [maya, leo, ada], showTestStudents: true, testStudentNames: "",
-            now: try CoreDataTestHelpers.day("2026-09-14")
+            [maya, leo, ada], now: try CoreDataTestHelpers.day("2026-09-14")
         )
         #expect(afterFriday.map(\.firstName) == ["Ada"])
     }

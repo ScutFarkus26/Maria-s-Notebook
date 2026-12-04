@@ -26,9 +26,6 @@ struct LessonAssignmentHistoryView: View {
     @Environment(\.openWindow) var openWindow
     #endif
 
-    // Test student filtering
-    @TestStudentVisibility private var testStudents
-
     // PAGINATION: Load assignments in batches instead of all at once
     static let initialLoadCount = 50
     static let loadMoreCount = 50
@@ -39,13 +36,9 @@ struct LessonAssignmentHistoryView: View {
     // Lessons (for lookup), from the workspace's live catalog
     var lessons: [CDLesson] { dependencies.lessonCatalog.all }
 
-    // Students (for lookup); test students hidden when the setting is off
+    // Students (for lookup)
     var students: [CDStudent] {
-        TestStudentsFilter.filterVisible(
-            dependencies.roster.all,
-            show: testStudents.show,
-            namesRaw: testStudents.namesRaw
-        )
+        dependencies.roster.all
     }
 
     // Double deduplication ensures no crashes even with CloudKit sync race conditions

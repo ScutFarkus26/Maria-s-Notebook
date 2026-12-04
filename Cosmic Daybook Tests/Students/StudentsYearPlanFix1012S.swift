@@ -6,9 +6,8 @@ import Testing
 // Bug hunt 2026-10-12, students and the year plan: the rollover's landing date
 // (#52), the closed-day count (#53), re-dating after a closed day (#57), the
 // carried-over sweep's failed save (#59), taking a child off a presentation
-// offers her own generated row (#47), Watching leaves out hidden test students
-// (#51), and the roster's next lesson comes from her next scheduled
-// presentation (#58's note).
+// offers her own generated row (#47), and the roster's next lesson comes from
+// her next scheduled presentation (#58's note).
 @Suite("Students and year plan (bug hunt fixes 10-12)", .serialized)
 @MainActor
 struct StudentsYearPlanFix1012S {
@@ -179,7 +178,7 @@ struct StudentsYearPlanFix1012S {
         #expect(CoreDataTestHelpers.save(context))
 
         let viewModel = CarriedOverPlanSweepViewModel()
-        viewModel.load(context: context, showTestStudents: true, testStudentNames: "")
+        viewModel.load(context: context)
         #expect(viewModel.surveys.count == 1)
         viewModel.setChoice(.skip, for: try #require(ora.id))
 
@@ -256,32 +255,6 @@ struct StudentsYearPlanFix1012S {
             forRemoving: [try #require(naomi.id)], from: assignment, in: context
         )
         #expect(plans.isEmpty)
-    }
-
-    // MARK: - #51 Watching leaves out hidden test students
-
-    @Test("#51 Watching's roster leaves out hidden test students")
-    func watchingRosterHidesTestStudents() throws {
-        let defaults = UserDefaults.standard
-        let showKey = TestStudentsFilter.showKey
-        let namesKey = TestStudentsFilter.namesKey
-        let savedShow = defaults.object(forKey: showKey)
-        let savedNames = defaults.object(forKey: namesKey)
-        defaults.set(false, forKey: showKey)
-        defaults.set("Testy McTest", forKey: namesKey)
-        defer {
-            defaults.set(savedShow, forKey: showKey)
-            defaults.set(savedNames, forKey: namesKey)
-        }
-
-        let context = try makeContext()
-        let real = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ada", lastName: "Lovelace")
-        let test = CoreDataTestHelpers.seedStudent(in: context, firstName: "Testy", lastName: "McTest")
-        #expect(CoreDataTestHelpers.save(context))
-
-        let ids = WatchListFetcher.enrolledIDs(in: context)
-        #expect(ids.contains(try #require(real.id)))
-        #expect(!ids.contains(try #require(test.id)))
     }
 
     // MARK: - Roster's next lesson

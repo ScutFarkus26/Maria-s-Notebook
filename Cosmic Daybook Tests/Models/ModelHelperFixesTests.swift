@@ -112,26 +112,6 @@ struct ModelHelperFixesTests {
         #expect(CDStudent(context: context).birthday == nil)
     }
 
-    @Test("A spreadsheet row with no birthday imports a student with no birthday")
-    func csvImportLeavesMissingBirthdayNil() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let born = try CoreDataTestHelpers.day("2017-03-02")
-        let parsed = StudentCSVImporter.Parsed(
-            rows: [
-                StudentCSVImporter.Row(firstName: "Ada", lastName: "Lovelace", birthday: nil),
-                StudentCSVImporter.Row(firstName: "Ora", lastName: "Katz", birthday: born)
-            ],
-            totalRows: 2, potentialDuplicates: [], warnings: []
-        )
-        let summary = try StudentCSVImporter.commit(parsed: parsed, into: context, existingStudents: [])
-        #expect(summary.insertedCount == 2)
-        let students = context.safeFetch(CDFetchRequest(CDStudent.self))
-        let ada = try #require(students.first { $0.firstName == "Ada" })
-        let ora = try #require(students.first { $0.firstName == "Ora" })
-        #expect(ada.birthday == nil)
-        #expect(ora.birthday == born)
-    }
-
     // MARK: - #58 Evidence this build doesn't know survives an edit
 
     @Test("Editing follow-up evidence keeps tokens a newer version wrote")

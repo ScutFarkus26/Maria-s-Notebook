@@ -10,8 +10,6 @@ struct WorksLogView: View {
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
     #endif
-    // Test student filtering
-    @TestStudentVisibility private var testStudents
 
     @FetchRequest(fetchRequest: {
         let request = CDFetchRequest(CDWorkModel.self)
@@ -29,15 +27,10 @@ struct WorksLogView: View {
 
     @FetchRequest(sortDescriptors: []) private var lessonAssignments: FetchedResults<CDLessonAssignment>
 
-    // Filter out test students when setting is disabled.
     // All students, not enrolled-only: this log spans all time, so former
     // students' work history must keep resolving.
     private var students: [CDStudent] {
-        TestStudentsFilter.filterVisible(
-            dependencies.roster.all,
-            show: testStudents.show,
-            namesRaw: testStudents.namesRaw
-        )
+        dependencies.roster.all
     }
 
     @State private var selectedWork: CDWorkModel?
@@ -79,8 +72,6 @@ struct WorksLogView: View {
         // table, so every row's group is already in hand; only built while a
         // child is picked.
         let ownership = WorkOwnership.Reader(rows: selectedStudentIDs.isEmpty ? [] : Array(allWorks))
-        let visibleIDs = Set(students.compactMap(\.id))
-        let hiddenIDs = Set(dependencies.roster.all.compactMap(\.id)).subtracting(visibleIDs)
         return allWorks.filter { work in
             if completedOnly && work.status.isOpen { return false }
 
@@ -88,8 +79,6 @@ struct WorksLogView: View {
             // stale local filters. Keep the requested item in the collection
             // long enough to reveal it, without weakening the History scope.
             if let focusedWorkID, work.id == focusedWorkID { return true }
-
-            if !WorksLogRows.isShown(work, hiddenStudentIDs: hiddenIDs) { return false }
 
             if !WorksLogRows.matches(work, kind: selectedKind) { return false }
 

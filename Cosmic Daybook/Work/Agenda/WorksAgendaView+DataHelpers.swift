@@ -72,20 +72,18 @@ extension WorksAgendaView {
         rebuildPartition()
     }
 
-    /// True when an open row's lesson or (visible) child is in the catalog or
-    /// roster but not in the card lookups.
+    /// True when an open row's lesson or child is in the catalog or roster
+    /// but not in the card lookups.
     func lookupsMissOpenWork() -> Bool {
         let catalog = dependencies.lessonCatalog.byID
         let roster = dependencies.roster.byID
-        let hidden = testStudents.hiddenNames
         return openWork.contains { work in
             if let lessonID = UUID(uuidString: work.lessonID),
                lessonsByIDCache[lessonID] == nil, catalog[lessonID] != nil {
                 return true
             }
             if let studentID = UUID(uuidString: work.studentID),
-               studentsByIDCache[studentID] == nil, let student = roster[studentID],
-               !hidden.contains(student.fullName.normalizedForComparison()) {
+               studentsByIDCache[studentID] == nil, roster[studentID] != nil {
                 return true
             }
             return false
@@ -232,10 +230,7 @@ extension WorksAgendaView {
         // Use uniquingKeysWith to handle CloudKit sync duplicates
         if !neededStudentIDs.isEmpty {
             let filtered = allStudents.filter { neededStudentIDs.contains($0.id ?? UUID()) }
-            let visible = TestStudentsFilter.filterVisible(
-                filtered, show: testStudents.show,
-                namesRaw: testStudents.namesRaw
-            ).uniqueByID
+            let visible = filtered.uniqueByID
             studentsByIDCache = Dictionary(
                 visible.compactMap { guard let id = $0.id else { return nil }; return (id, $0) },
                 uniquingKeysWith: { first, _ in first }
@@ -250,18 +245,14 @@ extension WorksAgendaView {
 
     // MARK: - Data Helpers
 
-    /// The enrolled roster less hidden test students: the Work column's
+    /// The enrolled roster: the Work column's
     /// children, everyone the guide is teaching including those with nothing,
     /// and the children whose work the grid shows. Read live from the shared
     /// roster, which observation keeps current, so a child who leaves goes from
     /// the column at once; it used to be copied only when the number of
     /// students changed.
     var rosterStudents: [CDStudent] {
-        TestStudentsFilter.filterVisible(
-            dependencies.roster.enrolled,
-            show: testStudents.show,
-            namesRaw: testStudents.namesRaw
-        ).uniqueByID
+        dependencies.roster.enrolled.uniqueByID
     }
 
     /// Everything the search field and the kind chips leave visible, whichever

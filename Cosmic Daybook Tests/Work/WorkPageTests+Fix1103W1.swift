@@ -47,11 +47,8 @@ struct Fix1103W1WorkPage {
     }
 
     /// The page opened on `work`.
-    func page(
-        for work: CDWorkModel, testStudents: (show: Bool, names: String)? = nil
-    ) throws -> WorkDetailViewModel {
+    func page(for work: CDWorkModel) throws -> WorkDetailViewModel {
         let page = WorkDetailViewModel(workID: try #require(work.id))
-        page.testStudentSettings = testStudents
         page.loadWork(modelContext: context, saveCoordinator: saveCoordinator)
         return page
     }
@@ -285,18 +282,6 @@ struct WorkPageFix1103W1Tests {
         let page = try fixture.page(for: copies[0])
 
         #expect(page.groupMeetingPeers.compactMap(\.id) == [fixture.eli])
-    }
-
-    @Test("A hidden test student isn't in the Lesson Cohort")
-    func cohortLeavesOutHiddenTestStudent() throws {
-        let fixture = try Fix1103W1WorkPage.make()
-        let testKid = CoreDataTestHelpers.seedStudent(in: fixture.context, firstName: "Test", lastName: "Kid")
-        let mine = fixture.work(for: fixture.maya)
-        _ = fixture.work(for: fixture.eli)
-        _ = fixture.work(for: try #require(testKid.id))
-        let page = try fixture.page(for: mine, testStudents: (show: false, names: "Test Kid"))
-
-        #expect(page.lessonCohort.compactMap(\.student.id) == [fixture.eli])
     }
 
     @Test("A classmate's own project work on the lesson doesn't put her in this child's Project Group")

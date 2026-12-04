@@ -85,14 +85,9 @@ final class StudentsViewModel {
         searchString: String = "",
         today: Date = Date(),
         presentNowIDs: Set<UUID> = [],
-        dueIDs: Set<UUID> = [],
-        showTestStudents: Bool = true,
-        testStudentNames: String = ""
+        dueIDs: Set<UUID> = []
     ) -> [CDStudent] {
         let query = searchString.trimmed().isEmpty ? nil : searchString.normalizedForComparison()
-        let isVisible = TestStudentsFilter.buildTestStudentFilter(
-            showTestStudents: showTestStudents, testStudentNames: testStudentNames
-        )
         let matching = students.filter { student in
             // Former students (withdrawn or transferred) only in their own list.
             guard !student.hasLeft() == (filter != .withdrawn) else { return false }
@@ -102,7 +97,6 @@ final class StudentsViewModel {
                 let ids = filter == .presentNow ? presentNowIDs : dueIDs
                 if !ids.contains(id) { return false }
             }
-            guard isVisible(student) else { return false }
             if let query {
                 let names = [student.firstName, student.lastName, student.fullName].map { $0.lowercased() }
                 if !names.contains(where: { $0.contains(query) }) { return false }

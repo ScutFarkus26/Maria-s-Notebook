@@ -4,9 +4,9 @@ import CoreData
 /// A visual timeline component showing the journey from lesson to presentations to work to practice.
 ///
 /// It reloads when a presentation, work or child changes, so a plan made from
-/// the card's Give Lesson shows at once, and it names and counts enrolled,
-/// visible children only (bug hunt 2026-11-03, #16: it loaded once per lesson
-/// and counted hidden test students and children who left).
+/// the card's Give Lesson shows at once, and it names and counts enrolled
+/// children only (bug hunt 2026-11-03, #16: it loaded once per lesson and
+/// counted children who left).
 struct LessonJourneyTimeline: View {
     let lesson: CDLesson
     let viewContext: NSManagedObjectContext
@@ -254,14 +254,9 @@ struct LessonJourneyTimeline: View {
     }
     
     /// The children a presentation card names and counts: those still in the
-    /// class (`filterEnrolled`: one leaving Friday is until then) not hidden
-    /// as test students. The two settings default to the stored ones.
-    static func shownStudents(
-        _ students: [CDStudent], showTestStudents: Bool? = nil, testStudentNames: String? = nil, now: Date = Date()
-    ) -> [CDStudent] {
-        TestStudentsFilter.filterVisible(
-            students.filterEnrolled(now: now), show: showTestStudents, namesRaw: testStudentNames
-        )
+    /// class (`filterEnrolled`: one leaving Friday is until then).
+    static func shownStudents(_ students: [CDStudent], now: Date = Date()) -> [CDStudent] {
+        students.filterEnrolled(now: now)
     }
 
     private func loadData() async {

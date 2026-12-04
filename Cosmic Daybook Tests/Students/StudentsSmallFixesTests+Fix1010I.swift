@@ -3,8 +3,9 @@ import Foundation
 import Testing
 @testable import CosmicDaybook
 
-/// Bug hunt 2026-10-10, P2 #61, #70, #72's fetch caps and
-/// Find Students item, and #90's daylight-saving `schedule(onDay:)` (#65 went with Recall).
+/// Bug hunt 2026-10-10, P2 #61, #70, #72's fetch caps, and #90's
+/// daylight-saving `schedule(onDay:)` (#65 went with Recall; #72's Find
+/// Students item went with Find Students, removed 2026-12-03).
 @Suite("Students and presentations small fixes (bug hunt 2026-10-10)")
 @MainActor
 struct StudentsSmallFixesFix1010ITests {
@@ -88,28 +89,6 @@ struct StudentsSmallFixesFix1010ITests {
         let service = DataQueryService(context: context)
         #expect(service.fetchAllLessons().count == 2_005)
         #expect(service.fetchLessonsDictionary().count == 2_005)
-    }
-
-    // MARK: - #72 Find Students
-
-    @Test("Find Students shows no age for a child with no birthday and sorts her last")
-    func findStudentsWithoutBirthday() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let anchor = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ada")
-        anchor.birthday = try CoreDataTestHelpers.day("2017-03-01")
-        let noBirthday = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ben")
-        let near = CoreDataTestHelpers.seedStudent(in: context, firstName: "Cy")
-        near.birthday = try CoreDataTestHelpers.day("2016-01-01")
-        let lesson = CoreDataTestHelpers.seedLesson(in: context)
-
-        let result = FindStudentsService.findCandidates(
-            lessonID: try #require(lesson.id),
-            existingStudentIDs: [try #require(anchor.id)],
-            allStudents: [anchor, noBirthday, near],
-            allLessonAssignments: []
-        )
-        #expect(result.neverReceived.map(\.student) == [near, noBirthday])
-        #expect(result.neverReceived.last?.ageString == FindStudentsService.noBirthdayText)
     }
 
     // MARK: - #90 Daylight-saving Sundays
