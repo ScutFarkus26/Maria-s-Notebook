@@ -1,3 +1,4 @@
+import AppIntents
 import Foundation
 import CoreData
 import Testing
@@ -82,5 +83,57 @@ struct AssistantRosterTests {
         let model = AssistantTestSupport.viewModel(stack)
         #expect(model.rows.map(\.student.firstName) == ["Ari", "Maya"])
         #expect(SiriHost.roster(in: context).map(\.firstName) == ["Ari", "Maya"])
+    }
+}
+
+// Siri's App Shortcut phrases and sound-alike names (bug hunt 2026-10-20 review, item 4).
+@Suite("Assistant sound-alike names")
+@MainActor
+struct AssistantSoundAlikeNamesTests {
+
+    private let stack: CoreDataStack
+
+    init() throws {
+        stack = try AssistantTestSupport.makeStack()
+    }
+
+    private var context: NSManagedObjectContext { stack.viewContext }
+
+    // MARK: - 4 Sound-alike names as synonyms
+
+    @Test("Sound-alike first names carry each other's spelling, so a phrase finds both and Siri asks")
+    func soundAlikeSynonyms() throws {
+        let saraK = AssistantTestSupport.student("Sara", "Klein", in: context)
+        let sarahA = AssistantTestSupport.student("Sarah", "Adler", in: context)
+        let sarahB = AssistantTestSupport.student("Sarah", "Brook", in: context)
+        let maya = AssistantTestSupport.student("Maya", "Stone", in: context)
+        #expect(context.safeSave())
+
+        let ids = [saraK, sarahA, sarahB, maya].compactMap(\.id)
+        let entities = StudentEntityQuery.entities(for: ids, in: context)
+        func synonyms(_ student: CDStudent) throws -> [String] {
+            let entity = try #require(entities.first { $0.id == student.id })
+            return entity.displayRepresentation.synonyms.map { String(localized: $0) }
+        }
+
+        #expect(try synonyms(saraK) == ["Sara", "Sara K", "Sarah"])
+        // The other Sarah's spelling is her own: nothing more to add.
+        #expect(try synonyms(sarahA) == ["Sarah", "Sarah A", "Sara"])
+        #expect(try synonyms(sarahB) == ["Sarah", "Sarah B", "Sara"])
+        #expect(try synonyms(maya) == ["Maya", "Maya S"])
+    }
+
+    @Test("Names that only look alike get nothing: Bet and Beth sound different")
+    func lookAlikesGetNothing() throws {
+        let bet = AssistantTestSupport.student("Bet", "Ross", in: context)
+        let beth = AssistantTestSupport.student("Beth", "Cole", in: context)
+        #expect(context.safeSave())
+
+        let entities = StudentEntityQuery.entities(for: [bet, beth].compactMap(\.id), in: context)
+        let synonyms = Dictionary(uniqueKeysWithValues: entities.map { entity in
+            (entity.firstName, entity.displayRepresentation.synonyms.map { String(localized: $0) })
+        })
+        #expect(synonyms["Bet"] == ["Bet", "Bet R"])
+        #expect(synonyms["Beth"] == ["Beth", "Beth C"])
     }
 }

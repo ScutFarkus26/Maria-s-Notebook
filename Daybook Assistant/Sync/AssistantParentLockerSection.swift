@@ -9,10 +9,8 @@ struct AssistantParentLockerSection: View {
 
     @State private var showingSignIn = false
 
-    static let signedOutFooter = "Your guide sends attendance to ParentLocker. Sign in once with your own "
-        + "ParentLocker account, and Close Arrival & Send sends it from this iPhone."
-    static let signedInFooter = "Close Arrival & Send sends the class to ParentLocker under your account, "
-        + "and later changes follow by themselves."
+    static let signedOutFooter = "Sign in once with your own ParentLocker account to send attendance from this iPhone."
+    static let signedInFooter = "Close Arrival & Send sends the class under your account; later changes follow."
 
     var body: some View {
         Section {

@@ -153,7 +153,7 @@ enum EarlyPickupReminder {
                 id: requestID(studentID: pickup.studentID, leavesAt: pickup.leavesAt, isSample: isSample),
                 title: "\(pickup.name) leaves at \(AttendanceClock.string(pickup.leavesAt))",
                 body: pickup.note.isEmpty
-                    ? "Early pickup. Mark Left Early when they go."
+                    ? "Pickup time. Mark Left Early when they go."
                     : "\(sentence(pickup.note)) Mark Left Early when they go.",
                 fireDate: toTheMinute(fire)
             )

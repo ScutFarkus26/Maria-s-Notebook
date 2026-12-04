@@ -60,7 +60,7 @@ struct MarkHereIntent: AppIntent {
         if status == .tardy {
             return ("Arrival has closed, so \(name) is marked late.", "Late")
         }
-        return ("\(name) is marked present.", "Present")
+        return ("\(name) is marked \(status.spokenWord).", AttendanceStatus.present.displayName)
     }
 }
 

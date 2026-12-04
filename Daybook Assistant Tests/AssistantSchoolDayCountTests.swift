@@ -1,3 +1,4 @@
+import AppIntents
 import Foundation
 import CoreData
 import Testing
@@ -11,10 +12,6 @@ struct AssistantSchoolDayCountTests {
 
     typealias Count = AttendanceSchoolDayCount
 
-    private func day(_ iso: String) throws -> Date {
-        try AssistantTestSupport.day(iso)
-    }
-
     private func mark(
         _ student: CDStudent,
         _ status: AttendanceStatus,
@@ -23,15 +20,24 @@ struct AssistantSchoolDayCountTests {
     ) throws {
         let record = CDAttendanceRecord(context: context)
         record.studentID = student.id?.uuidString ?? ""
-        record.date = try day(iso)
+        record.date = try AssistantTestSupport.day(iso)
         record.status = status
     }
 
     @Test("The year's first day is looked for from July 1")
     func yearStart() throws {
-        #expect(Count.yearStart(for: try day("2026-08-31")) == (try day("2026-07-01")))
-        #expect(Count.yearStart(for: try day("2027-03-01")) == (try day("2026-07-01")))
-        #expect(Count.yearStart(for: try day("2026-06-30")) == (try day("2025-07-01")))
+        #expect(
+            Count.yearStart(for: try AssistantTestSupport.day("2026-08-31")) ==
+                (try AssistantTestSupport.day("2026-07-01"))
+        )
+        #expect(
+            Count.yearStart(for: try AssistantTestSupport.day("2027-03-01")) ==
+                (try AssistantTestSupport.day("2026-07-01"))
+        )
+        #expect(
+            Count.yearStart(for: try AssistantTestSupport.day("2026-06-30")) ==
+                (try AssistantTestSupport.day("2025-07-01"))
+        )
     }
 
     @Test("The first day is the first child marked here since July 1, not an absence marked ahead")
@@ -46,26 +52,44 @@ struct AssistantSchoolDayCountTests {
         try mark(ari, .present, on: "2026-09-01", in: context)
         #expect(context.safeSave())
 
-        #expect(Count.firstDay(inYearStarting: try day("2026-07-01"), in: context) == (try day("2026-08-31")))
-        #expect(Count.firstDay(inYearStarting: try day("2025-07-01"), in: context) == (try day("2026-06-15")))
-        #expect(Count.firstDay(inYearStarting: try day("2027-07-01"), in: context) == nil)
+        #expect(
+            Count.firstDay(inYearStarting: try AssistantTestSupport.day("2026-07-01"), in: context) ==
+                (try AssistantTestSupport.day("2026-08-31"))
+        )
+        #expect(
+            Count.firstDay(inYearStarting: try AssistantTestSupport.day("2025-07-01"), in: context) ==
+                (try AssistantTestSupport.day("2026-06-15"))
+        )
+        #expect(Count.firstDay(inYearStarting: try AssistantTestSupport.day("2027-07-01"), in: context) == nil)
     }
 
     @Test("The count skips weekends and days off")
     func countSkipsDaysOff() throws {
-        let first = try day("2026-08-31")
-        let daysOff: Set<Date> = [try day("2026-09-05"), try day("2026-09-06"), try day("2026-09-07")]
+        let first = try AssistantTestSupport.day("2026-08-31")
+        let daysOff: Set<Date> = [
+            try AssistantTestSupport.day("2026-09-05"),
+            try AssistantTestSupport.day("2026-09-06"),
+            try AssistantTestSupport.day("2026-09-07")
+        ]
         #expect(Count.number(of: first, firstDay: first, nonSchoolDays: daysOff) == 1)
-        #expect(Count.number(of: try day("2026-09-04"), firstDay: first, nonSchoolDays: daysOff) == 5)
-        #expect(Count.number(of: try day("2026-09-08"), firstDay: first, nonSchoolDays: daysOff) == 6)
+        #expect(
+            Count.number(of: try AssistantTestSupport.day("2026-09-04"), firstDay: first, nonSchoolDays: daysOff) == 5
+        )
+        #expect(
+            Count.number(of: try AssistantTestSupport.day("2026-09-08"), firstDay: first, nonSchoolDays: daysOff) == 6
+        )
     }
 
     @Test("No number before the first day, or on a day off")
     func noNumber() throws {
-        let first = try day("2026-08-31")
-        let daysOff: Set<Date> = [try day("2026-09-05")]
-        #expect(Count.number(of: try day("2026-08-28"), firstDay: first, nonSchoolDays: daysOff) == nil)
-        #expect(Count.number(of: try day("2026-09-05"), firstDay: first, nonSchoolDays: daysOff) == nil)
+        let first = try AssistantTestSupport.day("2026-08-31")
+        let daysOff: Set<Date> = [try AssistantTestSupport.day("2026-09-05")]
+        #expect(
+            Count.number(of: try AssistantTestSupport.day("2026-08-28"), firstDay: first, nonSchoolDays: daysOff) == nil
+        )
+        #expect(
+            Count.number(of: try AssistantTestSupport.day("2026-09-05"), firstDay: first, nonSchoolDays: daysOff) == nil
+        )
     }
 
     @Test("The store's calendar counts: a holiday is skipped, a school Saturday counts")
@@ -73,16 +97,16 @@ struct AssistantSchoolDayCountTests {
         let stack = try AssistantTestSupport.makeStack()
         let context = stack.viewContext
         let holiday = CDNonSchoolDay(context: context)
-        holiday.date = try day("2026-09-07")
+        holiday.date = try AssistantTestSupport.day("2026-09-07")
         holiday.reason = "Labor Day"
         let saturday = CDSchoolDayOverride(context: context)
-        saturday.date = try day("2026-09-12")
+        saturday.date = try AssistantTestSupport.day("2026-09-12")
         #expect(context.safeSave())
 
-        let first = try day("2026-08-31")
+        let first = try AssistantTestSupport.day("2026-08-31")
         // Aug 31–Sep 4 (5), Sep 8–11 (4), Saturday Sep 12, Monday Sep 14.
-        #expect(Count.number(of: try day("2026-09-14"), firstDay: first, in: context) == 11)
-        #expect(Count.number(of: try day("2026-09-07"), firstDay: first, in: context) == nil)
+        #expect(Count.number(of: try AssistantTestSupport.day("2026-09-14"), firstDay: first, in: context) == 11)
+        #expect(Count.number(of: try AssistantTestSupport.day("2026-09-07"), firstDay: first, in: context) == nil)
     }
 
     @Test("Milestones fall on the first and hundredth days")
@@ -101,14 +125,14 @@ struct AssistantSchoolDayCountTests {
         try mark(maya, .present, on: "2026-08-31", in: context)
         #expect(context.safeSave())
 
-        let model = AssistantTestSupport.viewModel(stack, on: try day("2026-09-03"))
+        let model = AssistantTestSupport.viewModel(stack, on: try AssistantTestSupport.day("2026-09-03"))
         #expect(model.dayNumber == 4)
         #expect(model.milestone == nil)
 
-        model.load(try day("2026-09-05"))
+        model.load(try AssistantTestSupport.day("2026-09-05"))
         #expect(model.dayNumber == nil)
 
-        model.load(try day("2026-08-31"))
+        model.load(try AssistantTestSupport.day("2026-08-31"))
         #expect(model.dayNumber == 1)
         #expect(model.milestone == .firstDay)
     }
@@ -120,7 +144,7 @@ struct AssistantSchoolDayCountTests {
         let maya = AssistantTestSupport.student("Maya", "Stone", in: context)
         #expect(context.safeSave())
 
-        let model = AssistantTestSupport.viewModel(stack, on: try day("2026-09-03"))
+        let model = AssistantTestSupport.viewModel(stack, on: try AssistantTestSupport.day("2026-09-03"))
         #expect(model.dayNumber == nil)
 
         try mark(maya, .present, on: "2026-08-31", in: context)
@@ -139,12 +163,59 @@ struct AssistantSchoolDayCountTests {
         try mark(maya, .present, on: "2026-09-02", in: context)
         #expect(context.safeSave())
 
-        let model = AssistantTestSupport.viewModel(stack, on: try day("2026-09-03"))
+        let model = AssistantTestSupport.viewModel(stack, on: try AssistantTestSupport.day("2026-09-03"))
         #expect(model.dayNumber == 2)
 
         try mark(maya, .present, on: "2026-08-31", in: context)
         #expect(context.safeSave())
         model.load()
         #expect(model.dayNumber == 4)
+    }
+}
+
+@Suite("Assistant school-day count on two stores")
+@MainActor
+struct AssistantSchoolDayCountSplitStoreTests {
+
+    typealias Count = AttendanceSchoolDayCount
+
+    @Test("A notebook of her own on the same Apple Account moves neither First Day nor the count")
+    func privateStoreStaysOut() throws {
+        let context = try AssistantTestSupport.splitContext()
+        let shared = try AssistantTestSupport.store(CoreDataStack.sharedConfiguration, in: context)
+        let mine = try AssistantTestSupport.store(CoreDataStack.privateConfiguration, in: context)
+        let ari = AssistantTestSupport.student("Ari", "Cedar", in: context)
+        context.assign(ari, to: shared)
+        let ariID = try #require(ari.id?.uuidString)
+
+        // The class's first mark: Tuesday, Sep 1, 2026.
+        let classMark = CDAttendanceRecord(context: context)
+        classMark.studentID = ariID
+        classMark.date = try AssistantTestSupport.day("2026-09-01")
+        classMark.status = .present
+        context.assign(classMark, to: shared)
+        // Her own notebook: an earlier mark and a day off of its own.
+        let ownMark = CDAttendanceRecord(context: context)
+        ownMark.studentID = ariID
+        ownMark.date = try AssistantTestSupport.day("2026-08-25")
+        ownMark.status = .present
+        context.assign(ownMark, to: mine)
+        let ownDayOff = CDNonSchoolDay(context: context)
+        ownDayOff.date = try AssistantTestSupport.day("2026-09-02")
+        ownDayOff.reason = "Her own day off"
+        context.assign(ownDayOff, to: mine)
+        // The class's own day off still counts.
+        let classDayOff = CDNonSchoolDay(context: context)
+        classDayOff.date = try AssistantTestSupport.day("2026-09-04")
+        classDayOff.reason = "Staff day"
+        context.assign(classDayOff, to: shared)
+        #expect(context.safeSave())
+
+        let first = try #require(
+            Count.firstDay(inYearStarting: try AssistantTestSupport.day("2026-07-01"), in: context)
+        )
+        #expect(first == (try AssistantTestSupport.day("2026-09-01")))
+        #expect(Count.number(of: try AssistantTestSupport.day("2026-09-03"), firstDay: first, in: context) == 3)
+        #expect(Count.number(of: try AssistantTestSupport.day("2026-09-04"), firstDay: first, in: context) == nil)
     }
 }

@@ -34,15 +34,6 @@ struct ReminderUpkeepTests {
         )
     }
 
-    /// Waits until `condition` holds, for up to 10 s.
-    private func eventually(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(10)
-        while !condition(), ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return condition()
-    }
-
     @Test("A burst of 22 changes holds one background task and rebuilds once, with the latest context")
     func burstHoldsOneBackgroundTask() async throws {
         let earlier = try AssistantTestSupport.makeStack()

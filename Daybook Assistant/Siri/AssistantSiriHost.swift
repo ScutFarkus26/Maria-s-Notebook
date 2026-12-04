@@ -106,6 +106,9 @@ enum SiriHost {
     /// reads), and its days off made Siri ask about a day of school. A stack
     /// with one store (tests, the Sample Class) reads it all.
     static func isSchoolDay(_ day: Date, in context: NSManagedObjectContext) -> Bool {
+        // She said school is in session today, on this iPhone: ParentLocker
+        // and Siri take it as a school day too (`AssistantSchoolInSession`).
+        if AssistantSchoolInSession.isConfirmed(day) { return true }
         let shared = context.persistentStoreCoordinator?.persistentStores
             .first { $0.configurationName == CoreDataStack.sharedConfiguration }
         let start = AppCalendar.startOfDay(day)

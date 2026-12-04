@@ -10,10 +10,6 @@ struct AssistantWelcomeBackTests {
 
     typealias Welcome = AttendanceWelcomeBack
 
-    private func day(_ iso: String) throws -> Date {
-        try AssistantTestSupport.day(iso)
-    }
-
     private func mark(
         _ student: CDStudent,
         _ status: AttendanceStatus,
@@ -23,7 +19,7 @@ struct AssistantWelcomeBackTests {
         for iso in isos {
             let record = CDAttendanceRecord(context: context)
             record.studentID = student.id?.uuidString ?? ""
-            record.date = try day(iso)
+            record.date = try AssistantTestSupport.day(iso)
             record.status = status
         }
     }
@@ -48,7 +44,7 @@ struct AssistantWelcomeBackTests {
         try mark(ari, .absent, on: ["2026-09-24", "2026-09-25"], in: context)
         #expect(context.safeSave())
 
-        let returning = Welcome.returning(on: try day("2026-09-28"), in: context)
+        let returning = Welcome.returning(on: try AssistantTestSupport.day("2026-09-28"), in: context)
         #expect(returning == [try #require(maya.id?.uuidString): 3])
     }
 
@@ -58,11 +54,11 @@ struct AssistantWelcomeBackTests {
         let context = stack.viewContext
         let maya = AssistantTestSupport.student("Maya", "Stone", in: context)
         let holiday = CDNonSchoolDay(context: context)
-        holiday.date = try day("2026-09-25")
+        holiday.date = try AssistantTestSupport.day("2026-09-25")
         try mark(maya, .absent, on: ["2026-09-22", "2026-09-23", "2026-09-24"], in: context)
         #expect(context.safeSave())
 
-        let returning = Welcome.returning(on: try day("2026-09-28"), in: context)
+        let returning = Welcome.returning(on: try AssistantTestSupport.day("2026-09-28"), in: context)
         #expect(returning[try #require(maya.id?.uuidString)] == 3)
     }
 
@@ -78,14 +74,18 @@ struct AssistantWelcomeBackTests {
         #expect(context.safeSave())
 
         // Ari came back; Maya is still away on the 28th, so no wave for her.
-        let returning = Welcome.returning(on: try day("2026-09-28"), in: context)
+        let returning = Welcome.returning(on: try AssistantTestSupport.day("2026-09-28"), in: context)
         #expect(returning == [try #require(ari.id?.uuidString): 3])
 
         // An absence entered ahead: a week out, after three absent days.
         let later = AssistantTestSupport.student("Eli", "Moss", in: context)
         try mark(later, .absent, on: ["2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16"], in: context)
         #expect(context.safeSave())
-        #expect(Welcome.returning(on: try day("2026-10-16"), in: context)[try #require(later.id?.uuidString)] == nil)
+        #expect(
+            Welcome.returning(on: try AssistantTestSupport.day("2026-10-16"), in: context)[
+                try #require(later.id?.uuidString)
+            ] == nil
+        )
     }
 
     @Test("A school day with no mark ends the run")
@@ -96,7 +96,7 @@ struct AssistantWelcomeBackTests {
         try mark(maya, .absent, on: ["2026-09-21", "2026-09-22", "2026-09-23", "2026-09-25"], in: context)
         #expect(context.safeSave())
 
-        #expect(Welcome.returning(on: try day("2026-09-28"), in: context).isEmpty)
+        #expect(Welcome.returning(on: try AssistantTestSupport.day("2026-09-28"), in: context).isEmpty)
     }
 
     @Test("A long absence stops counting at the lookback")
@@ -105,7 +105,7 @@ struct AssistantWelcomeBackTests {
         let context = stack.viewContext
         let maya = AssistantTestSupport.student("Maya", "Stone", in: context)
         let calendar = Calendar.current
-        let monday = try day("2026-09-28")
+        let monday = try AssistantTestSupport.day("2026-09-28")
         for offset in 1...30 {
             let date = try #require(calendar.date(byAdding: .day, value: -offset, to: monday))
             let weekday = calendar.component(.weekday, from: date)
@@ -129,7 +129,7 @@ struct AssistantWelcomeBackTests {
         try mark(maya, .absent, on: ["2026-09-23", "2026-09-24", "2026-09-25"], in: context)
         #expect(context.safeSave())
 
-        let model = AssistantTestSupport.viewModel(stack, on: try day("2026-09-28"))
+        let model = AssistantTestSupport.viewModel(stack, on: try AssistantTestSupport.day("2026-09-28"))
         let mayaRow = try #require(model.rows.first { $0.name == "Maya Stone" })
         let ariRow = try #require(model.rows.first { $0.name == "Ari Cedar" })
         #expect(mayaRow.daysAway == 3)
@@ -150,5 +150,35 @@ struct AssistantWelcomeBackTests {
         let cleared = try #require(model.rows.first { $0.name == "Maya Stone" })
         model.tap(cleared)
         #expect(model.welcome != first)
+    }
+}
+
+// Bug hunt 2026-10-17 review (a1), #5: a child back after days away and
+// marked Left Early still got "Welcome back". Leaving early isn't coming in.
+// 2026-09-28 is a Monday.
+@Suite("Assistant welcome back skips Left Early")
+@MainActor
+struct AssistantWelcomeLeftEarlyTests {
+
+    @Test("Marking a returning child Left Early welcomes no one")
+    func leftEarlyNoWelcome() throws {
+        let stack = try AssistantTestSupport.makeStack()
+        let context = stack.viewContext
+        let maya = AssistantTestSupport.student("Maya", "Stone", in: context)
+        for iso in ["2026-09-23", "2026-09-24", "2026-09-25"] {
+            let record = CDAttendanceRecord(context: context)
+            record.studentID = maya.id?.uuidString ?? ""
+            record.date = try AssistantTestSupport.day(iso)
+            record.status = .absent
+        }
+        #expect(context.safeSave())
+
+        let model = AssistantTestSupport.viewModel(stack, on: try AssistantTestSupport.day("2026-09-28"))
+        let row = try #require(model.rows.first { $0.name == "Maya Stone" })
+        #expect(row.daysAway == 3)
+
+        model.setStatus(.leftEarly, for: row)
+        #expect(model.rows.first { $0.name == "Maya Stone" }?.status == .leftEarly)
+        #expect(model.welcome == nil)
     }
 }

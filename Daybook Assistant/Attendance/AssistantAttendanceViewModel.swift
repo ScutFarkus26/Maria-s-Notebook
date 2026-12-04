@@ -89,6 +89,9 @@ final class AssistantAttendanceViewModel { // swiftlint:disable:this type_body_l
     /// Set on weekends and on the guide's days off, which follow the notebook's
     /// school calendar (`SchoolDayChecker`): no marks are taken then.
     private(set) var dayOff: DayOff?
+    /// She said school is in session on this day off, on this iPhone
+    /// (`AssistantSchoolInSession`): the grid shows and marks save.
+    private(set) var schoolConfirmedHere = false
     /// The share's first day with attendance: the grid pages no earlier (`canStepBack`).
     private(set) var earliestDay: Date?
     /// Set when the guide has locked this day: its rows are read-only.
@@ -307,6 +310,13 @@ final class AssistantAttendanceViewModel { // swiftlint:disable:this type_body_l
         isToday ? "today" : date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
     }
     /// Shows `newDate` (any day, school or not), or reloads the current one.
+    /// "School Is in Session Today", after she said yes: the day on screen
+    /// counts as a school day on this iPhone, and the grid comes up.
+    func confirmSchoolInSession() {
+        AssistantSchoolInSession.confirm(date, now: now(), defaults: defaults)
+        load()
+    }
+
     func load(_ newDate: Date? = nil) {
         if let newDate {
             let day = AppCalendar.shared.startOfDay(for: newDate)
@@ -318,7 +328,8 @@ final class AssistantAttendanceViewModel { // swiftlint:disable:this type_body_l
             date = day
         }
         earliestDay = AssistantDayRoll.earliestRecordDay(in: context)
-        dayOff = Self.dayOff(on: date, in: context)
+        schoolConfirmedHere = AssistantSchoolInSession.isConfirmed(date, defaults: defaults)
+        dayOff = schoolConfirmedHere ? nil : Self.dayOff(on: date, in: context)
         loadGeneration &+= 1
         isLocked = store.isLocked(date)
         // The lock just read, not read again by `canWrite(on:)` (#23).
@@ -473,7 +484,7 @@ final class AssistantAttendanceViewModel { // swiftlint:disable:this type_body_l
         do {
             let outcome = try store.mark(
                 student: row.student, status: status, reason: reason, on: date, now: now(),
-                dayOffConfirmed: dayOff != nil
+                dayOffConfirmed: dayOff != nil || schoolConfirmedHere
             )
             if outcome.created, let record = outcome.record { createdSinceSave.append(record) }
             return outcome

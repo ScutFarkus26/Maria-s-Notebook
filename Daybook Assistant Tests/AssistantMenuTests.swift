@@ -128,7 +128,7 @@ struct AssistantMenuTests {
         let eight = try #require(Calendar.current.date(bySettingHour: 8, minute: 2, second: 0, of: Date()))
         let marked = try row(by: "leadGuide", at: eight)
         let header = AttendanceTile.readOnlyHeader(for: marked, markedBy: "your guide")
-        #expect(header.hasPrefix("Present"))
+        #expect(header.hasPrefix("Here"))
         #expect(header.hasSuffix("by your guide"))
         #expect(header == AttendanceStatusMenu.header(for: marked, markedBy: "your guide"))
 

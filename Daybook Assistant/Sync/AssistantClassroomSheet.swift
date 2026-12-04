@@ -3,11 +3,12 @@ import CloudKit
 import CoreData
 import UserNotifications
 
-/// The Assistant's one settings screen, behind the person button: whose
-/// classroom this is and since when, what the tiles mean, which way the grid
-/// runs and whether it's split by level, her name, her ParentLocker sign-in
-/// (once the guide picks ParentLocker), the arrival, front-desk and early-pickup
-/// reminders, the background, the bells, the app's log (`+Log`), and the way out.
+/// The Assistant's one settings screen, Settings, behind the gear button on
+/// every tab (called Classroom until 2026-12-04): her name, her ParentLocker
+/// sign-in (once the guide picks ParentLocker), the arrival, front-desk and
+/// pickup-time reminders, how the grid looks (name order, levels, background,
+/// bells), Help (what the tiles mean, the app's log (`+Log`), whose class
+/// this is and its code), and the way out. One line under each section.
 ///
 /// The guide's name comes from the share's owner identity at display time.
 /// Apple's terms allow showing it to participants but never storing it, and
@@ -47,18 +48,16 @@ struct AssistantClassroomSheet: View {
 
     var body: some View {
         NavigationStack {
+            // Your name, ParentLocker, Reminders, Look, Help, then the way out
+            // (Assistant audit 2026-12-04, item 9).
             Form {
-                classroomSection
-                keySection
-                orderSection
                 nameSection
                 if let sync = bootstrapper.parentLockerForScreens, facts.sending.sendsToParentLocker {
                     AssistantParentLockerSection(sync: sync)
                 }
                 reminderSection
-                backgroundSection
-                bellsSection
-                logSection
+                lookSection
+                helpSection
                 if AssistantSampleClass.isChosen {
                     sampleSection
                 } else if bootstrapper.sharingService != nil, !AssistantSampleClass.isActive {
@@ -68,7 +67,7 @@ struct AssistantClassroomSheet: View {
             .task(id: bootstrapper.coreDataStack.map(ObjectIdentifier.init)) {
                 await followStore(in: bootstrapper.coreDataStack?.viewContext)
             }
-            .navigationTitle("Classroom")
+            .navigationTitle(Self.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -117,31 +116,6 @@ struct AssistantClassroomSheet: View {
 
     // MARK: - Sections
 
-    /// No header: the screen's title already says "Classroom".
-    private var classroomSection: some View {
-        Section {
-            LabeledContent("Guide", value: guideName)
-            if let joined = facts.joined {
-                LabeledContent("Joined", value: joined.formatted(date: .abbreviated, time: .omitted))
-            }
-            if let classroomID = facts.classroomID {
-                // Folded away: only for telling the guide which class this is.
-                DisclosureGroup("Details") {
-                    LabeledContent("Class code") {
-                        Text(classroomID)
-                            .monospaced()
-                            .textSelection(.enabled)
-                    }
-                }
-            }
-        } footer: {
-            if facts.classroomID != nil {
-                Text("If something looks wrong, read the class code under Details to your guide. "
-                    + "It tells them which class this iPhone is in.")
-            }
-        }
-    }
-
     private var nameSection: some View {
         Section {
             Button {
@@ -155,44 +129,49 @@ struct AssistantClassroomSheet: View {
         }
     }
 
-    private var backgroundSection: some View {
+    /// How the grid looks on this iPhone: name order, levels, the
+    /// background and the bells, in one group.
+    private var lookSection: some View {
         Section {
-            NavigationLink {
-                AssistantWallpaperPicker()
-            } label: {
-                let wallpaper = AssistantWallpaper.resolved(wallpaperRaw)
-                LabeledContent("Background") {
-                    HStack(spacing: 8) {
-                        Text(wallpaper.title)
-                        Color.clear
-                            .frame(width: 22, height: 22)
-                            .background {
-                                AssistantBackdrop(isToday: true, isLate: false, hereFraction: 0.6, wallpaper: wallpaper)
-                            }
-                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
-                            }
-                            .accessibilityHidden(true)
-                    }
+            Picker("Name order", selection: $gridOrderRaw) {
+                ForEach(AssistantGridOrder.allCases) { order in
+                    Text(order.title).tag(order.rawValue)
                 }
             }
+            Toggle("Group by Level", isOn: $groupsByLevel)
+            backgroundRow
+            Toggle("Bells", isOn: $bellsOn)
+                .onChange(of: bellsOn) { _, isOn in
+                    if isOn { AttendanceBells.shared.play(.here(count: 1)) }
+                }
+        } header: {
+            Text("Look")
         } footer: {
-            Text("The color or photo behind the children's names. It only changes this iPhone.")
+            Text(Self.lookFooter)
         }
     }
 
-    private var bellsSection: some View {
-        Section {
-            Toggle("Bells", isOn: $bellsOn)
-        } footer: {
-            Text("Plays the Montessori bells as you mark. Each child you mark here rings the next note "
-                + "up the scale, then back down. An absence plays a soft low C. When every child is marked, "
-                + "the bells run up the whole scale. Silent mode turns them off.")
-        }
-        .onChange(of: bellsOn) { _, isOn in
-            if isOn { AttendanceBells.shared.play(.here(count: 1)) }
+    private var backgroundRow: some View {
+        NavigationLink {
+            AssistantWallpaperPicker()
+        } label: {
+            let wallpaper = AssistantWallpaper.resolved(wallpaperRaw)
+            LabeledContent("Background") {
+                HStack(spacing: 8) {
+                    Text(wallpaper.title)
+                    Color.clear
+                        .frame(width: 22, height: 22)
+                        .background {
+                            AssistantBackdrop(isToday: true, isLate: false, hereFraction: 0.6, wallpaper: wallpaper)
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
+                        }
+                        .accessibilityHidden(true)
+                }
+            }
         }
     }
 
@@ -229,9 +208,7 @@ struct AssistantClassroomSheet: View {
                     }
                 }
             } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(reminderFooter, id: \.self) { Text($0) }
-                }
+                Text(Self.reminderFooter)
             }
         }
         .task(id: "\(reminderOn)|\(reminderMinutes)|\(frontDeskOn)|\(frontDeskLead)") {
@@ -239,26 +216,15 @@ struct AssistantClassroomSheet: View {
         }
     }
 
-    /// Says what will actually happen with the switches as they are now: a
-    /// short line for each reminder, not one long paragraph.
-    private var reminderFooter: [String] {
-        var lines: [String] = []
-        if reminderOn {
-            let at = FrontDeskEmailReminder.timeString(reminderMinutes)
-            lines.append("Arrival: a reminder at \(at) on school days, unless every child is marked.")
-        }
-        let sending = facts.sending
-        if let dueAt = sending.dueAt {
-            let nudge = " If no one has sent it, a reminder \(frontDeskLead) min before and at \(dueAt)."
-            let place = sending.sendsToParentLocker ? "ParentLocker" : "Front desk"
-            lines.append("\(place): attendance is due by \(dueAt)." + (frontDeskOn ? nudge : ""))
-        }
-        if pickupOn {
-            lines.append("Early pickups: hold a child's name and choose Leaving Early… "
-                + "for a reminder before their time.")
-        }
-        return lines.isEmpty ? ["Turn on a reminder to get a nudge on school days."] : lines
-    }
+    // MARK: - Words (one line per footer, Assistant audit 2026-12-04, item 9)
+
+    static let title = "Settings"
+    static let buttonImage = "gearshape"
+    /// The gear button's hint, the same on every tab.
+    static let buttonHint = "Your name, ParentLocker, reminders, how the grid looks, help, and leaving the class"
+    static let reminderFooter = "Reminders come on school days, only while something is still to do."
+    static let lookFooter = "These only change this iPhone."
+    static let helpFooter = "If marks aren't sending, share the app's log with your guide."
 
     private var frontDeskIsSetUp: Bool { facts.sending.dueAt != nil }
 
@@ -362,32 +328,32 @@ extension AssistantClassroomSheet {
     }
 }
 
-// MARK: - The grid
+// MARK: - Help
 
 extension AssistantClassroomSheet {
 
-    var keySection: some View {
+    /// What the tiles mean, the app's log for a morning marks won't send
+    /// (`+Log`), and whose class this is, with its code folded away.
+    var helpSection: some View {
         Section {
             NavigationLink("What the Tiles Mean") { AssistantTileKey() }
-        } footer: {
-            Text("What the colors and small symbols on each child's tile mean.")
-        }
-    }
-
-    var orderSection: some View {
-        Section {
-            Picker("Name order", selection: $gridOrderRaw) {
-                ForEach(AssistantGridOrder.allCases) { order in
-                    Text(order.title).tag(order.rawValue)
+            logRow
+            LabeledContent("Guide", value: guideName)
+            if let joined = facts.joined {
+                LabeledContent("Joined", value: joined.formatted(date: .abbreviated, time: .omitted))
+            }
+            if let classroomID = facts.classroomID {
+                // Folded away: only for telling the guide which class this is.
+                DisclosureGroup("Class code") {
+                    Text(classroomID)
+                        .monospaced()
+                        .textSelection(.enabled)
                 }
             }
-            Toggle("Group by Level", isOn: $groupsByLevel)
+        } header: {
+            Text("Help")
         } footer: {
-            let order = AssistantGridOrder.resolved(gridOrderRaw) == .across
-                ? "Names go A to Z across each row, then on to the next row."
-                : "Names go A to Z down each column, then on to the next column."
-            let blocks = "Upper Elementary, Adolescent and Lower Elementary each get their own block. "
-            Text("\(groupsByLevel ? blocks : "")\(order) It only changes this iPhone.")
+            Text(Self.helpFooter)
         }
     }
 }

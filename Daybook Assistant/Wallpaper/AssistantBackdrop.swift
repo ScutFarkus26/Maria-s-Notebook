@@ -52,8 +52,13 @@ struct AssistantDayOffView: View {
     let dayOff: AssistantAttendanceViewModel.DayOff
     let isToday: Bool
     let onCheckAgain: () -> Void
+    /// "School Is in Session Today", after a question
+    /// (`AssistantSchoolInSession`); nil where it isn't offered (another
+    /// day, a phone that can't mark, a locked day).
+    var onSchoolInSession: (() -> Void)?
 
     @State private var appeared = false
+    @State private var askingSchoolInSession = false
 
     var body: some View {
         // At the largest text sizes the message runs taller than the screen
@@ -89,6 +94,23 @@ struct AssistantDayOffView: View {
                 Button("Check Again", action: onCheckAgain)
                     .buttonStyle(.bordered)
                     .padding(.top, 4)
+            }
+            if let onSchoolInSession {
+                Button(AssistantSchoolInSession.buttonTitle) { askingSchoolInSession = true }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .padding(.top, 4)
+                    .accessibilityHint("Asks first, then shows the class so you can take attendance")
+                    .confirmationDialog(
+                        AssistantSchoolInSession.question,
+                        isPresented: $askingSchoolInSession,
+                        titleVisibility: .visible
+                    ) {
+                        Button(AssistantSchoolInSession.confirmTitle, action: onSchoolInSession)
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text(AssistantSchoolInSession.questionMessage)
+                    }
             }
         }
         .padding(32)

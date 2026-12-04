@@ -8,13 +8,13 @@ import SwiftUI
 /// - from half an hour before the due time, even with children still
 ///   unmarked, **Close Arrival & Email**, which marks them absent (after
 ///   asking, naming them) and opens the email in one step, with "Due 9:00 AM"
-///   beside it (a small button, so the grid keeps its room);
+///   under it, as the bar's one big button (`AssistantPrimaryButton`);
 /// - after the due time, the same in amber, saying it's late.
 ///
 /// Once anyone has sent it (here, on another assistant's phone or the
 /// guide's), who sent it first and when, marked "(late)" after the due time,
 /// and when it went again, with Send Again. While a tapped reminder waits for
-/// iCloud, "Checking whether it's gone…".
+/// iCloud, "Checking whether it's already been sent…".
 ///
 /// Only when the guide has set the email up in the notebook, and never on a
 /// day off or a day ahead. When the guide picked ParentLocker instead, the
@@ -22,6 +22,9 @@ import SwiftUI
 /// Now for the day on screen.
 struct AssistantFrontDeskRow: View {
     let viewModel: AssistantAttendanceViewModel
+    /// The bar's big button place is taken (the Undo's line, Close Arrival &
+    /// Send): this row's action stays small (`AssistantCompactActionButton`).
+    var primaryTaken = false
     let onSend: () -> Void
     /// Close arrival (asking first), then open the email.
     let onCloseAndSend: () -> Void
@@ -29,6 +32,7 @@ struct AssistantFrontDeskRow: View {
     /// its Close Arrival & Send and this line).
     var onParentLockerSignIn: () -> Void = {}
     @Environment(AssistantBootstrapper.self) private var bootstrapper
+    @Environment(\.assistantShortScreen) private var shortScreen
 
     /// Bumped at the moments the line changes, to redraw it then.
     @State private var changes = 0
@@ -39,6 +43,8 @@ struct AssistantFrontDeskRow: View {
     /// children unmarked (M4), or another day, whose send replaces what the
     /// office has for it (bug hunt 2026-10-20, #17).
     @State private var asked: AssistantParentLockerSendStep.Question?
+    /// Bumped when the missed day's line is put away or sent, to read it again.
+    @State private var missedDayChanges = 0
 
     private var frontDesk: AssistantFrontDesk { viewModel.frontDesk }
     private var deadlineMinutes: Int { frontDesk.deadlineMinutes }
@@ -79,12 +85,14 @@ struct AssistantFrontDeskRow: View {
     /// and the day on screen is the one it's for (#14).
     private var isChecking: Bool { frontDesk.isCheckingForSend && viewModel.isToday }
 
+    static let checkingText = "Checking whether it's already been sent…"
+
     /// In the buttons' place while a tapped reminder waits for iCloud.
     static var checkingLine: some View {
         HStack(spacing: 6) {
             ProgressView()
                 .controlSize(.small)
-            Text("Checking whether it's gone…")
+            Text(checkingText)
                 .foregroundStyle(.secondary)
         }
         .font(.footnote)
@@ -99,6 +107,11 @@ struct AssistantFrontDeskRow: View {
                 Self.checkingLine
             } else if frontDesk.latestSend != nil, let sends = frontDesk.daySends {
                 sentLine(sends)
+                // Marks changed since it went: sending the update is the next
+                // thing to do, so it's a real button (audit 2026-12-04, item 4).
+                if frontDesk.changes != nil {
+                    actionButton("Send an Update", systemImage: "envelope.fill", tint: nil, action: onSend)
+                }
             } else if viewModel.unmarkedCount == 0 {
                 buttonAndDueLine("Email the Front Desk", urgency: urgency, action: onSend)
             } else if frontDesk.offersCloseAndEmail(by: viewModel) {
@@ -112,17 +125,27 @@ struct AssistantFrontDeskRow: View {
         }
     }
 
-    /// A small button with the due time beside it, so the bar takes no more
-    /// room than it must and the grid's last row stays in sight on an SE;
-    /// stacked when the text is too large for one line.
+    /// The email's button, the bar's one big button (audit 2026-12-04, item
+    /// 2), with the due time under it; on an SE beside it, so the grid's last
+    /// row stays in sight. While the bar's big place is taken (the Undo's
+    /// line), the small capsule with the due time beside it. Stacked when
+    /// the text is too large for one line.
+    @ViewBuilder
     private func buttonAndDueLine(
         _ title: String, urgency: AttendanceEmailLog.Urgency, action: @escaping () -> Void
     ) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                sendButton(title, urgency: urgency, action: action)
-                dueLine(urgency, short: true)
+        if primaryTaken || shortScreen {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    sendButton(title, urgency: urgency, action: action)
+                    dueLine(urgency, short: true)
+                }
+                VStack(spacing: 4) {
+                    sendButton(title, urgency: urgency, action: action)
+                    dueLine(urgency, short: false)
+                }
             }
+        } else {
             VStack(spacing: 4) {
                 sendButton(title, urgency: urgency, action: action)
                 dueLine(urgency, short: false)
@@ -130,17 +153,23 @@ struct AssistantFrontDeskRow: View {
         }
     }
 
+    /// The big button, or the small one while the big place is taken.
+    @ViewBuilder
+    private func actionButton(
+        _ title: String, systemImage: String, tint: Color?, action: @escaping () -> Void
+    ) -> some View {
+        if primaryTaken {
+            AssistantCompactActionButton(title, systemImage: systemImage, tint: tint, action: action)
+        } else {
+            AssistantPrimaryButton(title, systemImage: systemImage, tint: tint, action: action)
+        }
+    }
+
     private func sendButton(
         _ title: String, urgency: AttendanceEmailLog.Urgency, action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: "envelope.fill")
-                .font(.subheadline.weight(.semibold))
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.small)
-        .tint(isOverdue(urgency) ? Color.lateAmber : nil)
+        let tint: Color? = isOverdue(urgency) ? Color.lateAmber : nil
+        return actionButton(title, systemImage: "envelope.fill", tint: tint, action: action)
         .contextMenu {
             Button("Mark as Sent", systemImage: "checkmark.circle") {
                 frontDesk.recordSend(confirmedByHand: true)
@@ -207,6 +236,7 @@ struct AssistantFrontDeskRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                AssistantMenuChevron()
             }
             .font(.footnote)
         }
@@ -227,6 +257,7 @@ extension AssistantFrontDeskRow {
             if isChecking {
                 Self.checkingLine
             } else {
+                if let missed = missedDay { missedDayLine(missed, sync: sync) }
                 AssistantParentLockerRow(
                     status: viewModel.isToday ? sync.status : ParentLockerStatus(state: .idle),
                     sentSummary: frontDesk.latestSend == nil ? nil : frontDesk.daySends.map(summary(of:)),
@@ -236,6 +267,8 @@ extension AssistantFrontDeskRow {
                     sendNowMessage: sendNowMessage.flatMap {
                         AppCalendar.shared.isDate($0.day, inSameDayAs: viewModel.date) ? $0.text : nil
                     },
+                    primaryTaken: primaryTaken,
+                    isToday: viewModel.isToday,
                     onSendNow: { sendNow(sync) },
                     onSignIn: onParentLockerSignIn
                 )
@@ -265,6 +298,38 @@ extension AssistantFrontDeskRow {
         } message: { question in
             Text(ParentLockerStatus.otherDaySendMessage(unmarked: question.unmarked))
         }
+    }
+
+    /// A day whose send this phone still owed when a new day dropped it, to
+    /// say so on today's screen (`ParentLockerNudge`). Not on a phone that
+    /// can't mark, and not once that day reads as sent, when only the whole
+    /// day was owed.
+    fileprivate var missedDay: (day: Date, hadSend: Bool)? {
+        _ = missedDayChanges
+        guard viewModel.isToday, viewModel.canMark, let missed = ParentLockerNudge.missedDay() else { return nil }
+        let sentNow = AttendanceEmailLog.channels(on: missed.day, in: viewModel.context)
+            .contains(AttendanceSendMethod.parentLocker.rawValue)
+        return ParentLockerNudge.showsMissedDay(missed, sentNow: sentNow, today: Date()) ? missed : nil
+    }
+
+    fileprivate func missedDayLine(_ missed: (day: Date, hadSend: Bool), sync: ParentLockerSync) -> some View {
+        AssistantMissedDayLine(
+            day: missed.day, hadSend: missed.hadSend,
+            message: sendNowMessage.flatMap {
+                AppCalendar.shared.isDate($0.day, inSameDayAs: missed.day) ? $0.text : nil
+            },
+            isSending: isSendingNow || sync.status.state == .sending,
+            onSend: {
+                let step = AssistantParentLockerSendStep.first(
+                    on: missed.day, isToday: false, unmarkedConfirmed: false, sync: sync
+                )
+                run(step, on: missed.day, isToday: false, sync: sync)
+            },
+            onDismiss: {
+                ParentLockerNudge.clearMissedDay()
+                missedDayChanges += 1
+            }
+        )
     }
 
     /// The question waiting, when it's about children unmarked (M4).
@@ -319,8 +384,13 @@ extension AssistantFrontDeskRow {
             let status = await sync.sendNow(day: day)
             isSendingNow = false
             // The line is today's: another day's Send Now says here how it went.
-            if !isToday, let text = AssistantParentLockerRow.pastDayMessage(after: status) {
-                sendNowMessage = (day, text)
+            let message = isToday ? nil : AssistantParentLockerRow.pastDayMessage(after: status)
+            if let message { sendNowMessage = (day, message) }
+            // The missed day sent: its line goes.
+            if message == nil, !isToday, let missed = ParentLockerNudge.missedDay(),
+               AppCalendar.shared.isDate(missed.day, inSameDayAs: day), status.state != .waitingForSignIn {
+                ParentLockerNudge.clearMissedDay()
+                missedDayChanges += 1
             }
             // The day on screen now, which she may have stepped away from.
             frontDesk.load(viewModel.date)

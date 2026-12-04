@@ -102,7 +102,7 @@ struct AssistantRestockView: View {
             Label(AssistantSyncStatusView.viewOnlyMessage, systemImage: "eye")
                 .foregroundStyle(.orange)
         } else {
-            Text("Tap a tile when something runs low")
+            Text("Tap when something runs low. Hold to change it back.")
                 .foregroundStyle(.secondary)
         }
     }
@@ -123,10 +123,10 @@ struct AssistantRestockView: View {
             Button {
                 showingClassroom = true
             } label: {
-                Label("Classroom", systemImage: "person.crop.circle")
+                Label(AssistantClassroomSheet.title, systemImage: AssistantClassroomSheet.buttonImage)
                     .labelStyle(.iconOnly)
             }
-            .accessibilityHint("Your guide, your name, and leaving the classroom")
+            .accessibilityHint(AssistantClassroomSheet.buttonHint)
         }
     }
 

@@ -217,7 +217,9 @@ final class ArrivalReminderTaps: NSObject, UNUserNotificationCenterDelegate {
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        [.banner, .sound]
+        // "Attendance hasn't reached ParentLocker yet" says nothing the bar
+        // in front of her doesn't (`ParentLockerNudge`).
+        ParentLockerNudge.isNudge(notification.request.identifier) ? [] : [.banner, .sound]
     }
 
     nonisolated func userNotificationCenter(

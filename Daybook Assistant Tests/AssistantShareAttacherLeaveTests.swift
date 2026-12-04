@@ -178,15 +178,6 @@ struct AssistantShareAttacherLeaveTests {
         #expect(!filed.contains { $0 === notShared })
         context.rollback()
     }
-
-    private func waitUntil(_ condition: @MainActor () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(30)
-        while ContinuousClock.now < deadline {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return condition()
-    }
 }
 
 /// The records a test's zone check says went into another share.

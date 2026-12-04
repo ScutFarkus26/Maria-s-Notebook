@@ -115,6 +115,7 @@ extension AssistantBootstrapper {
         await ArrivalReminder.cancelAll(center: reminderCenter)
         await FrontDeskEmailReminder.cancelAll(center: reminderCenter)
         await EarlyPickupReminder.cancelAll(center: reminderCenter)
+        await ParentLockerNudge.cancelAll(center: reminderCenter)
         refreshMembership()
     }
 

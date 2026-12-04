@@ -270,7 +270,10 @@ extension ParentLockerSync {
     /// `changing`: the children whose change, already saved, rolled it.
     func rollOwedDay(to day: Date, changing children: Set<UUID> = []) {
         if let owedDay, isSameDay(owedDay, day) { return }
-        if owedDay != nil {
+        if let owedDay {
+            // A send still owed for the day going away never went: say so
+            // (the Assistant keeps it for a morning line), before it's dropped.
+            if owesSendForOwedDay { onUnsentDayDropped?(owedDay) }
             localChanges = [:]
             localDue = nil
             catchUpChildren = []

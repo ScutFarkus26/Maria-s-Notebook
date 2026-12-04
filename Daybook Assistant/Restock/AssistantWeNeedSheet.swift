@@ -94,7 +94,7 @@ struct AssistantWeNeedSheet: View {
 
     private func hint(for staple: CDSupply?) -> String {
         if let staple {
-            return "\(staple.name) is already one of the class's supplies. This marks it Out."
+            return "\(staple.name) is already one of the class's regular supplies. This marks it Out."
         }
         return "This isn't one of the class's regular supplies, so it's asked for just this once. "
             + "Paste a link to suggest a product."

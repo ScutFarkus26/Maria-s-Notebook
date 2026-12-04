@@ -65,10 +65,9 @@ final class ParentLockerSync {
     /// How long the Mac app must have been in the background for its return
     /// to count as one.
     nonisolated static let returnAbsence: TimeInterval = 60
-    /// How long Close Arrival's Undo stays offered when the screen doesn't say.
-    nonisolated static let closeArrivalUndoWindow: TimeInterval = 6
-    /// How long after its Undo ends Close Arrival & Send goes, so an Undo in
-    /// that last moment still stops it (bug hunt 2026-11-05 #13).
+    /// How long Close Arrival's Undo stays offered when the screen doesn't say (10 s from 2026-12-04).
+    nonisolated static let closeArrivalUndoWindow: TimeInterval = 10
+    /// How long after its Undo ends Close Arrival & Send goes, so a last-moment Undo still stops it (#13).
     nonisolated static let sendAfterUndo: TimeInterval = 1
 
     // MARK: - What the screens read (only the sync sets them)
@@ -207,9 +206,10 @@ final class ParentLockerSync {
     /// When the saved password was saved, as ParentLocker wanted a person at
     /// its sign-in (`signInNeedsYou`): a newer one clears that.
     @ObservationIgnored var needsYouPassword: Date?
-    /// When the guide's device checks, after the day's due time, whether the
-    /// class was taken but never sent.
+    /// When the guide's device checks, after the day's due time, whether the class was taken but never sent.
     @ObservationIgnored var deadlineDue: Date?
+    /// Told a day whose send this device still owed when a new day dropped it (the Assistant's morning line).
+    @ObservationIgnored var onUnsentDayDropped: ((Date) -> Void)?
 
     @ObservationIgnored var wakeTask: Task<Void, Never>?
     /// Reading the class lists for changes synced in with nothing seen to

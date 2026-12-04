@@ -114,6 +114,16 @@ enum AssistantRestockTestSupport {
         return model
     }
 
+    /// A save that fails until told to work.
+    @MainActor
+    final class FailingSave {
+        var fails = true
+
+        func save(_ context: NSManagedObjectContext, _ created: [NSManagedObject]) -> Bool {
+            fails ? false : context.safeSave()
+        }
+    }
+
     /// What each of the tab's saves put into the classroom share.
     @MainActor
     final class ShareRecorder {
@@ -123,5 +133,33 @@ enum AssistantRestockTestSupport {
             self.created.append(created)
             return context.safeSave()
         }
+    }
+}
+
+/// A suite with a `context`, to build staples and Ana's tab on it.
+@MainActor
+protocol AssistantRestockFixture {
+    var context: NSManagedObjectContext { get }
+}
+
+extension AssistantRestockFixture {
+    typealias FailingSave = AssistantRestockTestSupport.FailingSave
+
+    @discardableResult
+    func staple(
+        _ name: String,
+        place: String = "Bathrooms",
+        source: RestockSource = .office,
+        level: RestockLevel = .stocked
+    ) throws -> CDSupply {
+        try AssistantRestockTestSupport.staple(name, place: place, source: source, level: level, in: context)
+    }
+
+    func model(
+        now: Date = Date(),
+        author: RestockAuthor = AssistantRestockTestSupport.ana,
+        save: AssistantRestockModel.Save? = nil
+    ) -> AssistantRestockModel {
+        AssistantRestockTestSupport.model(in: context, now: now, author: author, save: save)
     }
 }

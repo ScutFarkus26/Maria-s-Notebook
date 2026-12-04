@@ -119,6 +119,9 @@ final class EarlyPickupReminderUpkeep {
     private static func refreshInClass(_ context: NSManagedObjectContext, center: any ReminderCenter) async {
         guard isInClass(context) else { return }
         let look = ReminderLook(center)
+        // Attendance this phone owes ParentLocker and hasn't sent (audit
+        // 2026-12-04, item 1): the sync's word, whatever the roll says.
+        await ParentLockerNudge.bringUpToDate(owes: ParentLockerSync.current?.owesSendToday == true, center: look)
         await EarlyPickupReminder.bringUpToDate(
             in: context, now: Date(), asksPermission: false, isSample: false, center: look
         )

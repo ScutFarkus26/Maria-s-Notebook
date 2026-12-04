@@ -48,7 +48,7 @@ struct AssistantSetupSymbolsPage: View {
                     )
                 }
                 Text("Press and hold any name for absence reasons, Left Early, and notes. "
-                    + "What the Tiles Mean, in Classroom, has the rest.")
+                    + "What the Tiles Mean, in Settings, has the rest.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -205,7 +205,7 @@ struct AssistantSetupDonePage: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text("Change any of this in Classroom: the person button above the grid.")
+            Text("Change any of this in Settings: the gear button at the top of the screen.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

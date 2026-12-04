@@ -1,7 +1,8 @@
 import Foundation
 import CoreData
-import Testing
+import Synchronization
 import UserNotifications
+import Testing
 @testable import Daybook_Assistant
 
 /// Stands in for the class's ParentLocker sync: signed in or not (or with a
@@ -308,7 +309,7 @@ extension AssistantSiriTests {
     }
 
     // Since the 2026-11-05 bug hunt (#17) a retry, a refused password and a
-    // changed page each say what they need instead (`AssistantFix1105`).
+    // changed page each say what they need instead (`AssistantParentLockerUndoTests`).
     @Test("Siri's Close Arrival says it couldn't send yet when it gave up, or the sync isn't running")
     func siriCloseArrivalNotSentYet() async throws {
         let (siri, day) = try await Self.closedClass(.parentLocker)
@@ -355,5 +356,47 @@ extension AssistantSiriTests {
                 #expect(!text.contains(word), "\(outcome) says \(word)")
             }
         }
+    }
+}
+
+// The review of the afternoon fixes (plan "ParentLocker bug hunt afternoon
+// fixes", Phase 2), the Assistant's side: Siri's Close Arrival goes as a
+// Close Arrival & Send (so Siri's Undo stops a failed send's retry), a day
+// ParentLocker isn't expecting, a child left out of ParentLocker, and the
+// line beside Send. The real sync where it matters, over a site in memory.
+
+@Suite("Assistant ParentLocker: Send button")
+@MainActor
+struct AssistantParentLockerSendButtonTests {
+
+    @Test("A child left out of ParentLocker doesn't keep the Assistant from offering Send")
+    func notMatchedChildDoesNotBlockSend() throws {
+        let monday = try AssistantTestSupport.day("2026-10-12")
+        let stack = try AssistantTestSupport.makeStack()
+        let context = stack.viewContext
+        let ari = AssistantTestSupport.student("Ari", "Cedar", in: context)
+        let maya = AssistantTestSupport.student("Maya", "Stone", in: context)
+        maya.parentLockerID = "none"
+        let store = CDAttendanceStore(context: context, role: .assistant)
+        let record = try #require(try store.ensureRecord(for: ari, on: monday))
+        #expect(store.updateStatus(record, to: .present))
+        #expect(context.safeSave())
+        ParentLockerTestSettings.pick(.parentLocker, in: context)
+        // Seen that Monday: Send to ParentLocker is offered only for today.
+        let viewModel = AssistantTestSupport.viewModel(stack, on: monday, now: monday.addingTimeInterval(9 * 3_600))
+        #expect(viewModel.unmarkedCount == 1, "Maya isn't marked")
+        #expect(viewModel.frontDesk.offersParentLockerSend(by: viewModel), "but she never goes to ParentLocker")
+    }
+
+    @Test("Beside its own Send button, the line doesn't also say to send it")
+    func readyLineHidesBesideSend() {
+        typealias Row = AssistantParentLockerRow
+        let ready = ParentLockerStatus(state: .readyToSend, problems: ["Ari is locked"])
+        #expect(Row.shownStatus(offersSend: true, status: ready).message == nil)
+        #expect(Row.shownStatus(offersSend: true, status: ready).problems == ["Ari is locked"])
+        #expect(!Row.showsStatusMenu(
+            offersSend: true, status: ParentLockerStatus(state: .readyToSend), sentSummary: nil
+        ))
+        #expect(Row.shownStatus(offersSend: false, status: ready) == ready)
     }
 }

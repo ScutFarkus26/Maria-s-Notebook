@@ -132,3 +132,76 @@ extension AssistantSiriTests {
         #expect(!Self.siri(stack, on: tuesday).isSchoolDay)
     }
 }
+
+// MARK: - #2 Siri's "here" goes by the same rule
+
+extension AssistantSiriTests {
+
+    @Test("Siri's here marks late once the guide's Close Arrival absences are all resolved")
+    func siriHereAfterResolvedAbsences() throws {
+        let day = try AssistantTestSupport.day("2031-01-06")
+        defer {
+            SiriAttendanceChange.forget()
+            AttendanceLatePhase.setLate(false, on: day)
+        }
+        let stack = try AssistantTestSupport.makeStack()
+        let context = stack.viewContext
+        let ari = AssistantTestSupport.student("Ari", "Cedar", in: context)
+        let maya = AssistantTestSupport.student("Maya", "Stone", in: context)
+        #expect(context.safeSave())
+        let guide = CDAttendanceStore(context: context, role: .leadGuide)
+        let phone = CDAttendanceStore(context: context, role: .assistant)
+        let closed = try guide.markUnmarkedAbsent(for: day, students: [ari, maya])
+        #expect(closed.count == 2)
+        #expect(context.safeSave())
+        #expect(SiriHost.statusForHere(on: day, store: phone) == .tardy)
+
+        for record in closed { #expect(guide.updateStatus(record, to: .tardy)) }
+        #expect(context.safeSave())
+        #expect(SiriHost.statusForHere(on: day, store: phone) == .tardy)
+    }
+}
+
+// MARK: - #29
+
+extension AssistantSiriTests {
+
+    @Test("A failed save of Siri's Undo of Close Arrival puts back the copies it cleared too")
+    func failedUndoPutsBackTheCopies() async throws {
+        let day = try AssistantTestSupport.day("2031-01-06")
+        defer {
+            SiriAttendanceChange.forget()
+            AttendanceLatePhase.setLate(false, on: day)
+        }
+        let stack = try AssistantTestSupport.makeStack()
+        let context = stack.viewContext
+        let maya = AssistantTestSupport.student("Maya", "Stone", in: context)
+        #expect(context.safeSave())
+        var siri = SiriAttendance(stack: stack, role: .assistant, today: day.addingTimeInterval(9 * 3_600))
+        #expect(try await AssistantSiriCommands.closeArrival(siri) == 1)
+        // Another device closed arrival on her too, before the two synced.
+        let copy = CDAttendanceRecord(context: context)
+        copy.studentID = try #require(maya.id?.uuidString)
+        copy.date = day
+        copy.status = .absent
+        copy.absenceReasonRaw = AttendanceDeduplication.automaticAbsenceRaw
+        copy.recordedBy = CDClassroomMembership.ClassroomRole.leadGuide.rawValue
+        copy.modifiedAt = Date().addingTimeInterval(-60)
+        #expect(context.safeSave())
+
+        siri.save = { _ in false }
+        await #expect(throws: SiriAttendanceError.self) { _ = try await siri.undoLast() }
+        #expect(copy.status == .absent)
+        #expect(copy.absenceReasonRaw == AttendanceDeduplication.automaticAbsenceRaw)
+        // Nothing of attendance is left for the next save to send: the
+        // records as a save would see them, after Core Data's own bookkeeping.
+        context.processPendingChanges()
+        let unsaved = context.insertedObjects.union(context.updatedObjects).union(context.deletedObjects)
+        #expect(!unsaved.contains { $0 is CDAttendanceRecord })
+        let siris = try context.fetch(CDFetchRequest(CDAttendanceRecord.self)).filter { $0 !== copy }
+        #expect(siris.count == 1)
+        #expect(siris.allSatisfy { $0.status == .absent && AttendanceDeduplication.isAutomaticAbsence($0) })
+        // Still remembered, so asking again tries again.
+        #expect(SiriAttendanceChange.last() != nil)
+    }
+}
