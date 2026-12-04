@@ -65,6 +65,9 @@ Danny approved this on 2026-12-03 from a plain-English report and three mockups 
 - **Builds:** iPhone simulator, Daybook Assistant, Mac Debug and Mac Release all build with no warnings.
 - **Tests:** the whole notebook suite passed: 5,181 tests in 853 suites, on one iPhone simulator. The Daybook Assistant's suite passed too: 663 tests in 93 suites. Before the work, the notebook suite was 5,179 tests, all passing.
 - **Pictures:** drawn from the real views with `ImageRenderer` in a simulator test on sample data, not captured from the running app. They cover the roster (Mac columns and iPhone rows), the child Overview and the Learning tab (wide and phone), each in light and dark mode. The segmented controls and the "…" menu show as placeholders, because the renderer can't draw them.
+  - [Roster on the Mac](<../Pictures/Students essentials/Roster - Mac columns - light.png>), [roster on iPhone](<../Pictures/Students essentials/Roster - iPhone rows - light.png>)
+  - [Child Overview, wide](<../Pictures/Students essentials/child-page-wide-light.png>), [on iPhone](<../Pictures/Students essentials/child-page-phone-light.png>)
+  - [Learning, wide](<../Pictures/Students essentials/learning-wide-this-year-light.png>), [on iPhone](<../Pictures/Students essentials/learning-phone-this-year-light.png>)
 
 ## Not checked on screen
 None of this has been seen running. The real Mac table and its sorting, the segmented filter, the "…" menu, Not ready, Edit › Delete, the sizing of the Add and Edit sheets, and the Year Plan sheet were never shown. Click through the new Students screens after merging and installing: [Tide row](tide://box/Areas/App%20Development/Cosmic%20Daybook/To%20do.md?text=After%20the%20students-essentials%20branch%20is%20merged%20and%20installed%2C%20click%20through%20the%20new%20Students%20screens%20on%20the%20Mac%20and%20iPhone).
@@ -75,4 +78,6 @@ None of this has been seen running. The real Mac table and its sorting, the segm
 - On the Learning tab, the toggle picks which strands show and never changes a square. "Watching" means the lesson has an open follow-up.
 - The roster's overdue rule is 5 school days; Today's own "needs a lesson" count is still 7.
 - Removed and not replaced: the per-child follow-up list (open reports still show under Working on), Great Lessons and the recall ring on the child's page (still in the Class Grid), and the untouched-days setting.
-- Left for later: `FollowingPresentationsView`'s `.student` style is now unused.
+- On a Learning row, "Next" is the first lesson not yet given. The strand sheet instead marks a planned lesson "Planned" and the one after it "Next", so the two can name different lessons, and a row can show an Up next square before a given one when lessons were given out of order.
+- Not ready on the Overview card uses the same action as Today's Up next card. It is not offered in the Sample Class.
+- Left for later: `FollowingPresentationsView`'s `.student` style and the AI lesson-planning services (`Planning/AIPlanning/`, still read by Settings) are now unused. The manuals may still describe the old tabs and the removed screens.
