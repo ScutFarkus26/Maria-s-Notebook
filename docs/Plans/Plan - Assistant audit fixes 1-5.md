@@ -1,9 +1,9 @@
 # Assistant audit fixes (items 1–9)
 
-> **Working on it.**
-> In short: Nine fixes from the Daybook Assistant audit of 2026-12-04 (sends that never reach ParentLocker, one big button, a 10-second Undo, real buttons, a school-day override, frosted notices, wording, tests by feature, and Settings), on branch `assistant-fixes-1-5`, not merged.
+> **Done 2026-12-04** (80fe9a4a6).
+> In short: Nine fixes from the Daybook Assistant audit of 2026-12-04 (sends that never reach ParentLocker, one big button, a 10-second Undo, real buttons, a school-day override, frosted notices, wording, tests by feature, and Settings), merged to main.
 
-From the audit report of 2026-12-04 (https://claude.ai/artifact/1Nsv8VMB5w7SvqfUa3hDjh). Danny asked for items 1–5 ("do 1-5"), then 6–9. Built on branch `assistant-fixes-1-5` from main `d6251e662`. Not merged to main and not uploaded to TestFlight.
+From the audit report of 2026-12-04 (https://claude.ai/artifact/1Nsv8VMB5w7SvqfUa3hDjh). Danny asked for items 1–5 ("do 1-5"), then 6–9. Built on branch `assistant-fixes-1-5` from main `d6251e662`. Merged to main as 80fe9a4a6 on 2026-12-04; in TestFlight 054 and Assistant 038 from main ea81c7b16 (uploaded 2026-12-04, no group).
 
 ## What changed
 
@@ -32,4 +32,4 @@ Checked 2026-12-04 with `git fetch`: today-one-list, lessons-, library- and stud
 - [x] Both apps build with no errors and no code warnings; the only warnings are the test target's "took over 400 ms to type-check" timing notes, which come and go with the Mac's load (3 before this work; 10 in the last build, none in a file this work changed beyond a word).
 - [x] Daybook Assistant suite: 690 tests in 102 suites, all passing (iPhone SE, iOS 26.5). Whole notebook suite: 5371 tests in 885 suites, all passing (iPhone 17).
 - [x] SE fit (review): the big buttons are 44-point regular ones on an SE and its smallest tile is 44; Siri says "here" in the Assistant; a weekday's missed-day line keeps its capital.
-- [x] Pushed to origin assistant-fixes-1-5, not merged.
+- [x] Pushed to origin assistant-fixes-1-5 and merged to main as 80fe9a4a6 (2026-12-04).
