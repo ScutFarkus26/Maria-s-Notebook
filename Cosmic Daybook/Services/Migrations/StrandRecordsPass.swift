@@ -70,6 +70,10 @@ nonisolated enum StrandRecordsPass {
         outcome.notesMarked = markNotes(seeds.notALessons, lessons: lessons)
         outcome.connectionsMade = makeConnections(for: lessons, in: context, now: now)
         outcome.twinsFolded = StrandService.mergeTwins(in: context)
+        // The strands this pass makes are copies of what another device may
+        // already have made and renamed since: left unstamped, they never win
+        // the name fold (`DataCleanupService.mergeStrand`) over a real rename.
+        for case let strand as CDStrand in context.insertedObjects { strand.modifiedAt = nil }
         return outcome
     }
 

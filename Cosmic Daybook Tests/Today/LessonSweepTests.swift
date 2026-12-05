@@ -176,4 +176,28 @@ struct LessonSweepTests {
         #expect(answers.outcome(of: children[9]) == .absent)
         #expect(!answers.anyoneHadIt(children))
     }
+
+    @Test("Switching the Day chip swaps in that day's Absent and leaves other answers alone")
+    func givenAnswersSwitchDay() {
+        var away = UpNextRecordChild(id: "A", name: "Away today", checkFirst: nil, isAbsent: true)
+        away.isAbsentOnOtherDay = false
+        var awayThen = UpNextRecordChild(id: "B", name: "Away then", checkFirst: nil, isAbsent: false)
+        awayThen.isAbsentOnOtherDay = true
+        let here = UpNextRecordChild(id: "C", name: "Here both", checkFirst: nil, isAbsent: false)
+        let children = [away, awayThen, here]
+        var answers = GivenAnswers(children)
+        answers.practising.insert("B")
+        answers.outcomes["C"] = .notReady
+
+        answers.switchDay(toOther: true, children)
+        #expect(answers.outcome(of: away) == .hadIt)
+        #expect(answers.outcome(of: awayThen) == .absent)
+        #expect(!answers.practising.contains("B"))
+        #expect(answers.outcome(of: here) == .notReady)
+
+        answers.switchDay(toOther: false, children)
+        #expect(answers.outcome(of: away) == .absent)
+        #expect(answers.outcome(of: awayThen) == .hadIt)
+        #expect(answers.outcome(of: here) == .notReady)
+    }
 }

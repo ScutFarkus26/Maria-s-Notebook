@@ -172,6 +172,10 @@ enum PresentationSessionCommit {
                 followUpDetail: decision == .followUpWork ? input.followUpDetail : ""
             )
         }
+        // Each changed child's outcome on her row of the record, as every
+        // other path writes it, so a Practising child moved off practice
+        // stops showing as Practising.
+        LessonRecorder.stampOutcomes(entries, presentationID: presentationID, context: context)
         let persistence = CapturePersistenceContext(
             lessonID: lessonID,
             lessonName: input.lesson.name,

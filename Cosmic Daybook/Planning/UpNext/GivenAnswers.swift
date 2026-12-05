@@ -38,6 +38,22 @@ struct GivenAnswers: Equatable {
         }
     }
 
+    /// The Day chip moved: a child absent only on the day left goes back to
+    /// Had it, and one absent only on the day chosen becomes Absent (losing
+    /// her chips). Answers the guide gave by hand otherwise stay.
+    mutating func switchDay(toOther onOtherDay: Bool, _ children: [UpNextRecordChild]) {
+        for child in children where child.isAbsent != child.isAbsentOnOtherDay {
+            let absentNow = onOtherDay ? child.isAbsentOnOtherDay : child.isAbsent
+            if absentNow {
+                outcomes[child.id] = .absent
+                practising.remove(child.id)
+                mastered.remove(child.id)
+            } else if outcomes[child.id] == .absent {
+                outcomes[child.id] = .hadIt
+            }
+        }
+    }
+
     func outcome(of child: UpNextRecordChild) -> LessonOutcome {
         outcomes[child.id] ?? (child.isAbsent ? .absent : .hadIt)
     }

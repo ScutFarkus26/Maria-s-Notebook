@@ -209,12 +209,16 @@ final class AddSequenceViewModel {
 
     // MARK: - Helpers
 
-    /// Every lesson in one area and sequence, in their order.
+    /// Every lesson a child can be given in one area and sequence, in their
+    /// order: a note for the guide or a merged-away lesson is never planned.
     private static func lessons(
         area: String, sequence: String, in context: NSManagedObjectContext
     ) -> [CDLesson] {
         let req = CDFetchRequest(CDLesson.self)
-        req.predicate = NSPredicate(format: "area ==[c] %@ AND sequence ==[c] %@", area, sequence)
+        req.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "area ==[c] %@ AND sequence ==[c] %@", area, sequence),
+            CDLesson.givablePredicate
+        ])
         req.sortDescriptors = [NSSortDescriptor(key: "orderInSequence", ascending: true)]
         return context.safeFetch(req)
     }

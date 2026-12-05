@@ -112,6 +112,7 @@ extension LessonAttachmentService {
         try commit {
             let attachment = existing ?? CDLessonAttachment(context: context)
             if existing == nil {
+                attachment.id = Self.pagesSlotAttachmentID(for: lesson)
                 attachment.fileName = url.lastPathComponent
                 attachment.fileBookmark = bookmark
                 attachment.fileRelativePath = relativePath
@@ -144,10 +145,19 @@ extension LessonAttachmentService {
               !context.hasChanges else { return .notYet }
         let starIt = LessonPlanDocument.attachment(for: lesson) == nil
         try add(fileAt: local, to: lesson, allowedTypes: Self.anyFile, alongside: { attachment in
+            attachment.id = Self.pagesSlotAttachmentID(for: lesson)
             if starIt, let id = attachment.id { lesson.primaryAttachmentID = id.uuidString }
             Self.clearPagesSlot(of: lesson)
         })
         return .moved
+    }
+
+    /// The id a lesson's moved pages file takes, the same on every device, so
+    /// two Macs that each move the slot before they sync make one record
+    /// between them (the id fold keeps one: `deduplicateAllModels`).
+    nonisolated static func pagesSlotAttachmentID(for lesson: CDLesson) -> UUID {
+        guard let lessonID = lesson.id else { return UUID() }
+        return UUID(stableFrom: "pagesSlot|\(lessonID.uuidString)")
     }
 
     /// The file's size, or a package's whole size; 0 when it can't be read

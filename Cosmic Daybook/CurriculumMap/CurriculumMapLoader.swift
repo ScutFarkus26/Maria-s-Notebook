@@ -52,6 +52,7 @@ nonisolated enum CurriculumMapLoader {
         }
         input.practice = practice(onWork: ownerByWork, in: context)
         input.recalls = recalls(matching: NSPredicate(format: "studentID ==[c] %@", key), in: context)
+        input.strandPlaces = StrandService.allPlaces(in: context)
         return input
     }
 

@@ -67,6 +67,9 @@ struct UpNextRecordChild: Identifiable, Hashable {
     let checkFirst: String?
     /// Marked absent that day: Absent is pre-filled.
     let isAbsent: Bool
+    /// Marked absent on the Day chip's other day, so switching days
+    /// pre-fills that day's Absent instead.
+    var isAbsentOnOtherDay = false
     /// Her open practice on earlier lessons of the strand.
     var earlierPractice: [UpNextEarlierPractice] = []
 }
@@ -113,6 +116,11 @@ extension UpNextTodayModel {
         let planned = assignment.resolvedStudentIDs
         let recordDay = day.map(calendar.startOfDay) ?? recordDay(card: card, now: now)
         let absent = PresentationRecorder.absentStudentIDs(on: recordDay, among: Set(planned), context: context)
+        let planDay = assignment.scheduledFor.map(calendar.startOfDay)
+        let otherDay = planDay.flatMap { calendar.isDate($0, inSameDayAs: recordDay) ? nil : $0 }
+        let absentOtherDay = otherDay.map {
+            PresentationRecorder.absentStudentIDs(on: $0, among: Set(planned), context: context)
+        } ?? []
         let cardChecks = Dictionary(
             (card?.children ?? []).map { ($0.id.uppercased(), $0.checkFirst) }, uniquingKeysWith: { first, _ in first }
         )
@@ -121,6 +129,7 @@ extension UpNextTodayModel {
                 id: id.uuidString, name: name(id),
                 checkFirst: checkFirst[id] ?? cardChecks[id.uuidString] ?? nil,
                 isAbsent: absent.contains(id),
+                isAbsentOnOtherDay: absentOtherDay.contains(id),
                 earlierPractice: earlierPractice[id] ?? []
             )
         }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
@@ -128,7 +137,6 @@ extension UpNextTodayModel {
         let lessonID = card?.pick.lessonID ?? assignment.lessonID
         let strandLine = [subject(lessonID: lessonID)?.title, strandPosition(lessonID: lessonID)]
             .compactMap { $0 }.joined(separator: " · ")
-        let planDay = assignment.scheduledFor.map(calendar.startOfDay)
         return UpNextGiven(
             planObjectID: assignment.objectID, lessonID: assignment.lessonID,
             lessonName: card?.lessonName ?? lessonNames[assignment.lessonID]
@@ -137,7 +145,7 @@ extension UpNextTodayModel {
             strandLine: strandLine.isEmpty ? nil : strandLine,
             nextInStrand: nextInStrandName(after: lessonID),
             day: recordDay,
-            otherDay: planDay.flatMap { calendar.isDate($0, inSameDayAs: recordDay) ? nil : $0 }
+            otherDay: otherDay
         )
     }
 

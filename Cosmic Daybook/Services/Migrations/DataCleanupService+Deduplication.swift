@@ -384,6 +384,10 @@ nonisolated extension DataCleanupService {
             results["StrandPick (older sets)"] = keepOneStrandPickSet(using: context, container: c)
         }
         results["ParshaConnection"] = deduplicate(CDParshaConnection.self, using: context, container: c, scope: s)
+        // A lesson's old pages file moved into its files (schema 26) takes an
+        // id from the lesson (`pagesSlotAttachmentID`), so two Macs moving it
+        // before they sync make one record twice; keep one.
+        results["LessonAttachment"] = deduplicate(CDLessonAttachment.self, using: context, container: c, scope: s)
         // Up next's marks (schema 27): two devices copying or making the same
         // mark make the same id; the newest stamp wins, a removal at a tie.
         results["UpNextMark"] = deduplicate(

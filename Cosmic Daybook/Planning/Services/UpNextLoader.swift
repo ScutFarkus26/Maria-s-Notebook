@@ -102,6 +102,7 @@ struct UpNextLoader {
     /// The trial's own marks from the ledger.
     private func applyMarks(to input: inout UpNextInput, children childIDs: [String]) {
         let today = input.today
+        let ledger = ledger.withRecords(in: context)
         input.notToday = ledger.notToday(on: today)
         input.resting = ledger.resting(on: today)
         input.notReady = Dictionary(uniqueKeysWithValues: childIDs.map { ($0, ledger.notReady(for: $0)) })
@@ -131,6 +132,7 @@ struct UpNextLoader {
         from first: Date, through last: Date, today: Date, library: Library,
         roster: (line: Set<String>, adolescents: Set<String>)
     ) -> CalendarPlans {
+        let ledger = ledger.withRecords(in: context)
         let written = ledger.written(on: today)
         let countsAs = ledger.countsAs
         let notGiven = ledger.notGivenPlans
@@ -202,7 +204,7 @@ struct UpNextLoader {
         // turned them into the flag. Its Big group OK marks are no longer read:
         // a strand's Whole class for now switch took their place.
         let order = LessonSequenceOrder(lessons: all)
-        let skipped = ledger.notALessons
+        let skipped = ledger.withRecords(in: context).notALessons
         var library = Library()
         let areas = Set(UpNextSubject.allCases.flatMap(\.areas).map { $0.lowercased() })
         for subArea in order.subAreas where areas.contains(subArea.area.lowercased()) {

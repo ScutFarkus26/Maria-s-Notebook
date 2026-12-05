@@ -112,8 +112,12 @@ enum ParshaConnectionService {
         connection.modifiedAt = Date()
     }
 
-    /// Takes the link away. The lesson is untouched.
+    /// Takes the link away. A lesson outside the Parsha area whose old
+    /// `parshaKey` names the same parsha loses that key too, or another
+    /// device's first launch of the schema-26 pass (`StrandRecordsPass`) would
+    /// make the link again.
     static func remove(_ connection: CDParshaConnection, in context: NSManagedObjectContext) {
+        if let lesson = connection.lesson { clearOldKey(of: lesson, matching: connection.key) }
         context.delete(connection)
     }
 
@@ -123,7 +127,17 @@ enum ParshaConnectionService {
         let key = key.trimmed().lowercased()
         let matches = connections(of: lesson).filter { $0.key == key }
         matches.forEach(context.delete)
+        if !matches.isEmpty { clearOldKey(of: lesson, matching: key) }
         return !matches.isEmpty
+    }
+
+    /// Clears the lesson's old single parsha key when it names `key`, for a
+    /// lesson the schema-26 pass would tie again; a Parsha-area lesson keeps
+    /// its key, which is what files it under its parsha.
+    private static func clearOldKey(of lesson: CDLesson, matching key: String) {
+        guard let old = lesson.parshaKey?.trimmed(), old.caseInsensitiveCompare(key) == .orderedSame,
+              !DaysSinceLastLesson.isParsha(area: lesson.area, sequence: lesson.sequence) else { return }
+        lesson.parshaKey = nil
     }
 
     // MARK: - Order

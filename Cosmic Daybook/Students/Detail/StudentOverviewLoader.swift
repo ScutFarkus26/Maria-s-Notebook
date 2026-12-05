@@ -180,10 +180,8 @@ enum StudentOverviewLoader {
         // Her plan for it: the one on the day it is planned for, else any.
         let plans = openPlans.filter { $0.lessonID == next.lessonID }
         let plan = plans.first { $0.scheduledFor == next.scheduledFor } ?? plans.first
-        let time = next.scheduledFor.flatMap { date -> Date? in
-            let parts = calendar.dateComponents([.hour, .minute], from: date)
-            return (parts.hour ?? 0) == 0 && (parts.minute ?? 0) == 0 ? nil : date
-        }
+        // A time the guide set; an ordering slot (morning/afternoon) is no time.
+        let time = DayHalfPlanner.keptTime(of: next.scheduledFor, using: calendar)
         return StudentOverviewSummary.UpNextLesson(
             lessonID: next.lessonID,
             lessonName: next.lessonName,

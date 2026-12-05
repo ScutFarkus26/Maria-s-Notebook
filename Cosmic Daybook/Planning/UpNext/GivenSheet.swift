@@ -75,6 +75,7 @@ struct GivenSheet: View {
         .frame(minWidth: 460, minHeight: 520)
         #endif
         .onAppear { answers = GivenAnswers(given.children) }
+        .onChange(of: onOtherDay) { _, other in answers.switchDay(toOther: other, given.children) }
     }
 
     // MARK: - Header
