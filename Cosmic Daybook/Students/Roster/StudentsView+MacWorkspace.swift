@@ -17,13 +17,20 @@ extension StudentsView {
     /// it, and the open record beside it, so the table never jumps width when
     /// a child is selected.
     func macWorkspace(_ snapshot: RosterSnapshot) -> some View {
+        // Every pane fills the height, and so does the split. Neither a Table
+        // nor a ContentUnavailableView asks for height on its own, so without
+        // these the split takes only what its panes ask for and sits squashed
+        // in the middle of the window with a blank band above it (2026-12-05).
         HSplitView {
             macRosterColumn(snapshot)
                 .frame(minWidth: 640, idealWidth: 900)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             macDetailColumn
                 .frame(minWidth: 380, idealWidth: 520)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(isShowingFormerStudents ? "Former Students" : "Students")
         .navigationSubtitle(
             isShowingFormerStudents
