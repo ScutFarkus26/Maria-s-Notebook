@@ -168,7 +168,7 @@ A collapsed section at the bottom showing everything you've finished today — c
 Tap **Students** in the navigation to see your class, grouped by level (Lower Elementary, Upper Elementary, Adolescent). Every row reads the same way whatever the order:
 
 - **Name**, with **Absent** or **Left Early** beside it when today's attendance says so, and **Birthday today** or **Birthday Tue** when a birthday falls in the coming week. A green dot on the picture means the child is here.
-- **Lesson … days ago**: school days since the child's last lesson. It turns orange at 7 school days, the same rule Today uses for "need a lesson".
+- **Lesson … days ago**: school days since the child's last lesson. It turns orange at 7 school days.
 - **Observed …**: when you last wrote an observation about the child. It turns orange after two weeks.
 
 The chips above the list narrow it, and each shows how many children it holds: **All**, **Here**, **Due** (due for a lesson), and one per level that has children this year. Until attendance is taken on a school day, a line under the chips says so.

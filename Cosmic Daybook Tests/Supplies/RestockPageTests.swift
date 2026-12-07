@@ -122,10 +122,9 @@ struct RestockPageTests {
         #expect(RestockView.requestLine(request, now: asked) == "Asked \(day) · Ms. Levin · waiting since today")
     }
 
-    @Test("The Restock day card opens Restock; the lesson card still opens To Schedule")
+    @Test("The Restock day card opens Restock, and it is Today's only day card")
     func dayCardDestinations() {
         #expect(TodayView.DayCard.restock.destination == .section(.supplies))
-        #expect(TodayView.DayCard.needsLesson.destination == .lessonsAndWork(.toSchedule))
-        #expect(TodayView.DayCard.allCases == [.needsLesson, .restock])
+        #expect(TodayView.DayCard.allCases == [.restock])
     }
 }

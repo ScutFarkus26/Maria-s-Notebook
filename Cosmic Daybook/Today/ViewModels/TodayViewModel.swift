@@ -36,12 +36,6 @@ final class TodayViewModel {
     let readyQueue: ReadyQueueLoader
     /// The Up next trial's section (rebuilt only when its inputs change).
     let upNext = UpNextTodayModel()
-    /// Flips when one of `derivedCountInputEntities` changes; made on first use.
-    @ObservationIgnored var derivedCountInputs: ManagedObjectChangeFlag?
-    /// What `needsLessonCount` was last computed under (see +DerivedCounts).
-    @ObservationIgnored var derivedCountsBasis: DerivedCountsBasis?
-    /// How many times the count has been computed (for tests pinning the gate).
-    @ObservationIgnored var derivedCountsBuildCount = 0
     /// Flips when one of `reloadInputEntities` changes; `reload()` clears it,
     /// so a change Today saved and reloaded for itself asks for nothing more.
     @ObservationIgnored let reloadInputs: ManagedObjectChangeFlag
@@ -65,8 +59,8 @@ final class TodayViewModel {
     var levelFilter: LevelFilter = .all { didSet { scheduleReload() } }
 
     // MARK: - Outputs
-    // `private(set)` where only this file writes; `agendaItems`, `scheduledMeetings`
-    // and `needsLessonCount` are written by extensions in other files.
+    // `private(set)` where only this file writes; `agendaItems` and
+    // `scheduledMeetings` are written by extensions in other files.
 
     private(set) var todaysLessons: [CDLessonAssignment] = []
 
@@ -133,9 +127,6 @@ final class TodayViewModel {
     // New Outputs for recent notes and their students
     private(set) var recentNotes: [CDNote] = []
     private(set) var recentNoteStudentsByID: [UUID: CDStudent] = [:]
-
-    /// Enrolled children overdue for a lesson, for the "Needs Lesson" day card.
-    var needsLessonCount = 0
 
     /// What Restock needs, for the Restock day card (shown only when
     /// something is needed). Read in every reload: a few open needs.
@@ -403,12 +394,5 @@ final class TodayViewModel {
         if errorCollector.hasErrors {
             showFetchErrorToast(errorCollector)
         }
-
-        // 10. The needs-a-lesson card. A reload follows edits made elsewhere
-        // (a lesson given in another window, synced, or over MCP) while Today
-        // stays open, as the Mac's does all day; only an appearance or a date
-        // change recounted it before (bug hunt 2026-10-17, #41). Its change
-        // flag skips the count when nothing it reads moved.
-        reloadDerivedCountsIfNeeded(calendar: calendar)
     }
 }

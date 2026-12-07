@@ -45,7 +45,6 @@ extension TodayView {
         .quickCaptureButtonClearance()
         .refreshable {
             viewModel.reload()
-            reloadDerivedCounts(force: true)
             pullToRefreshTip.invalidate(reason: .actionPerformed)
         }
         #endif

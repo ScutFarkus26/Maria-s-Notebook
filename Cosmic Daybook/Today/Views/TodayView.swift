@@ -340,16 +340,8 @@ struct TodayView: View {
             todayAnchor = AppCalendar.startOfDay(coerced)
         }
         handleDayChange()
-        reloadDerivedCounts()
         // Await the sync — cancellation propagates automatically when view disappears
         await calendarSync
-    }
-
-    /// Recomputes counts that drive the day-aware cards (needs-lesson) when
-    /// something they read has moved. Called on appear, refresh, and date
-    /// change; pull to refresh passes `force`.
-    func reloadDerivedCounts(force: Bool = false) {
-        viewModel.reloadDerivedCountsIfNeeded(calendar: calendar, force: force)
     }
 
     private func handleScenePhaseChange(_ newPhase: ScenePhase) {
@@ -389,10 +381,7 @@ struct TodayView: View {
         // Only update if the coerced date is different to prevent feedback loops
         if startOfDay != newValue && startOfDay != AppCalendar.startOfDay(newValue) {
             viewModel.date = startOfDay
-            return
         }
-
-        reloadDerivedCounts()
     }
 
     private func syncCalendarEvents() async {

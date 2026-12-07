@@ -1,7 +1,6 @@
 // TodayViewDayCardsSection.swift
 // Day-aware top cards — small banners that surface only when relevant:
-// "N children need a lesson" when students are overdue, and "Restock: 3 for
-// the office run, 2 to order" when something is needed (an assistant marking
+// "Restock: 3 for the office run, 2 to order" when something is needed (an assistant marking
 // a staple Out shows here, and nowhere else). Each card names its two actions
 // (its own, and Hide until tomorrow); hiding is per date. On the Mac
 // the card heads the right column; on iPhone and iPad it follows Gone quiet,
@@ -13,14 +12,12 @@ import CoreData
 extension TodayView {
 
     enum DayCard: String, CaseIterable {
-        case needsLesson
         case restock
 
         /// What the card is called in accessibility labels; the visible title
         /// carries the count (`DayCardText`).
         var name: String {
             switch self {
-            case .needsLesson: return "Needs a lesson"
             case .restock: return "Restock"
             }
         }
@@ -28,31 +25,25 @@ extension TodayView {
         /// The card's primary action (`destination`).
         var actionTitle: String {
             switch self {
-            case .needsLesson: return "Plan lessons"
             case .restock: return "Open Restock"
             }
         }
 
         var icon: String {
             switch self {
-            case .needsLesson: return "clock.badge.exclamationmark"
             case .restock: return "shippingbox"
             }
         }
 
         var tint: Color {
             switch self {
-            case .needsLesson: return .orange
             case .restock: return RestockStyle.outFill
             }
         }
 
-        /// Where the card's action goes. The waiting-students list moved into
-        /// To Schedule, beside the lessons you would give — so the lesson
-        /// banner opens the workspace there.
+        /// Where the card's action goes.
         var destination: DayCardDestination {
             switch self {
-            case .needsLesson: return .lessonsAndWork(.toSchedule)
             case .restock: return .section(.supplies)
             }
         }
@@ -60,7 +51,6 @@ extension TodayView {
 
     /// Where a day card's action goes.
     enum DayCardDestination: Equatable {
-        case lessonsAndWork(TriageBucket)
         case section(RootView.NavigationItem)
     }
 
@@ -141,7 +131,6 @@ extension TodayView {
 
     private func open(_ destination: DayCardDestination) {
         switch destination {
-        case .lessonsAndWork(let scope): appRouter.navigateToLessonsAndWork(scope)
         case .section(let item): appRouter.navigateTo(item)
         }
     }
@@ -150,14 +139,6 @@ extension TodayView {
 
     private func textIfActive(_ card: DayCard) -> DayCardText? {
         switch card {
-        case .needsLesson:
-            let count = viewModel.needsLessonCount
-            guard count > 0 else { return nil }
-            // Same threshold as `TodayViewModel.computeNeedsLessonCount`.
-            return DayCardText(
-                title: count == 1 ? "1 child needs a lesson" : "\(count) children need a lesson",
-                subtitle: "No presentation in 7+ school days."
-            )
         case .restock:
             let digest = viewModel.restockDigest
             let counts = (officeRun: digest.officeRun.count, toOrder: digest.toOrder.count)

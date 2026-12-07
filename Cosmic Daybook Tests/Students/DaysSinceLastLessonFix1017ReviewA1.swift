@@ -6,8 +6,7 @@ import Testing
 /// Bug hunt 2026-10-17 review (a1), #3: the last-lesson window read
 /// `createdAt` while dating each lesson by `presentedAt`, so a lesson
 /// drafted over a year ago and given this week counted nowhere. The window
-/// now reads the presentation date, falling back to `createdAt` without one,
-/// and Today's window floor reads the same field.
+/// now reads the presentation date, falling back to `createdAt` without one.
 @Suite("Last lesson windows on the presentation date (Fix1017ReviewA1)")
 @MainActor
 struct DaysSinceLastLessonFix1017ReviewA1Tests {
@@ -48,25 +47,5 @@ struct DaysSinceLastLessonFix1017ReviewA1Tests {
 
         let mayaKey = try #require(maya.id)
         #expect(DaysSinceLastLesson.lastLessons(in: context)[mayaKey]?.date == nil)
-    }
-
-    @Test("Today's window floor is the oldest presentation date in the window")
-    func floorReadsPresentationDate() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let now = Date()
-        let today = AppCalendar.startOfDay(now)
-        let maya = CoreDataTestHelpers.seedStudent(in: context, firstName: "Maya", lastName: "S")
-        let math = CoreDataTestHelpers.seedLesson(
-            in: context, name: "Golden Beads", area: "Math", sequence: "Decimal"
-        )
-        let given = AppCalendar.addingDays(-4, to: today)
-        _ = PresentationFactory.makePresented(
-            lesson: math, students: [maya], presentedAt: given,
-            createdAt: AppCalendar.addingDays(-400, to: today), context: context
-        )
-        #expect(CoreDataTestHelpers.save(context))
-
-        let floor = TodayViewModel.presentedWindowFloor(calendar: AppCalendar.shared, now: now, in: context)
-        #expect(floor == given)
     }
 }

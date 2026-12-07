@@ -37,34 +37,4 @@ struct TodayFix1017StTests {
         #expect(TodayEventKitSync(dependencies: sample).isSampleClassroom)
         #expect(!TodayEventKitSync(dependencies: try CoreDataTestHelpers.makeDependencies()).isSampleClassroom)
     }
-
-    // MARK: - #41 Needs-a-lesson card
-
-    @Test("A lesson given while Today stays open moves the needs-a-lesson count on the next reload")
-    func reloadRecountsNeedsLesson() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let lesson = CoreDataTestHelpers.seedLesson(
-            in: context, name: "Golden Beads", area: "Math", sequence: "Decimal"
-        )
-        let noa = CoreDataTestHelpers.seedStudent(in: context, firstName: "Noa", lastName: "C")
-        CoreDataTestHelpers.seedStudent(in: context, firstName: "Eli", lastName: "R")
-        #expect(CoreDataTestHelpers.save(context))
-
-        // What an appearance does.
-        let viewModel = TodayViewModel(context: context)
-        viewModel.reload()
-        viewModel.reloadDerivedCountsIfNeeded(calendar: AppCalendar.shared)
-        #expect(viewModel.needsLessonCount == 2)
-
-        // Given in another window or on another device: the save reloads Today.
-        _ = PresentationFactory.makePresented(lesson: lesson, students: [noa], context: context)
-        #expect(CoreDataTestHelpers.save(context))
-        viewModel.reload()
-        #expect(viewModel.needsLessonCount == 1)
-
-        // Nothing it reads moved: the next reload doesn't count again.
-        let builds = viewModel.derivedCountsBuildCount
-        viewModel.reload()
-        #expect(viewModel.derivedCountsBuildCount == builds)
-    }
 }

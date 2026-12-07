@@ -25,7 +25,7 @@ extension StudentsViewModel {
         }
     }
 
-    /// What `computeDaysSinceLastLessonCache` and `buildTableCaches` read:
+    /// What `buildTableCaches` reads:
     /// the students, lessons, presented and scheduled assignments, the
     /// per-child records the Up next line counts as given, notes and their
     /// links, and the school calendar the day count uses. (The line's own
@@ -132,40 +132,6 @@ extension StudentsViewModel {
             CDNote.appReporter
         )
         return context.safeFetch(request)
-    }
-}
-
-// MARK: - Days since last lesson
-// The one rule is `DaysSinceLastLesson`: given presentations of the last year,
-// Parsha lessons aside, in school days. Today's "need a lesson" count uses it too.
-
-extension StudentsViewModel {
-
-    /// The window Today's floor reads (`TodayViewModel.presentedWindowFloor`):
-    /// `DaysSinceLastLesson.presentedInWindowPredicate`.
-    nonisolated static func presentedInWindowPredicate(since cutoff: Date) -> NSPredicate {
-        DaysSinceLastLesson.presentedInWindowPredicate(since: cutoff)
-    }
-
-    /// School days since each student's last given lesson, or -1 for a child
-    /// with none in the last year.
-    static func computeDaysSinceLastLessonCache(
-        for students: [CDStudent],
-        using viewContext: NSManagedObjectContext,
-        calendar: Calendar
-    ) -> [UUID: Int] {
-        let now = Date()
-        let lastLessons = DaysSinceLastLesson.lastLessons(in: viewContext, now: now, calendar: calendar)
-        var result: [UUID: Int] = [:]
-        for student in students {
-            guard let studentID = student.id else { continue }
-            if let last = lastLessons[studentID] {
-                result[studentID] = DaysSinceLastLesson.schoolDays(since: last.date, asOf: now, using: viewContext)
-            } else {
-                result[studentID] = -1
-            }
-        }
-        return result
     }
 }
 
