@@ -13,7 +13,9 @@ import Foundation
 
 extension MCPNotebookTools {
 
-    static func profileSection(for student: CDStudent, now: Date = Date()) -> String {
+    static func profileSection(
+        for student: CDStudent, now: Date = Date(), in modelContext: NSManagedObjectContext
+    ) -> String {
         let id = student.id?.uuidString ?? "unknown"
         let nickname = student.nickname.flatMap { $0.trimmed().isEmpty ? nil : " \"\($0)\"" } ?? ""
         var lines = ["[student id=\(id)] \(student.fullName)\(nickname) (\(student.shortName))"]
@@ -41,6 +43,7 @@ extension MCPNotebookTools {
         if let step = StudentLevelHistory.latestStep(of: student), step.from != step.to {
             lines.append(step.summary + " (\(step.from.shortTitle) → \(step.to.shortTitle))")
         }
+        lines.append(meetingRhythmLine(for: student, now: now, in: modelContext))
         return lines.joined(separator: "\n")
     }
 

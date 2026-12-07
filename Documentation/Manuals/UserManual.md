@@ -139,6 +139,8 @@ If a child still has practice open from an earlier lesson in the same sequence, 
 
 Student meetings scheduled for today. Tap to open the meeting and record notes.
 
+Above them, **Due for a meeting** names up to three children who are most past their meeting rhythm (never met this year first), leaving out anyone absent or already booked today. Each has **Start Meeting**, which opens the meeting with her straight away. The section shows whenever there is a booking or someone due.
+
 ### Scheduled Check-Ins
 
 Work items with check-ins due today. Tap to log your observation.
@@ -170,6 +172,7 @@ Tap **Students** in the navigation to see your class, grouped by level (Lower El
 - **Name**, with **Absent** or **Left Early** beside it when today's attendance says so, and **Birthday today** or **Birthday Tue** when a birthday falls in the coming week. A green dot on the picture means the child is here.
 - **Lesson … days ago**: school days since the child's last lesson. It turns orange at 7 school days, the same rule Today uses for "need a lesson".
 - **Observed …**: when you last wrote an observation about the child. It turns orange after two weeks.
+- **Met …**: shown only when the child is due for a meeting on her rhythm (see Meetings › Meeting Rhythm), with a warning mark and in orange, for example "⚠ Met 12 school days ago" or "⚠ Never met this year".
 
 The chips above the list narrow it, and each shows how many children it holds: **All**, **Here**, **Due** (due for a lesson), and one per level that has children this year. Until attendance is taken on a school day, a line under the chips says so.
 
@@ -220,7 +223,7 @@ An overview of where this student stands across the curriculum. Shows lesson com
 
 ### Meetings Tab
 
-All one-on-one meetings with this student. You can schedule new meetings, view past meeting notes, and track outcomes.
+All one-on-one meetings with this student. At the top, her **meeting rhythm**: how often you meet her (change it right there) and when she last met. Below it, past meeting notes and outcomes. (The tab's own "Schedule Next Meeting" date was taken out; book a next meeting from the Meetings queue when you finish one.)
 
 ### Notes Tab
 
@@ -742,6 +745,14 @@ Open the meeting to record:
 - Observations and discussion points
 - Outcomes and next steps
 - Follow-up actions
+
+## Meeting Rhythm
+
+Each child has a rhythm: how often you mean to meet her. The choices are **Default**, **Every week**, **Every 2 weeks**, **Every 3 weeks**, **Every 4 weeks** and **Off**. Default is every 2 weeks, and every week while she is new (for six weeks after she starts or moves up a level). Set it on her **Edit** form (the Meetings section) or at the top of her **Meetings** tab.
+
+Weeks are counted in school days (a week is five), from her last finished meeting. She is **due** when that many school days have gone by, or when she hasn't met yet this school year. A child set to Off is never due.
+
+The rhythm drives three places: the roster's **Met** warning, Today's **Due for a meeting** line, and the Meetings **Queue**, which puts a child in Up Next by her own rhythm (the queue's single "Meet Every" setting was taken out). Claude can read it (`student_record` says her rhythm, her last meeting and whether she is due) and set it (`update_student`).
 
 ## Meeting Prompts
 

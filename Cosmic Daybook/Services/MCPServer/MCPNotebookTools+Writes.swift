@@ -68,12 +68,12 @@ extension MCPNotebookTools {
         MCPToolDefinition(
             name: "update_student",
             title: "Update Student",
-            description: "Edit a student's profile: nickname, first or last name, birthday, level, "
-                + "whether they were born after sunset, or their enrollment (a child leaving the class, "
-                + "with their last day, or coming back). Only the fields provided are changed. A child "
-                + "leaving comes off lessons and year-plan entries after their last day and out of the "
-                + "schedule's groups from the day after it; once that day has passed, their own open work "
-                + "closes as Incomplete. A child coming back gets back the year-plan entries leaving skipped.",
+            description: "Edit a student's profile: nickname, first or last name, birthday, level, whether "
+                + "they were born after sunset, their meeting rhythm, or their enrollment (a child leaving the "
+                + "class, with their last day, or coming back). Only the fields provided are changed. A child "
+                + "leaving comes off lessons and year-plan entries after their last day and out of the schedule's "
+                + "groups from the day after it; once that day has passed, their own open work closes as "
+                + "Incomplete. A child coming back gets back the year-plan entries leaving skipped.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -95,6 +95,7 @@ extension MCPNotebookTools {
                             + "at sunset, so true moves their Hebrew birthday to the next day's date; "
                             + "false moves it back")
                     ],
+                    "meeting_rhythm": meetingRhythmProperty,
                     "enrollment": [
                         "type": "string",
                         "description": "\"enrolled\", \"withdrawn\" or \"transferred\""
@@ -128,7 +129,7 @@ extension MCPNotebookTools {
         guard !edits.descriptions.isEmpty || enrollment != nil else {
             throw MCPToolError(
                 "No changes were provided. Pass nickname, first_name, last_name, birthday, level, "
-                    + "born_after_sunset, enrollment or last_day."
+                    + "born_after_sunset, meeting_rhythm, enrollment or last_day."
             )
         }
 
@@ -140,7 +141,8 @@ extension MCPNotebookTools {
             birthday: edits.birthday,
             nickname: edits.nickname,
             level: edits.level,
-            bornAfterSunset: edits.bornAfterSunset
+            bornAfterSunset: edits.bornAfterSunset,
+            meetingRhythm: edits.meetingRhythm
         ) else {
             throw MCPToolError("The student record could not be updated.")
         }
@@ -163,6 +165,7 @@ extension MCPNotebookTools {
         var nickname: String?
         var level: CDStudent.Level?
         var bornAfterSunset: Bool?
+        var meetingRhythm: MeetingRhythmChoice?
         var descriptions: [String] = []
     }
 
@@ -203,6 +206,10 @@ extension MCPNotebookTools {
         if let bornAfterSunset = arguments["born_after_sunset"]?.boolValue {
             edits.bornAfterSunset = bornAfterSunset
             edits.descriptions.append("born after sunset → \(bornAfterSunset ? "yes" : "no")")
+        }
+        if let rhythm = try meetingRhythmArgument(arguments) {
+            edits.meetingRhythm = rhythm
+            edits.descriptions.append("meetings → \(rhythm.title.lowercased())")
         }
         return edits
     }

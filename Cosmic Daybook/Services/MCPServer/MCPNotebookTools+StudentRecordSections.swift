@@ -76,7 +76,8 @@ extension MCPNotebookTools {
     ) throws -> String {
         let limit = intArgument(arguments, "limit", default: 5, range: 1...100)
         let window = try dayWindowArgument(arguments)
-        return describeMeetings(for: student, limit: limit, window: window, in: modelContext)
+        return meetingRhythmLine(for: student, in: modelContext) + "\n"
+            + describeMeetings(for: student, limit: limit, window: window, in: modelContext)
     }
 
     private static func describeMeetings(
