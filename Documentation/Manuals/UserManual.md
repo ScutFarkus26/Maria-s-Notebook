@@ -133,11 +133,13 @@ Presentations you've scheduled for today, every one once: the lessons Up next pi
 
 If a child still has practice open from an earlier lesson in the same sequence, her line says **Check first: Bead Addition practice** (on a compact row, an orange dot). It is a heads-up, not a block: you can give the lesson anyway.
 
-**Given.** Tap **Given** (or choose **Given…** from a row's menu) and say what each child needs next: Practice, Follow-up, Nothing or Not ready. A child marked absent today is shown as **Absent, stays planned**: she is not recorded and the lesson stays planned for her. Add a note if you like and tap **Done**. The note is kept as an ordinary note linked to the lesson and to each child who had it, and it carries the tag **to fill in**, so you can find it later and write the full observation. On a lesson already given, the row's menu has **Quick Note…**. On the Mac you can also choose **File ▸ Quick Note on the Lesson** (⌃⌘J) from anywhere in the app: a small Quick Note window floats above your other windows for the lesson you just gave (or, if you haven't given one, the first lesson planned today). On iPad and iPhone the form is a sheet. When you replace the words of a quick note with a full observation, the **to fill in** tag drops off by itself.
+**Given.** Tap **Given** (or choose **Given…** from a row's menu). Every child starts as **Had it**; change her to **Not ready** if the lesson didn't land (she stays planned, undated) or **Absent** (she stays planned, first in line for it). A child who had it can also get **Practice** or **Follow-up** (one or the other) and **Mastered**. The **Everyone** row sets Had it, Not ready, Practice or Follow-up for every child at once; then tap only the children who differ. Practice and Follow-up each make one work item for that child. When anyone is on Follow-up, a **What to do** line appears: what you write there becomes the follow-up work's title (left empty, it is called **Follow up: <lesson>**). A child marked absent today is shown as **Absent, stays planned**: she is not recorded and the lesson stays planned for her. Add a note if you like and tap **Done**. The note is kept as an ordinary note linked to the lesson and to each child who had it, and it carries the tag **to fill in**, so you can find it later and write the full observation. On a lesson already given, the row's menu has **Quick Note…**. On the Mac you can also choose **File ▸ Quick Note on the Lesson** (⌃⌘J) from anywhere in the app: a small Quick Note window floats above your other windows for the lesson you just gave (or, if you haven't given one, the first lesson planned today). On iPad and iPhone the form is a sheet. When you replace the words of a quick note with a full observation, the **to fill in** tag drops off by itself.
 
 ### Meetings
 
 Student meetings scheduled for today. Tap to open the meeting and record notes.
+
+Above them, **Due for a meeting** names up to three children who are most past their meeting rhythm (never met this year first), leaving out anyone absent or already booked today. Each has **Start Meeting**, which opens the meeting with her straight away. The section shows whenever there is a booking or someone due.
 
 ### Scheduled Check-Ins
 
@@ -170,6 +172,7 @@ Tap **Students** in the navigation to see your class, grouped by level (Lower El
 - **Name**, with **Absent** or **Left Early** beside it when today's attendance says so, and **Birthday today** or **Birthday Tue** when a birthday falls in the coming week. A green dot on the picture means the child is here.
 - **Lesson … days ago**: school days since the child's last lesson. It turns orange at 7 school days.
 - **Observed …**: when you last wrote an observation about the child. It turns orange after two weeks.
+- **Met …**: shown only when the child is due for a meeting on her rhythm (see Meetings › Meeting Rhythm), with a warning mark and in orange, for example "⚠ Met 12 school days ago" or "⚠ Never met this year".
 
 The chips above the list narrow it, and each shows how many children it holds: **All**, **Here**, **Due** (due for a lesson), and one per level that has children this year. Until attendance is taken on a school day, a line under the chips says so.
 
@@ -220,7 +223,7 @@ An overview of where this student stands across the curriculum. Shows lesson com
 
 ### Meetings Tab
 
-All one-on-one meetings with this student. You can schedule new meetings, view past meeting notes, and track outcomes.
+All one-on-one meetings with this student. At the top, her **meeting rhythm**: how often you meet her (change it right there) and when she last met. Below it, past meeting notes and outcomes. (The tab's own "Schedule Next Meeting" date was taken out; book a next meeting from the Meetings queue when you finish one.)
 
 ### Notes Tab
 
@@ -286,9 +289,19 @@ If you choose the Story format, you can create branching lessons: a parent story
 | Needs Attention | Open presentation follow-ups and work that is due, overdue, ready for review, or has gone too long without a check-in |
 | Upcoming | Presentations that are ready or scheduled, plus children who may need a lesson |
 | Children Working | All active child work, with search, work-type filters, sorting, scheduling, and completion actions |
+| Work chart | One row per child with her open practice and follow-up work by area. In the work half, choose **Chart** beside **Open** and **History** |
 | History | Recorded presentations and completed child work. Each half (presentations and work) has its own **History** choice; finished work is under History |
 
 On Mac, choose these views from the segmented control in the toolbar. On iPhone, choose them from the **Lessons & Work** view menu. Search follows the selected view.
+
+## The Work Chart
+
+In the work half of **Lessons & Work**, choose **Chart** (beside **Open** and **History**). Each enrolled child gets one row, with her open work in four columns: **Math & Geometry**, **Language**, **Cultural** and **Other**. Practice and follow-up are told apart by a symbol and a word, and **Oldest** shows how many days her oldest open item has waited. A child with nothing open says **Nothing open**.
+
+- **Tap an item** to say how it is going: **Still going**, **Done**, or **Mastered** (when the work comes from a lesson).
+- **Level** shows everyone, Upper Elementary or Adolescent.
+- **Search** finds a child by name.
+- **Print** and **Share** make a page of the chart, ten children to a page, to post on the wall or send.
 
 ## Shared Agenda
 
@@ -742,6 +755,14 @@ Open the meeting to record:
 - Observations and discussion points
 - Outcomes and next steps
 - Follow-up actions
+
+## Meeting Rhythm
+
+Each child has a rhythm: how often you mean to meet her. The choices are **Default**, **Every week**, **Every 2 weeks**, **Every 3 weeks**, **Every 4 weeks** and **Off**. Default is every 2 weeks, and every week while she is new (for six weeks after she starts or moves up a level). Set it on her **Edit** form (the Meetings section) or at the top of her **Meetings** tab.
+
+Weeks are counted in school days (a week is five), from her last finished meeting. She is **due** when that many school days have gone by, or when she hasn't met yet this school year. A child set to Off is never due.
+
+The rhythm drives three places: the roster's **Met** warning, Today's **Due for a meeting** line, and the Meetings **Queue**, which puts a child in Up Next by her own rhythm (the queue's single "Meet Every" setting was taken out). Claude can read it (`student_record` says her rhythm, her last meeting and whether she is due) and set it (`update_student`).
 
 ## Meeting Prompts
 

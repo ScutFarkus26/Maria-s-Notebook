@@ -27,7 +27,8 @@ nonisolated extension DataCleanupService {
         mergeStudentLinks(canonical: canonical, duplicate: duplicate)
     }
 
-    /// The ParentLocker match (schema 18) and "Born after sunset" (schema 21),
+    /// The ParentLocker match (schema 18), "Born after sunset" (schema 21) and
+    /// the meeting rhythm (schema 28),
     /// where clearing one is a choice, not a gap: the copy changed last
     /// decides, so a match or switch cleared on it stays cleared (an older
     /// copy still holding one brought it back; bug hunt 2026-10-29). Copies
@@ -42,6 +43,7 @@ nonisolated extension DataCleanupService {
             guard other > kept else { return }
             canonical.parentLockerID = duplicate.parentLockerID
             canonical.bornAfterSunset = duplicate.bornAfterSunset
+            canonical.meetingRhythmDays = duplicate.meetingRhythmDays
             // Its date too, so a third copy is weighed against the newest.
             canonical.modifiedAt = duplicate.modifiedAt
             return
@@ -50,6 +52,8 @@ nonisolated extension DataCleanupService {
             canonical.parentLockerID = matched
         }
         if duplicate.bornAfterSunset && !canonical.bornAfterSunset { canonical.bornAfterSunset = true }
+        // A rhythm set on either copy beats the default (none).
+        if canonical.meetingRhythmDays == nil { canonical.meetingRhythmDays = duplicate.meetingRhythmDays }
     }
 
     /// The duplicate's next lessons and documents, onto the canonical copy.

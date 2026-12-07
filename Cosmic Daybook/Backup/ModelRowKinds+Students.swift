@@ -19,6 +19,9 @@ public typealias StudentDTO = ModelRow<StudentBackupRow>
 ///   with none, restores as no birthday.
 /// - `bornAfterSunset` (format v43) goes out as the record reads it: false
 ///   when it holds none (a record from before schema 21).
+/// - `meetingRhythmDays` (format v50, schema 28) goes out only when set: none
+///   is the default rhythm, 0 is Off. A v50 row without it is the default; an
+///   older row leaves the record's own (`BackupFieldsAddedLater`).
 /// - A row without `enrollmentStatusRaw`, `modifiedAt` or `bornAfterSunset`
 ///   leaves the record's own.
 ///

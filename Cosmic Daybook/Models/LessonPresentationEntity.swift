@@ -30,7 +30,7 @@ nonisolated public class CDLessonPresentation: NSManagedObject {
     @NSManaged public var needsAnotherPresentation: NSNumber?
     @NSManaged public var manuallyUnblocked: NSNumber?
     /// How the lesson went for her when it was recorded (schema 27): a
-    /// `LessonOutcome` raw value, `hadIt` or `practising`; a child not
+    /// `LessonOutcome` raw value, `hadIt`, `practising` or `followUp`; a child not
     /// ready or absent gets no row. Nil on every row recorded before, which
     /// reads as it always has (`recordedOutcome`).
     @NSManaged public var outcome: String?
@@ -75,9 +75,10 @@ nonisolated extension CDLessonPresentation {
     /// The state that holds her ladder's floor (`ChecklistDisplayStatus.floor`):
     /// a Practicing or Ready for assessment state stored on an older row, or,
     /// since schema 27, Practicing when the lesson was recorded with her
-    /// practising (`outcome`). Nil when the row holds no floor.
+    /// practising or with follow-up work (`outcome`). Nil when the row holds
+    /// no floor.
     var floorState: LessonPresentationState? {
         if ChecklistDisplayStatus.floor(for: state) != nil { return state }
-        return recordedOutcome == .practising ? .practicing : nil
+        return recordedOutcome == .practising || recordedOutcome == .followUp ? .practicing : nil
     }
 }

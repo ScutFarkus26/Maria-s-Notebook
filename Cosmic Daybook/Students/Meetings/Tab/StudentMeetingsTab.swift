@@ -79,6 +79,8 @@ struct StudentMeetingsTab: View {
     @State private var focusText: String = ""
     @State private var requestsText: String = ""
     @State private var guideNotesText: String = ""
+    /// The draft's "next meeting" date, which only the Meetings workflow's
+    /// chips set now: read and written back unchanged, never shown here.
     @State private var nextMeetingDate: Date?
     /// The fields as the tab last read or wrote them, so a save writes only
     /// what was changed here (bug hunt 2026-10-10 review).
@@ -166,6 +168,12 @@ struct StudentMeetingsTab: View {
 
     private var bodyContent: some View {
         VStack(alignment: .leading, spacing: 20) {
+            card {
+                MeetingRhythmCard(
+                    student: student,
+                    lastHeld: meetingItems.filter(\.completed).compactMap(\.date).max()
+                )
+            }
             activeWorkSnapshotSection
             lessonsSinceLastMeetingSection
             historySection
@@ -307,13 +315,6 @@ struct StudentMeetingsTab: View {
                 textArea(title: "Focus for this week", text: $focusText, placeholder: focusPlaceholder)
                 textArea(title: "Lesson requests", text: $requestsText, placeholder: requestsPlaceholder)
                 textArea(title: "Guide notes (private)", text: $guideNotesText, placeholder: guideNotesPlaceholder)
-
-                OptionalDatePicker(
-                    toggleLabel: "Schedule Next Meeting",
-                    dateLabel: "Next Meeting",
-                    date: $nextMeetingDate,
-                    displayedComponents: [.date]
-                )
 
                 HStack {
                     Spacer()
@@ -472,14 +473,9 @@ struct StudentMeetingsTab: View {
             tabData: currentMeetingData,
             context: viewContext
         ) {
-            // Schedule next meeting if date was set
-            if let date = nextMeetingDate {
-                MeetingScheduler.scheduleMeeting(
-                    studentID: studentID,
-                    date: date,
-                    context: viewContext
-                )
-            }
+            // No booking from here: her rhythm says when she is next due
+            // (plan "Meeting rhythm and work chart", the cut). A date the
+            // Meetings workflow's own chips set stays its to book on Complete.
             clearCurrent()
         }
     }

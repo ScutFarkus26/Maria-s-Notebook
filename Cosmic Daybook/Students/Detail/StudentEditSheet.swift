@@ -33,6 +33,8 @@ struct StudentEditSheet: View {
     /// wrong day every year.
     private let placeholderBirthday: Date?
     @State private var showDeleteAlert = false
+    /// How often you meet her (schema 28), saved with the rest.
+    @State private var meetingRhythm: MeetingRhythmChoice
     /// What a child being withdrawn or transferred is still planned for, held
     /// while the guide decides whether to take her off it. The alert presents
     /// it, and its binding clears only `showsDepartureAlert` (G1, #58).
@@ -49,6 +51,7 @@ struct StudentEditSheet: View {
         let now = Date()
         placeholderBirthday = student.birthday == nil ? now : nil
         placeholderStartDate = student.dateStarted == nil ? now : nil
+        _meetingRhythm = State(initialValue: MeetingRhythm.choice(for: student))
         _draft = State(initialValue: StudentProfileDraft(
             firstName: student.firstName,
             lastName: student.lastName,
@@ -69,6 +72,13 @@ struct StudentEditSheet: View {
                 hasBirthday: StudentDetailView.editedDate(draft.birthday, placeholder: placeholderBirthday) != nil,
                 showsEnrollment: true
             ) {
+                Section {
+                    MeetingRhythmPicker(selection: $meetingRhythm, isNew: MeetingRhythm.isNew(student))
+                } header: {
+                    Text("Meetings")
+                } footer: {
+                    Text("How often you meet her. The roster and Today show when she is due.")
+                }
                 Section {
                     Button("Delete Student", role: .destructive) { showDeleteAlert = true }
                 }
@@ -143,6 +153,7 @@ struct StudentEditSheet: View {
             enrollmentStatus: draft.enrollmentStatus,
             dateWithdrawn: .some(draft.dateDeparted),
             bornAfterSunset: draft.bornAfterSunset,
+            meetingRhythm: meetingRhythm,
             carryOutDeparture: carryOutDeparture
         )
         _ = repository.save(reason: "Edit student details")

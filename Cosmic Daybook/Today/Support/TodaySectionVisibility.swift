@@ -63,9 +63,10 @@ enum TodaySectionVisibility {
     /// Recent observations, the guide's own writing from the last day or two.
     static func showsRecentNotes(count: Int) -> Bool { count > 0 }
 
-    /// The day's scheduled meetings, in a small section of their own after
-    /// the lessons — gone on a day with none.
-    static func showsMeetings(count: Int) -> Bool { count > 0 }
+    /// The day's scheduled meetings and the "Due for a meeting" line, in a
+    /// small section of their own after the lessons — gone when there are
+    /// no bookings and nobody is due.
+    static func showsMeetings(count: Int, dueCount: Int = 0) -> Bool { count > 0 || dueCount > 0 }
 
     /// The day on the Schedules timetable (the rooms, turns and people),
     /// after the meetings — only when it has something on the day, and

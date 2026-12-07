@@ -75,7 +75,8 @@ struct StudentsRosterRedesignTests {
         #expect(RosterSignalText.work(0) == "—")
         #expect(RosterSignalText.work(2) == "2 open")
         #expect(RosterSignalText.overdueLegend
-            == "means overdue: no lesson in 5+ school days, or no observation in 3+ weeks.")
+            == "means overdue: no lesson in 5+ school days, no observation in 3+ weeks, "
+            + "or a meeting past her rhythm.")
     }
 
     @Test("Up next says when: today, tomorrow, a weekday this week, a date further out, or a missed plan")
@@ -125,6 +126,21 @@ struct StudentsRosterRedesignTests {
         #expect(overdueParts.lesson == "Last lesson 7 days ago")
         #expect(overdueParts.lessonOverdue)
         #expect(overdueParts.observation == "Never observed")
+        #expect(overdueParts.meeting == nil)
+
+        // A meeting past her rhythm joins the line and marks the row overdue.
+        var due = fresh
+        due.meeting = MeetingRhythm.status(
+            lastHeld: nineDaysAgo, schoolDaysSince: 12, choice: .standard, isNew: false, epoch: nil
+        )
+        #expect(due.isMeetingDue)
+        #expect(due.isOverdue(now: now, calendar: calendar))
+        #expect(RosterSignalText.compactParts(due, now: now, calendar: calendar).meeting == "Met 12 school days ago")
+        due.meeting = MeetingRhythm.status(
+            lastHeld: nineDaysAgo, schoolDaysSince: 3, choice: .standard, isNew: false, epoch: nil
+        )
+        #expect(!due.isOverdue(now: now, calendar: calendar))
+        #expect(RosterSignalText.compactParts(due, now: now, calendar: calendar).meeting == nil)
     }
 
     // MARK: - Today

@@ -161,7 +161,10 @@ nonisolated public enum BackupWriter {
     ///   Purely additive: an older backup leaves a row's own outcome, and the
     ///   launch pass copies the marks key-value storage still holds
     ///   (`UpNextMarkRecordsPass`).
-    public static let formatVersion: Int = 49
+    /// - v50: plan "Meeting rhythm and work chart" (schema 28). `Student`
+    ///   entries carry `meetingRhythmDays` (left out while it is the default;
+    ///   0 is Off). Purely additive: an older backup leaves the record's own.
+    public static let formatVersion: Int = 50
 
     public enum WriterError: LocalizedError {
         case entityEncodingFailed(entityName: String, underlying: Error)

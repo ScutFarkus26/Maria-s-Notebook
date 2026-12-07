@@ -52,15 +52,17 @@ extension MCPNotebookTools {
                 + "then every day she was not simply present. curriculum_map: the whole elementary "
                 + "cycle, area by area, with each lesson's state (not presented, presented, chosen, "
                 + "repeated, mastered), dates and recall, and areas untouched for the guide's "
-                + "threshold; records, never readiness. meetings: her meeting history, newest first "
-                + "(read it before create_meeting_entry). observations: her notes, newest first, with "
+                + "threshold; records, never readiness. meetings: her meeting rhythm and whether she "
+                + "is due, then her meeting history, newest first (read it before create_meeting_entry). "
+                + "observations: her notes, newest first, with "
                 + "dates, tags and full text. presentation_history: dated presentations, newest first; "
                 + "pass lesson to ask \"has she ever had X\". tracks: where she stands on the lesson "
                 + "sequences she has started. work: the work she is carrying and what she recently "
                 + "finished; use it rather than inferring work from her presentations. profile: name, "
                 + "id, level and year in the cycle, birthday and age, start and last day, latest level "
-                + "change. up_next: her next lesson (the Up next line's pick, else her earliest planned "
-                + "lesson). Leave sections out for the essentials: profile, presentation_history, "
+                + "change, and her meeting rhythm, last held meeting and whether she is due. up_next: "
+                + "her next lesson (the Up next line's pick, else her earliest planned lesson). "
+                + "Leave sections out for the essentials: profile, presentation_history, "
                 + "up_next, work, observations, attendance. With more than one section each is headed "
                 + "by its name.",
             inputSchema: studentRecordSchema,
@@ -162,7 +164,7 @@ extension MCPNotebookTools {
         case .presentationHistory: return try presentationHistorySection(arguments, for: student, in: modelContext)
         case .tracks: return tracksSection(arguments, for: student, in: modelContext)
         case .work: return try workSection(arguments, for: student, in: modelContext)
-        case .profile: return profileSection(for: student)
+        case .profile: return profileSection(for: student, in: modelContext)
         case .upNext: return upNextSection(for: student, in: modelContext)
         }
     }

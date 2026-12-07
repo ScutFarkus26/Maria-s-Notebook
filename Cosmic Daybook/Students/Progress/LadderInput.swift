@@ -89,13 +89,13 @@ nonisolated struct LadderEvidence {
             practice[row.lessonID, default: [:]][owner, default: 0] += 1
         }
 
-        // A floor is a stored state on an older row, or a Practising
-        // outcome since schema 27 (`CDLessonPresentation.floorState`).
+        // A floor is a stored state on an older row, or a Practising or
+        // Follow-up outcome since schema 27 (`CDLessonPresentation.floorState`).
         let request = CDFetchRequest(CDLessonPresentation.self)
         request.predicate = NSPredicate(
-            format: "lessonID IN %@ AND (stateRaw IN %@ OR outcome == %@)", Array(lessonIDs),
+            format: "lessonID IN %@ AND (stateRaw IN %@ OR outcome IN %@)", Array(lessonIDs),
             [LessonPresentationState.practicing.rawValue, LessonPresentationState.readyForAssessment.rawValue],
-            LessonOutcome.practising.rawValue
+            [LessonOutcome.practising.rawValue, LessonOutcome.followUp.rawValue]
         )
         for row in context.safeFetch(request) where !row.isDeleted {
             guard let state = row.floorState else { continue }

@@ -74,13 +74,20 @@ enum MeetingQueueOrder: String, CaseIterable {
 
 /// The guide's queue settings.
 struct MeetingQueueRules: Equatable {
-    /// A child who hasn't met within this many school days needs a meeting.
+    /// A child who hasn't met within this many school days needs a meeting,
+    /// unless `rhythms` holds her own.
     var cadenceDays: Int
+    /// Each child's own rhythm in school days (`MeetingRhythm`); 0 is Off,
+    /// which never puts her in Up Next. A child missing here uses `cadenceDays`.
+    var rhythms: [UUID: Int] = [:]
     /// Children put back by hand although they met recently.
     var requeued: Set<UUID> = []
     var order: MeetingQueueOrder = .need
     /// The dragged order, used when `order` is `.custom`.
     var customOrder: [UUID] = []
+
+    /// Her rhythm in school days; 0 when meetings are off for her.
+    func days(for id: UUID) -> Int { rhythms[id] ?? cadenceDays }
 }
 
 /// The queue's three groups, as student ids. Pure, so the rules are testable
@@ -106,7 +113,9 @@ struct MeetingQueueArrangement: Equatable {
         var needs: [UUID] = []
         for id in ids {
             let signal = signals[id] ?? MeetingQueueSignals()
-            let met = signal.hasMet(within: rules.cadenceDays, now: now, calendar: calendar, epoch: epoch)
+            let days = rules.days(for: id)
+            let met = days == 0
+                || signal.hasMet(within: days, now: now, calendar: calendar, epoch: epoch)
             if met && !rules.requeued.contains(id) {
                 result.met.append(id)
             } else if signal.isAbsentToday {

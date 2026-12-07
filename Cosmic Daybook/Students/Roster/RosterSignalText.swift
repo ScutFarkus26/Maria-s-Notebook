@@ -176,6 +176,8 @@ enum RosterSignalText {
         let lesson: String
         let lessonOverdue: Bool
         let observation: String?
+        /// "Met 12 school days ago", "Never met this year", only when she is due.
+        var meeting: String?
     }
 
     static func compactParts(_ signals: StudentSignals, now: Date, calendar: Calendar) -> CompactParts {
@@ -199,7 +201,8 @@ enum RosterSignalText {
             today: signals.presence == .unmarked ? nil : today(signals.presence),
             lesson: lesson,
             lessonOverdue: signals.isLessonOverdue,
-            observation: observation
+            observation: observation,
+            meeting: signals.meeting.flatMap { $0.isDue ? MeetingRhythmText.met($0) : nil }
         )
     }
 
@@ -217,7 +220,8 @@ enum RosterSignalText {
 
     static let overdueLegend =
         "means overdue: no lesson in \(RosterSignalRules.lessonOverdueSchoolDays)+ school days, "
-        + "or no observation in \(RosterSignalRules.observationOverdueDays / 7)+ weeks."
+        + "no observation in \(RosterSignalRules.observationOverdueDays / 7)+ weeks, "
+        + "or a meeting past her rhythm."
 
     /// "Former students (16)".
     static func formerLink(_ count: Int) -> String {

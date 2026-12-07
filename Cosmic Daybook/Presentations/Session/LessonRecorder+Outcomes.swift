@@ -16,13 +16,15 @@ extension LessonRecorder {
     }
 
     /// The outcomes on a lesson already on record, one decision per child.
-    /// See `applyOutcomes(entries:)`.
+    /// Practice is titled `practiceTitle` and follow-up work `followUpTitle`
+    /// (blank gives the default title). See `applyOutcomes(entries:)`.
     @discardableResult
     static func applyOutcomes(
         _ assignment: CDLessonAssignment,
         lesson: CDLesson,
         decisions: [UUID: CaptureFollowUp],
         practiceTitle: String = "",
+        followUpTitle: String = "",
         lessons: [CDLesson]? = nil,
         skipping: Set<String>? = nil,
         context: NSManagedObjectContext,
@@ -31,7 +33,8 @@ extension LessonRecorder {
         let entries = decisions.map { id, decision in
             CaptureFollowUpPersistence.Entry(
                 studentID: id, observation: "", followUp: decision,
-                followUpDetail: decision.createsWork ? practiceTitle : ""
+                followUpDetail: decision == .practice ? practiceTitle
+                    : decision == .followUpWork ? followUpTitle : ""
             )
         }
         return try applyOutcomes(
@@ -90,14 +93,19 @@ extension LessonRecorder {
     }
 
     /// Writes each child's outcome on her row of the record: Practising for
-    /// practice, Had it for every other decision. A row already saying so
-    /// is left alone; a child with no row (not ready, absent) gets none.
+    /// practice, Follow-up for follow-up work, Had it for every other
+    /// decision. A row already saying so is left alone; a child with no row
+    /// (not ready, absent) gets none.
     static func stampOutcomes(
         _ entries: [CaptureFollowUpPersistence.Entry], presentationID: UUID, context: NSManagedObjectContext
     ) {
         var outcomes: [String: LessonOutcome] = [:]
         for entry in entries {
-            outcomes[entry.studentID.uuidString] = entry.followUp == .practice ? .practising : .hadIt
+            outcomes[entry.studentID.uuidString] = switch entry.followUp {
+            case .practice: .practising
+            case .followUpWork: .followUp
+            default: .hadIt
+            }
         }
         let request = CDFetchRequest(CDLessonPresentation.self)
         request.predicate = NSPredicate(format: "presentationID == %@", presentationID.uuidString)

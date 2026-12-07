@@ -16,7 +16,9 @@ extension WorksAgendaView {
     /// The list the half on screen is showing.
     var workspaceList: WorkspaceList {
         switch workspaceKind {
-        case .presentations: WorkspaceList.resolved(rawValue: presentationsListRaw)
+        case .presentations:
+            // Only the Work half has a chart.
+            WorkspaceList.resolved(rawValue: presentationsListRaw) == .history ? .history : .open
         case .work: WorkspaceList.resolved(rawValue: workListRaw)
         case .reports: .open
         }
@@ -52,7 +54,7 @@ extension WorksAgendaView {
         ScreenViewPicker(
             title: "List",
             selection: workspaceListBinding,
-            choices: WorkspaceList.allCases,
+            choices: WorkspaceList.choices(in: workspaceKind),
             label: { $0.title(in: workspaceKind) }
         )
     }

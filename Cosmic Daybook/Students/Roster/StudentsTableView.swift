@@ -63,6 +63,11 @@ struct StudentsTableView: View {
             }
             .width(min: 110, ideal: 130)
 
+            TableColumn("Met", value: \.metSortValue) { row in
+                RosterMetCell(status: row.signals.meeting)
+            }
+            .width(min: 110, ideal: 140)
+
             TableColumn("Work", value: \.workSortValue) { row in
                 RosterWorkCell(openCount: row.signals.openWorkCount)
             }
@@ -159,6 +164,8 @@ nonisolated struct StudentTableRow: Identifiable {
     let upNextSortValue: Date
     let observedSortValue: Date
     let workSortValue: Int
+    /// Most overdue first when descending; meetings off last.
+    let metSortValue: Int
 
     @MainActor
     init(
@@ -184,6 +191,7 @@ nonisolated struct StudentTableRow: Identifiable {
         upNextSortValue = signals.nextLesson.flatMap(RosterSignalText.nextDay) ?? .distantFuture
         observedSortValue = signals.lastObserved ?? .distantPast
         workSortValue = signals.openWorkCount
+        metSortValue = signals.meeting.map { $0.rhythmDays == nil ? Int.min : $0.overdueBy } ?? Int.min
     }
 }
 #endif

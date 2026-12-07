@@ -26,6 +26,9 @@ nonisolated public class CDStudent: NSManagedObject {
     /// is worked out wherever it's shown, never stored. A record from before
     /// schema 21 holds no value, which reads as false.
     @NSManaged public var bornAfterSunset: Bool
+    /// How often the guide meets her, in school days (schema 28): nil is the
+    /// default for her level and how new she is (`MeetingRhythm`), 0 is Off.
+    @NSManaged public var meetingRhythmDays: NSNumber?
     @NSManaged public var modifiedAt: Date?
 
     // Schema 9 removed the `trackEnrollments` relationship: it pulled a

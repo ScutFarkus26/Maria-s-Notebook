@@ -80,6 +80,7 @@ struct StudentRepository: SavingRepository {
         enrollmentStatus: CDStudent.EnrollmentStatus? = nil,
         dateWithdrawn: Date?? = nil,
         bornAfterSunset: Bool? = nil,
+        meetingRhythm: MeetingRhythmChoice? = nil,
         carryOutDeparture: Bool = true,
         ledger: DepartureSkipLedger = .synced
     ) -> Bool {
@@ -104,6 +105,7 @@ struct StudentRepository: SavingRepository {
             )
         }
         Self.set(bornAfterSunset: bornAfterSunset, on: student)
+        if let meetingRhythm { student.meetingRhythmDays = meetingRhythm.storedDays.map { NSNumber(value: $0) } }
 
         if !before.isEqual(to: student.dictionaryWithValues(forKeys: Self.editableKeys)) {
             student.modifiedAt = Date()
@@ -165,7 +167,7 @@ struct StudentRepository: SavingRepository {
     /// The attributes `updateStudent` can change.
     private static let editableKeys = [
         "firstName", "lastName", "birthday", "nickname", "levelRaw", "dateStarted", "enrollmentStatusRaw",
-        "dateWithdrawn", "bornAfterSunset"
+        "dateWithdrawn", "bornAfterSunset", "meetingRhythmDays"
     ]
 
     /// Sets the "Born after sunset" switch when it differs. Compared first: a

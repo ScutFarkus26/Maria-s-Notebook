@@ -59,7 +59,9 @@ nonisolated enum BackupFieldsAddedLater {
             "nickname": 20, "dateWithdrawn": 20, "previousLevelRaw": 20, "dateLastPromoted": 20,
             "parentLockerID": 40,
             // The importer also sets it only when the row has it.
-            "bornAfterSunset": 43
+            "bornAfterSunset": 43,
+            // Her meeting rhythm (schema 28): an older backup leaves the record's own.
+            "meetingRhythmDays": 50
         ],
         "Note": [
             "reportedBy": 20, "reporterName": 20, "communityTopicID": 20, "schoolDayOverrideID": 20,

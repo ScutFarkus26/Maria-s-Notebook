@@ -164,7 +164,7 @@ struct LessonSweepTests {
         answers.outcomes["C1"] = .notReady
         answers.practising.insert("C2")
         answers.mastered.insert("C3")
-        #expect(answers.bigGroupLine(children) == "8 had it · 9 here, 1 absent, 1 not ready")
+        #expect(answers.bigGroupLine(children) == "8 had it · 9 here, 1 absent, 1 not ready · 1 practice")
         let recording = answers.recording(children, on: nil)
         #expect(recording.outcomes["C0"] == .hadIt)
         #expect(recording.outcomes["C1"] == .notReady)

@@ -28,6 +28,7 @@ run `docs-index`; edit only the Other documents section by hand.
 
 | Plan | What it is | Status | Date |
 |---|---|---|---|
+| [Plan - Meeting rhythm and work chart](<Plans/Plan - Meeting rhythm and work chart.md>) | each child gets a meeting rhythm on her own record (schema 28), shown on the roster, Today and to Claude, and the Given sheet gets Practice and Follow-up back, with a work chart in Children Working that shows every child's open practice and follow-ups. | Done (42115d6e4) | 2026-12-07 |
 | [Plan - Students essentials](<Plans/Plan - Students essentials.md>) | The Students roster and the child's page cut down to what Danny uses every day: six roster columns, one header, three tabs (Overview, Learning, Notes), and about 4,900 fewer lines of app code. | Done (d6251e662) | 2026-12-04 |
 | [Plan - One lesson list on Today](<Plans/Plan - One lesson list on Today.md>) | Today draws each lesson once, in the Lessons list, with the useful parts of the Up next cards moved onto its rows; Up next shrinks to a strip of notices and buttons above the list. | Done (d6251e662) | 2026-12-04 |
 | [Plan - Library essentials](<Plans/Plan - Library essentials.md>) | the lesson library cut to its essentials: remade pages open where Danny teaches and print, library checks, strands as real records, the old pages slot / album guesser / AI planner / Parsha-in-the-library retired, a pages-first library screen, cultural strands children ask for, and a Class Grid by strand. | Done (d6251e662) | 2026-12-04 |

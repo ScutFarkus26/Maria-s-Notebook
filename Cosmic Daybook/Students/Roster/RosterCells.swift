@@ -165,6 +165,30 @@ struct RosterObservedCell: View {
     }
 }
 
+/// Met: "8 school days ago", with the warning when she is past her meeting
+/// rhythm (`MeetingRhythm`); "Off" when meetings are off for her.
+struct RosterMetCell: View {
+    let status: MeetingRhythmStatus?
+
+    var body: some View {
+        if let status {
+            HStack(spacing: 4) {
+                if status.isDue { RosterOverdueMark() }
+                Text(MeetingRhythmText.cell(status))
+                    .font(status.isDue ? AppTheme.ScaledFont.bodySemibold : AppTheme.ScaledFont.body)
+                    .foregroundStyle(
+                        status.isDue ? RosterStyle.overdue : (status.rhythmDays == nil ? .secondary : .primary)
+                    )
+                    .lineLimit(1)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(MeetingRhythmText.spoken(status))
+        } else {
+            Text("\u{2014}").foregroundStyle(.secondary).accessibilityLabel("No meeting rhythm")
+        }
+    }
+}
+
 /// Work: "2 open", or "—".
 struct RosterWorkCell: View {
     let openCount: Int
