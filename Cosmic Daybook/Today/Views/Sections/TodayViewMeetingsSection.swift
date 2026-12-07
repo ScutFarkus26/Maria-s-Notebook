@@ -1,6 +1,7 @@
 // TodayViewMeetingsSection.swift
 // The day's scheduled meetings, in a small section of their own after the
-// lessons (hidden on a day with none), dragged into whatever order the day
+// lessons, led by the "Due for a meeting" line (hidden when there is neither),
+// dragged into whatever order the day
 // needs, plus the supporting functions
 // (start/clear meeting, lesson plan resolution).
 
@@ -14,8 +15,15 @@ extension TodayView {
 
     @ViewBuilder
     var meetingsListSection: some View {
-        if TodaySectionVisibility.showsMeetings(count: viewModel.scheduledMeetings.count) {
+        if TodaySectionVisibility.showsMeetings(
+            count: viewModel.scheduledMeetings.count, dueCount: viewModel.meetingsDue.count
+        ) {
             Section {
+                if !viewModel.meetingsDue.isEmpty {
+                    TodayMeetingsDueLine(children: viewModel.meetingsDue) { startDueMeeting(with: $0) }
+                        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                        .moveDisabled(true)
+                }
                 ForEach(viewModel.scheduledMeetings) { meeting in
                     meetingRow(meeting)
                         .id(meeting.id)
@@ -68,6 +76,12 @@ extension TodayView {
         guard let meetingID = meeting.id else { return }
         selectedMeetingStudentID = studentID
         selectedMeetingID = meetingID
+    }
+
+    /// Opens a meeting with a child due on her rhythm; no booking to clear.
+    func startDueMeeting(with studentID: UUID) {
+        selectedMeetingID = nil
+        selectedMeetingStudentID = studentID
     }
 
     func clearScheduledMeeting(_ meeting: CDScheduledMeeting) {
@@ -158,5 +172,52 @@ struct TodayMeetingRow: View {
         } else if let only = children.first {
             onStart(only.id)
         }
+    }
+}
+
+// MARK: - Due for a Meeting
+
+/// "Due for a meeting": the children most past their meeting rhythm, each
+/// with how long it has been and Start Meeting.
+struct TodayMeetingsDueLine: View {
+    let children: [TodayMeetingsDue.Child]
+    let onStart: (UUID) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label {
+                Text("Due for a meeting")
+            } icon: {
+                RosterOverdueMark()
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(RosterStyle.overdue)
+            .accessibilityAddTraits(.isHeader)
+
+            ForEach(children) { child in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(child.name)
+                            .font(.body)
+                        if !child.detail.isEmpty {
+                            Text(child.detail)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    Button {
+                        onStart(child.id)
+                    } label: {
+                        Label("Start Meeting", systemImage: "play.fill")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityLabel("Start meeting with \(child.name)")
+                }
+            }
+        }
+        .padding(.vertical, 2)
     }
 }

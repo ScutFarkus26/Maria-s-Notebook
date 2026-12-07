@@ -98,6 +98,12 @@ final class TodayCacheManager {
         return byID
     }
 
+    /// Every enrolled child, from the roster snapshot (Today's "Due for a
+    /// meeting" line).
+    func enrolledRoster(context: NSManagedObjectContext) -> [CDStudent] {
+        rosterRows(context: context).filterEnrolled()
+    }
+
     /// Every former student — withdrawn or transferred — keyed by id.
     func departedStudents(context: NSManagedObjectContext) -> [UUID: CDStudent] {
         TodayFollowUpLoader.departedStudents(in: rosterRows(context: context))

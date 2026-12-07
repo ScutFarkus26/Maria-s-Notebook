@@ -149,6 +149,9 @@ final class TodayViewModel {
     /// Every child the day's meetings name who is still in the notebook,
     /// enrolled or not, for the meeting rows' names.
     private(set) var meetingStudentsByID: [UUID: CDStudent] = [:]
+    /// The children most past their meeting rhythm, for the Meetings
+    /// section's "Due for a meeting" line; only on the real today.
+    private(set) var meetingsDue: [TodayMeetingsDue.Child] = []
 
     // MARK: - Cache Accessors (delegate to cacheManager)
 
@@ -379,6 +382,11 @@ final class TodayViewModel {
             subject: { [upNext] in upNext.subject(lessonID: $0)?.title }, context: context
         ) : []
         if nextUp != nextUpRows { nextUpRows = nextUp }
+        let due = showsToday ? TodayMeetingsDue.children(
+            roster: cacheManager.enrolledRoster(context: context), levelFilter: levelFilter,
+            excluding: absentStudentIDs.union(TodayMeetingsDue.booked(scheduledMeetings)), context: context
+        ) : []
+        if due != meetingsDue { meetingsDue = due }
         upNext.updateDayCheck(
             lessons: filteredLessons,
             lessonName: { [cacheManager] in cacheManager.lessonName(for: $0.resolvedLessonID) },

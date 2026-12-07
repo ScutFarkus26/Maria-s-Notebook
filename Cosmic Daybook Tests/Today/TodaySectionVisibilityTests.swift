@@ -89,6 +89,8 @@ struct TodaySectionVisibilityTests {
     func meetingsNeedAMeeting() {
         #expect(TodaySectionVisibility.showsMeetings(count: 0) == false)
         #expect(TodaySectionVisibility.showsMeetings(count: 1))
+        // The "Due for a meeting" line alone keeps the section.
+        #expect(TodaySectionVisibility.showsMeetings(count: 0, dueCount: 2))
     }
 
     @Test("The macOS right column is the phone ordering minus the plan")
