@@ -1,6 +1,6 @@
 # Today follow-ups
 
-> **Working on it.** Branch `today-followups`, not merged.
+> **Done 2026-12-07** (cc98b76c7). On main after build 055 was cut, so not in 055 or Assistant 039.
 > In short: Today loses the "N children need a lesson" card, and Up next runs in the Sample Class with marks of its own that never reach My Class.
 
 
@@ -37,5 +37,5 @@ No schema change.
 ## Status
 
 - [x] 1. Card removed, count code and tests removed (86b0412c0)
-- [x] 2. Sample Class ledger, choke point, Today wiring, tests
-- [ ] 3. Docs, Tide row, full suites
+- [x] 2. Sample Class ledger, choke point, Today wiring, tests (62e98a32d)
+- [x] 3. Docs, Tide row, full suites (2026-12-07, on the branch merged with main: Mac build clean; notebook 5,445, zone suites under GMT-0800 47, Assistant 690 on the iPhone SE iOS 26.5, all pass)
