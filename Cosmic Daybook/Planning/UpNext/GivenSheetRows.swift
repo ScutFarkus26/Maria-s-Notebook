@@ -128,15 +128,21 @@ struct GivenChip: View {
     let action: () -> Void
 
     var body: some View {
+        // A plain button on a tight rounded fill: the bordered capsule's padding
+        // cut "Follow-up" and "Mastered" short three to a row on an iPhone.
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         Button(action: action) {
             Label(title, systemImage: isOn ? "checkmark.circle.fill" : "circle")
                 .font(.caption.weight(isOn ? .semibold : .regular))
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
+                .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(isOn ? Color.accentColor : Color.primary)
+                .background(shape.fill(isOn ? Color.accentColor.opacity(0.15) : Color.secondary.opacity(0.12)))
+                .contentShape(shape)
         }
-        .buttonStyle(.bordered)
-        .tint(isOn ? .accentColor : .secondary)
+        .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
