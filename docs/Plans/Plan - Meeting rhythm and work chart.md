@@ -51,12 +51,12 @@ Decisions:
 ## Status
 
 - [x] 1. Plan written and committed
-- [ ] 2. Schema 28 + backup format 50, with migration and backup tests
-- [ ] 3. The rhythm rule, the queue reads it, and the cut in the Meetings filter menu
-- [ ] 4. Rhythm picker on the Edit form and the Meetings page; the tab's next-meeting date cut
-- [ ] 5. Roster "Met" column and row line
-- [ ] 6. Today's "Due for a meeting" line
-- [ ] 7. `student_record` and `update_student`
+- [x] 2. Schema 28 + backup format 50, with migration and backup tests
+- [x] 3. The rhythm rule, the queue reads it, and the cut in the Meetings filter menu
+- [x] 4. Rhythm picker on the Edit form and the Meetings page; the tab's next-meeting date cut
+- [x] 5. Roster "Met" column and row line
+- [x] 6. Today's "Due for a meeting" line
+- [x] 7. `student_record` and `update_student`
 - [ ] 8. Given sheet: Practice / Follow-up / What to do, recorder and `record_presentation`
 - [ ] 9. Work chart in Children Working, with print and share
 - [ ] 10. Whole notebook suite and Assistant suite, iOS + Mac builds with no warnings
