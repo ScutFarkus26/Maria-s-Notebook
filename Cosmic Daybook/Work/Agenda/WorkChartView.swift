@@ -66,33 +66,53 @@ struct WorkChartView: View {
 
     // MARK: - The bar
 
+    /// One line when it fits; on an iPhone the key drops under the picker.
     private func bar(_ rows: [WorkChart.Row]) -> some View {
-        HStack(spacing: 12) {
-            Picker("Level", selection: Binding(get: { level }, set: { levelRaw = $0.rawValue })) {
-                ForEach(WorkChart.LevelFilter.allCases) { Text($0.title).tag($0) }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                levelPicker
+                Spacer(minLength: 8)
+                WorkChartKey()
+                pageButtons(rows)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            Spacer(minLength: 8)
-            WorkChartKey()
-            Button {
-                printChart(rows)
-            } label: {
-                Label("Print", systemImage: "printer")
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) {
+                    levelPicker
+                    Spacer(minLength: 8)
+                    pageButtons(rows)
+                }
+                WorkChartKey()
             }
-            .disabled(rows.isEmpty)
-            ShareLink(
-                item: WorkChartPage(rows: rows, level: level),
-                preview: SharePreview("Work chart")
-            ) {
-                Label("Share", systemImage: "square.and.arrow.up")
-            }
-            .disabled(rows.isEmpty)
         }
         .labelStyle(.iconOnly)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
+    }
+
+    private var levelPicker: some View {
+        Picker("Level", selection: Binding(get: { level }, set: { levelRaw = $0.rawValue })) {
+            ForEach(WorkChart.LevelFilter.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+    }
+
+    @ViewBuilder
+    private func pageButtons(_ rows: [WorkChart.Row]) -> some View {
+        Button {
+            printChart(rows)
+        } label: {
+            Label("Print", systemImage: "printer")
+        }
+        .disabled(rows.isEmpty)
+        ShareLink(
+            item: WorkChartPage(rows: rows, level: level),
+            preview: SharePreview("Work chart")
+        ) {
+            Label("Share", systemImage: "square.and.arrow.up")
+        }
+        .disabled(rows.isEmpty)
     }
 
     private var emptyLine: String {

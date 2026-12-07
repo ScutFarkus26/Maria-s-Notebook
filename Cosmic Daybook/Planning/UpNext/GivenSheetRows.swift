@@ -126,6 +126,7 @@ struct GivenChip: View {
     let title: String
     let isOn: Bool
     let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         // A plain button on a tight rounded fill: the bordered capsule's padding
@@ -141,6 +142,7 @@ struct GivenChip: View {
                 .foregroundStyle(isOn ? Color.accentColor : Color.primary)
                 .background(shape.fill(isOn ? Color.accentColor.opacity(0.15) : Color.secondary.opacity(0.12)))
                 .contentShape(shape)
+                .opacity(isEnabled ? 1 : 0.4)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])

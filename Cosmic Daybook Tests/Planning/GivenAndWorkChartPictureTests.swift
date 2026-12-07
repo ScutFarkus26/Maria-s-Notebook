@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import PDFKit
 import SwiftUI
@@ -11,7 +12,8 @@ import UIKit
 /// "What to do" line shows) and the work chart, drawn from the real views
 /// hosted in a window and snapshotted: their segmented controls and text
 /// field are UIKit underneath, which `ImageRenderer` draws as a placeholder.
-/// The chart's grid is drawn without its scroll view. With `PICTURES_DIR`
+/// The chart is the real `WorkChartView` on an in-memory store, at an iPad
+/// width and at an iPhone's, where its bar takes two lines. With `PICTURES_DIR`
 /// set (pass `TEST_RUNNER_PICTURES_DIR=<folder>` in the environment of
 /// `xcodebuild test-without-building`) they are saved there as
 /// "Given sheet follow-up (light).png" and so on; the repo keeps them in
@@ -74,7 +76,9 @@ struct GivenAndWorkChartPictureTests {
     private func saveHosted(_ view: some View, named name: String, size: CGSize) async throws {
         for scheme in [ColorScheme.light, .dark] {
             let png = try await Self.hostedPNG(view, scheme: scheme, size: size)
+            #if os(iOS)
             #expect((png?.count ?? 0) > 1_000)
+            #endif
             if let folder = Self.folder, let png {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let file = "\(name) (\(scheme == .dark ? "dark" : "light")).png"
@@ -112,54 +116,55 @@ struct GivenAndWorkChartPictureTests {
         #endif
     }
 
-    @Test("Picture: the work chart")
+    @Test("Picture: the work chart, at iPad and iPhone widths")
     func workChart() async throws {
-        let maya = WorkChart.Child(id: UUID(), name: "Maya S", level: .upper)
-        let theo = WorkChart.Child(id: UUID(), name: "Theo L", level: .adolescent)
-        let ora = WorkChart.Child(id: UUID(), name: "Ora K", level: .upper)
-        let dina = WorkChart.Child(id: UUID(), name: "Dina R", level: .upper)
-        func work(
-            _ child: WorkChart.Child, _ kind: WorkKind, _ area: String, _ lesson: String,
-            title: String = "", age: Int
-        ) -> WorkChart.Work {
-            WorkChart.Work(
-                id: UUID(), studentID: child.id.uuidString, kind: kind, isSharedRow: false,
-                libraryArea: area, lessonName: lesson, title: title, ageDays: age, canMaster: true
-            )
+        let stack = try CoreDataTestHelpers.makeInMemoryStack()
+        let context = stack.viewContext
+        func child(_ first: String, _ last: String, _ level: CDStudent.Level) -> CDStudent {
+            let student = CDStudent(context: context)
+            student.id = UUID()
+            student.firstName = first
+            student.lastName = last
+            student.level = level
+            return student
         }
-        let works = [
-            work(maya, .practiceLesson, "Math", "Checkerboard", age: 12),
-            work(maya, .followUpAssignment, "Geometry", "Kinds of Lines", title: "Draw three kinds of lines", age: 2),
-            work(maya, .practiceLesson, "Language", "Sentence Analysis", age: 5),
-            work(theo, .followUpAssignment, "History", "Timeline of Life", title: "Finish the timeline", age: 8),
-            work(theo, .practiceLesson, "Art", "Color Wheel", age: 1),
-            work(ora, .practiceLesson, "Biology", "Parts of the Leaf", age: 3),
-            work(ora, .practiceLesson, "Math", "Long Division", age: 0)
+        let children = [
+            child("Maya", "Stone", .upper), child("Theo", "Lane", .adolescent),
+            child("Ora", "King", .upper), child("Dina", "Reed", .upper)
         ]
-        let rows = WorkChart.rows(children: [maya, theo, ora, dina], works: works, level: .all)
-        #expect(rows.count == 4)
-        let width: CGFloat = 900
-        let view = VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Picker("Level", selection: .constant(WorkChart.LevelFilter.all)) {
-                    ForEach(WorkChart.LevelFilter.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                Spacer()
-                WorkChartKey()
-                // The real bar's Print and Share, drawn as their icons.
-                Button {} label: { Label("Print", systemImage: "printer") }
-                Button {} label: { Label("Share", systemImage: "square.and.arrow.up") }
-            }
-            .labelStyle(.iconOnly)
-            WorkChartGrid(rows: rows, cellWidth: WorkChartGrid.cellWidth(fitting: width - 32))
+        var lessons: [UUID: CDLesson] = [:]
+        var works: [CDWorkModel] = []
+        func work(_ index: Int, _ kind: WorkKind, _ area: String, _ name: String, title: String = "", age: Int) {
+            let lessonID = UUID()
+            let lesson = CDLesson(context: context)
+            lesson.id = lessonID
+            lesson.name = name
+            lesson.area = area
+            lessons[lessonID] = lesson
+            let item = CDWorkModel(context: context)
+            item.id = UUID()
+            item.studentID = children[index].id?.uuidString ?? ""
+            item.lessonID = lessonID.uuidString
+            item.kind = kind
+            item.status = .active
+            item.title = title
+            item.createdAt = Calendar.current.date(byAdding: .day, value: -age, to: Date())
+            works.append(item)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(.background)
-        try await saveHosted(view, named: "Work chart", size: CGSize(width: width, height: 560))
+        work(0, .practiceLesson, "Math", "Checkerboard", age: 12)
+        work(0, .followUpAssignment, "Geometry", "Kinds of Lines", title: "Draw three kinds of lines", age: 2)
+        work(0, .practiceLesson, "Language", "Sentence Analysis", age: 5)
+        work(1, .followUpAssignment, "History", "Timeline of Life", title: "Finish the timeline", age: 8)
+        work(1, .practiceLesson, "Art", "Color Wheel", age: 1)
+        work(2, .practiceLesson, "Biology", "Parts of the Leaf", age: 3)
+        work(2, .practiceLesson, "Math", "Long Division", age: 0)
+
+        // The real view, bar and all, as Lessons & Work shows it.
+        let chart = WorkChartView(works: works, lessonsByID: lessons, students: children, searchText: "")
+            .environment(\.managedObjectContext, context)
+            .background(.background)
+        try await saveHosted(chart, named: "Work chart", size: CGSize(width: 900, height: 560))
+        try await saveHosted(chart, named: "Work chart on iPhone", size: CGSize(width: 393, height: 700))
     }
 
     @Test("The printed chart is a PDF with a page per ten children")
