@@ -40,8 +40,8 @@ struct TodayRootView: View {
                 .onAppear {
                     guard viewModel == nil else { return }
                     let made = TodayViewModel(context: viewContext, calendar: AppCalendar.shared)
-                    // The Up next trial's marks are app-wide, so the Sample Class never plans or writes.
-                    made.upNext.isSuspended = isSampleClassroom
+                    // The Sample Class runs Up next with marks of its own.
+                    if isSampleClassroom { made.upNext.useSampleClass() }
                     viewModel = made
                 }
         }

@@ -64,6 +64,10 @@ extension CoreDataStack {
     /// file makes the sample classroom a hard persistence boundary rather than
     /// a filter over the guide's real records. It never syncs, so it belongs to
     /// neither CloudKit environment and stays in the base folder.
+    /// The name the Sample Class's coordinator carries, so code handed one of
+    /// its contexts can tell (`UpNextLedger.isSampleClass`).
+    nonisolated static let sampleClassroomCoordinatorName = "SampleClassroom"
+
     nonisolated static func sampleClassroomStoreURL() -> URL {
         baseStoreDirectory().appendingPathComponent("sample-classroom.sqlite")
     }

@@ -156,6 +156,7 @@ final class ClassroomWorkspaceStore {
                 sampleDependencies = sample
                 destinationStack = newStack
             }
+            destinationStack.container.persistentStoreCoordinator.name = CoreDataStack.sampleClassroomCoordinatorName
 
             try SampleClassroomSeeder.prepare(
                 lessonsFrom: primaryStack.viewContext,

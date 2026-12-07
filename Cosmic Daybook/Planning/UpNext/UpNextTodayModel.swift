@@ -75,6 +75,14 @@ final class UpNextTodayModel {
 
     nonisolated static let waitingOnMacLine = "Today's picks are added on your Mac. Open Cosmic Daybook there."
 
+    /// The Sample Class: a ledger of its own, never My Class's
+    /// (`UpNextLedger+SampleClass`), and picks added on every device, since
+    /// its store is local to each one.
+    func useSampleClass() {
+        ledger = .sampleClass
+        writesPicks = true
+    }
+
     // MARK: - Refresh
 
     /// What the line reads; a change to any of them redraws it.
@@ -85,16 +93,13 @@ final class UpNextTodayModel {
         "UpNextMark"
     ]
 
-    /// The Sample Class: its marks would land in the real notebook's
-    /// app-wide ledger, so Up next stays off there.
-    @ObservationIgnored var isSuspended = false
     @ObservationIgnored private var changes: ManagedObjectChangeFlag?
     @ObservationIgnored private var refreshedDay: Date?
 
     /// Today's reload: redraws only when `day` is today and something it
     /// reads changed (or the day turned). Any other day hides the section.
     func refreshIfNeeded(context: NSManagedObjectContext, day: Date, now: Date = Date()) {
-        guard !isSuspended, calendar.isDate(day, inSameDayAs: now) else {
+        guard calendar.isDate(day, inSameDayAs: now) else {
             isActive = false
             return
         }

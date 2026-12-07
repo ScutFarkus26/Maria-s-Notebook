@@ -50,11 +50,19 @@ Each step builds and passes its tests before the next.
 In Tide: [Answer the questions](tide://box/Areas/App%20Development/Cosmic%20Daybook/To%20do.md?text=Answer%20the%20five%20questions%20at%20the%20end%20of%20the%20One%20lesson%20list%20on%20Today%20plan%20%28note%20default%2C%20Sample%20Class%2C%20Not%20ready%20on%20every%20row%2C%20two%20leftovers%2C%20the%20day%20check%29).
 
 1. The Given sheet's note is saved as a quick note tagged "to fill in" (the coordinator's default). Keep it, or save it as a group note? One switch: `UpNextRecording.notesAreQuickNotes`.
+   **Settled** by Lessons essentials (2026-12-04): the one Given sheet saves its note as a quick note; the switch is gone.
 2. Up next stays off in the Sample Class (its marks would land in the real notebook's app-wide ledger), so on the Sample Class the rows have no chips and there is no strip. Turn it on there with a separate ledger?
+   **Danny, 2026-12-06: "why not... put it on".** Built in [Plan - Today follow-ups](<Plan - Today follow-ups.md>).
 3. Not ready and Not today show only on rows Up next picked (they are rotation marks). Offer them on every row?
+   **Danny, 2026-12-06: no** ("Why would I put them on other lessons?"). The Given sheet has Not ready per child, and Bump moves a lesson.
 4. `TodayMarkPresented` and `LessonQuickNote.markGiven` are left for tests only: remove them?
+   **Settled** by Lessons essentials: both removed.
 5. The day check counts every lesson on Today's list (given ones too, adolescent lessons too) against the daily limit, and conflicts are a child in two lessons in the same half, or a lesson during a co-teacher's group or after she leaves early. Is that what "account for conflicts" meant?
+   **Danny, 2026-12-06: yes.** Conflicts are for children who are not available; two lessons in the same half is a warning he can ignore. Unchanged.
 6. Given in the strip's "Given or not?" records an earlier day's lesson for everyone on it in one tap, with no sheet and no undo (as the old review sheet did). Add a confirm step?
+   **Settled** by Lessons essentials: "Given or not?" became the end-of-day sweep, whose Given leaves out children marked absent, opens the sheet when someone was, and has Undo.
+
+Also decided 2026-12-06: the "N children need a lesson" card goes (Up next already puts the children waiting longest first). Built in [Plan - Today follow-ups](<Plan - Today follow-ups.md>).
 
 ## Not checked on screen
 

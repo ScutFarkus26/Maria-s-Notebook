@@ -34,7 +34,7 @@ extension UpNextLedger {
     func withRecords(in context: NSManagedObjectContext) -> UpNextLedger {
         var ledger = withPickRecords(in: context)
         guard !ledger.marksInRecords else { return ledger }
-        let (storedRead, storedWrite) = (read, write)
+        let (storedRead, storedWrite) = (ledger.read, ledger.write)
         ledger = UpNextLedger(
             read: { key in
                 guard Self.keepsRecords(key) else { return storedRead(key) }
@@ -47,7 +47,8 @@ extension UpNextLedger {
                 UpNextMarkStore.set(key: key, from: current, to: value ?? [], in: context)
             },
             picks: ledger.picks,
-            marksInRecords: true
+            marksInRecords: true,
+            isSampleClass: ledger.isSampleClass
         )
         return ledger
     }

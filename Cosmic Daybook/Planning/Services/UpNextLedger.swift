@@ -14,7 +14,8 @@
 //  The strand picks (schema 26) and the Not ready, held, moved, Not given,
 //  counts-as and written marks (schema 27) are records too, synced and
 //  backed up, when the ledger is given a context (`withRecords(in:)`); see
-//  `UpNextLedger+MarkRecords`. Tests pass `inMemory()`.
+//  `UpNextLedger+MarkRecords`. The Sample Class keeps its own
+//  (`UpNextLedger+SampleClass`). Tests pass `inMemory()`.
 //
 
 import Foundation
@@ -31,6 +32,8 @@ struct UpNextLedger {
     /// Whether `read` and `write` already keep the marks as records
     /// (`withRecords(in:)`).
     var marksInRecords = false
+    /// Whether this is the Sample Class's own ledger (`sampleClass`).
+    var isSampleClass = false
 
     static var synced: UpNextLedger {
         UpNextLedger(

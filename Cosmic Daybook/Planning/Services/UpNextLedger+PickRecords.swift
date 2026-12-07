@@ -72,9 +72,10 @@ extension UpNextLedger {
     }
 
     /// This ledger reading and writing the children's picks as records in
-    /// `context` too, unless it already has a place for them.
+    /// `context` too, unless it already has a place for them. A Sample Class
+    /// context gets the Sample Class's own ledger (`forClass(of:)`).
     func withPickRecords(in context: NSManagedObjectContext) -> UpNextLedger {
-        var ledger = self
+        var ledger = forClass(of: context)
         if ledger.picks == nil { ledger.picks = .records(in: context) }
         return ledger
     }

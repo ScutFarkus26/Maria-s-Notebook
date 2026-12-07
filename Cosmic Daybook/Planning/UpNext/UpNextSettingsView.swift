@@ -96,7 +96,8 @@ final class UpNextLessonMarks {
 
     private(set) var lessons: [Lesson] = []
     private var notes: Set<String> = []
-    @ObservationIgnored private let ledger: UpNextLedger = .synced
+    /// My Class's ledger, or the Sample Class's own when Settings is opened there.
+    @ObservationIgnored private var ledger: UpNextLedger = .synced
     @ObservationIgnored private var context: NSManagedObjectContext?
     @ObservationIgnored private var objectIDs: [String: NSManagedObjectID] = [:]
     @ObservationIgnored private var save: (NSManagedObjectContext) -> Bool = { $0.safeSave() }
@@ -104,6 +105,7 @@ final class UpNextLessonMarks {
     func load(in context: NSManagedObjectContext, save: @escaping (NSManagedObjectContext) -> Bool) {
         self.context = context
         self.save = save
+        ledger = UpNextLedger.synced.forClass(of: context)
         let areas = Set(UpNextSubject.allCases.flatMap(\.areas).map { $0.lowercased() })
         let fetched = DataQueryService(context: context).fetchAllLessons()
             .filter { areas.contains($0.area.lowercased()) }

@@ -198,7 +198,7 @@ extension UpNextTodayModel {
             throw ActionError.saveFailed
         }
 
-        if let card = given.card, !isSuspended {
+        if let card = given.card {
             markLine(card, notReady: notReady, absent: absent, on: day, context: context)
         }
         let names = Dictionary(
@@ -208,7 +208,7 @@ extension UpNextTodayModel {
             given.lessonName, present: receipt.recorded.count, notReady: notReady.count,
             absent: absent.compactMap { names[$0.uuidString] }.sorted(), inLine: ownPlan
         )
-        if isActive, !isSuspended { refresh(context: context) }
+        if isActive { refresh(context: context) }
         return line
     }
 
