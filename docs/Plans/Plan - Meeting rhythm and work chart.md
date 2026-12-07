@@ -1,6 +1,6 @@
 # Meeting rhythm and work chart
 
-> **Working on it.**
+> **Done 2026-12-07** (42115d6e4).
 > In short: each child gets a meeting rhythm on her own record (schema 28), shown on the roster, Today and to Claude, and the Given sheet gets Practice and Follow-up back, with a work chart in Children Working that shows every child's open practice and follow-ups.
 
 This file is the handoff: a fresh session reads it and continues from the first unticked box in Status.
