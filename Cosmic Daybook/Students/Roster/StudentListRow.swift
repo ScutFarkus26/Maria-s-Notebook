@@ -102,6 +102,9 @@ struct StudentListRow: View {
         if let observation = parts.observation {
             pieces.append(overdueText(observation, overdue: true))
         }
+        if let meeting = parts.meeting {
+            pieces.append(overdueText(meeting, overdue: true))
+        }
         let separator = Text(" · ").foregroundStyle(.tertiary)
         return pieces.dropFirst().reduce(pieces[0]) { line, piece in Text("\(line)\(separator)\(piece)") }
     }
@@ -143,6 +146,7 @@ struct StudentListRow: View {
                 now: now, calendar: calendar
             ))
             parts.append(RosterSignalText.workSpoken(signals.openWorkCount))
+            if let meeting = signals.meeting { parts.append(MeetingRhythmText.spoken(meeting)) }
         } else {
             parts.append(student.isTransferred ? "transferred" : "withdrawn")
         }

@@ -33,7 +33,9 @@ extension StudentsViewModel {
     /// morning write's new plans bring them in.)
     nonisolated static let tableCacheInputEntities: Set<String> = [
         "Student", "Lesson", "LessonAssignment", "LessonPresentation", "Note", "NoteStudentLink",
-        "NonSchoolDay", "SchoolDayOverride"
+        "NonSchoolDay", "SchoolDayOverride",
+        // Her last held meeting (`MeetingRhythm`).
+        "StudentMeeting"
     ]
 
     /// Everything a roster signal is read from: the table-cache inputs, attendance and work.

@@ -29,6 +29,8 @@ final class StudentsViewModel {
     private(set) var cachedLastObservationDates: [UUID: Date] = [:]
     /// Each child's open work, by the one ownership rule.
     private(set) var cachedOpenWorkCounts: [UUID: Int] = [:]
+    /// Each child's meeting standing (`MeetingRhythm`).
+    private(set) var cachedMeetingStatuses: [UUID: MeetingRhythmStatus] = [:]
     /// Whether the next-lesson column reads the Up next line; off in the
     /// Sample Class, as the line's marks are app-wide (`StudentUpNext`).
     @ObservationIgnored var readsUpNext = true
@@ -65,7 +67,8 @@ final class StudentsViewModel {
             lastLesson: cachedLastLessons[studentID],
             lastObserved: cachedLastObservationDates[studentID],
             nextLesson: cachedNextLessons[studentID],
-            openWorkCount: cachedOpenWorkCounts[studentID] ?? 0
+            openWorkCount: cachedOpenWorkCounts[studentID] ?? 0,
+            meeting: cachedMeetingStatuses[studentID]
         )
     }
 
@@ -263,6 +266,9 @@ final class StudentsViewModel {
 
         let latest = Self.latestObservationDates(for: ids, in: viewContext)
         if latest != cachedLastObservationDates { cachedLastObservationDates = latest }
+
+        let meetings = MeetingRhythm.statuses(for: students, in: viewContext)
+        if meetings != cachedMeetingStatuses { cachedMeetingStatuses = meetings }
     }
 
     private func countOpenWork(viewContext: NSManagedObjectContext, students: [CDStudent]) {

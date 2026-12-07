@@ -125,6 +125,21 @@ struct StudentsRosterRedesignTests {
         #expect(overdueParts.lesson == "Last lesson 7 days ago")
         #expect(overdueParts.lessonOverdue)
         #expect(overdueParts.observation == "Never observed")
+        #expect(overdueParts.meeting == nil)
+
+        // A meeting past her rhythm joins the line and marks the row overdue.
+        var due = fresh
+        due.meeting = MeetingRhythm.status(
+            lastHeld: nineDaysAgo, schoolDaysSince: 12, choice: .standard, isNew: false, epoch: nil
+        )
+        #expect(due.isMeetingDue)
+        #expect(due.isOverdue(now: now, calendar: calendar))
+        #expect(RosterSignalText.compactParts(due, now: now, calendar: calendar).meeting == "Met 12 school days ago")
+        due.meeting = MeetingRhythm.status(
+            lastHeld: nineDaysAgo, schoolDaysSince: 3, choice: .standard, isNew: false, epoch: nil
+        )
+        #expect(!due.isOverdue(now: now, calendar: calendar))
+        #expect(RosterSignalText.compactParts(due, now: now, calendar: calendar).meeting == nil)
     }
 
     // MARK: - Today

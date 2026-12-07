@@ -5,7 +5,8 @@
 //
 // Overdue is one rule everywhere (students essentials 2026-12-04, item 12):
 // no lesson in `lessonOverdueSchoolDays` school days, or no observation in
-// `observationOverdueDays` days. An overdue value carries a warning symbol and
+// `observationOverdueDays` days, or a meeting past her rhythm (`MeetingRhythm`,
+// plan "Meeting rhythm and work chart"). An overdue value carries a warning symbol and
 // darker orange text, never color alone.
 
 import Foundation
@@ -54,6 +55,11 @@ struct StudentSignals: Equatable {
     var lastObserved: Date?
     var nextLesson: StudentUpNext.NextLesson?
     var openWorkCount = 0
+    /// Her meeting standing (`MeetingRhythm`); nil when it isn't read.
+    var meeting: MeetingRhythmStatus?
+
+    /// Past her meeting rhythm, or not met this school year (meetings on).
+    var isMeetingDue: Bool { meeting?.isDue ?? false }
 
     /// School days since the last lesson; nil when there is none in a year.
     var schoolDaysSinceLesson: Int? { lastLesson?.schoolDays }
@@ -67,7 +73,7 @@ struct StudentSignals: Equatable {
     }
 
     func isOverdue(now: Date = Date(), calendar: Calendar = AppCalendar.shared) -> Bool {
-        isLessonOverdue || isObservationOverdue(now: now, calendar: calendar)
+        isLessonOverdue || isObservationOverdue(now: now, calendar: calendar) || isMeetingDue
     }
 }
 
