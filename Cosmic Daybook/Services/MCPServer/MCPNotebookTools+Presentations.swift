@@ -23,8 +23,10 @@ extension MCPNotebookTools {
             name: "record_presentation",
             title: "Record Presentation",
             description: "Record a lesson the guide gave, with what they observed and each child's outcome "
-                + "in the app's Given words (had it, the default; practising; mastered; not ready or absent, "
-                + "who are not recorded and stay planned); each observation is linked to the presentation. "
+                + "in the app's Given words (had it, the default; practising or follow_up, one or the "
+                + "other, each making one work item, follow-up titled from follow_up_text; mastered; not "
+                + "ready or absent, who are not recorded and stay planned); each observation is linked to "
+                + "the presentation. "
                 + "Everyone recorded is ready for the next lesson in the sequence, queued with no date. "
                 + "A plan already waiting "
                 + "for those same students is completed rather than duplicated, and the same lesson, "

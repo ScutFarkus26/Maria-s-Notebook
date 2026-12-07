@@ -17,7 +17,7 @@ extension MCPNotebookTools {
             "type": "array",
             "description": .string("Several presentations in one call, each with the fields above "
                 + "(lesson, planned_presentation_id, student_names, date, purpose, group_observation, "
-                + "student_observations)"),
+                + "student_observations, follow_up_text)"),
             "items": [
                 "type": "object",
                 "properties": JSONValue.object(presentationProperties).withoutDescriptions,
@@ -52,6 +52,13 @@ extension MCPNotebookTools {
             "description": "The day it was presented, YYYY-MM-DD (default today)"
         ],
         "purpose": repeatPurposeProperty,
+        "follow_up_text": [
+            "type": "string",
+            "description": .string("What to do, for every child whose follow_up is follow_up: the title of "
+                + "each one's follow-up work item, one line for all of them, as the Given sheet's "
+                + "\"What to do\" line. A child's own follow_up_detail wins. Left out, the work is called "
+                + "\"Follow up: <lesson>\".")
+        ],
         "group_observation": [
             "type": "string",
             "description": .string("What happened in the presentation as a whole — "
@@ -77,18 +84,21 @@ extension MCPNotebookTools {
                         "description": .string("This child's outcome, in the words of the app's Given sheet: "
                             + "had_it (the default for a child with none: recorded, ready for the next lesson), "
                             + "practising (recorded, one practice work item with no due date or check-in), "
+                            + "follow_up (recorded, one follow-up work item with no due date or check-in, "
+                            + "titled from follow_up_detail or follow_up_text), "
                             + "mastered (recorded and marked mastered), not_ready or absent (not recorded: "
-                            + "she stays planned for it). Older words still work: practice = practising, "
-                            + "ready_for_next_lesson = had_it, follow_up_work (a follow-up work item, titled "
-                            + "from follow_up_detail), re_present (back on her planning list), "
+                            + "she stays planned for it). Practising and follow_up are one or the other. "
+                            + "Older words still work: practice = practising, "
+                            + "ready_for_next_lesson = had_it, follow_up_work = follow_up, "
+                            + "re_present (back on her planning list), "
                             + "continue_observing (flags the observation for the follow-up inbox). Everyone "
                             + "recorded is ready for the next lesson in the sequence, which is queued for "
                             + "them with no date.")
                     ],
                     "follow_up_detail": [
                         "type": "string",
-                        "description": .string("For practising or follow_up_work: the work's title, if the "
-                            + "guide named one")
+                        "description": .string("For practising or follow_up: the work's title, if the "
+                            + "guide named one (for follow_up it wins over follow_up_text)")
                     ],
                     "needs_follow_up": [
                         "type": "boolean",
@@ -106,6 +116,7 @@ extension MCPNotebookTools {
     enum FollowUpArgument: String, CaseIterable {
         case hadIt = "had_it"
         case practising
+        case followUp = "follow_up"
         case mastered
         case notReady = "not_ready"
         case absent
@@ -121,7 +132,7 @@ extension MCPNotebookTools {
             switch self {
             case .hadIt, .mastered, .readyForNextLesson: return .readyForNextLesson
             case .practising, .practice: return .practice
-            case .followUpWork: return .followUpWork
+            case .followUp, .followUpWork: return .followUpWork
             case .rePresent: return .represent
             case .continueObserving: return .continueObserving
             case .notReady, .absent: return nil

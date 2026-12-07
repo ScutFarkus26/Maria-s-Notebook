@@ -16,6 +16,9 @@ enum WorkspaceList: String, CaseIterable, Identifiable, Sendable {
     case open
     /// What's finished: presentations given, or work finished.
     case history
+    /// The Work half's chart: every child's open practice and follow-up by
+    /// area (`WorkChartView`). The Presentations half has none.
+    case chart
 
     var id: Self { self }
 
@@ -27,7 +30,13 @@ enum WorkspaceList: String, CaseIterable, Identifiable, Sendable {
         case (.open, .presentations): "Upcoming"
         case (.open, .work), (.open, .reports): "Open"
         case (.history, _): "History"
+        case (.chart, _): "Chart"
         }
+    }
+
+    /// The choices a half offers, in the picker's order: Work has its chart.
+    static func choices(in kind: WorkspaceKind) -> [Self] {
+        kind == .work ? [.open, .chart, .history] : [.open, .history]
     }
 
     /// The search field's prompt in a half. History searches what its list
@@ -37,6 +46,7 @@ enum WorkspaceList: String, CaseIterable, Identifiable, Sendable {
         case (.open, _): kind.searchPrompt
         case (.history, .presentations): "Search lessons given"
         case (.history, .work), (.history, .reports): "Search finished work"
+        case (.chart, _): "Search children"
         }
     }
 

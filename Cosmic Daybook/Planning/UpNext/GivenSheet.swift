@@ -4,16 +4,21 @@
 //
 //  The one Given sheet (plan "Lessons essentials", step 2, board 2): opened
 //  from a Today row, the end-of-day sweep and ⌘↩. Each child: Had it (the
-//  default), Not ready or Absent (pre-filled from that day's attendance); a
-//  Practising chip, off by default and the only way a work item is made; a
-//  Mastered chip; any earlier open practice on the strand with Still going /
-//  Done / Mastered. An Everyone row sets them all. The Day chip is the day
-//  it is recorded on, or the plan's own day when that differs. An optional
-//  note. Done records it through `LessonRecorder`.
+//  default), Not ready or Absent (pre-filled from that day's attendance) on
+//  one line, and when she had it, Practice or Follow-up (at most one of the
+//  two, both off by default and the only ways a work item is made) and
+//  Mastered on a second, as the old Up next record sheet read; any earlier
+//  open practice on the strand with Still going / Done / Mastered. An
+//  Everyone row sets them all. When anyone has Follow-up, a "Follow-up
+//  work" section asks what to do (one line for all of them). The Day chip
+//  is the day it is recorded on, or the plan's own day when that differs.
+//  An optional note. Done records it through `LessonRecorder`. The rows are
+//  in `GivenSheetRows.swift`.
 //
 //  A big group (more than `bigGroup` children, board 7) shows one line,
-//  "Everyone had it · 17 here, 1 absent", lists only the exceptions, and
-//  "Show all" opens every row.
+//  "Everyone had it · 17 here, 1 absent", lists only the exceptions (a
+//  child not Had it, or with Practice, Follow-up, Mastered or an earlier
+//  practice answer), and "Show all" opens every row.
 //
 
 import SwiftUI
@@ -45,7 +50,17 @@ struct GivenSheet: View {
                 } else {
                     everyoneSection
                     Section {
-                        ForEach(given.children) { child in childRow(child) }
+                        ForEach(given.children) { child in GivenChildRow(child: child, answers: $answers) }
+                    }
+                }
+                if answers.anyoneFollowUp(given.children) {
+                    Section {
+                        GivenFollowUpField(title: $answers.followUpTitle)
+                    } header: {
+                        Text("Follow-up work")
+                    } footer: {
+                        Text("One follow-up work item for each child with Follow-up, with no due date. "
+                             + "Left blank, it's called \u{201C}Follow up: \(given.lessonName)\u{201D}.")
                     }
                 }
                 Section {
@@ -112,23 +127,7 @@ struct GivenSheet: View {
 
     private var everyoneSection: some View {
         Section {
-            HStack(spacing: 8) {
-                Text("Everyone").font(.subheadline.weight(.semibold))
-                Spacer(minLength: 8)
-                ForEach([LessonOutcome.hadIt, .notReady]) { outcome in
-                    Button(outcome.title) { answers.setEveryone(outcome, given.children) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .frame(minHeight: 44)
-                }
-                Toggle("Practising", isOn: Binding(
-                    get: { answers.everyonePractising(given.children) },
-                    set: { answers.setEveryonePractising($0, given.children) }
-                ))
-                .toggleStyle(.button)
-                .controlSize(.small)
-                .frame(minHeight: 44)
-            }
+            GivenEveryoneRow(children: given.children, answers: $answers)
         }
     }
 
@@ -137,80 +136,12 @@ struct GivenSheet: View {
         return Section {
             Text(answers.bigGroupLine(given.children))
                 .font(.subheadline.weight(.semibold))
-            ForEach(exceptions) { child in childRow(child) }
+            ForEach(exceptions) { child in GivenChildRow(child: child, answers: $answers) }
             Button("Show all \(given.children.count) children") { showAll = true }
                 .frame(minHeight: 44)
         } header: {
             Text("Only mark the exceptions")
         }
-    }
-
-    // MARK: - A child
-
-    private func childRow(_ child: UpNextRecordChild) -> some View {
-        let outcome = answers.outcome(of: child)
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(child.name).font(.subheadline.weight(.semibold))
-            Picker(child.name, selection: Binding(
-                get: { answers.outcome(of: child) },
-                set: { answers.outcomes[child.id] = $0 }
-            )) {
-                ForEach([LessonOutcome.hadIt, .notReady, .absent]) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(minHeight: 44)
-            if outcome.isRecorded {
-                HStack(spacing: 8) {
-                    chip("Practising", isOn: answers.practising.contains(child.id)) {
-                        answers.practising.formSymmetricDifference([child.id])
-                    }
-                    chip("Mastered", isOn: answers.mastered.contains(child.id)) {
-                        answers.mastered.formSymmetricDifference([child.id])
-                    }
-                }
-            } else {
-                Text(outcome == .absent
-                     ? "Absent: stays planned, first in line for it."
-                     : "Not ready: stays planned, undated.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            ForEach(child.earlierPractice) { practice in
-                earlierPracticeRow(practice)
-            }
-        }
-        .padding(.vertical, 4)
-    }
-
-    private func earlierPracticeRow(_ practice: UpNextEarlierPractice) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Earlier practice: \(practice.title)")
-                .font(.caption)
-                .foregroundStyle(.orange)
-            Picker(practice.title, selection: Binding(
-                get: { answers.earlierPractice[practice.id] },
-                set: { answers.earlierPractice[practice.id] = $0 }
-            )) {
-                Text("Not now").tag(PracticeAnswer?.none)
-                ForEach(PracticeAnswer.allCases) { Text($0.title).tag(PracticeAnswer?.some($0)) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(minHeight: 44)
-        }
-    }
-
-    private func chip(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: isOn ? "checkmark.circle.fill" : "circle")
-                .font(.caption.weight(isOn ? .semibold : .regular))
-                .frame(minHeight: 44)
-                .padding(.horizontal, 6)
-        }
-        .buttonStyle(.bordered)
-        .tint(isOn ? .accentColor : .secondary)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private var footerLine: String {

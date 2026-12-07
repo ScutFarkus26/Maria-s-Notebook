@@ -3,10 +3,12 @@
 //  Cosmic Daybook
 //
 //  What the Given sheet holds while it is open (`GivenSheet`), apart from
-//  the view: each child's outcome, the Practising and Mastered chips, the
-//  answers to earlier practice and the note. Kept here so the defaults (Had
-//  it, Absent from attendance, Practising off) and the big-group line are
-//  tested without drawing the sheet.
+//  the view: each child's outcome, the Practice, Follow-up and Mastered
+//  chips, the follow-up work's "What to do" line, the answers to earlier
+//  practice and the note. Kept here so the defaults (Had it, Absent from
+//  attendance, Practice and Follow-up off), the rule that a child has
+//  Practice or Follow-up but not both, and the big-group line are tested
+//  without drawing the sheet.
 //
 
 import CoreData
@@ -23,8 +25,15 @@ struct UpNextEarlierPractice: Identifiable, Hashable {
 struct GivenAnswers: Equatable {
     /// child id (a student id string) → outcome.
     var outcomes: [String: LessonOutcome] = [:]
+    /// Children with Practice: one practice work item each.
     var practising: Set<String> = []
+    /// Children with Follow-up: one follow-up work item each, titled from
+    /// `followUpTitle`. Never a child in `practising` too.
+    var followUp: Set<String> = []
     var mastered: Set<String> = []
+    /// The follow-up work's "What to do" line, one for every child with
+    /// Follow-up; blank gives "Follow up: <lesson>".
+    var followUpTitle = ""
     /// `UpNextEarlierPractice.id` → answer.
     var earlierPractice: [String: PracticeAnswer] = [:]
     var note = ""
@@ -47,6 +56,7 @@ struct GivenAnswers: Equatable {
             if absentNow {
                 outcomes[child.id] = .absent
                 practising.remove(child.id)
+                followUp.remove(child.id)
                 mastered.remove(child.id)
             } else if outcomes[child.id] == .absent {
                 outcomes[child.id] = .hadIt
@@ -60,12 +70,49 @@ struct GivenAnswers: Equatable {
 
     /// Whether a child carries a chip or an answer that sets her apart in a big group.
     func isMarked(_ child: UpNextRecordChild) -> Bool {
-        practising.contains(child.id) || mastered.contains(child.id)
+        practising.contains(child.id) || followUp.contains(child.id) || mastered.contains(child.id)
             || child.earlierPractice.contains { earlierPractice[$0.id] != nil }
     }
 
     func anyoneHadIt(_ children: [UpNextRecordChild]) -> Bool {
         children.contains { outcome(of: $0).isRecorded }
+    }
+
+    // MARK: - Practice and Follow-up
+
+    /// Whether she had it with Practice (the chip counts only while she had it).
+    func hasPractice(_ child: UpNextRecordChild) -> Bool {
+        outcome(of: child).isRecorded && practising.contains(child.id)
+    }
+
+    /// Whether she had it with Follow-up.
+    func hasFollowUp(_ child: UpNextRecordChild) -> Bool {
+        outcome(of: child).isRecorded && followUp.contains(child.id)
+    }
+
+    /// Practice on or off for one child; on takes her Follow-up off.
+    mutating func setPractice(_ on: Bool, for id: String) {
+        if on {
+            practising.insert(id)
+            followUp.remove(id)
+        } else {
+            practising.remove(id)
+        }
+    }
+
+    /// Follow-up on or off for one child; on takes her Practice off.
+    mutating func setFollowUp(_ on: Bool, for id: String) {
+        if on {
+            followUp.insert(id)
+            practising.remove(id)
+        } else {
+            followUp.remove(id)
+        }
+    }
+
+    /// Whether anyone who had it has Follow-up: the sheet then asks what to do.
+    func anyoneFollowUp(_ children: [UpNextRecordChild]) -> Bool {
+        children.contains(where: hasFollowUp)
     }
 
     // MARK: - Everyone
@@ -82,13 +129,27 @@ struct GivenAnswers: Equatable {
         return !here.isEmpty && here.allSatisfy { practising.contains($0.id) }
     }
 
+    /// Practice for everyone who had it (taking their Follow-up off), or for nobody.
     mutating func setEveryonePractising(_ on: Bool, _ children: [UpNextRecordChild]) {
         for child in children where outcome(of: child).isRecorded {
-            if on { practising.insert(child.id) } else { practising.remove(child.id) }
+            setPractice(on, for: child.id)
         }
     }
 
-    /// "Everyone had it · 17 here, 1 absent".
+    func everyoneFollowUp(_ children: [UpNextRecordChild]) -> Bool {
+        let here = children.filter { outcome(of: $0).isRecorded }
+        return !here.isEmpty && here.allSatisfy { followUp.contains($0.id) }
+    }
+
+    /// Follow-up for everyone who had it (taking their Practice off), or for nobody.
+    mutating func setEveryoneFollowUp(_ on: Bool, _ children: [UpNextRecordChild]) {
+        for child in children where outcome(of: child).isRecorded {
+            setFollowUp(on, for: child.id)
+        }
+    }
+
+    /// "Everyone had it · 17 here, 1 absent", then how many have Practice
+    /// or Follow-up ("· 2 practice, 1 follow-up"), who are listed below it.
     func bigGroupLine(_ children: [UpNextRecordChild]) -> String {
         let absent = children.filter { outcome(of: $0) == .absent }.count
         let notReady = children.filter { outcome(of: $0) == .notReady }.count
@@ -97,6 +158,12 @@ struct GivenAnswers: Equatable {
         line += " · \(here) here"
         if absent > 0 { line += ", \(absent) absent" }
         if notReady > 0 { line += ", \(notReady) not ready" }
+        let practice: Int = children.filter(hasPractice).count
+        let followUp: Int = children.filter(hasFollowUp).count
+        var work: [String] = []
+        if practice > 0 { work.append("\(practice) practice") }
+        if followUp > 0 { work.append("\(followUp) follow-up") }
+        if !work.isEmpty { line += " · " + work.joined(separator: ", ") }
         return line
     }
 
@@ -111,9 +178,16 @@ struct GivenAnswers: Equatable {
         )
         for child in children {
             let outcome = outcome(of: child)
-            recording.outcomes[child.id] = outcome == .hadIt && practising.contains(child.id) ? .practising : outcome
+            recording.outcomes[child.id] = if outcome == .hadIt && practising.contains(child.id) {
+                .practising
+            } else if outcome == .hadIt && followUp.contains(child.id) {
+                .followUp
+            } else {
+                outcome
+            }
             if outcome.isRecorded, mastered.contains(child.id) { recording.mastered.insert(child.id) }
         }
+        if anyoneFollowUp(children) { recording.followUpTitle = followUpTitle.trimmed() }
         for (id, answer) in earlierPractice {
             if let objectID = practices[id] { recording.earlierPractice[objectID] = answer }
         }
