@@ -184,7 +184,12 @@ nonisolated extension CoreDataStack {
     ///   Not given, counts as, written; moved from iCloud key-value storage,
     ///   a cleared one kept with `removedAt`). Additive: one entity, one
     ///   attribute.
-    nonisolated static let currentSchemaVersion = 27
+    /// - `28` — plan "Meeting rhythm and work chart" (shared, additive):
+    ///   `Student.meetingRhythmDays`, how often the guide meets the child, in
+    ///   school days. Optional Integer 16: nil is the default for her
+    ///   (`MeetingRhythm`), 0 is Off. Due is worked out from her last held
+    ///   meeting, never stored.
+    nonisolated static let currentSchemaVersion = 28
 
     /// Store-metadata key holding the writing build's ``currentSchemaVersion``.
     nonisolated static let schemaVersionMetadataKey = "MNSchemaVersion"

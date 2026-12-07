@@ -67,6 +67,7 @@ The primary entity representing a student in the classroom.
 | `dateStarted` | Date? | When student enrolled |
 | `parentLockerID` | String? | The child's `student_id` on the school's ParentLocker site, stored once matched by name (schema 18); written only on the guide's devices |
 | `bornAfterSunset` | Bool | Born after sunset, so the child's Hebrew birthday is the next day's (schema 21; optional, default NO, a record from before it reads as false). The Hebrew date is worked out from `birthday` wherever it's shown, never stored |
+| `meetingRhythmDays` | Int16? | How often the guide meets her, in school days (schema 28; optional, shared): nil is the default (every 2 weeks, every week while she's new), 0 is Off, else 5/10/15/20. Set from her Edit form, her Meetings page and MCP `update_student meeting_rhythm`; read through `MeetingRhythm`, which works out "due" from her last finished meeting and never stores it |
 | `modifiedAt` | Date | Last modification timestamp |
 
 **Computed Properties:**
