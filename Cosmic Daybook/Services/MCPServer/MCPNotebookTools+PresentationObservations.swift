@@ -62,11 +62,14 @@ extension MCPNotebookTools {
                 continue
             }
             if argument == .mastered { parsed.masteredIDs.insert(studentID) }
+            // The child's own title, else the call's one "What to do" line for follow-up work.
+            let detail = nonEmpty(fields["follow_up_detail"]?.stringValue)
+                ?? (outcome == .followUpWork ? nonEmpty(arguments["follow_up_text"]?.stringValue) : nil)
             parsed.outcomes.append(CaptureFollowUpPersistence.Entry(
                 studentID: studentID,
                 observation: body,
                 followUp: outcome,
-                followUpDetail: fields["follow_up_detail"]?.stringValue ?? ""
+                followUpDetail: detail ?? ""
             ))
         }
         // The lesson isn't recorded for them, so a note on it would have

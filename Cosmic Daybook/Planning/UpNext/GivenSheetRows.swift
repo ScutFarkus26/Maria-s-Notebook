@@ -1,0 +1,142 @@
+//
+//  GivenSheetRows.swift
+//  Cosmic Daybook
+//
+//  The Given sheet's rows (`GivenSheet`), apart from its form so they can be
+//  drawn on their own: the Everyone row, one child's row and the follow-up
+//  work's "What to do" line. A child's row reads like the old Up next record
+//  sheet: her outcome on one line (Had it, Not ready, Absent), and when she
+//  had it, what comes next on a second: Practice or Follow-up (at most one
+//  of the two) and Mastered.
+//
+
+import SwiftUI
+
+/// "Everyone": Had it or Not ready for every child here, and Practice or
+/// Follow-up for everyone who had it.
+struct GivenEveryoneRow: View {
+    let children: [UpNextRecordChild]
+    @Binding var answers: GivenAnswers
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text("Everyone").font(.subheadline.weight(.semibold))
+                Spacer(minLength: 8)
+                ForEach([LessonOutcome.hadIt, .notReady]) { outcome in
+                    Button(outcome.title) { answers.setEveryone(outcome, children) }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .frame(minHeight: 44)
+                }
+            }
+            HStack(spacing: 8) {
+                GivenChip(title: "Practice", isOn: answers.everyonePractising(children)) {
+                    answers.setEveryonePractising(!answers.everyonePractising(children), children)
+                }
+                GivenChip(title: "Follow-up", isOn: answers.everyoneFollowUp(children)) {
+                    answers.setEveryoneFollowUp(!answers.everyoneFollowUp(children), children)
+                }
+            }
+            .disabled(!answers.anyoneHadIt(children))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("For everyone here")
+        }
+    }
+}
+
+/// One child: her outcome, then, when she had it, Practice or Follow-up and
+/// Mastered; any earlier open practice on the strand below.
+struct GivenChildRow: View {
+    let child: UpNextRecordChild
+    @Binding var answers: GivenAnswers
+
+    var body: some View {
+        let outcome = answers.outcome(of: child)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(child.name).font(.subheadline.weight(.semibold))
+            Picker(child.name, selection: Binding(
+                get: { answers.outcome(of: child) },
+                set: { answers.outcomes[child.id] = $0 }
+            )) {
+                ForEach([LessonOutcome.hadIt, .notReady, .absent]) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(minHeight: 44)
+            if outcome.isRecorded {
+                HStack(spacing: 6) {
+                    GivenChip(title: "Practice", isOn: answers.practising.contains(child.id)) {
+                        answers.setPractice(!answers.practising.contains(child.id), for: child.id)
+                    }
+                    GivenChip(title: "Follow-up", isOn: answers.followUp.contains(child.id)) {
+                        answers.setFollowUp(!answers.followUp.contains(child.id), for: child.id)
+                    }
+                    GivenChip(title: "Mastered", isOn: answers.mastered.contains(child.id)) {
+                        answers.mastered.formSymmetricDifference([child.id])
+                    }
+                }
+            } else {
+                Text(outcome == .absent
+                     ? "Absent: stays planned, first in line for it."
+                     : "Not ready: stays planned, undated.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(child.earlierPractice) { practice in
+                earlierPracticeRow(practice)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func earlierPracticeRow(_ practice: UpNextEarlierPractice) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Earlier practice: \(practice.title)")
+                .font(.caption)
+                .foregroundStyle(.orange)
+            Picker(practice.title, selection: Binding(
+                get: { answers.earlierPractice[practice.id] },
+                set: { answers.earlierPractice[practice.id] = $0 }
+            )) {
+                Text("Not now").tag(PracticeAnswer?.none)
+                ForEach(PracticeAnswer.allCases) { Text($0.title).tag(PracticeAnswer?.some($0)) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(minHeight: 44)
+        }
+    }
+}
+
+/// The follow-up work's "What to do" line, one for every child with Follow-up.
+struct GivenFollowUpField: View {
+    @Binding var title: String
+
+    var body: some View {
+        TextField("What to do (optional)", text: $title, axis: .vertical)
+            .lineLimit(1...3)
+            .frame(minHeight: 44)
+    }
+}
+
+/// A chip that turns on and off, 44 points tall, sharing the row's width
+/// with its neighbors so three fit on an iPhone.
+struct GivenChip: View {
+    let title: String
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label(title, systemImage: isOn ? "checkmark.circle.fill" : "circle")
+                .font(.caption.weight(isOn ? .semibold : .regular))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .tint(isOn ? .accentColor : .secondary)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}

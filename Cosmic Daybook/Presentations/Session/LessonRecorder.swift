@@ -8,11 +8,13 @@
 //
 //  - Each child on the plan gets one outcome (`LessonOutcome`). One with no
 //    answer is Absent when that day's attendance says so, else Had it.
-//  - Had it and Practising are recorded (`LifecycleService`); Not ready and
-//    Absent are not: they stay planned, on an undated plan of their own
-//    (`PresentationRecorder.keepOnPlan`), so they are Next up for it.
-//  - Practising is the only thing that makes a work item: one practice item,
-//    no due date, no steps, no check-in. Had it makes none.
+//  - Had it, Practising and Follow-up are recorded (`LifecycleService`); Not
+//    ready and Absent are not: they stay planned, on an undated plan of
+//    their own (`PresentationRecorder.keepOnPlan`), so they are Next up for it.
+//  - Practising and Follow-up are the only things that make a work item: one
+//    practice item ("Practice: <lesson>"), or one follow-up item titled from
+//    the sheet's "What to do" line ("Follow up: <lesson>" when blank); no due
+//    date, no steps, no check-in. Had it makes none.
 //  - Everyone who had it is ready for the next lesson in the strand, and it
 //    is queued for them undated (Next up), never dated from the year plan.
 //  - Mastered marks them through `MasteryMarking` (closes their open work on
@@ -34,7 +36,7 @@ import Foundation
 
 /// One child's answer on the Given sheet. The words are the sheet's.
 nonisolated enum LessonOutcome: String, CaseIterable, Identifiable, Sendable {
-    case hadIt, practising, notReady, absent
+    case hadIt, practising, followUp, notReady, absent
 
     var id: String { rawValue }
 
@@ -42,13 +44,14 @@ nonisolated enum LessonOutcome: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .hadIt: "Had it"
         case .practising: "Practising"
+        case .followUp: "Follow-up"
         case .notReady: "Not ready"
         case .absent: "Absent"
         }
     }
 
     /// Whether the child gets the lesson on her record.
-    var isRecorded: Bool { self == .hadIt || self == .practising }
+    var isRecorded: Bool { self == .hadIt || self == .practising || self == .followUp }
 }
 
 /// The answer to a piece of earlier practice the sheet shows.
@@ -81,6 +84,9 @@ enum LessonRecorder {
         var note = ""
         /// The practice item's title; blank gives "Practice: <lesson>".
         var practiceTitle = ""
+        /// The follow-up item's title (the sheet's "What to do"); blank gives
+        /// "Follow up: <lesson>".
+        var followUpTitle = ""
         /// Lessons the next-lesson rule steps over (Up next's "not a lesson"
         /// marks); nil reads them from the synced ledger.
         var skipping: Set<String>?
@@ -100,6 +106,7 @@ enum LessonRecorder {
     struct Receipt: Equatable {
         var recorded: [UUID] = []
         var practising: [UUID] = []
+        var followUp: [UUID] = []
         var notReady: [UUID] = []
         var absent: [UUID] = []
         var mastered: [UUID] = []
@@ -241,6 +248,7 @@ enum LessonRecorder {
         var receipt = Receipt()
         receipt.recorded = hadIt
         receipt.practising = hadIt.filter { outcome[$0] == .practising }
+        receipt.followUp = hadIt.filter { outcome[$0] == .followUp }
         receipt.notReady = planned.filter { outcome[$0] == .notReady }
         receipt.absent = planned.filter { outcome[$0] == .absent }
 
@@ -262,13 +270,10 @@ enum LessonRecorder {
         )
         assignment.needsAnotherPresentation = false
 
-        let practising = Set(receipt.practising)
-        let decisions = Dictionary(
-            hadIt.map { ($0, practising.contains($0) ? CaptureFollowUp.practice : .readyForNextLesson) },
-            uniquingKeysWith: { first, _ in first }
-        )
         let applied = try applyOutcomes(
-            assignment, lesson: lesson, decisions: decisions, practiceTitle: choices.practiceTitle,
+            assignment, lesson: lesson, decisions: decisions(hadIt, outcome: outcome),
+            practiceTitle: choices.practiceTitle,
+            followUpTitle: choices.followUpTitle,
             lessons: lessons, skipping: choices.skipping, context: context, now: now
         )
         receipt.workCreated = applied.workCount
@@ -288,5 +293,22 @@ enum LessonRecorder {
             receipt.noteSaved = true
         }
         return receipt
+    }
+
+    /// Each recorded child's decision: practice for Practising, follow-up
+    /// work for Follow-up, ready for the next lesson for Had it.
+    private static func decisions(
+        _ hadIt: [UUID], outcome: [UUID: LessonOutcome]
+    ) -> [UUID: CaptureFollowUp] {
+        Dictionary(
+            hadIt.map { id -> (UUID, CaptureFollowUp) in
+                switch outcome[id] {
+                case .practising: (id, .practice)
+                case .followUp: (id, .followUpWork)
+                default: (id, .readyForNextLesson)
+                }
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 }

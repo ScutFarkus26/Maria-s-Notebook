@@ -7,7 +7,7 @@
 //  - Given opens the one Given sheet (`GivenSheet`) on any planned lesson, in
 //    the line or not (an adolescent lesson too; Danny, 2026-12-02). Its Done
 //    records it through `LessonRecorder` (plan "Lessons essentials"): each
-//    child Had it, Practising, Not ready or Absent (pre-filled from that
+//    child Had it, Practising, Follow-up, Not ready or Absent (pre-filled from that
 //    day's attendance), Mastered, earlier practice answered, the next lesson
 //    in the strand queued undated, one save. Only children in the line's
 //    pick get ledger marks and `UpNextYearPlanFollow`.
@@ -31,6 +31,9 @@ struct UpNextRecording {
     var outcomes: [String: LessonOutcome] = [:]
     var mastered: Set<String> = []
     var earlierPractice: [NSManagedObjectID: PracticeAnswer] = [:]
+    /// The follow-up work's title (the sheet's "What to do" line); blank
+    /// gives "Follow up: <lesson>".
+    var followUpTitle = ""
     /// Saved as a quick note tagged "to fill in" (`QuickNote`), which the
     /// 3:45 end-of-day chat picks up.
     var note = ""
@@ -215,6 +218,7 @@ extension UpNextTodayModel {
     /// The sheet's answers, keyed by child id, for the planned children only.
     private static func choices(_ recording: UpNextRecording, planned: [UUID]) -> LessonRecorder.Choices {
         var choices = LessonRecorder.Choices(earlierPractice: recording.earlierPractice, note: recording.note)
+        choices.followUpTitle = recording.followUpTitle
         for id in planned {
             if let outcome = recording.outcomes[id.uuidString] { choices.outcomes[id] = outcome }
             if recording.mastered.contains(id.uuidString) { choices.mastered.insert(id) }
