@@ -15,7 +15,8 @@ struct MeetingsQueueSidebar: View {
     let totalCount: Int
     let signals: [UUID: MeetingQueueSignals]
     let draftIDs: Set<UUID>
-    let cadenceDays: Int
+    /// The queue's rules, for each child's own rhythm (`MeetingRhythm`).
+    let rules: MeetingQueueRules
     /// Rows can be dragged into a custom order (custom order, no search).
     let canReorder: Bool
     @Binding var selectedStudentID: UUID?
@@ -103,10 +104,12 @@ struct MeetingsQueueSidebar: View {
     @ViewBuilder
     private func studentRow(_ student: CDStudent, isMet: Bool) -> some View {
         let signal = student.id.flatMap { signals[$0] } ?? MeetingQueueSignals()
+        let days = student.id.map(rules.days(for:)) ?? rules.cadenceDays
         let row = MeetingQueueRow(
             student: student,
             signal: signal,
-            isLate: MeetingQueueArrangement.isLate(signal, cadenceDays: cadenceDays),
+            // Meetings off for her: never late.
+            isLate: days > 0 && MeetingQueueArrangement.isLate(signal, cadenceDays: days),
             hasDraft: student.id.map(draftIDs.contains) ?? false,
             isMet: isMet
         )

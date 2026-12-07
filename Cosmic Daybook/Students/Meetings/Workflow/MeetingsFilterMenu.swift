@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// The Meetings toolbar's one menu: which level shows, how often each child
-/// meets, which ages show, and how Up Next is ordered.
+/// The Meetings toolbar's one menu: which level shows, which ages show, and
+/// how Up Next is ordered. How often each child meets is her own rhythm, set
+/// on her page (`MeetingRhythm`).
 struct MeetingsFilterMenu: View {
-    @Binding var cadenceDays: Int
     /// The chosen level; nil shows every level.
     @Binding var level: CDStudent.Level?
     /// The levels the enrolled children are in. With only one, the menu
@@ -12,8 +12,6 @@ struct MeetingsFilterMenu: View {
     @Binding var selectedAgeRanges: Set<AgeRange>
     @Binding var orderRaw: String
     var iconOnly = false
-
-    static let cadenceChoices = [3, 5, 7, 10, 14, 21, 30]
 
     private var order: MeetingQueueOrder { MeetingQueueOrder(rawValue: orderRaw) ?? .need }
 
@@ -26,11 +24,6 @@ struct MeetingsFilterMenu: View {
                     ForEach(levels, id: \.self) { choice in
                         checkButton(choice.title, checked: level == choice) { level = choice }
                     }
-                }
-            }
-            Section("Meet Every") {
-                ForEach(Self.cadenceChoices, id: \.self) { days in
-                    checkButton("\(days) school days", checked: cadenceDays == days) { cadenceDays = days }
                 }
             }
             Section("Ages") {
@@ -59,7 +52,7 @@ struct MeetingsFilterMenu: View {
                     .labelStyle(.titleAndIcon)
             }
         }
-        .help("Level, cadence, ages and order")
+        .help("Level, ages and order")
     }
 
     // Checkmarked buttons, not an inline Picker: a String-tagged Picker inside
@@ -82,8 +75,8 @@ struct MeetingsFilterMenu: View {
         default: ages = "\(selectedAgeRanges.count) ages"
         }
         // A chosen level stands in for "All ages".
-        guard let level else { return "Every \(cadenceDays) school days · \(ages)" }
-        let parts = ["Every \(cadenceDays) school days", level.title] + (selectedAgeRanges.isEmpty ? [] : [ages])
+        guard let level else { return ages }
+        let parts = [level.title] + (selectedAgeRanges.isEmpty ? [] : [ages])
         return parts.joined(separator: " · ")
     }
 }

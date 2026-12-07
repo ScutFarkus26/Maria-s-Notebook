@@ -27,7 +27,6 @@ struct MeetingsWorkflowView: View {
     /// Queue or History (`MeetingsScreenView`); the switch is in
     /// `MeetingsWorkflowView+Screen.swift`.
     @AppStorage(UserDefaultsKeys.meetingsScreenView) var screenViewRaw: String = MeetingsScreenView.queue.rawValue
-    @AppStorage(UserDefaultsKeys.meetingsWorkflowDaysSinceThreshold) private var cadenceDays: Int = 7
     @AppStorage(Self.orderKey) private var orderRaw: String = MeetingQueueOrder.need.rawValue
     /// The level the queue shows (`CDStudent.Level`'s raw value); empty for every level.
     @AppStorage(Self.levelKey) private var levelRaw: String = ""
@@ -73,20 +72,35 @@ struct MeetingsWorkflowView: View {
         }
     }
 
-    /// "3 of 8 met · every 7 school days", led by the level when one is chosen.
+    /// "3 of 8 met on their rhythm", led by the level when one is chosen.
+    /// The queue's one cadence for everyone ("Meet Every", the key
+    /// `meetingsWorkflowDaysSinceThreshold`, kept unread) gave way to each
+    /// child's own rhythm (plan "Meeting rhythm and work chart").
     private func queueSubtitle(_ queue: MeetingQueueArrangement) -> String {
-        let counts = "\(queue.met.count) of \(queue.total) met · every \(cadenceDays) school days"
+        let counts = "\(queue.met.count) of \(queue.total) met on their rhythm"
         guard let level else { return counts }
         return "\(level.title) · \(counts)"
     }
 
     private var rules: MeetingQueueRules {
         MeetingQueueRules(
-            cadenceDays: cadenceDays,
+            cadenceDays: MeetingRhythm.defaultSchoolDays,
+            rhythms: rhythms,
             requeued: requeueStore.activeIDs(signals: queueModel.signals),
             order: order,
             customOrder: customOrder
         )
+    }
+
+    /// Each enrolled child's rhythm in school days, 0 when it is Off.
+    private var rhythms: [UUID: Int] {
+        _ = queueModel.day
+        var result: [UUID: Int] = [:]
+        for student in enrolledStudents {
+            guard let id = student.id else { continue }
+            result[id] = MeetingRhythm.days(for: student) ?? 0
+        }
+        return result
     }
 
     private func arrangement(of students: [CDStudent]) -> MeetingQueueArrangement {
@@ -175,7 +189,7 @@ struct MeetingsWorkflowView: View {
             totalCount: queue.total,
             signals: queueModel.signals,
             draftIDs: queueModel.draftIDs,
-            cadenceDays: cadenceDays,
+            rules: rules,
             canReorder: order == .custom && searchText.trimmed().isEmpty,
             selectedStudentID: $selectedStudentID,
             isAbsentExpanded: $isAbsentExpanded,
@@ -251,7 +265,6 @@ struct MeetingsWorkflowView: View {
         if screenView == .queue {
             ToolbarItem(placement: .primaryAction) {
                 MeetingsFilterMenu(
-                    cadenceDays: $cadenceDays,
                     level: Binding(get: { level }, set: { levelRaw = $0?.rawValue ?? "" }),
                     levels: enrolledLevels,
                     selectedAgeRanges: $selectedAgeRanges,
