@@ -285,12 +285,15 @@ struct WorksAgendaView: View {
         #endif
     }
 
-    /// The half's live list over the Scheduled calendar, or its History,
-    /// which fills the workspace (`WorksAgendaView+History.swift`).
+    /// The half's live list over the Scheduled calendar, or its History or
+    /// the Work half's chart, which fill the workspace
+    /// (`WorksAgendaView+History.swift`, `WorksAgendaView+Chart.swift`).
     @ViewBuilder
     private var workspaceBody: some View {
         if showsHistory {
             workspaceHistory
+        } else if showsChart {
+            workChart
         } else {
             workspaceSplit
         }
@@ -345,8 +348,9 @@ struct WorksAgendaView: View {
     var searchPrompt: String { workspaceList.searchPrompt(in: workspaceKind) }
 
     /// True when the work grid is on screen, and so its sort, kind chips and
-    /// print/export controls apply. Not under History, which is a list.
-    var showsWorkGrid: Bool { workspaceKind == .work && !showsHistory }
+    /// print/export controls apply. Not under History, which is a list, or
+    /// the chart, which prints itself.
+    var showsWorkGrid: Bool { workspaceKind == .work && workspaceList == .open }
 }
 
 // The `#Preview` closure is expanded and type-checked in every compiler job
