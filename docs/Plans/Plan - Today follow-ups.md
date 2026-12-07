@@ -1,6 +1,6 @@
 # Today follow-ups
 
-> **Done 2026-12-07** (cc98b76c7). On main after build 055 was cut, so not in 055 or Assistant 039.
+> **Done 2026-12-07** (cc98b76c7). On main after TestFlight 056 and Assistant 039 were made (from 1ad90f2ec), so in neither.
 > In short: Today loses the "N children need a lesson" card, and Up next runs in the Sample Class with marks of its own that never reach My Class.
 
 
