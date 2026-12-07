@@ -1,7 +1,8 @@
+# Today follow-ups
+
 > **Working on it.** Branch `today-followups`, not merged.
 > In short: Today loses the "N children need a lesson" card, and Up next runs in the Sample Class with marks of its own that never reach My Class.
 
-# Today follow-ups
 
 Danny's answers to the open questions in [Plan - One lesson list on Today](<Plan - One lesson list on Today.md>), 2026-12-06:
 
