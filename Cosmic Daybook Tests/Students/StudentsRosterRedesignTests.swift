@@ -75,7 +75,8 @@ struct StudentsRosterRedesignTests {
         #expect(RosterSignalText.work(0) == "—")
         #expect(RosterSignalText.work(2) == "2 open")
         #expect(RosterSignalText.overdueLegend
-            == "means overdue: no lesson in 5+ school days, or no observation in 3+ weeks.")
+            == "means overdue: no lesson in 5+ school days, no observation in 3+ weeks, "
+            + "or a meeting past her rhythm.")
     }
 
     @Test("Up next says when: today, tomorrow, a weekday this week, a date further out, or a missed plan")

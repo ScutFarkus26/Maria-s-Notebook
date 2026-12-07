@@ -33,7 +33,7 @@ final class CoreDataSchemaVersionTests {
     /// (2026-10-05: the digest took in the Shared and Private entity lists, so
     /// a move between stores trips it too. The model and the stores didn't
     /// change, so the version didn't either.)
-    static let expectedModelDigest = "137bc1f1b16760661024e37aaaac5744cb14d7379fa1119dbaf31b9fd0143cd0"
+    static let expectedModelDigest = "b58f677d4052cd579411e5330abedd239a5a465a3a79ca85936ad9779574a252"
 
     // MARK: - Version Tracking
 

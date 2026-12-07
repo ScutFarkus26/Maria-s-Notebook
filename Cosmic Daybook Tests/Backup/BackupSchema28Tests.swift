@@ -16,6 +16,7 @@ struct BackupSchema28Tests {
     let threeWeeksID = UUID()
     let standardID = UUID()
 
+    @discardableResult
     private func child(_ id: UUID, rhythm: Int?, into context: NSManagedObjectContext) -> NSManagedObject {
         var values: [String: Any] = ["id": id, "firstName": "Child", "lastName": id.uuidString.prefix(4).description]
         if let rhythm { values["meetingRhythmDays"] = NSNumber(value: rhythm) }
