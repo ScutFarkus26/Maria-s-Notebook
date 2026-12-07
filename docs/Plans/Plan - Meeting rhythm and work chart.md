@@ -59,8 +59,8 @@ Decisions:
 - [x] 7. `student_record` and `update_student`
 - [x] 8. Given sheet: Practice / Follow-up / What to do, recorder and `record_presentation`
 - [x] 9. Work chart in Lessons & Work › Work (Chart, beside Open and History), with print and share
-- [ ] 10. Whole notebook suite and Assistant suite, iOS + Mac builds with no warnings
-- [ ] 11. Pictures (light and dark) in docs/Pictures, user manual, docs, push, report
+- [x] 10. Whole notebook suite and Assistant suite, iOS + Mac builds with no warnings
+- [x] 11. Pictures (light and dark) in docs/Pictures, user manual, docs, push, report
 
 ## Not checked on screen
 
