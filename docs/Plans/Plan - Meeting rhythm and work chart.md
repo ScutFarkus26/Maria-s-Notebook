@@ -57,8 +57,8 @@ Decisions:
 - [x] 5. Roster "Met" column and row line
 - [x] 6. Today's "Due for a meeting" line
 - [x] 7. `student_record` and `update_student`
-- [ ] 8. Given sheet: Practice / Follow-up / What to do, recorder and `record_presentation`
-- [ ] 9. Work chart in Children Working, with print and share
+- [x] 8. Given sheet: Practice / Follow-up / What to do, recorder and `record_presentation`
+- [x] 9. Work chart in Lessons & Work › Work (Chart, beside Open and History), with print and share
 - [ ] 10. Whole notebook suite and Assistant suite, iOS + Mac builds with no warnings
 - [ ] 11. Pictures (light and dark) in docs/Pictures, user manual, docs, push, report
 

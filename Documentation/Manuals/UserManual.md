@@ -133,7 +133,7 @@ Presentations you've scheduled for today, every one once: the lessons Up next pi
 
 If a child still has practice open from an earlier lesson in the same sequence, her line says **Check first: Bead Addition practice** (on a compact row, an orange dot). It is a heads-up, not a block: you can give the lesson anyway.
 
-**Given.** Tap **Given** (or choose **Given…** from a row's menu) and say what each child needs next: Practice, Follow-up, Nothing or Not ready. A child marked absent today is shown as **Absent, stays planned**: she is not recorded and the lesson stays planned for her. Add a note if you like and tap **Done**. The note is kept as an ordinary note linked to the lesson and to each child who had it, and it carries the tag **to fill in**, so you can find it later and write the full observation. On a lesson already given, the row's menu has **Quick Note…**. On the Mac you can also choose **File ▸ Quick Note on the Lesson** (⌃⌘J) from anywhere in the app: a small Quick Note window floats above your other windows for the lesson you just gave (or, if you haven't given one, the first lesson planned today). On iPad and iPhone the form is a sheet. When you replace the words of a quick note with a full observation, the **to fill in** tag drops off by itself.
+**Given.** Tap **Given** (or choose **Given…** from a row's menu). Every child starts as **Had it**; change her to **Not ready** if the lesson didn't land (she stays planned, undated) or **Absent** (she stays planned, first in line for it). A child who had it can also get **Practice** or **Follow-up** (one or the other) and **Mastered**. The **Everyone** row sets Had it, Not ready, Practice or Follow-up for every child at once; then tap only the children who differ. Practice and Follow-up each make one work item for that child. When anyone is on Follow-up, a **What to do** line appears: what you write there becomes the follow-up work's title (left empty, it is called **Follow up: <lesson>**). A child marked absent today is shown as **Absent, stays planned**: she is not recorded and the lesson stays planned for her. Add a note if you like and tap **Done**. The note is kept as an ordinary note linked to the lesson and to each child who had it, and it carries the tag **to fill in**, so you can find it later and write the full observation. On a lesson already given, the row's menu has **Quick Note…**. On the Mac you can also choose **File ▸ Quick Note on the Lesson** (⌃⌘J) from anywhere in the app: a small Quick Note window floats above your other windows for the lesson you just gave (or, if you haven't given one, the first lesson planned today). On iPad and iPhone the form is a sheet. When you replace the words of a quick note with a full observation, the **to fill in** tag drops off by itself.
 
 ### Meetings
 
@@ -289,9 +289,19 @@ If you choose the Story format, you can create branching lessons: a parent story
 | Needs Attention | Open presentation follow-ups and work that is due, overdue, ready for review, or has gone too long without a check-in |
 | Upcoming | Presentations that are ready or scheduled, plus children who may need a lesson |
 | Children Working | All active child work, with search, work-type filters, sorting, scheduling, and completion actions |
+| Work chart | One row per child with her open practice and follow-up work by area. In the work half, choose **Chart** beside **Open** and **History** |
 | History | Recorded presentations and completed child work. Each half (presentations and work) has its own **History** choice; finished work is under History |
 
 On Mac, choose these views from the segmented control in the toolbar. On iPhone, choose them from the **Lessons & Work** view menu. Search follows the selected view.
+
+## The Work Chart
+
+In the work half of **Lessons & Work**, choose **Chart** (beside **Open** and **History**). Each enrolled child gets one row, with her open work in four columns: **Math & Geometry**, **Language**, **Cultural** and **Other**. Practice and follow-up are told apart by a symbol and a word, and **Oldest** shows how many days her oldest open item has waited. A child with nothing open says **Nothing open**.
+
+- **Tap an item** to say how it is going: **Still going**, **Done**, or **Mastered** (when the work comes from a lesson).
+- **Level** shows everyone, Upper Elementary or Adolescent.
+- **Search** finds a child by name.
+- **Print** and **Share** make a page of the chart, ten children to a page, to post on the wall or send.
 
 ## Shared Agenda
 
