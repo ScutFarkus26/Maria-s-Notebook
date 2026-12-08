@@ -4,6 +4,7 @@
 // panel the album page also uses), or straight in the teaching view on an
 // iPhone (`LessonTeachingView`); pages that aren't a PDF open the old way.
 
+import CoreData
 import SwiftUI
 
 extension TodayView {
@@ -17,8 +18,16 @@ extension TodayView {
         switch LessonPagesRoute.decide(isPDF: isPDF, isCompactWidth: isIPhoneCompact) {
         case .openOutside: LessonPlanDocument.open(for: lesson)
         case .panel: todayPanel = .lessonPages(presentationID: id)
-        case .teaching: teachingID = id
+        case .teaching: showTeaching(id)
         }
+    }
+
+    /// Shows lesson `id` in the teaching view, remembering Today's order as
+    /// it stands for Next lesson (`LessonPagesNext.stops`).
+    func showTeaching(_ id: UUID) {
+        let now = pagesStops.map(\.id)
+        if now.contains(id) || teachingOrder.isEmpty { teachingOrder = now }
+        teachingID = id
     }
 
     /// A lesson row's Album page (a lesson with no pages).
@@ -34,8 +43,8 @@ extension TodayView {
 
     // MARK: - What the views show
 
-    /// Today's lesson with this presentation id, as the pages views show it;
-    /// nil when it has left today.
+    /// Today's lesson with this presentation id, as the pages views show it
+    /// (given ones too: they move to Done Today); nil when it has left today.
     func pagesItem(for id: UUID) -> LessonPagesItem? {
         guard let sl = agendaLesson(withID: id) else { return nil }
         let lesson = lessonForPresentation(sl)
@@ -66,11 +75,12 @@ extension TodayView {
         }
     }
 
+    /// Today's lesson by id: on the list, or given today (Done Today).
     private func agendaLesson(withID id: UUID) -> CDLessonAssignment? {
         for item in viewModel.agendaItems {
             if case .lesson(let sl) = item, sl.id == id { return sl }
         }
-        return nil
+        return viewModel.todaysLessons.first { $0.id == id && !$0.isDeleted }
     }
 
     // MARK: - The side panel
@@ -85,7 +95,7 @@ extension TodayView {
         case .lessonPages(let id):
             LessonPagesPanel(
                 item: pagesItem(for: id),
-                onFullScreen: { teachingID = id },
+                onFullScreen: { showTeaching(id) },
                 onClose: { todayPanel = nil }
             )
             .inspectorColumnWidth(min: 360, ideal: 520, max: 900)
@@ -132,7 +142,8 @@ extension TodayView {
     @ViewBuilder
     private var teachingContent: some View {
         if let id = teachingID {
-            let nextID = LessonPagesNext.next(after: id, in: pagesStops)
+            let order = LessonPagesNext.stops(remembered: teachingOrder, now: pagesStops)
+            let nextID = LessonPagesNext.next(after: id, in: order)
             LessonTeachingView(
                 item: pagesItem(for: id),
                 next: nextID.flatMap { pagesItem(for: $0) },
@@ -144,7 +155,7 @@ extension TodayView {
                     viewModel.reload()
                     if let line { toast(line) }
                 },
-                onNext: { teachingID = $0 },
+                onNext: { showTeaching($0) },
                 onClose: { closeTeaching() }
             )
         }
@@ -153,9 +164,10 @@ extension TodayView {
     /// Back to Today. Pages open beside the day follow the lesson the
     /// teaching view ended on.
     private func closeTeaching() {
-        if let id = teachingID, todayPanel?.lessonPagesID != nil {
-            todayPanel = .lessonPages(presentationID: id)
+        if let id = teachingID {
+            todayPanel = TodayPanel.afterTeaching(todayPanel, endedOn: id)
         }
         teachingID = nil
+        teachingOrder = []
     }
 }

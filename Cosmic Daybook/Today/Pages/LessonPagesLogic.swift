@@ -44,6 +44,19 @@ enum LessonPagesNext {
         }
         return order[order.index(after: index)...].first { !$0.isRecorded }?.id
     }
+
+    /// The order Next lesson reads: the lessons as they stood when the
+    /// teaching view came to this one (`remembered`), each recorded or not as
+    /// Today has it now, then any lesson added since. A lesson given leaves
+    /// Today's list (it moves to Done Today), so without the remembered order
+    /// Next lesson would lose its place the moment Given saves. One no longer
+    /// on the list counts as recorded.
+    static func stops(remembered: [UUID], now: [LessonPagesStop]) -> [LessonPagesStop] {
+        let current = Dictionary(now.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let kept = remembered.map { current[$0] ?? LessonPagesStop(id: $0, isRecorded: true) }
+        let known = Set(remembered)
+        return kept + now.filter { !known.contains($0.id) }
+    }
 }
 
 /// What Today's side panel holds besides a to-do: one lesson's album page or
@@ -65,6 +78,14 @@ enum TodayPanel: Equatable {
         case todo
         case albumPage(AlbumPanelPage)
         case lessonPages(presentationID: UUID)
+    }
+
+    /// The panel once the teaching view closes on lesson `id`: pages open
+    /// beside the day follow the lesson it ended on; an album page, or no
+    /// panel, stays as it was.
+    static func afterTeaching(_ panel: TodayPanel?, endedOn id: UUID) -> TodayPanel? {
+        guard panel?.lessonPagesID != nil else { return panel }
+        return .lessonPages(presentationID: id)
     }
 
     static func shown(todoOpen: Bool, panel: TodayPanel?) -> Shown? {

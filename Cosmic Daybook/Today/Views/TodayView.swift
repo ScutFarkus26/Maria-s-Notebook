@@ -81,6 +81,7 @@ struct TodayView: View {
     @State var todayPanel: TodayPanel?
     /// The lesson whose pages fill the teaching view (`LessonTeachingView`).
     @State var teachingID: UUID?
+    @State var teachingOrder: [UUID] = [] // for Next lesson (`LessonPagesNext.stops`)
 
     // MARK: - Done Today / Day Cards State
     @AppStorage(UserDefaultsKeys.todayDoneTodayExpanded) var isDoneTodayExpanded: Bool = false

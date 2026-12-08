@@ -25,6 +25,8 @@ Danny asked (2026-12-08) for a fast way to open a lesson's write-up while giving
 - **Mac teaching view is a large sheet, not a window.** Given and Next lesson read Today's own view model (the order, who's absent, Up next's Given model) and the Given sheet must present over it. A separate window would need its own copy of that state and the right store (the Sample Class or the real notebook), which is where a window could go wrong. The brief allowed the sheet.
 - **The Given sheet in the teaching view** is hosted by the teaching view itself: Today's sheet can't present while the cover is up. It is the same `GivenSheet` with the same model and reload.
 - **Next lesson** is the first lesson after the current one in Today's agenda order that isn't recorded yet. Nothing after it: no Next button (it doesn't wrap round to skipped ones).
+- **Next lesson keeps its place after Given.** A given lesson leaves Today's list for Done Today, so the teaching view remembers the order it came in with (`LessonPagesNext.stops`); the pages views find a given lesson in `todaysLessons`.
+- **Other files** all open the old way, other PDFs included. Leaving Today and coming back starts the pages again at page 1.
 - **Routing** (`LessonPagesRoute`): not a PDF → the old open; a PDF in compact width → teaching view; otherwise → the panel. Done Today's pages button and the presentation sheet keep the old open.
 - No schema change, no backup change, no new MCP tool.
 
@@ -39,7 +41,7 @@ Quick Look (iPad) and Preview (Mac) stop being the way a lesson's PDF pages open
 - [x] File holder (`LessonPagesFile`) and PDF view (`LessonPagesBody`)
 - [x] A: the panel in Today's inspector (`LessonPagesPanel`, `TodayView+Pages.swift`), row tint, Other files
 - [x] B: teaching view (`LessonTeachingView`), Given, Next lesson
-- [x] New tests pass (`LessonPagesLogicTests`, 13); iOS and Mac compile; branch pushed
+- [x] New tests pass (`LessonPagesLogicTests`, 16); iOS and Mac compile; branch pushed
 - [ ] Merge, full suite and both platform builds (the shared release pass)
 
-Not checked on a device yet: the panel and the teaching view with real remade pages.
+Not checked on a device yet: the panel and the teaching view with real remade pages ([to do](tide://box/Areas/App%20Development/Cosmic%20Daybook/To%20do.md?text=After%20the%20lesson%20pages%20branch%20is%20installed%2C%20try%20Open%20pages%20on%20Today%3A%20the%20pages%20beside%20the%20day%20on%20the%20iPad%20and%20Mac%2C%20Full%20screen%20with%20Given%20and%20Next%20lesson%2C%20and%20the%20iPhone)).

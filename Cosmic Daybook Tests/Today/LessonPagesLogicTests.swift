@@ -69,7 +69,45 @@ struct LessonPagesLogicTests {
         #expect(LessonPagesNext.next(after: UUID(), in: []) == nil)
     }
 
+    @Test("After Given, Next lesson keeps its place in the order remembered")
+    func nextAfterGiven() {
+        // The teaching view came to `second` with four lessons on the list;
+        // Given moved `second` to Done Today, and `first` was skipped.
+        let remembered = [first, second, third, fourth]
+        let now = [
+            LessonPagesStop(id: first, isRecorded: false),
+            LessonPagesStop(id: third, isRecorded: false),
+            LessonPagesStop(id: fourth, isRecorded: false)
+        ]
+        let order = LessonPagesNext.stops(remembered: remembered, now: now)
+        #expect(order.map(\.id) == remembered)
+        #expect(order[1].isRecorded)
+        #expect(LessonPagesNext.next(after: second, in: order) == third)
+        // Without the remembered order it would go back to the skipped one.
+        #expect(LessonPagesNext.next(after: second, in: now) == first)
+    }
+
+    @Test("A lesson added since comes after the remembered ones")
+    func stopsAddNewLessons() {
+        let added = UUID()
+        let order = LessonPagesNext.stops(
+            remembered: [first, second],
+            now: [LessonPagesStop(id: second, isRecorded: false), LessonPagesStop(id: added, isRecorded: false)]
+        )
+        #expect(order.map(\.id) == [first, second, added])
+        #expect(order[0].isRecorded)
+        #expect(LessonPagesNext.stops(remembered: [], now: []).isEmpty)
+    }
+
     // MARK: - The side panel
+
+    @Test("Closing the teaching view: open pages follow the lesson it ended on")
+    func panelAfterTeaching() {
+        #expect(TodayPanel.afterTeaching(.lessonPages(presentationID: first), endedOn: third)
+            == .lessonPages(presentationID: third))
+        #expect(TodayPanel.afterTeaching(.albumPage(page), endedOn: third) == .albumPage(page))
+        #expect(TodayPanel.afterTeaching(nil, endedOn: third) == nil)
+    }
 
     private let page = AlbumPanelPage(albumID: "Geometry.pdf", pageIndex: 147, lessonTitle: "Area of a Circle")
 
