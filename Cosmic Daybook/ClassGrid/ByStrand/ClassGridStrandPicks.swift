@@ -84,7 +84,9 @@ enum ClassGridStrandPicks {
         records.setStrands([UpNextStrand(area: area, sequence: strand)], subject: subject, for: child)
         guard context.safeSave() else { return "Couldn't change \(name)'s strand. Try again." }
         let today = AppCalendar.startOfDay(Date())
-        if ledger.written(on: today) != nil { ledger.requestTopUp(on: today) }
+        // `records`, not `ledger`: in the Sample Class the top-up goes to its own
+        // ledger, never My Class's.
+        if records.written(on: today) != nil { records.requestTopUp(on: today) }
         return "\(name) now follows \(strand) in \(subject.title)."
     }
 }

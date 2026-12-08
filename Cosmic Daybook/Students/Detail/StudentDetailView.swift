@@ -148,6 +148,8 @@ struct StudentDetailView: View {
     private func markNotReady() {
         guard let studentID = student.id, let next = summary.upNext, next.isTodaysPick else { return }
         let line = UpNextTodayModel()
+        // The Sample Class's own line, as on its Today (picks on every device).
+        if UpNextLedger.isSampleClass(viewContext) { line.useSampleClass() }
         line.refresh(context: viewContext)
         let card = line.cards.first { card in
             UUID(uuidString: card.pick.lessonID) == next.lessonID

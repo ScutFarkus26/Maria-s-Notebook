@@ -181,6 +181,27 @@ struct ClassGridStrandsTests {
         #expect(rows.contains("Ava U: 1 2/3 · 2 0/2* — Up next: Angles, next Angle 1"), "\(output)")
     }
 
+    @Test("A strand pick in the Sample Class asks the Sample Class for a top-up, never My Class")
+    func samplePickTopUpStaysApart() throws {
+        let notebook = try makeNotebook()
+        let avaID = try #require(notebook.ava.id)
+        let suite = UpNextLedger.sampleClassSuiteName
+        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+        notebook.context.persistentStoreCoordinator?.name = CoreDataStack.sampleClassroomCoordinatorName
+        let today = AppCalendar.startOfDay(Date())
+        let myClass = UpNextLedger.inMemory()
+        myClass.setWritten([], on: today)
+        UpNextLedger.sampleClass.setWritten([], on: today)
+
+        let message = ClassGridStrandPicks.pick(
+            strand: "Angles", area: "Geometry", for: avaID, name: "Ava", in: notebook.context, ledger: myClass
+        )
+        #expect(message == "Ava now follows Angles in Geometry.")
+        #expect(!myClass.topUpRequested(on: today), "My Class is never asked from the Sample Class")
+        #expect(UpNextLedger.sampleClass.topUpRequested(on: today))
+    }
+
     @Test("History fills Geography or Biology; an area Up next doesn't plan has no subject")
     func historySubject() throws {
         #expect(ClassGridStrandPicks.subjects(forArea: "History") == [.geography, .biology])
