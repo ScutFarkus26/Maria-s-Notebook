@@ -32,7 +32,7 @@ Danny asked (2026-12-08) for a fast way to open a lesson's write-up while giving
 
 ## Possible cut (standing rule)
 
-Quick Look (iPad) and Preview (Mac) stop being the way a lesson's PDF pages open from Today. They stay for non-PDF pages and Other files, and Open in Preview stays in the Mac menu, so nothing is removed outright. Danny decides whether Today's row … menu still needs Print Pages… now that the panel has Print.
+Quick Look (iPad) and Preview (Mac) stop being the way a lesson's PDF pages open from Today. They stay for non-PDF pages and Other files, and Open in Preview stays in the Mac menu, so nothing is removed outright. Print Pages… is taken out of Today's row … menu and context menu (a follow-up on this branch, 2026-12-08), since the panel and the teaching view have Print. Print tomorrow's pages stays.
 
 ## Progress
 

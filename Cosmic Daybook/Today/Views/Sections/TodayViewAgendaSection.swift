@@ -247,11 +247,6 @@ extension TodayView {
         actions.append(LessonRowAction(title: "Add Note About This Lesson", systemImage: "square.and.pencil") {
             quickNoteAboutLesson(sl)
         })
-        if viewModel.lessonIDsWithPlan.contains(sl.resolvedLessonID) {
-            actions.append(LessonRowAction(title: "Print Pages…", systemImage: "printer") {
-                printLessonPages(for: sl)
-            })
-        }
         return actions
     }
 
