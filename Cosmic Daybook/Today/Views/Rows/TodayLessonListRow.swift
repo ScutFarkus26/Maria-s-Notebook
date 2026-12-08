@@ -263,21 +263,49 @@ struct LessonListRow: View {
     static let tapSide: CGFloat = 28
     #endif
 
+    /// One line when the title fits whole beside the buttons; on a narrow
+    /// row (a small iPhone, large text) the title takes the row's width and
+    /// the buttons move to a line of their own underneath, so a name never
+    /// breaks mid-word and Given is never cut short.
     private var compactBody: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        ViewThatFits(in: .horizontal) {
+            compactLayout(stacked: false)
+            compactLayout(stacked: true)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(accessibilityLabelText)
+        .accessibilityHint("Views lesson details")
+    }
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The time or half, in its column.
+    private var compactLead: some View {
+        ZStack(alignment: .leading) {
+            // Holds the column's width on a row with neither a time nor a half.
+            Color.clear.frame(width: Self.timeColumn, height: 1)
+            if startTime != nil {
+                timeText(AppTheme.ScaledFont.captionSemibold)
+            } else {
+                halfText
+            }
+        }
+    }
+
+    private func compactLayout(stacked: Bool) -> some View {
+        // With accessibility text sizes a stacked row puts the time on a line
+        // of its own and gives the title the row's whole width.
+        let timeAbove = stacked && dynamicTypeSize.isAccessibilitySize
+        let indent = timeAbove ? 0 : Self.timeColumn + 10
+        return VStack(alignment: .leading, spacing: 3) {
+            if timeAbove, startTime != nil || upNext?.halfTag != nil {
+                if startTime != nil { timeText(AppTheme.ScaledFont.captionSemibold) } else { halfText }
+            }
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                ZStack(alignment: .leading) {
-                    // Holds the column's width on a row with neither a time nor a half.
-                    Color.clear.frame(width: Self.timeColumn, height: 1)
-                    if startTime != nil {
-                        timeText(AppTheme.ScaledFont.captionSemibold)
-                    } else {
-                        halfText
-                    }
-                }
+                if !timeAbove { compactLead }
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     titleText(AppTheme.ScaledFont.calloutSemibold)
-                        .lineLimit(2)
+                        .lineLimit(stacked ? 3 : 2)
                     if hasSomethingToCheck, !isPresented {
                         Circle()
                             .fill(.orange)
@@ -285,18 +313,11 @@ struct LessonListRow: View {
                             .help("A child has work to check first")
                     }
                 }
-                Spacer(minLength: 8)
-                trailingStatus
-                planButton
-                if let onGiven, !isPresented {
-                    Button("Given", action: onGiven)
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .frame(minHeight: Self.tapSide)
-                        .help("Record this lesson as given")
-                        .accessibilityLabel("Given: \(lessonName)")
+                if !stacked {
+                    Spacer(minLength: 8)
+                    trailingStatus
+                    compactButtons
                 }
-                moreMenu
             }
             if upNext?.subject != nil || upNext?.strandPosition != nil || !children.isEmpty {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -308,12 +329,47 @@ struct LessonListRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
-                .padding(.leading, Self.timeColumn + 10)
+                // Asks for no width of its own, so long names never push the
+                // row into its stacked form: only the title and buttons do.
+                .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, indent)
+            }
+            if stacked {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        trailingStatus
+                        Spacer(minLength: 8)
+                        compactButtons
+                    }
+                    VStack(alignment: .trailing, spacing: 0) {
+                        trailingStatus
+                        HStack(spacing: 8) { compactButtons }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    // Very large text: the buttons wrap onto as many lines as they need.
+                    VStack(alignment: .leading, spacing: 4) {
+                        trailingStatus
+                        FlowLayout(spacing: 8) { compactButtons }
+                    }
+                }
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(accessibilityLabelText)
-        .accessibilityHint("Views lesson details")
+    }
+
+    /// The pages button, Given (on a lesson not yet given) and the … menu.
+    @ViewBuilder
+    private var compactButtons: some View {
+        planButton
+        if let onGiven, !isPresented {
+            Button("Given", action: onGiven)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .fixedSize()
+                .frame(minHeight: Self.tapSide)
+                .help("Record this lesson as given")
+                .accessibilityLabel("Given: \(lessonName)")
+        }
+        moreMenu
     }
 
     /// "Lines · 3 of 7 · ": the strand place ahead of the names on a compact

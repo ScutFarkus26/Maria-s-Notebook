@@ -31,6 +31,65 @@ struct TodayOneListPictureTests {
         #expect((LessonTimePictures.png(plain, scheme: .light, width: 375)?.count ?? 0) > 1_000)
     }
 
+    @Test("Pictures: compact rows on the narrowest iPhone, with large text, and on iPad")
+    func compactRowsNarrowAndLarge() throws {
+        let cases: [(String, CGFloat, DynamicTypeSize)] = [
+            ("compact-rows-se", 335, .large),
+            ("compact-rows-narrow", 300, .large),
+            ("compact-rows-large-text", 335, .accessibility2),
+            ("compact-rows-xxxl", 362, .xxxLarge),
+            ("compact-rows-ipad", 700, .large)
+        ]
+        for (name, width, size) in cases {
+            let png = try LessonTimePictures.save(
+                Self.compactList.environment(\.dynamicTypeSize, size), named: name, scheme: .light, width: width
+            )
+            #expect((png?.count ?? 0) > 1_000)
+        }
+    }
+
+    /// Compact rows with long names, a time, a half and none: the rows that
+    /// squeezed on a narrow iPhone ("Frac-tions 2", "Gi…").
+    static var compactList: some View {
+        let maya = chip("Maya S"), ora = chip("Ora K"), leah = chip("Leah B"), ava = chip("Ava R")
+        return VStack(alignment: .leading, spacing: 0) {
+            LessonListRow(
+                lessonName: "The Article", startTime: LessonClockTime(hour: 10, minute: 0),
+                children: [leah, ava], hereText: "2 of 2 here", isPresented: false,
+                trailingAccessorySystemName: "doc.richtext", onTrailingAccessoryTap: {},
+                form: .compact, upNext: LessonRowUpNext(subject: .language, strandPosition: "Grammar · 2 of 3"),
+                onGiven: {}, menuActions: menu
+            )
+            .padding(.vertical, 8)
+            Divider()
+            LessonListRow(
+                lessonName: "Fractions 2", children: [maya], hereText: "1 of 1 here", isPresented: false,
+                trailingAccessorySystemName: "doc.richtext", onTrailingAccessoryTap: {},
+                form: .compact, upNext: LessonRowUpNext(subject: .math, halfTag: "PM"),
+                checkFirst: [maya.id: "Check first: Fractions 1 practice"], onGiven: {}, menuActions: menu
+            )
+            .padding(.vertical, 8)
+            Divider()
+            LessonListRow(
+                lessonName: "Nomenclature of the Parts of a Straight Line",
+                startTime: LessonClockTime(hour: 13, minute: 30),
+                children: [ora, maya, chip("Noah K", absent: true)], hereText: "2 of 3 here", isPresented: false,
+                trailingAccessorySystemName: "doc.richtext", onTrailingAccessoryTap: {},
+                form: .compact, upNext: LessonRowUpNext(subject: .geometry, strandPosition: "Lines · 2 of 7"),
+                onGiven: {}, menuActions: menu
+            )
+            .padding(.vertical, 8)
+            Divider()
+            LessonListRow(
+                lessonName: "Timeline of Life", children: [chip("Zoe R")], isPresented: true,
+                form: .compact, upNext: LessonRowUpNext(subject: .biology), menuActions: [menu[0]]
+            )
+            .padding(.vertical, 8)
+        }
+        .padding(.horizontal, 20)
+        .environment(\.lessonRowMenuDrawnAsLabel, true)
+    }
+
     static func chip(_ name: String, absent: Bool = false) -> TodayStudentChips.Chip {
         .init(id: UUID(), name: name, isAbsent: absent)
     }
