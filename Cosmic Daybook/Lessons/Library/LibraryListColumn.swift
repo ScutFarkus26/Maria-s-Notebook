@@ -72,7 +72,7 @@ struct LibraryListColumn: View {
             if let searchResults {
                 ForEach(searchResults, id: \.objectID) { lesson in
                     LibrarySearchRow(lesson: lesson)
-                        .tag(lesson.id)
+                        .lessonTag(lesson.id)
                         .contextMenu { rowMenu(lesson) }
                 }
             } else {
@@ -102,7 +102,7 @@ struct LibraryListColumn: View {
             Section {
                 ForEach(group.entries) { entry in
                     LibraryUpNextRow(entry: entry)
-                        .tag(entry.row.lessonID)
+                        .lessonTag(entry.row.lessonID)
                         .contextMenu { rowMenu(entry.row.lesson) }
                 }
             } header: {
@@ -120,7 +120,7 @@ struct LibraryListColumn: View {
                 Section {
                     ForEach(content.notes) { row in
                         LibraryLessonRow(row: row)
-                            .tag(row.lessonID)
+                            .lessonTag(row.lessonID)
                             .listRowBackground(Color.brown.opacity(0.08))
                             .contextMenu { rowMenu(row.lesson) }
                     }
@@ -136,7 +136,7 @@ struct LibraryListColumn: View {
                 Section {
                     ForEach(band.rows) { row in
                         LibraryLessonRow(row: row, isWholeClass: content.isWholeClass)
-                            .tag(row.lessonID)
+                            .lessonTag(row.lessonID)
                             .contextMenu { rowMenu(row.lesson) }
                     }
                     .onMove { offsets, destination in move(offsets, to: destination, in: band.rows) }
@@ -185,6 +185,21 @@ struct LibraryListColumn: View {
         case .noPages: return "Every lesson up next this week has pages."
         case nil: return "Pick an album's strand on the left."
         default: return "This strand has no lessons yet."
+        }
+    }
+}
+
+private extension View {
+    /// The row's tag for the list's selection. It must be a plain UUID:
+    /// List(selection: Binding<UUID?>) only matches tags of exactly UUID, so
+    /// tagging with the optional `lesson.id` made every row silently
+    /// unselectable (clicking a lesson left "No Lesson Open").
+    @ViewBuilder
+    func lessonTag(_ id: UUID?) -> some View {
+        if let id {
+            tag(id)
+        } else {
+            selectionDisabled()
         }
     }
 }
