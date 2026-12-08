@@ -34,11 +34,12 @@ Quick Look (iPad) and Preview (Mac) stop being the way a lesson's PDF pages open
 
 ## Progress
 
-- [ ] Plan
-- [ ] Logic: route, next lesson, panel state (`Today/Pages/`), with tests
-- [ ] File holder and PDF view
-- [ ] A: the panel in Today's inspector, row selection, Other files
-- [ ] B: teaching view, Given, Next lesson
-- [ ] New tests pass; iOS and Mac compile; branch pushed
+- [x] Plan
+- [x] Logic: route, next lesson, panel state (`Today/Pages/LessonPagesLogic.swift`), with tests
+- [x] File holder (`LessonPagesFile`) and PDF view (`LessonPagesBody`)
+- [x] A: the panel in Today's inspector (`LessonPagesPanel`, `TodayView+Pages.swift`), row tint, Other files
+- [x] B: teaching view (`LessonTeachingView`), Given, Next lesson
+- [x] New tests pass (`LessonPagesLogicTests`, 13); iOS and Mac compile; branch pushed
+- [ ] Merge, full suite and both platform builds (the shared release pass)
 
 Not checked on a device yet: the panel and the teaching view with real remade pages.
