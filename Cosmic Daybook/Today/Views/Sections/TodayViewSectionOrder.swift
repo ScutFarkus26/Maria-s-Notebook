@@ -124,30 +124,32 @@ extension TodayView {
     /// both columns. Attached to the columns alone, the inspector made the
     /// Mac draw a toolbar-height grey band across the top of both lists,
     /// covering their first rows, even while it was closed.
-    /// The same panel shows a lesson's album page (`albumPanelPage`) when no
-    /// todo is open: one inspector, so the two never stack.
+    /// The same panel shows a lesson's album page or its pages (`todayPanel`)
+    /// when no todo is open: one inspector, so they never stack.
     func todoInspector(on content: some View) -> some View {
         content.inspector(isPresented: isTodoInspectorPresented) {
-            if selectedTodoItem == nil, let albumPanelPage {
-                AlbumPagePanel(page: albumPanelPage) { self.albumPanelPage = nil }
-                    .inspectorColumnWidth(min: 320, ideal: 420, max: 640)
-            } else {
+            switch TodayPanel.shown(todoOpen: selectedTodoItem != nil, panel: todayPanel) {
+            case .albumPage(let page):
+                todayPanelContent(.albumPage(page))
+            case .lessonPages(let id):
+                todayPanelContent(.lessonPages(presentationID: id))
+            case .todo, nil:
                 todoInspectorContent
                     .inspectorColumnWidth(min: 280, ideal: 320, max: 400)
             }
         }
     }
 
-    /// Whether the inspector is open: exactly when a todo is selected or an
-    /// album page asked for. Closing it (Done, or the system's own close)
-    /// clears both.
+    /// Whether the inspector is open: exactly when a todo is selected or the
+    /// panel holds an album page or pages. Closing it (Done, or the system's
+    /// own close) clears both.
     private var isTodoInspectorPresented: Binding<Bool> {
         Binding(
-            get: { selectedTodoItem != nil || albumPanelPage != nil },
+            get: { selectedTodoItem != nil || todayPanel != nil },
             set: { isPresented in
                 if !isPresented {
                     selectedTodoItem = nil
-                    albumPanelPage = nil
+                    todayPanel = nil
                 }
             }
         )

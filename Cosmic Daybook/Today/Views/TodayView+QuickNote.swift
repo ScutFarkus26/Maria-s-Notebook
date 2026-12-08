@@ -14,10 +14,16 @@ extension TodayView {
     /// Given sheet, for any planned lesson. `day` is the day to record it
     /// on (the sweep: the plan's own day); nil is today.
     func openGiven(_ sl: CDLessonAssignment, on day: Date? = nil) {
-        activeSheet = .given(viewModel.upNext.given(
+        activeSheet = .given(givenModel(for: sl, on: day))
+    }
+
+    /// The Given sheet's model for a planned lesson: Today's rows and the
+    /// teaching view's Given both use it (plan "Lesson pages beside Today").
+    func givenModel(for sl: CDLessonAssignment, on day: Date? = nil) -> UpNextGiven {
+        viewModel.upNext.given(
             for: sl, name: { displayNameForID($0) }, checkFirst: viewModel.checkFirst(for: sl),
             earlierPractice: viewModel.earlierPractice(for: sl), on: day, context: viewContext
-        ))
+        )
     }
 
     /// "Before you go": every lesson not yet answered, today's and earlier.
