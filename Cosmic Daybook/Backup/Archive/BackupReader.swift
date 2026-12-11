@@ -81,8 +81,8 @@ nonisolated public enum BackupReader {
     /// each child's level history; v48 strands, current Up next strands,
     /// parsha connections and lessons' strand and teacher-note mark; v49
     /// each child's outcome on a recorded lesson and Up next's marks; v50
-    /// each child's meeting rhythm.
-    public static let supportedFormatVersions: ClosedRange<Int> = 17...50
+    /// each child's meeting rhythm; v51 a lesson's nickname and practice line.
+    public static let supportedFormatVersions: ClosedRange<Int> = 17...51
 
     // MARK: - Public API
 

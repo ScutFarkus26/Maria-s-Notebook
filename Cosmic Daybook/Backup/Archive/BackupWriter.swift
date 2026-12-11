@@ -164,7 +164,10 @@ nonisolated public enum BackupWriter {
     /// - v50: plan "Meeting rhythm and work chart" (schema 28). `Student`
     ///   entries carry `meetingRhythmDays` (left out while it is the default;
     ///   0 is Off). Purely additive: an older backup leaves the record's own.
-    public static let formatVersion: Int = 50
+    /// - v51: plan "Work page" (schema 29). `Lesson` entries carry `nickname`
+    ///   and `practiceLine` (left out while unset). Purely additive: an older
+    ///   backup leaves the lesson's own.
+    public static let formatVersion: Int = 51
 
     public enum WriterError: LocalizedError {
         case entityEncodingFailed(entityName: String, underlying: Error)

@@ -17,8 +17,10 @@ import Testing
 enum Schema28Additions {
     static let properties: [String: Set<String>] = ["Student": ["meetingRhythmDays"]]
 
-    /// `model` (a copy, not yet in use) without schema 28's field.
+    /// `model` (a copy, not yet in use) without schema 28's field, nor any
+    /// later schema's.
     static func strip(_ model: NSManagedObjectModel) {
+        Schema29Additions.strip(model)
         for entity in model.entities {
             guard let added = properties[entity.name ?? ""] else { continue }
             entity.properties = entity.properties.filter { !added.contains($0.name) }
@@ -162,6 +164,6 @@ struct Schema28MigrationTests {
         for url in stores.urls {
             #expect(try Self.stamp(at: url) == CoreDataStack.currentSchemaVersion, "\(url.lastPathComponent)")
         }
-        #expect(CoreDataStack.currentSchemaVersion == 28)
+        #expect(CoreDataStack.currentSchemaVersion >= 28)
     }
 }

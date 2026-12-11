@@ -189,7 +189,12 @@ nonisolated extension CoreDataStack {
     ///   school days. Optional Integer 16: nil is the default for her
     ///   (`MeetingRhythm`), 0 is Off. Due is worked out from her last held
     ///   meeting, never stored.
-    nonisolated static let currentSchemaVersion = 28
+    /// - `29` — plan "Work page" (private, additive): `Lesson.nickname` (what
+    ///   the guide calls the lesson with the children) and
+    ///   `Lesson.practiceLine` (a short instruction to the child), both
+    ///   optional String, nil on every older row. The printed work list reads
+    ///   them (`WorkPrintLine`).
+    nonisolated static let currentSchemaVersion = 29
 
     /// Store-metadata key holding the writing build's ``currentSchemaVersion``.
     nonisolated static let schemaVersionMetadataKey = "MNSchemaVersion"

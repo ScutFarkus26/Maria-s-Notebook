@@ -53,7 +53,10 @@ nonisolated enum BackupFieldsAddedLater {
             "albumID": 22, "albumLessonTitle": 22,
             // The strand it is filed under (schema 26); an older backup leaves
             // the record's own, and the launch pass links what it lacks.
-            "strandID": 48
+            "strandID": 48,
+            // Its nickname and practice line (schema 29): an older backup
+            // leaves the lesson's own.
+            "nickname": 51, "practiceLine": 51
         ],
         "Student": [
             "nickname": 20, "dateWithdrawn": 20, "previousLevelRaw": 20, "dateLastPromoted": 20,

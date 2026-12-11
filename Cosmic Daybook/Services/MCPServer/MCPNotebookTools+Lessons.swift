@@ -101,9 +101,15 @@ extension MCPNotebookTools {
             .joined(separator: " › ")
         let id = lesson.id?.uuidString ?? "unknown"
         let key: String = lesson.isTeacherNote ? " (note for you)" : lesson.isKeyLesson ? " (key lesson)" : ""
-        return filing.isEmpty
+        let base = filing.isEmpty
             ? "[lesson id=\(id)] \(lesson.name)\(key)"
             : "[lesson id=\(id)] \(lesson.name) — \(filing)\(key)"
+        // The printed work list's words (schema 29), only when set, so a
+        // lesson without them reads as it always has.
+        var printed: [String] = []
+        if let nickname = lesson.nickname?.trimmed(), !nickname.isEmpty { printed.append("nickname \"\(nickname)\"") }
+        if let line = lesson.practiceLine?.trimmed(), !line.isEmpty { printed.append("practice line \"\(line)\"") }
+        return printed.isEmpty ? base : base + " · " + printed.joined(separator: " · ")
     }
 
     // MARK: - Lesson Resolution

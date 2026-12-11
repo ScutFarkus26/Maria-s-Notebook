@@ -26,6 +26,9 @@ struct LessonPageHeader: View {
                 .font(AppTheme.ScaledFont.titleXLarge)
                 .fontWeight(.bold)
                 .fixedSize(horizontal: false, vertical: true)
+            if !lesson.isTeacherNote {
+                LessonNicknameLine(lesson: lesson)
+            }
             if lesson.isTeacherNote {
                 Text(noteReadBefore)
                     .font(AppTheme.ScaledFont.callout)
