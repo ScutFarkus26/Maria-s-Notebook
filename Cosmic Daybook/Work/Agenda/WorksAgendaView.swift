@@ -314,26 +314,17 @@ struct WorksAgendaView: View {
             )
 
         case .work:
-            LessonsAndWorkWorkView(
-                split: partition.work,
-                beforeLesson: beforeLesson,
-                visibleWorkIDs: visibleWorkIDs,
+            // The Work page (2026-12-10, plan "Work page"): children down the
+            // left, each child's open work with Done / Keep practicing / Set
+            // aside. The old grid (`LessonsAndWorkWorkView`) stays in the
+            // project until the trial decides.
+            ChildrenWorkView(
+                openWork: Array(openWork).uniqueByID,
+                ownership: workOwnership,
+                roster: rosterStudents,
                 lessonsByID: lessonsByID,
-                studentsByID: studentsByID,
-                rosterStudents: rosterStudents,
-                quietDaysByStudent: quietDaysByStudent,
-                attentionWorkIDs: attentionWorkIDs,
-                sortMode: sortMode,
                 searchText: debouncedSearchText,
-                focusedWorkID: focusedWorkID,
-                selection: workSelection,
-                chip: workChipBinding,
-                studentFilter: $workStudentFilter,
-                visibleKinds: visibleKinds,
-                onOpenWork: openDetail,
-                onLog: logStatus,
-                onSchedule: schedule,
-                onDeleted: refreshAfterSave
+                onOpenWork: openDetail
             )
 
         case .reports:

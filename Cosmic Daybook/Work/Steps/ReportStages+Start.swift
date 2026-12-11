@@ -41,4 +41,42 @@ extension ReportStages {
         WorkAssignmentService.link(created, in: context)
         return created
     }
+
+    /// Starts a report, project or book club from the Work page's "+ New"
+    /// sheet (plan "Work page", 2026-12-10): one copy for each child, at the
+    /// kind's first stage, due (or meeting) on `dueAt`, linked to each other
+    /// when there are several. There is no lesson to come from, so the rows
+    /// carry none (`lessonID` empty); they group by their shared
+    /// `assignmentID`, never by lesson. Doesn't save.
+    @discardableResult
+    static func startLongerWork(
+        kind: WorkKind, title: String, studentIDs: [UUID], dueAt: Date?, context: NSManagedObjectContext
+    ) -> [CDWorkModel] {
+        guard hasStages(kind) else { return [] }
+        let trimmed = title.trimmed()
+        let now = Date()
+        var created: [CDWorkModel] = []
+        var seen = Set<UUID>()
+        for studentID in studentIDs where seen.insert(studentID).inserted {
+            let work = CDWorkModel(context: context)
+            work.title = trimmed
+            work.kind = kind
+            work.status = .active
+            work.createdAt = now
+            work.assignedAt = now
+            work.dueAt = dueAt.map { AppCalendar.startOfDay($0) }
+            work.studentID = studentID.uuidString
+            work.lessonID = ""
+            work.assignmentID = work.id?.uuidString
+            work.isSharedRow = false
+            let participant = CDWorkParticipantEntity(context: context)
+            participant.id = UUID()
+            participant.studentID = studentID.uuidString
+            participant.work = work
+            addStandardSteps(to: work, context: context)
+            created.append(work)
+        }
+        WorkAssignmentService.link(created, in: context)
+        return created
+    }
 }

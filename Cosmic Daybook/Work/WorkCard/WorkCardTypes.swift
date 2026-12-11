@@ -15,6 +15,7 @@ enum WorkCardWorkType {
     case followUp
     case practice
     case report
+    case bookClub
 
     /// Initialize from WorkKind (preferred)
     init(from kind: WorkKind) {
@@ -23,6 +24,7 @@ enum WorkCardWorkType {
         case .followUpAssignment: self = .followUp
         case .practiceLesson: self = .practice
         case .report: self = .report
+        case .bookClub: self = .bookClub
         }
     }
 
@@ -33,6 +35,7 @@ enum WorkCardWorkType {
         case .followUp: return .followUpAssignment
         case .practice: return .practiceLesson
         case .report: return .report
+        case .bookClub: return .bookClub
         }
     }
 

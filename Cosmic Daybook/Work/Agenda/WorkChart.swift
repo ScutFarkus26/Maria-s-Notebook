@@ -157,7 +157,7 @@ nonisolated enum WorkChart {
         switch kind {
         case .practiceLesson: .practice
         case .followUpAssignment: .followUp
-        case .research, .report: nil
+        case .research, .report, .bookClub: nil
         }
     }
 

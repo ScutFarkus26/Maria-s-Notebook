@@ -41,30 +41,6 @@ extension WorksAgendaView {
             }
 
             if showsWorkGrid {
-                Picker("Sort", selection: $sortMode) {
-                    ForEach(WorkAgendaSortMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
-                    }
-                }
-                .pickerStyle(.menu)
-
-                // Only under the All pill: the other pills already name a
-                // state, and hiding scheduled work under Scheduled would empty
-                // the list the pill promises.
-                if workChip == .all {
-                    Button {
-                        hideScheduled.toggle()
-                    } label: {
-                        Label(
-                            hideScheduled ? "Show Scheduled Work" : "Hide Scheduled Work",
-                            systemImage: hideScheduled ? "calendar.badge.minus" : "calendar"
-                        )
-                    }
-                    .help(hideScheduled ? "Show scheduled work" : "Hide scheduled work")
-                }
-            }
-
-            if showsWorkGrid {
                 Menu("Output", systemImage: "square.and.arrow.up") {
                     Button("Print", systemImage: "printer") {
                         printWorkView()
@@ -128,10 +104,6 @@ extension WorksAgendaView {
             if workspaceKind != .reports {
                 workspaceListPicker
                     .padding(.horizontal, 16)
-                    .padding(.bottom, 4)
-            }
-            if showsWorkGrid {
-                WorkKindFilterChipBar(visibleKinds: visibleKinds)
                     .padding(.bottom, 4)
             }
         }
