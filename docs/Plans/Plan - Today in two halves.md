@@ -50,9 +50,9 @@ Layout only: no schema change, no new synced data. Every write goes through a wr
 
 ## Open questions for Danny
 
-1. Booked meetings have no time, so they can't sit in Morning or Afternoon. They're under Also today › Meetings and work. Is that right, or should they show above the lessons?
-2. The Up next strip's five-day preview tiles moved to Also today › Who's next, as "Rest of the week". Keep them there, or leave them to the Week grid?
-3. "Not given" in Wrap-up puts the lesson back on Next up (the old "Not given" mark had no reader any more). Is that what you mean by Not given?
+1. Booked meetings have no time, so they can't sit in Morning or Afternoon. They're under Also today › Meetings and work. **Danny, 2026-12-10: meetings go in with the lessons, since they are what's next for him to do.** Three ways are mocked up on the "Meetings mixed with lessons" board of the mockups; waiting on his pick. Note for building way 1 (one running order): the day's order rows already have a `meeting` kind (`AgendaItemType.meeting`, kept for old rows), so meetings can join the lessons' order with no schema change; a meeting's half would come from its place against the Afternoon heading, so that heading's place needs saving too (a new order-row kind, code only).
+2. The Up next strip's five-day preview tiles moved to Also today › Who's next, as "Rest of the week". Keep them there, or leave them to the Week grid? **Danny, 2026-12-10: mock up both.** On the "Rest of the week" board of the mockups; waiting on his pick.
+3. "Not given" in Wrap-up puts the lesson back on Next up (the old "Not given" mark had no reader any more). Is that what you mean by Not given? **Danny, 2026-12-10: yes.**
 4. On an 11-inch iPad held upright, the Attendance button has no room and folds into the ••• menu (with the class control and +). Sideways it shows "Attendance" beside the class control. Fine, or should it go somewhere else upright?
 
 ## Progress
