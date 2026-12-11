@@ -2,6 +2,7 @@
 // A child's page (students essentials 2026-12-03): one header
 // (`StudentPageHeader`) over three tabs, Overview, Learning and Notes.
 
+import Combine
 import OSLog
 import SwiftUI
 import CoreData
@@ -262,16 +263,7 @@ struct StudentDetailView: View {
         // Notes aren't among the entities the presentation-change watcher
         // follows (its Debug check stops the app on one that isn't), so the
         // page hears its own context's note edits directly.
-        .onReceive(
-            NotificationCenter.default
-                .publisher(for: .NSManagedObjectContextObjectsDidChange, object: viewContext)
-                .filter { @Sendable note in
-                    !ManagedObjectChangeScope.touched(["Note", "NoteStudentLink"], in: note.userInfo).isEmpty
-                }
-                .map { @Sendable _ in () }
-        ) {
-            refreshNotesAndAttendance()
-        }
+        .onReceive(Self.noteChanges(in: viewContext)) { refreshNotesAndAttendance() }
         // Learning is kept across tab switches; a change while it's away
         // marks it to read again on its next visit.
         .onPresentationDataChange(of: StudentLearningTab.inputEntities, in: viewContext) { _ in
@@ -340,5 +332,19 @@ private extension StudentDetailView {
     func refreshWorkCache() {
         workCache = fetchWorkForStudent()
         workLessons = vm.lessonsForWork(workCache, viewContext: viewContext)
+    }
+}
+
+extension StudentDetailView {
+    /// Edits to notes (or who a note is about) on `context`, which the
+    /// presentation-change watcher doesn't follow.
+    static func noteChanges(in context: NSManagedObjectContext) -> AnyPublisher<Void, Never> {
+        NotificationCenter.default
+            .publisher(for: .NSManagedObjectContextObjectsDidChange, object: context)
+            .filter { @Sendable note in
+                !ManagedObjectChangeScope.touched(["Note", "NoteStudentLink"], in: note.userInfo).isEmpty
+            }
+            .map { @Sendable _ in () }
+            .eraseToAnyPublisher()
     }
 }

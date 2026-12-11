@@ -151,8 +151,7 @@ enum UpNextRunningListBuilder {
             if let givenAt = pick.givenAt, calendar.isDate(givenAt, inSameDayAs: now) {
                 let end = minute(of: givenAt, calendar: calendar)
                 let begun = token.planID.flatMap { started[$0] }
-                    .filter { calendar.isDate($0, inSameDayAs: now) }
-                    .map { minute(of: $0, calendar: calendar) }
+                    .flatMap { calendar.isDate($0, inSameDayAs: now) ? minute(of: $0, calendar: calendar) : nil }
                 state = .given(start: begun ?? max(end - length, 0), end: end)
             } else if let planID = token.planID, let begun = started[planID],
                       calendar.isDate(begun, inSameDayAs: now) {
