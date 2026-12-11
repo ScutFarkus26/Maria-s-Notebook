@@ -28,12 +28,7 @@ extension TodayView {
             if case .lesson = item { return item.id }
             return nil
         }
-        let sweepCount = viewModel.sweep.shown()
         return Section {
-            if sweepCount > 0 {
-                TodaySweepLine(count: sweepCount) { openSweep() }
-                    .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
-            }
             nextCheckInCard
             if viewModel.agendaItems.isEmpty {
                 // The agenda never hides: on macOS it is a whole column, and

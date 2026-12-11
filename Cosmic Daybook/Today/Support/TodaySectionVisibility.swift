@@ -28,8 +28,8 @@ import Foundation
 /// because they name the sections in test failures and log lines; nothing
 /// persists them.
 enum TodaySection: String, CaseIterable, Sendable {
-    /// The Up next trial (rotation): above the plan while it runs beside it.
-    case upNext
+    /// Needs you: every warning, one row and one button each (`TodayNeedsYou`).
+    case needsYou
     /// The Jewish school add-on's This week card, when its part is on.
     case thisWeek
     case agenda
@@ -108,7 +108,7 @@ enum TodaySectionVisibility {
     /// it runs beside the week calendar (2026-11-28); it hides itself on any
     /// day but today and on a day without school.
     static let phoneOrder: [TodaySection] = [
-        .upNext,
+        .needsYou,
         .thisWeek,
         .agenda,
         .meetings,
@@ -126,7 +126,7 @@ enum TodaySectionVisibility {
 
     /// macOS left column, the wide one: the day's plan, full height — the
     /// lessons, then the meetings, the schedules, then the work gone quiet.
-    static let macLeftColumnOrder: [TodaySection] = [.upNext, .agenda, .meetings, .schedule, .goneQuiet]
+    static let macLeftColumnOrder: [TodaySection] = [.needsYou, .agenda, .meetings, .schedule, .goneQuiet]
 
     /// macOS right column, 340 pt: the phone ordering minus the plan.
     static let macRightColumnOrder: [TodaySection] = phoneOrder.filter {

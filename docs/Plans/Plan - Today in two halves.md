@@ -55,8 +55,8 @@ Layout only: no schema change, no new synced data. Every write goes through a wr
 
 ## Progress
 
-- [ ] Branch made from the pages panel branch; compile check
-- [ ] 1 Needs you card
+- [x] Branch made from the pages panel branch; compile check
+- [x] 1 Needs you card
 - [ ] 2 Morning and Afternoon
 - [ ] 3 Meetings under Also today
 - [ ] 4 Also today

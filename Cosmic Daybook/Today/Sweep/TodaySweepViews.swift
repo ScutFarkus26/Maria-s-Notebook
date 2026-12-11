@@ -2,43 +2,14 @@
 //  TodaySweepViews.swift
 //  Cosmic Daybook
 //
-//  The two pieces Today's lessons list gains in plan "Lessons essentials":
-//
-//  - The sweep line at the top (step 4): "Before you go: 3 lessons not
-//    answered", which opens the end-of-day sweep. It shows when an earlier
-//    day has a lesson nobody answered, and from 3 PM for today's as well.
-//  - Next up at the bottom (step 5): every lesson waiting with no date,
-//    longest wait first, with Add to Today. The first few show; Show All
-//    opens the rest.
+//  Next up (plan "Lessons essentials", step 5): every lesson waiting with
+//  no date, longest wait first, with Add to Today. The first few show; Show
+//  All opens the rest. The sweep's "Before you go" line is a row of Today's
+//  Needs you card now (plan "Today in two halves").
 //
 
 import CoreData
 import SwiftUI
-
-/// "Before you go: 3 lessons not answered ›"
-struct TodaySweepLine: View {
-    let count: Int
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Image(systemName: "checklist")
-                    .foregroundStyle(.orange)
-                Text(LessonSweep.title(count: count))
-                    .font(AppTheme.ScaledFont.calloutSemibold)
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.forward")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint("Answers each lesson not yet recorded")
-    }
-}
 
 /// Next up: the undated plans, longest wait first.
 struct TodayNextUpList: View {

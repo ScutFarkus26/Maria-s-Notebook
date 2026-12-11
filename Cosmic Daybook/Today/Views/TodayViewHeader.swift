@@ -40,6 +40,16 @@ extension TodayView {
             goToDateButton
 
             printTomorrowButton
+
+            // The Mac has no + menu: Up next's three sheets get a menu of their own.
+            if viewModel.upNext.isActive {
+                Menu {
+                    upNextMenuItems
+                } label: {
+                    Label("Up Next", systemImage: "square.grid.3x3")
+                }
+                .help("Week grid, plan a lesson, mark ready")
+            }
         }
     }
 

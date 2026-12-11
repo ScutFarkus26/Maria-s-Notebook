@@ -38,7 +38,7 @@ struct TodaySectionVisibilityTests {
     @Test("The agenda, its meetings, the schedules and Gone quiet own the macOS left column")
     func agendaPlacement() {
         #expect(TodaySectionVisibility.phoneOrder.contains(.agenda))
-        #expect(TodaySectionVisibility.macLeftColumnOrder == [.upNext, .agenda, .meetings, .schedule, .goneQuiet])
+        #expect(TodaySectionVisibility.macLeftColumnOrder == [.needsYou, .agenda, .meetings, .schedule, .goneQuiet])
         #expect(TodaySectionVisibility.macRightColumnOrder.contains(.agenda) == false)
         #expect(TodaySectionVisibility.macRightColumnOrder.contains(.meetings) == false)
         #expect(TodaySectionVisibility.macRightColumnOrder.contains(.schedule) == false)
@@ -66,7 +66,7 @@ struct TodaySectionVisibilityTests {
     func phoneLeadsWithThePlan() {
         #expect(
             Array(TodaySectionVisibility.phoneOrder.prefix(6))
-                == [.upNext, .thisWeek, .agenda, .meetings, .schedule, .goneQuiet]
+                == [.needsYou, .thisWeek, .agenda, .meetings, .schedule, .goneQuiet]
         )
     }
 
@@ -98,7 +98,7 @@ struct TodaySectionVisibilityTests {
         #expect(
             TodaySectionVisibility.macRightColumnOrder
                 == TodaySectionVisibility.phoneOrder.filter {
-                    $0 != .upNext && $0 != .agenda && $0 != .meetings && $0 != .schedule && $0 != .goneQuiet
+                    $0 != .needsYou && $0 != .agenda && $0 != .meetings && $0 != .schedule && $0 != .goneQuiet
                 }
         )
     }

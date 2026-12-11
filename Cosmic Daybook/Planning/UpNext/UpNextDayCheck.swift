@@ -42,7 +42,7 @@ enum UpNextDayCheck {
     ) -> [String] {
         var lines: [String] = []
         if limit > 0, lessons.count > limit {
-            lines.append("\(UpNextWords.count(lessons.count, "lesson")) today, your limit is \(limit).")
+            lines.append("\(UpNextWords.count(lessons.count, "lesson")) today\(limitMarker)\(limit).")
         }
         // An absent child is not given anything today, so she clashes with nothing.
         let absent = Set(away.blocks.filter { $0.reason == .absent }.flatMap(\.studentIDs))
@@ -55,6 +55,13 @@ enum UpNextDayCheck {
         lines += awayClashes(open, away: away, name: name)
         return lines
     }
+
+    /// What sets the limit line apart from the clash lines (`isLimitLine`).
+    private static let limitMarker = ", your limit is "
+
+    /// Whether `line` is the over-the-limit line rather than a clash (Today's
+    /// Needs you card gives them different buttons).
+    static func isLimitLine(_ line: String) -> Bool { line.contains(limitMarker) }
 
     /// "Maya S has two lessons in the morning: Fractions 2 and Style."
     private static func doubleBooked(_ lessons: [Lesson], name: (String) -> String) -> [String] {
