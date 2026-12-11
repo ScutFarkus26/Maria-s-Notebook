@@ -1,6 +1,6 @@
 # Today in two halves, with wrap-up
 
-> **Working on it.**
+> **Done 2026-12-10** (f1ad132ab).
 > In short: Today's lessons split into Morning and Afternoon under one "Needs you" card, the rest folds into three "Also today" lines, attendance becomes a toolbar button on iPad, and from 3 PM Today turns into a wrap-up page.
 
 Status checklist at the bottom. This file is the handoff: a fresh session reads it and continues from the first unticked box.
