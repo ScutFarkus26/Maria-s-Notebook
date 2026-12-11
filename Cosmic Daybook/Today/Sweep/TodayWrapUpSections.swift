@@ -70,10 +70,14 @@ struct TodayWrapUpSections: View {
                 title: "Today's lessons still open", rows: todays,
                 trailing: todays.isEmpty ? nil : "\(todays.count) open", showsAll: true
             )
+            if tomorrow != nil, earlier.isEmpty, todays.isEmpty { allAnsweredSection }
+            // The tomorrow section always draws, so it carries the loading:
+            // on the Group, `onAppear` would wait for a child that only
+            // shows once something has loaded.
             tomorrowSection
+                .onAppear(perform: reload)
+                .onChange(of: reloadToken) { reload() }
         }
-        .onAppear(perform: reload)
-        .onChange(of: reloadToken) { reload() }
     }
 
     // MARK: - Status
@@ -180,10 +184,9 @@ struct TodayWrapUpSections: View {
 
     // MARK: - 3: tomorrow
 
-    @ViewBuilder
     private var tomorrowSection: some View {
-        if let tomorrow {
-            Section {
+        let tomorrow = tomorrow ?? TomorrowPlan(dayName: "", lessons: [])
+        return Section {
                 if tomorrow.lessons.isEmpty {
                     Text("Nothing is planned yet.")
                         .font(AppTheme.ScaledFont.callout)
@@ -204,7 +207,7 @@ struct TodayWrapUpSections: View {
                 }
             } header: {
                 HStack(alignment: .firstTextBaseline) {
-                    sectionTitle("Tomorrow, \(tomorrow.dayName)")
+                    sectionTitle(tomorrow.dayName.isEmpty ? "Next school day" : tomorrow.dayName)
                     Spacer(minLength: 8)
                     if !tomorrow.lessons.isEmpty {
                         Button {
@@ -219,31 +222,6 @@ struct TodayWrapUpSections: View {
                     }
                 }
             }
-        }
-    }
-
-    // MARK: - Headers
-
-    private func header(_ title: String, trailing: String?) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            sectionTitle(title)
-            Spacer(minLength: 8)
-            if let trailing {
-                Text(trailing)
-                    .font(AppTheme.ScaledFont.caption)
-                    .foregroundStyle(.secondary)
-                    .textCase(nil)
-            }
-        }
-    }
-
-    private func sectionTitle(_ title: String) -> some View {
-        Text(title)
-            .font(AppTheme.ScaledFont.caption)
-            .fontWeight(.medium)
-            .foregroundStyle(.secondary)
-            .textCase(.uppercase)
-            .tracking(0.8)
     }
 
     // MARK: - Loading
@@ -327,6 +305,7 @@ extension TodayWrapUpSections {
 
     /// The next school day's lessons, by name, with their children.
     struct TomorrowPlan {
+        /// The section's title: "Tomorrow, Friday", or "Monday".
         let dayName: String
         let lessons: [(name: String, children: String)]
     }
@@ -346,7 +325,10 @@ extension TodayWrapUpSections {
             let children = PresentationSessionSummary.list(plan.resolvedStudentIDs.map(name).sorted())
             return (plan.lesson?.name ?? plan.lessonTitleSnapshot ?? "A lesson", children)
         }
-        let dayName = TodayBumpDay.name(for: day, today: today, calendar: AppCalendar.shared)
+        // "Tomorrow, Friday", or "Monday" when the next school day is further.
+        let title = TodayBumpDay.title(for: day, today: today, calendar: AppCalendar.shared)
+        let isTomorrow = AppCalendar.shared.isDate(day, inSameDayAs: AppCalendar.dayStart(after: today))
+        let dayName = isTomorrow ? "\(title), \(day.formatted(.dateTime.weekday(.wide)))" : title
         return TomorrowPlan(dayName: dayName, lessons: lessons)
     }
 
@@ -366,5 +348,39 @@ extension TodayWrapUpSections {
         }
         transaction.commit()
         PresentationDetailUtilities.notifyInboxRefresh()
+    }
+}
+
+// MARK: - Headers and the all-answered line
+
+extension TodayWrapUpSections {
+    private var allAnsweredSection: some View {
+        Section {
+            Label("Every lesson is answered.", systemImage: "checkmark.circle")
+                .font(AppTheme.ScaledFont.callout)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func header(_ title: String, trailing: String?) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            sectionTitle(title)
+            Spacer(minLength: 8)
+            if let trailing {
+                Text(trailing)
+                    .font(AppTheme.ScaledFont.caption)
+                    .foregroundStyle(.secondary)
+                    .textCase(nil)
+            }
+        }
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(AppTheme.ScaledFont.caption)
+            .fontWeight(.medium)
+            .foregroundStyle(.secondary)
+            .textCase(.uppercase)
+            .tracking(0.8)
     }
 }

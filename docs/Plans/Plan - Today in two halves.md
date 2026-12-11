@@ -53,6 +53,7 @@ Layout only: no schema change, no new synced data. Every write goes through a wr
 1. Booked meetings have no time, so they can't sit in Morning or Afternoon. They're under Also today › Meetings and work. Is that right, or should they show above the lessons?
 2. The Up next strip's five-day preview tiles moved to Also today › Who's next, as "Rest of the week". Keep them there, or leave them to the Week grid?
 3. "Not given" in Wrap-up puts the lesson back on Next up (the old "Not given" mark had no reader any more). Is that what you mean by Not given?
+4. On an 11-inch iPad held upright, the Attendance button has no room and folds into the ••• menu (with the class control and +). Sideways it shows "Attendance" beside the class control. Fine, or should it go somewhere else upright?
 
 ## Progress
 
@@ -65,5 +66,5 @@ Layout only: no schema change, no new synced data. Every write goes through a wr
 - [x] 6 Wrap-up mode
 - [x] 7 Mac columns
 - [x] 8 iPhone order
-- [ ] 9 Tests, pictures, manual
-- [ ] Full test suite and both platform builds, once
+- [x] 9 Tests, pictures, manual (pictures in `docs/Pictures/Today in two halves/`; the halves and the drag aren't pictured: the simulator's Sample Class has no lessons, since it copies My Class's library, which is empty on a new simulator)
+- [x] Full test suite and both platform builds, once: 5,486 tests passed, 0 failed, on the iOS 27.2 simulator (2026-12-10); the Mac build compiles, its tests not run (they open the live notebook)

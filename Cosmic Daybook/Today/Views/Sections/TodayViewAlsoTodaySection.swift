@@ -152,11 +152,10 @@ extension TodayView {
     @ViewBuilder
     var restOfWeekListSection: some View {
         if viewModel.upNext.isActive {
+            // The row titles itself "Rest of the week", so the section has no header.
             Section {
                 UpNextPreviewRow(model: viewModel.upNext)
                     .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
-            } header: {
-                sectionHeader("Rest of the week")
             }
         }
     }

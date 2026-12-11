@@ -25,15 +25,17 @@ extension TodayView {
                 Button {
                     isAttendanceSheetPresented = true
                 } label: {
-                    Label(
-                        Self.attendanceButtonTitle(viewModel.attendanceSummary, taken: viewModel.attendanceTaken),
-                        systemImage: "person.crop.circle.badge.checkmark"
-                    )
-                    .labelStyle(.titleAndIcon)
+                    // A toolbar draws a Label as its icon alone, whatever its
+                    // style; the count is the point, so the label is one Text.
+                    Text("\(Image(systemName: "person.crop.circle.badge.checkmark")) \(attendanceButtonTitle)")
                 }
                 .accessibilityHint("Opens attendance for the day")
             }
         }
+    }
+
+    private var attendanceButtonTitle: String {
+        Self.attendanceButtonTitle(viewModel.attendanceSummary, taken: viewModel.attendanceTaken)
     }
 
     /// The same grid the band opened, in a sheet, with Done.
