@@ -55,7 +55,7 @@ struct WorkChartView: View {
             titleVisibility: .visible,
             presenting: answering
         ) { item in
-            Button("Still going") { answer(item, .stillGoing) }
+            Button(PracticeAnswer.stillGoing.title) { answer(item, .stillGoing) }
             Button("Done") { answer(item, .done) }
             if item.canMaster { Button("Mastered") { answer(item, .mastered) } }
             Button("Cancel", role: .cancel) {}
@@ -159,7 +159,7 @@ struct WorkChartView: View {
                 [work.objectID: answer], context: viewContext, saveCoordinator: dependencies.saveCoordinator
             )
             let line = switch answer {
-            case .stillGoing: "\(item.title): still going."
+            case .stillGoing: "\(item.title): keep practicing."
             case .done: "\(item.title): done."
             case .mastered: "\(item.title): mastered."
             }
@@ -250,7 +250,7 @@ struct WorkChartGrid: View {
                 if let onTap {
                     Button { onTap(item) } label: { WorkChartChip(item: item) }
                         .buttonStyle(.plain)
-                        .accessibilityHint("Still going, done or mastered")
+                        .accessibilityHint("Keep practicing, done or mastered")
                 } else {
                     WorkChartChip(item: item)
                 }

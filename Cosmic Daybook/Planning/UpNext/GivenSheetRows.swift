@@ -6,8 +6,8 @@
 //  drawn on their own: the Everyone row, one child's row and the follow-up
 //  work's "What to do" line. A child's row reads like the old Up next record
 //  sheet: her outcome on one line (Had it, Not ready, Absent), and when she
-//  had it, what comes next on a second: Practice or Follow-up (at most one
-//  of the two) and Mastered.
+//  had it, what comes next on a second: Practice, Follow-up (either or
+//  both) and Mastered, and with Follow-up whether you set it or she chose it.
 //
 
 import SwiftUI
@@ -45,8 +45,9 @@ struct GivenEveryoneRow: View {
     }
 }
 
-/// One child: her outcome, then, when she had it, Practice or Follow-up and
-/// Mastered; any earlier open practice on the strand below.
+/// One child: her outcome, then, when she had it, Practice, Follow-up and
+/// Mastered, and You set it / She chose under a follow-up; any earlier open
+/// practice on the strand below.
 struct GivenChildRow: View {
     let child: UpNextRecordChild
     @Binding var answers: GivenAnswers
@@ -75,6 +76,18 @@ struct GivenChildRow: View {
                     GivenChip(title: "Mastered", isOn: answers.mastered.contains(child.id)) {
                         answers.mastered.formSymmetricDifference([child.id])
                     }
+                }
+                if answers.followUp.contains(child.id) {
+                    Picker("Who chose the follow-up", selection: Binding(
+                        get: { answers.childChose.contains(child.id) },
+                        set: { answers.setChildChose($0, for: child.id) }
+                    )) {
+                        Text("You set it").tag(false)
+                        Text("She chose").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(minHeight: 44)
                 }
             } else {
                 Text(outcome == .absent

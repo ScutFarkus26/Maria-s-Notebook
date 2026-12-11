@@ -12,9 +12,11 @@
 //    ready and Absent are not: they stay planned, on an undated plan of
 //    their own (`PresentationRecorder.keepOnPlan`), so they are Next up for it.
 //  - Practising and Follow-up are the only things that make a work item: one
-//    practice item ("Practice: <lesson>"), or one follow-up item titled from
-//    the sheet's "What to do" line ("Follow up: <lesson>" when blank); no due
-//    date, no steps, no check-in. Had it makes none.
+//    practice item ("Practice: <lesson>"), and/or one follow-up item titled
+//    from the sheet's "What to do" line ("Follow up: <lesson>" when blank);
+//    no due date, no steps, no check-in. Had it makes none. A child with both
+//    is Practising on her record (`alsoFollowUp`); a follow-up she chose
+//    herself is marked so (`WorkSourceContextType.childChoice`, "She chose").
 //  - Everyone who had it is ready for the next lesson in the strand, and it
 //    is queued for them undated (Next up), never dated from the year plan.
 //  - Mastered marks them through `MasteryMarking` (closes their open work on
@@ -62,7 +64,7 @@ nonisolated enum PracticeAnswer: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .stillGoing: "Still going"
+        case .stillGoing: "Keep practicing"
         case .done: "Done"
         case .mastered: "Mastered"
         }
@@ -87,6 +89,10 @@ enum LessonRecorder {
         /// The follow-up item's title (the sheet's "What to do"); blank gives
         /// "Follow up: <lesson>".
         var followUpTitle = ""
+        /// Children with Practising who get the follow-up work as well.
+        var alsoFollowUp: Set<UUID> = []
+        /// Children whose follow-up work she chose herself.
+        var childChose: Set<UUID> = []
         /// Lessons the next-lesson rule steps over (Up next's "not a lesson"
         /// marks); nil reads them from the synced ledger.
         var skipping: Set<String>?
@@ -248,7 +254,7 @@ enum LessonRecorder {
         var receipt = Receipt()
         receipt.recorded = hadIt
         receipt.practising = hadIt.filter { outcome[$0] == .practising }
-        receipt.followUp = hadIt.filter { outcome[$0] == .followUp }
+        receipt.followUp = hadIt.filter { outcome[$0] == .followUp || choices.alsoFollowUp.contains($0) }
         receipt.notReady = planned.filter { outcome[$0] == .notReady }
         receipt.absent = planned.filter { outcome[$0] == .absent }
 
@@ -274,6 +280,8 @@ enum LessonRecorder {
             assignment, lesson: lesson, decisions: decisions(hadIt, outcome: outcome),
             practiceTitle: choices.practiceTitle,
             followUpTitle: choices.followUpTitle,
+            alsoFollowUp: Set(hadIt.filter { outcome[$0] == .practising && choices.alsoFollowUp.contains($0) }),
+            childChose: choices.childChose,
             lessons: lessons, skipping: choices.skipping, context: context, now: now
         )
         receipt.workCreated = applied.workCount

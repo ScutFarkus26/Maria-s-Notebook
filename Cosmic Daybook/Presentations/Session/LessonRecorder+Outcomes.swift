@@ -25,22 +25,49 @@ extension LessonRecorder {
         decisions: [UUID: CaptureFollowUp],
         practiceTitle: String = "",
         followUpTitle: String = "",
+        alsoFollowUp: Set<UUID> = [],
+        childChose: Set<UUID> = [],
         lessons: [CDLesson]? = nil,
         skipping: Set<String>? = nil,
         context: NSManagedObjectContext,
         now: Date = Date()
     ) throws -> Applied {
-        let entries = decisions.map { id, decision in
+        var entries = decisions.map { id, decision in
             CaptureFollowUpPersistence.Entry(
                 studentID: id, observation: "", followUp: decision,
                 followUpDetail: decision == .practice ? practiceTitle
                     : decision == .followUpWork ? followUpTitle : ""
             )
         }
-        return try applyOutcomes(
+        // Practice and Follow-up both: a second entry makes her follow-up work.
+        for id in alsoFollowUp where decisions[id] == .practice {
+            entries.append(CaptureFollowUpPersistence.Entry(
+                studentID: id, observation: "", followUp: .followUpWork, followUpDetail: followUpTitle
+            ))
+        }
+        let applied = try applyOutcomes(
             assignment, lesson: lesson, entries: entries, lessons: lessons, skipping: skipping,
             context: context, now: now
         )
+        markChildChoice(childChose, presentationID: assignment.id, context: context)
+        return applied
+    }
+
+    /// Marks the follow-up work of the children in `chose` "She chose"
+    /// (`WorkSourceContextType.childChoice`); the rest stay as the guide set
+    /// them. No schema change: an older build reads the raw value as none.
+    static func markChildChoice(_ chose: Set<UUID>, presentationID: UUID?, context: NSManagedObjectContext) {
+        guard !chose.isEmpty, let presentationID else { return }
+        let request = CDFetchRequest(CDWorkModel.self)
+        request.predicate = NSPredicate(
+            format: "presentationID == %@ AND kindRaw == %@",
+            presentationID.uuidString, WorkKind.followUpAssignment.rawValue
+        )
+        for work in context.safeFetch(request) where !work.isDeleted {
+            guard let child = UUID(uuidString: work.studentID), chose.contains(child),
+                  work.sourceContextType == nil else { continue }
+            work.sourceContextType = .childChoice
+        }
     }
 
     /// The outcomes on a lesson already on record, the one way every path
@@ -101,6 +128,8 @@ extension LessonRecorder {
     ) {
         var outcomes: [String: LessonOutcome] = [:]
         for entry in entries {
+            // Practice and Follow-up both read as Practising.
+            if entry.followUp == .followUpWork, outcomes[entry.studentID.uuidString] == .practising { continue }
             outcomes[entry.studentID.uuidString] = switch entry.followUp {
             case .practice: .practising
             case .followUpWork: .followUp

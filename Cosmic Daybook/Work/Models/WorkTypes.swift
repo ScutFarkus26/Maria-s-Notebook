@@ -115,6 +115,9 @@ nonisolated public enum WorkSourceContextType: String, Codable, CaseIterable, Ha
     case presentation
     case lesson
     case manual
+    /// Follow-up work the child chose herself on the Given sheet ("She
+    /// chose"); follow-up work without it the guide set ("You set it").
+    case childChoice
 
     public var id: String { rawValue }
 
@@ -125,6 +128,7 @@ nonisolated public enum WorkSourceContextType: String, Codable, CaseIterable, Ha
         case .presentation: return "Presentation"
         case .lesson: return "Lesson"
         case .manual: return "Manual"
+        case .childChoice: return "She chose"
         }
     }
 }
