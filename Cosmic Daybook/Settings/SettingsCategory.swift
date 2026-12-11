@@ -8,6 +8,8 @@ import Foundation
 /// value, so a retired one is read through `init(storedValue:)`, never renamed.
 enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     case schoolYear
+    case upNext
+    case schedules
     case classroom
     case lookAndFeel
     case addOns
@@ -63,7 +65,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
 
     var section: Section {
         switch self {
-        case .schoolYear, .classroom, .lookAndFeel, .addOns: return .yourClassroom
+        case .schoolYear, .upNext, .schedules, .classroom, .lookAndFeel, .addOns: return .yourClassroom
         case .syncBackup, .intelligence: return .beyondTheNotebook
         }
     }
@@ -73,6 +75,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     var displayName: String {
         switch self {
         case .schoolYear: return "School year"
+        case .upNext: return "Up next"
+        case .schedules: return "Schedules"
         case .classroom: return "Classroom"
         case .lookAndFeel: return "Look and feel"
         case .addOns: return "Add-ons"
@@ -84,6 +88,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     var subtitle: String {
         switch self {
         case .schoolYear: return "Days off, year start, rollover"
+        case .upNext: return "Notes for Claude, subjects, the rules"
+        case .schedules: return "The school day, weekly blocks"
         case .classroom: return "Sharing with your assistant"
         case .lookAndFeel: return "Age colors, quick capture, messages"
         case .addOns: return "Jewish school"
@@ -95,6 +101,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     var icon: String {
         switch self {
         case .schoolYear: return "calendar"
+        case .upNext: return "list.number"
+        case .schedules: return "clock"
         case .classroom: return "person.2.fill"
         case .lookAndFeel: return "paintpalette.fill"
         case .addOns: return "puzzlepiece.extension.fill"

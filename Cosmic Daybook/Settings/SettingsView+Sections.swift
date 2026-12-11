@@ -10,6 +10,10 @@ extension SettingsView {
         switch category {
         case .schoolYear:
             schoolYearPane
+        case .upNext:
+            upNextPane
+        case .schedules:
+            SchedulesSettingsView()
         case .classroom:
             ClassroomSharingView()
                 .settingsAnchor(.classroomSharing)
@@ -48,10 +52,26 @@ extension SettingsView {
                 NewSchoolYearSettingsView()
                     .frame(maxWidth: .infinity)
             }
+        }
+    }
+
+    // MARK: - Up next
+
+    /// The running list's notes for Claude, then how Up next picks lessons.
+    private var upNextPane: some View {
+        VStack(spacing: SettingsStyle.groupSpacing) {
+            SettingsGroup(
+                .notesForClaude,
+                footer: "You add these by talking to Claude in chat. Read them here, and delete one when it's done."
+            ) {
+                UpNextNotesView()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
 
             SettingsGroup(
                 .upNext,
-                footer: "The rotation on Today. These are shared with your other devices, so each plans the same day."
+                footer: "The rotation behind the running list. These are shared with your other devices, "
+                    + "so each plans the same day."
             ) {
                 UpNextSettingsView()
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -15,7 +15,13 @@ enum SettingsCopy {
         case schoolYearStart
         case daysOff
         case newYear
+        // Up next
+        case notesForClaude
         case upNext
+        // Schedules
+        case schoolDay
+        case weeklyBlocks
+        case oneDayChanges
         // Classroom
         case classroomSharing
         // Look and feel, then its messages
@@ -47,7 +53,9 @@ enum SettingsCopy {
 
         var category: SettingsCategory {
             switch self {
-            case .schoolYearStart, .daysOff, .newYear, .upNext: return .schoolYear
+            case .schoolYearStart, .daysOff, .newYear: return .schoolYear
+            case .notesForClaude, .upNext: return .upNext
+            case .schoolDay, .weeklyBlocks, .oneDayChanges: return .schedules
             case .classroomSharing: return .classroom
             case .ageIndicators, .quickCapture, .attendanceEmail:
                 return .lookAndFeel
@@ -65,7 +73,11 @@ enum SettingsCopy {
             case .schoolYearStart: return "School year"
             case .daysOff: return "Days off"
             case .newYear: return "New year"
-            case .upNext: return "Up next (trial)"
+            case .upNext: return "How Up next picks lessons"
+            case .notesForClaude: return "Notes for Claude"
+            case .schoolDay: return "The school day"
+            case .weeklyBlocks: return "Every week"
+            case .oneDayChanges: return "This day only"
             case .classroomSharing: return "Classroom sharing"
             case .ageIndicators: return "Age indicators"
             case .quickCapture: return "Quick capture"
@@ -93,6 +105,10 @@ enum SettingsCopy {
             case .daysOff: return "calendar"
             case .newYear: return "sparkles"
             case .upNext: return "arrow.triangle.2.circlepath"
+            case .notesForClaude: return "text.bubble"
+            case .schoolDay: return "clock"
+            case .weeklyBlocks: return "calendar.day.timeline.left"
+            case .oneDayChanges: return "calendar.badge.exclamationmark"
             case .classroomSharing: return "person.2.fill"
             case .ageIndicators: return "paintpalette.fill"
             case .quickCapture: return "plus.circle.fill"
@@ -124,8 +140,16 @@ enum SettingsCopy {
             case .newYear:
                 return ["School calendar", "School year rollover", "Rollover", "Carried-over year plans",
                         "Grade guidelines", "Florida"]
+            case .notesForClaude:
+                return ["Claude", "Notes", "Running list", "Chat", "Delete a note"]
+            case .schoolDay:
+                return ["Lessons start", "Day start", "Clean-up", "Cleanup", "Lesson length", "A lesson lasts"]
+            case .weeklyBlocks:
+                return ["Lunch", "Recess", "Quiet time", "Specials", "Kodesh", "Blocks", "Add a block"]
+            case .oneDayChanges:
+                return ["One day", "Only this day", "Change that day", "Assembly", "Science day"]
             case .upNext:
-                return ["Rotation", "Lessons a day", "Largest group", "Wait for a group", "Move a group",
+                return ["Up next", "Rotation", "Lessons a day", "Largest group", "Wait for a group", "Move a group",
                         "Not ready", "Big group OK", "Not a lesson"]
             case .classroomSharing:
                 return ["Your assistant", "Assistant", "Members", "Set up classroom sharing",

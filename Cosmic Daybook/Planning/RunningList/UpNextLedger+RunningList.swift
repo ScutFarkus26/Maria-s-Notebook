@@ -100,7 +100,7 @@ extension UpNextLedger {
     // MARK: - Day times
 
     /// A day's start and clean-up, in minutes after midnight.
-    nonisolated struct DayTimes: Sendable, Equatable {
+    nonisolated struct DayTimes: Sendable, Hashable {
         var start: Int
         var cleanUp: Int
 

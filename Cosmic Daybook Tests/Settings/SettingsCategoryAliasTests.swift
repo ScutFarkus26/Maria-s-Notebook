@@ -23,10 +23,10 @@ struct SettingsCategoryAliasTests {
         #expect(SettingsCategory(storedValue: stored) == category)
     }
 
-    @Test("The six raw values are the saved ones, never renamed")
+    @Test("The eight raw values are the saved ones, never renamed")
     func rawValuesArePinned() {
         #expect(SettingsCategory.allCases.map(\.rawValue)
-            == ["schoolYear", "classroom", "lookAndFeel", "addOns", "syncBackup", "intelligence"])
+            == ["schoolYear", "upNext", "schedules", "classroom", "lookAndFeel", "addOns", "syncBackup", "intelligence"])
         for category in SettingsCategory.allCases {
             #expect(SettingsCategory(storedValue: category.rawValue) == category)
         }
@@ -54,5 +54,9 @@ struct SettingsCategoryAliasTests {
         #expect(SettingsCopy.Group.tide.category == .intelligence)
         #expect(SettingsCopy.Group.syncHistory.category == .syncBackup)
         #expect(SettingsCopy.Group.maintenance.category == .syncBackup)
+        // Up next left School year for a category of its own (plan "Up next running list").
+        #expect(SettingsCopy.Group.upNext.category == .upNext)
+        #expect(SettingsCopy.Group.notesForClaude.category == .upNext)
+        #expect(SettingsCopy.Group.schoolDay.category == .schedules)
     }
 }
