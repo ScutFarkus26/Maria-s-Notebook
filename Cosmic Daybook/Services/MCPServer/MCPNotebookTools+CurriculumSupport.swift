@@ -42,8 +42,23 @@ extension MCPNotebookTools {
         LessonsViewModel().areas(from: lessons)
     }
 
+    /// `resolveArea`, or — when the guide asked for a new area — the trimmed
+    /// name as a new top-level area. An area that already exists under any
+    /// spelling is used as is, so `new_area` never forks one.
+    static func resolveArea(
+        _ name: String, from lessons: [CDLesson], allowingNew: Bool
+    ) throws -> (area: String, isNew: Bool) {
+        guard allowingNew else { return (try resolveArea(name, from: lessons), false) }
+        if let match = curriculumAreas(from: lessons).first(where: { sameFiling($0, name) }) {
+            return (match, false)
+        }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw MCPToolError("A new area needs a name.") }
+        return (trimmed, true)
+    }
+
     /// Resolves an area argument to the spelling already in the curriculum.
-    /// Areas are never created by a tool — a typo here would fork the whole
+    /// Areas are created only on request (new_area) — a typo here would fork the whole
     /// map — so a miss lists what exists instead.
     static func resolveArea(_ name: String, from lessons: [CDLesson]) throws -> String {
         let areas = curriculumAreas(from: lessons)
@@ -52,8 +67,8 @@ extension MCPNotebookTools {
             ? "The curriculum has no areas yet."
             : "Existing areas: \(areas.joined(separator: ", "))."
         throw MCPToolError(
-            "No area named \"\(name)\" is in the curriculum, and tools never create a new "
-                + "top-level area. \(listing) Ask the guide which one this belongs under."
+            "No area named \"\(name)\" is in the curriculum. \(listing) Ask the guide which "
+                + "one this belongs under, or whether to start a new area (create_lesson's new_area)."
         )
     }
 

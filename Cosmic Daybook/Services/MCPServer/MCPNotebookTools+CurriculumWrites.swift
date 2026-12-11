@@ -8,7 +8,7 @@
 //  MCP looks exactly like one typed into the bulk-entry sheet.
 //
 //  create_lesson is idempotent on name within a sub-area and never deletes;
-//  a sub-area is created on demand but a top-level area never is.
+//  a sub-area is created on demand; a top-level area only when new_area asks.
 //  update_lesson changes only the fields passed, and refuses a rename or move
 //  that would put two lessons with one name in one sub-area. Renames are
 //  safe: every presentation, plan, work item and note references the lesson
@@ -29,14 +29,24 @@ extension MCPNotebookTools {
             description: "Add a lesson to the curriculum under an existing area and a sub-area "
                 + "(created under that area if new). Idempotent: a lesson already filed under "
                 + "that sub-area with the same name is returned rather than duplicated. New "
-                + "lessons go to the end of the sub-area unless after_lesson places them. Never "
-                + "creates a top-level area — an unknown area is refused with the list of "
-                + "existing ones. Never deletes anything.",
+                + "lessons go to the end of the sub-area unless after_lesson places them. An unknown "
+                + "area is refused with the list of existing ones, so a typo can't start a new "
+                + "area; pass new_area true to start one on purpose (it is used as is if it "
+                + "already exists). Never deletes anything.",
             inputSchema: [
                 "type": "object",
                 "properties": [
                     "name": ["type": "string", "description": "The lesson's name as the album gives it"],
-                    "area": ["type": "string", "description": "An existing top-level area, e.g. \"Language\""],
+                    "area": [
+                        "type": "string",
+                        "description": "An existing top-level area, e.g. \"Language\" (or a new one with new_area)"
+                    ],
+                    "new_area": [
+                        "type": "boolean",
+                        "description": .string("Start a new top-level area named by area when none "
+                            + "exists, e.g. a first Music lesson. Only when the guide asked for a new "
+                            + "area; an existing area of that name is used instead.")
+                    ],
                     "sub_area": [
                         "type": "string",
                         "description": .string("The sub-area (sequence) within the area, e.g. \"Logical "
@@ -73,7 +83,10 @@ extension MCPNotebookTools {
     ) throws -> String {
         let name = try requireString(arguments, "name")
         let lessons = allCurriculumLessons(in: modelContext)
-        let area = try resolveArea(try requireString(arguments, "area"), from: lessons)
+        let (area, isNewArea) = try resolveArea(
+            try requireString(arguments, "area"), from: lessons,
+            allowingNew: arguments["new_area"]?.boolValue ?? false
+        )
         let requestedSequence = storedSequence(forArgument: try requireString(arguments, "sub_area"))
         let existingSequence = existingSequence(named: requestedSequence, inArea: area, from: lessons)
         let sequence = existingSequence ?? requestedSequence
@@ -99,7 +112,9 @@ extension MCPNotebookTools {
         guard modelContext.safeSave() else {
             throw MCPToolError("The lesson could not be saved.")
         }
-        let newSubArea = existingSequence == nil && !sequence.isEmpty ? " (new sub-area)" : ""
+        let newSubArea: String = isNewArea
+            ? " (new area)"
+            : existingSequence == nil && !sequence.isEmpty ? " (new sub-area)" : ""
         return "Added \(describeLesson(lesson)) at position \(insertAt + 1) of \(inSequence.count) "
             + "in \(filingLabel(area: area, sequence: sequence))\(newSubArea)."
     }
