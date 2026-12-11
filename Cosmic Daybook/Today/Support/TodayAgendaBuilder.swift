@@ -15,13 +15,18 @@ enum TodayAgendaBuilder {
     // Lessons with a set start time lead, in clock order (they can't be
     // dragged: their time decides). The rest follow: items with a saved
     // position first (in position order), then new items in default order.
+    //
+    // `includingGiven`: Today's list keeps a lesson given today in its place,
+    // greyed (plan "Today in two halves"); printing the next day's pages
+    // leaves given ones out.
     static func buildAgenda(
         lessons: [CDLessonAssignment],
         day: Date,
-        context: NSManagedObjectContext
+        context: NSManagedObjectContext,
+        includingGiven: Bool = false
     ) -> [AgendaItem] {
-        // 1. Build the complete set in default order (exclude presented lessons — they appear in the left column)
-        let allItems: [AgendaItem] = lessons.filter { !$0.isPresented }.map { .lesson($0) }
+        // 1. Build the complete set in default order
+        let allItems: [AgendaItem] = lessons.filter { includingGiven || !$0.isPresented }.map { .lesson($0) }
 
         // 2. Fetch saved order
         let savedOrder = fetchSavedOrder(for: day, context: context)

@@ -35,16 +35,25 @@ extension TodayView {
                 // "nothing planned" is the answer the guide came for.
                 emptyStateText("Nothing scheduled for today.")
             } else {
-                ForEach(viewModel.agendaItems) { item in
-                    agendaRow(for: item, isNext: item.id == nextLessonID)
-                        .id(item.id)
-                        .listRowBackground(pagesSelectionBackground(for: item))
-                        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
-                        // A lesson with a set time is placed by its time, not by hand.
-                        .moveDisabled(TodayAgendaBuilder.setTime(of: item) != nil)
+                // One list with a heading row per half, so a lesson can be
+                // dragged from one half to the other (`TodayDayHalves`).
+                ForEach(halfRows) { row in
+                    switch row.row {
+                    case .heading(let half):
+                        halfHeading(half)
+                            .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 2, trailing: 20))
+                            .moveDisabled(true)
+                    case .item(let item):
+                        agendaRow(for: item, isNext: item.id == nextLessonID)
+                            .id(item.id)
+                            .listRowBackground(pagesSelectionBackground(for: item))
+                            .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                            // A set time places a lesson; a given one stays where it was.
+                            .moveDisabled(TodayAgendaBuilder.setTime(of: item) != nil || isGiven(item))
+                    }
                 }
                 .onMove { source, destination in
-                    viewModel.moveAgendaItem(from: source, to: destination)
+                    viewModel.moveLessonRow(from: source, to: destination)
                 }
             }
             if !viewModel.nextUpRows.isEmpty {

@@ -76,19 +76,14 @@ final class TodayViewModel {
     /// due check-ins in the Todos list), folded onto those rows.
     private(set) var linkedTodos: TodayLinkedTodos = .empty
 
-    // Unified agenda (lessons + work items, user-orderable)
+    // The day's lessons, Morning then Afternoon (`setAgenda`), and by half.
     var agendaItems: [AgendaItem] = []
+    var halves = TodayDayHalves.Split<AgendaItem>()
 
-    // Completed work items
+    // Completed work, the day's calendar events, scheduled and completed meetings
     private(set) var completedWork: [CDWorkModel] = []
-
-    // Calendar events for today
     private(set) var todaysCalendarEvents: [CDCalendarEvent] = []
-
-    // Scheduled meetings for today
     var scheduledMeetings: [CDScheduledMeeting] = []
-
-    // Completed meetings for today
     private(set) var completedMeetings: [CDStudentMeeting] = []
 
     /// The day's blocks on the Schedules timetable, in time order (`TodayScheduleRows`).
@@ -389,14 +384,8 @@ final class TodayViewModel {
         departedStudentsByID = departed
         if restock != restockDigest { restockDigest = restock }
 
-        // 8. Build unified agenda. Due check-ins live in the todo list now
-        // (followUpCheckIns), and quiet work in Gone quiet (goneQuietItems),
-        // so the agenda is built without them.
-        agendaItems = TodayAgendaBuilder.buildAgenda(
-            lessons: filteredLessons,
-            day: day,
-            context: context
-        )
+        // 8. The lessons, by half (due check-ins and quiet work have sections of their own).
+        setAgenda(lessons: filteredLessons, day: day)
 
         // 9. Surface any fetch errors via toast
         if errorCollector.hasErrors {

@@ -24,7 +24,7 @@ Layout only: no schema change, no new synced data. Every write goes through a wr
 
 - **A lesson's half** (`TodayDayHalves.half`): a set time decides it (before noon is Morning); else the half its calendar slot is in (`DayPeriod(scheduledFor:)`), which is where Up next writes its pick (`UpNextWriter` puts a pick in its half's slot); else, for a lesson already given (its date is cleared when given), Up next's pick half, else the half of the time it was given; else Morning. The brief said "Up next's half first", but reading the pick first would make a dragged lesson snap back, since a drag writes the slot. On every lesson Up next placed, the two agree.
 - **Given lessons stay in place, greyed.** The agenda used to leave given lessons out (they showed only in Done so far). They now stay in their half at their saved place. Done so far is unchanged.
-- **One list, two halves.** SwiftUI can't drag a row between two `ForEach`es, so each half is one `ForEach`... see step 2 notes once built.
+- **One list, two halves.** SwiftUI can't drag a row between two `ForEach`es, so both halves are one `ForEach` with a non-movable heading row for each half (`TodayDayHalves.rows`); a drop below the Afternoon heading moves the lesson to the afternoon slot (`DayPeriod.applied`). Given lessons and lessons with a set time can't be picked up.
 - **Meetings have no time.** `MeetingScheduler` always books a meeting for the start of a day, so no booked meeting carries a time and none can sit in a half. Booked meetings go with "Due for a meeting" under Also today › Meetings and work (open question 1).
 - **"Not given" in wrap-up** is the sweep's "Back to Next up": the plan stays, undated, waiting with its children. The old Up next "Not given" ledger mark has no writer any more, and no new storage is added.
 
@@ -57,7 +57,7 @@ Layout only: no schema change, no new synced data. Every write goes through a wr
 
 - [x] Branch made from the pages panel branch; compile check
 - [x] 1 Needs you card
-- [ ] 2 Morning and Afternoon
+- [x] 2 Morning and Afternoon
 - [ ] 3 Meetings under Also today
 - [ ] 4 Also today
 - [ ] 5 Attendance button (iPad)
