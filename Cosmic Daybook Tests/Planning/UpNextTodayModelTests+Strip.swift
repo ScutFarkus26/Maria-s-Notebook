@@ -57,9 +57,13 @@ extension UpNextTodayModelTests {
         )
         #expect(!fixture.model.dayCheckLines.isEmpty)
 
+        // The day check's lines as Today's Needs you card draws them (plan
+        // "Today in two halves": the strip folded into the card).
+        var input = TodayNeedsYou.Input()
+        input.dayCheckLines = fixture.model.dayCheckLines
         let strip = VStack(alignment: .leading, spacing: 14) {
-            ForEach(fixture.model.dayCheckLines, id: \.self) { line in
-                UpNextBanner(text: line, tint: .red, button: nil) {}
+            ForEach(TodayNeedsYou.rows(input)) { row in
+                TodayNeedsYouRow(row: row) { _ in }
             }
         }
         .padding(20)

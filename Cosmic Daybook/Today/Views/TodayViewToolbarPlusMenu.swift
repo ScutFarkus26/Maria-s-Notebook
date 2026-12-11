@@ -36,9 +36,38 @@ extension TodayView {
                     }
                 }
             }
+            upNextMenuItems
         } label: {
             Image(systemName: "plus")
                 .accessibilityLabel("Quick capture")
+        }
+    }
+
+    /// Up next's Week grid, Plan a lesson and Mark ready (when a subject
+    /// waits on Mark ready), on a day Up next runs. They sat on the Up next
+    /// strip until it folded into Needs you (plan "Today in two halves").
+    @ViewBuilder
+    var upNextMenuItems: some View {
+        let model = viewModel.upNext
+        if model.isActive {
+            Divider()
+            Button {
+                activeSheet = .upNextGrid
+            } label: {
+                Label("Week Grid…", systemImage: "square.grid.3x3")
+            }
+            Button {
+                activeSheet = .upNextPlanLesson
+            } label: {
+                Label("Plan a Lesson…", systemImage: "calendar.badge.plus")
+            }
+            if UpNextSubject.allCases.contains(where: { model.mode($0) == .whenReady }) {
+                Button {
+                    activeSheet = .upNextMarkReady
+                } label: {
+                    Label("Mark Ready…", systemImage: "checkmark.seal")
+                }
+            }
         }
     }
 }

@@ -31,6 +31,12 @@ extension TodayView {
         /// The This week sheet (the Jewish school add-on), on the week of
         /// `date`, or straight on its Parsha year map.
         case thisWeek(date: Date, opensYearMap: Bool)
+        /// Up next's Week grid, Plan a lesson and Mark ready: from the +
+        /// menu and the Needs you card's buttons (the strip that held them
+        /// is gone, plan "Today in two halves").
+        case upNextGrid
+        case upNextPlanLesson
+        case upNextMarkReady
 
         var id: String {
             switch self {
@@ -42,6 +48,9 @@ extension TodayView {
             case .sweep: return "sweep"
             case .sweepGiven(let given): return "sweepGiven-\(given.id)"
             case .thisWeek: return "thisWeek"
+            case .upNextGrid: return "upNextGrid"
+            case .upNextPlanLesson: return "upNextPlanLesson"
+            case .upNextMarkReady: return "upNextMarkReady"
             }
         }
     }
@@ -141,6 +150,22 @@ struct TodayViewSheets: ViewModifier {
             sweepSheetContent(for: sheet)
         case .thisWeek(let date, let opensYearMap):
             ThisWeekSheet(startingDate: date, opensYearMap: opensYearMap)
+        case .upNextGrid, .upNextPlanLesson, .upNextMarkReady:
+            upNextSheetContent(for: sheet)
+        }
+    }
+
+    /// Up next's three sheets. Each closes back to Today and reloads it.
+    @ViewBuilder
+    private func upNextSheetContent(for sheet: TodayView.ActiveSheet) -> some View {
+        let close = {
+            activeSheet = nil
+            onReload()
+        }
+        switch sheet {
+        case .upNextPlanLesson: UpNextPlanLessonSheet(model: upNext, onClose: close)
+        case .upNextMarkReady: UpNextMarkReadySheet(model: upNext, onClose: close)
+        default: UpNextWeekGridView(model: upNext, onClose: close)
         }
     }
 

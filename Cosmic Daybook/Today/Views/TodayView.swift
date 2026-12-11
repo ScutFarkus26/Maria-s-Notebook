@@ -25,7 +25,6 @@ import AppKit
 #endif
 
 // Today hub view. Binds to TodayViewModel and renders multiple sections.
-// swiftlint:disable:next type_body_length
 struct TodayView: View {
     // MARK: - Environment
     @Environment(\.managedObjectContext) var viewContext
@@ -35,7 +34,7 @@ struct TodayView: View {
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     /// RootView's corner controls, on the iPads that draw them in the corner.
-    @Environment(\.todayCornerControls) private var cornerControls
+    @Environment(\.todayCornerControls) var cornerControls
     #endif
     @Environment(RestoreCoordinator.self) var restoreCoordinator
     @Environment(SaveCoordinator.self) var saveCoordinator
@@ -43,7 +42,7 @@ struct TodayView: View {
     @Environment(\.openWindow) var openWindow
     #endif
     #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
     #endif
 
     // MARK: - ViewModel
@@ -58,6 +57,7 @@ struct TodayView: View {
 
     // MARK: - Attendance State
     @State var isAttendanceExpanded = false
+    @State var isAttendanceSheetPresented = false // the iPad's Attendance button
     @State var lateStudentNames: [String] = [] // the band's late children
     @State var isDatePickerPresented = false // the Go to Date popover
     @AppStorage(UserDefaultsKeys.quickCaptureButtonVisible) var isQuickCaptureButtonVisible = true
@@ -85,8 +85,14 @@ struct TodayView: View {
 
     // MARK: - Done Today / Day Cards State
     @AppStorage(UserDefaultsKeys.todayDoneTodayExpanded) var isDoneTodayExpanded: Bool = false
+    /// Which Also today lines are open (`TodayAlsoToday.openLines`).
+    @AppStorage(UserDefaultsKeys.todayAlsoTodayOpen) var alsoTodayOpenStored = TodayAlsoToday.defaultStored
     /// Bumped when a day card is dismissed to force the section to recompute.
     @State var dayCardsRefreshTrigger: Int = 0
+
+    // MARK: - Wrap-up (`TodayView+WrapUp.swift`)
+    @State var wrapUpClock = Date() // moved at 3 PM and on return to the app
+    @State var wrapUpChoiceToken = 0 // re-reads the day's Teaching / Wrap-up choice
 
     // MARK: - Day Rollover
     /// The school-day-coerced date that currently represents "today".
@@ -129,6 +135,7 @@ struct TodayView: View {
             .task(priority: .userInitiated) {
                 await handleViewAppear()
             }
+            .task(id: viewModel.date) { await followWrapUpClock() }
             .onChange(of: calendar) { _, newCal in
                 viewModel.setCalendar(newCal)
             }
@@ -201,6 +208,9 @@ struct TodayView: View {
                 // the message, so a toast coming and going redraws it alone.
                 TodayToastOverlay(message: $toastMessage)
             }
+            #if os(iOS)
+            .sheet(isPresented: $isAttendanceSheetPresented) { attendanceSheet }
+            #endif
     }
 
     @ViewBuilder
@@ -239,12 +249,12 @@ struct TodayView: View {
     @ViewBuilder
     private var bandAndList: some View {
         let stack = VStack(spacing: 0) {
-            // On iPhone compact, attendance has its own tab, so hide it here.
-            // Otherwise render the strip (and expanded grid, if open) above the
-            // list so the user can mark attendance without losing scroll position.
-            if !isIPhoneCompact {
-                attendanceSection
-            }
+            // The Mac draws the band (and its grid, when open) above the
+            // columns. The iPhone has an Attendance tab, and the iPad a toolbar
+            // button (plan "Today in two halves", `attendanceToolbarItem`).
+            #if os(macOS)
+            attendanceSection
+            #endif
             listContent
                 .safeAreaPadding(.bottom, quickCaptureClearance)
         }
@@ -279,53 +289,6 @@ struct TodayView: View {
     // `listContent` and the macOS two-column layout live in
     // TodayViewSectionOrder.swift, beside the ordering they express.
 
-    #if os(iOS)
-    /// ‹ Today ›, Go to Date, then +, as on the Mac; the day itself reads in
-    /// the subtitle. The old date field (with ‹ › and a separate Today) ran
-    /// the iPhone's bar out of room and folded Today and + into •••.
-    @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
-        // The class control, search and sync dot, on the iPads that draw them
-        // in the corner (`todayCornerControls`).
-        if let cornerControls {
-            TodayCornerToolbarItems(controls: cornerControls)
-        }
-
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            Button {
-                let prev = previousSchoolDaySync(before: viewModel.date)
-                viewModel.date = AppCalendar.startOfDay(prev)
-            } label: { Image(systemName: "chevron.left") }
-            .accessibilityLabel("Previous School Day")
-
-            todayButton
-
-            Button {
-                let next = nextSchoolDaySync(after: viewModel.date)
-                viewModel.date = AppCalendar.startOfDay(next)
-            } label: { Image(systemName: "chevron.right") }
-            .accessibilityLabel("Next School Day")
-        }
-
-        ToolbarSpacer(.fixed, placement: .topBarTrailing)
-
-        ToolbarItem(placement: .topBarTrailing) {
-            goToDateButton
-        }
-
-        ToolbarItem(placement: .topBarTrailing) {
-            printTomorrowButton
-        }
-
-        ToolbarSpacer(.fixed, placement: .topBarTrailing)
-
-        ToolbarItem(placement: .topBarTrailing) {
-            toolbarPlusMenu
-        }
-    }
-
-    #endif
-
     // MARK: - Event Handlers
 
     // PERF: Structured concurrency — the calendar sync inherits .task
@@ -351,6 +314,7 @@ struct TodayView: View {
     private func handleScenePhaseChange(_ newPhase: ScenePhase) {
         switch newPhase {
         case .active:
+            wrapUpClock = Date()
             // Resume syncs when app becomes active
             Task {
                 await syncCalendarEvents()

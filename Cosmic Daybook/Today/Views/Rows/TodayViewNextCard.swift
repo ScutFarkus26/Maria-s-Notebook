@@ -12,13 +12,18 @@ extension TodayView {
 
     // MARK: - Next agenda item
 
-    /// The first lesson on the plan not yet given. With none, the first due
-    /// check-in stands in — due check-ins moved off the agenda into the todo
-    /// list, and the old Right Now hero kept proposing one after the move.
+    /// The first row on the plan still to do: a lesson not yet given, or a
+    /// booked meeting (they share the running order, `TodayRunningOrder`).
+    /// With none, the first due check-in stands in — due check-ins moved off
+    /// the agenda into the todo list, and the old Right Now hero kept
+    /// proposing one after the move.
     var nextAgendaItem: AgendaItem? {
         let lesson = viewModel.agendaItems.first { item in
-            if case .lesson(let sl) = item { return !sl.isPresented }
-            return false
+            switch item {
+            case .lesson(let sl): return !sl.isPresented
+            case .meeting: return true
+            default: return false
+            }
         }
         return lesson ?? viewModel.followUpCheckIns.first.map {
             .scheduledWork(ScheduledWorkItem(work: $0.work, checkIn: $0.checkIn))
@@ -35,6 +40,10 @@ extension TodayView {
         switch item {
         case .lesson(let sl):
             selectedLessonAssignment = sl
+        case .meeting(let meeting):
+            // A group booking asks who first; its row's Start does that.
+            let children = meetingChildren(for: meeting)
+            if children.count == 1, let only = children.first { startMeeting(meeting, with: only.id) }
         case .scheduledWork(let item):
             selectedWorkID = item.work.id
         case .followUp(let item):
@@ -95,6 +104,7 @@ extension TodayView {
     func nextUpIcon(for item: AgendaItem) -> String {
         switch item {
         case .lesson: return "book.fill"
+        case .meeting: return "person.crop.circle.badge.clock"
         case .scheduledWork: return "clock.fill"
         case .followUp, .groupedFollowUp: return "arrow.uturn.left.circle.fill"
         }
@@ -103,6 +113,7 @@ extension TodayView {
     func nextUpColor(for item: AgendaItem) -> Color {
         switch item {
         case .lesson: return .blue
+        case .meeting: return .teal
         case .scheduledWork: return .orange
         case .followUp, .groupedFollowUp: return .purple
         }

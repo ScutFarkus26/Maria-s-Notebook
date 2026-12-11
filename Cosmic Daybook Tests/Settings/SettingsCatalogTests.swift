@@ -50,7 +50,6 @@ struct SettingsCatalogTests {
             ("assistant", .classroom),
             ("age indicators", .lookAndFeel),
             ("quick capture", .lookAndFeel),
-            ("order requests", .lookAndFeel),
             ("parsha", .addOns),
             ("hebrew birthdays", .addOns),
             ("apple calendar", .intelligence),

@@ -1,27 +1,22 @@
 // TodayViewSectionOrder.swift
 // The order Today's sections appear in, on each platform.
 //
-// The phone sequence is the guide's morning, read top to bottom: the day's
-// plan (the lessons, led by the Next card, then the meetings, the day's
-// schedule, and the work gone quiet), the Needs-a-lesson card and
-// her todo list, then what she is
-// watching (ready-for-next, following presentations, recent observations),
-// then the external feeds she does not own (calendar), then the
-// monthly nudge, the pad, and last the retrospective of what is already done.
-// The iPad draws the same list, under the attendance band.
+// Plan "Today in two halves" (2026-12-10): Needs you, the Jewish school
+// add-on's This week card, the lessons in two halves (Morning, Afternoon),
+// then "Also today": three lines that open their sections in place (Who's
+// next, Meetings and work, Todos and the rest). The iPad draws the same list
+// (attendance is a toolbar button there); the iPhone too.
 //
-// The Mac splits that in two. The plan is the wide left column — the lessons,
-// then the meetings, the schedules, then Gone quiet.
-// A fixed 340-pt right column holds the rest in the phone's order: the
-// Needs-a-lesson card, Todos, then the count-gated sections. A todo opens in
-// an inspector at the window's trailing edge instead of replacing either
-// column.
+// The Mac splits it in two: Needs you and the two halves are the wide left
+// column, and a fixed 340-pt right column holds This week and Also today,
+// open by default. A todo opens in an inspector at the window's trailing
+// edge instead of replacing either column.
 //
-// Every section below gates itself — see `TodaySectionVisibility` — so this
-// file only decides sequence, never whether something shows. The declared
+// Every section gates itself — see `TodaySectionVisibility` — so this file
+// only decides sequence, never whether something shows. The declared
 // ordering lives in `TodaySectionVisibility.phoneOrder` /
-// `.macLeftColumnOrder` / `.macRightColumnOrder`, which the tests pin; the
-// `@ViewBuilder` lists here must match them.
+// `.macLeftColumnOrder` / `.macRightColumnOrder` and `TodayAlsoToday`, which
+// the tests pin; the `@ViewBuilder` lists here must match them.
 
 import SwiftUI
 import TipKit
@@ -51,23 +46,21 @@ extension TodayView {
     }
 
     #if os(iOS)
-    /// Mirrors `TodaySectionVisibility.phoneOrder`.
+    /// Mirrors `TodaySectionVisibility.phoneOrder`: Needs you, This week,
+    /// the lessons in two halves, then Also today's three lines.
+    /// From 3 PM, Wrap-up takes the place of the lessons and Also today
+    /// (`TodayWrapUp`).
     @ViewBuilder
     private var phoneSections: some View {
-        upNextListSection
-        thisWeekListSection
-        agendaListSection
-        meetingsListSection
-        scheduleListSection
-        goneQuietListSection
-        dayCardsListSection
-        todosListSection
-        watchingListSection
-        readyForNextListSection
-        followingPresentationsListSection
-        recentNotesListSection
-        calendarEventsListSection
-        doneTodayListSection
+        wrapUpSwitchSection
+        needsYouListSection
+        if isWrappingUp {
+            wrapUpListSections(includesTodos: true)
+        } else {
+            thisWeekListSection
+            agendaListSection
+            alsoTodayListSections
+        }
     }
     #endif
 
@@ -94,30 +87,27 @@ extension TodayView {
         }
     }
 
-    /// Mirrors `TodaySectionVisibility.macLeftColumnOrder` — the day's plan:
-    /// the lessons, then the meetings, the schedules, then the work gone quiet.
+    /// Mirrors `TodaySectionVisibility.macLeftColumnOrder`: Needs you and
+    /// the lessons, Morning and Afternoon.
+    /// In Wrap-up the left column holds the wrap-up page instead of the
+    /// lessons; the todos stay in the right column.
     @ViewBuilder
     private var macLeftColumnSections: some View {
-        upNextListSection
-        agendaListSection
-        meetingsListSection
-        scheduleListSection
-        goneQuietListSection
+        wrapUpSwitchSection
+        needsYouListSection
+        if isWrappingUp {
+            wrapUpListSections(includesTodos: false)
+        } else {
+            agendaListSection
+        }
     }
 
-    /// Mirrors `TodaySectionVisibility.macRightColumnOrder` — the phone order
-    /// without the plan.
+    /// Mirrors `TodaySectionVisibility.macRightColumnOrder`: This week, then
+    /// Also today, its lines open by default.
     @ViewBuilder
     private var macRightColumnSections: some View {
         thisWeekListSection
-        dayCardsListSection
-        todosListSection
-        watchingListSection
-        readyForNextListSection
-        followingPresentationsListSection
-        recentNotesListSection
-        calendarEventsListSection
-        doneTodayListSection
+        alsoTodayListSections
     }
 
     /// The todo editor, at the window's trailing edge beside the band and

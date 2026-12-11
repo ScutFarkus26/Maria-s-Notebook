@@ -35,6 +35,8 @@ final class UpNextTodayModel {
         let title: String
         let detail: String
         let isSchoolDay: Bool
+        /// How many lessons the preview plans that day (0 with no school).
+        var lessonCount = 0
     }
 
     private(set) var cards: [Card] = []
@@ -264,7 +266,9 @@ final class UpNextTodayModel {
                 detail = "\(lessonNames[target.lessonID] ?? "A lesson") (target)"
                     + (others > 0 ? " · \(others) more" : "")
             }
-            return PreviewTile(id: entry.day, title: title, detail: detail, isSchoolDay: true)
+            return PreviewTile(
+                id: entry.day, title: title, detail: detail, isSchoolDay: true, lessonCount: day.picks.count
+            )
         }
     }
 

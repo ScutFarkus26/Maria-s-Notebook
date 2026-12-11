@@ -115,7 +115,7 @@ struct TodayLessonTimeTests {
         let moved = TodayAgendaBuilder.moving(items, fromOffsets: [3], toOffset: 1)
         #expect(moved.map(\.id) == [ten, slotC, slotA, slotB].compactMap(\.id))
 
-        TodayAgendaBuilder.saveOrder(items: moved, day: wednesday, context: context)
+        TodayAgendaBuilder.saveOrder(halves: .init(morning: moved), day: wednesday, context: context)
         let rebuilt = TodayAgendaBuilder.buildAgenda(
             lessons: [ten, slotA, slotB, slotC], day: wednesday, context: context
         )

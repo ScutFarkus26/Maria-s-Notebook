@@ -119,15 +119,42 @@ At the top, you'll see today's date with arrow buttons on either side. Tap the a
 
 ## Sections
 
-The Today view is organized into collapsible sections. From top to bottom:
+The Today view is organized from top to bottom: what needs you, the day's lessons in two halves, then **Also today**. On the Mac the lessons are on the left and Also today on the right; on iPad and iPhone everything is in one column.
 
-### Attendance Strip
+### Attendance
 
-A quick row of student indicators showing who's present, absent, or not yet marked. Tap to expand the full attendance grid.
+On the Mac, a quick row of student indicators sits at the top showing who's present, absent, or not yet marked. Tap it to expand the full attendance grid. On iPad, attendance is a toolbar button instead: it says **Attendance** until you mark anyone, then how many are here ("16 here · 2 absent"). Tap it to open the attendance grid as a sheet.
 
-### Reminders
+### Needs You
 
-Any reminders due today or overdue from previous days.
+One card with everything that's waiting on you, one row each with a count and a button that takes you to the fix: lessons not answered yet (**Answer**), a day over its lesson limit (**Trim**), clashes (**Fix**), children with no strand in a subject (**Pick**), picks not on the calendar (**Week grid**), Up next's questions about a child, and anyone you set to **Not today** (put her back from here). The card hides when nothing needs you. **Week Grid…**, **Plan a Lesson…** and **Mark Ready…** are in the **+** menu (on the Mac, the **Up Next** toolbar menu).
+
+### Morning and Afternoon
+
+The day's lessons and booked meetings are split in two, in the order you mean to do them. A lesson with a set time sits in its half by its time; everything else sits where you put it. Drag a lesson or a meeting within a half to change the order, or past the **Afternoon** heading to move it to the afternoon (and back). A lesson you've given stays in its place, greyed. Each heading counts its lessons and meetings ("3 lessons, 1 meeting"), and the line under **Morning** says how Up next filled the day.
+
+A meeting you book for today lands right after the lesson you're on, and stays where it lands until you move it. When a meeting is next, it is drawn as the **Next** row with a **Start** button (⌘↩); for a group booking, Start asks which child you're meeting first.
+
+### Also Today
+
+Three lines that open in place, each with a count. A line with nothing in it hides.
+
+- **Who's next:** Next up, one **Rest of the week** line that counts the coming school days' lessons ("5 Fri · 1 Mon · 1 Tue") with a **Week Grid** button that opens the week by child and subject, children ready for a next lesson, and following presentations.
+- **Meetings and work:** who's due for a meeting, work that's gone quiet, and your schedule. (Booked meetings are with the lessons, above.)
+- **Todos and the rest:** to-dos, day cards, children you're watching, recent observations, calendar events, and what's done so far.
+
+On the Mac all three start open; on iPad and iPhone they start closed. Each remembers whether you left it open.
+
+### Wrap-up
+
+From 3 PM on a school day, Today turns into **Wrap-up** by itself. A **Teaching / Wrap-up** switch at the top lets you change it back; your pick holds for the rest of that day. Wrap-up shows:
+
+1. **Answer what wasn't recorded:** lessons from earlier days nobody answered, oldest first. Tap **Given** to record it (if a child was absent, the Given form opens), or **Not given** to put it back on Next up. Either has **Undo**.
+2. **Today's lessons still open**, answered the same way.
+3. **Tomorrow:** the next school day's lessons, with **Print Pages**.
+4. **Before you leave:** jot an observation, and the to-dos due.
+
+The end-of-day sheet still opens from the 3:45 chat's link.
 
 ### Lessons Due
 
@@ -139,9 +166,9 @@ If a child still has practice open from an earlier lesson in the same sequence, 
 
 ### Meetings
 
-Student meetings scheduled for today. Tap to open the meeting and record notes.
+Student meetings booked for today are rows among the lessons, in Morning or Afternoon (see Morning and Afternoon). Tap one to open the meeting and record notes; its **…** menu has **Start Meeting** and **Remove**.
 
-Above them, **Due for a meeting** names up to three children who are most past their meeting rhythm (never met this year first), leaving out anyone absent or already booked today. Each has **Start Meeting**, which opens the meeting with her straight away. The section shows whenever there is a booking or someone due.
+Under Also today › Meetings and work, **Due for a meeting** names up to three children who are most past their meeting rhythm (never met this year first), leaving out anyone absent or already booked today. Each has **Start Meeting**, which opens the meeting with her straight away. It shows whenever someone is due.
 
 ### Scheduled Check-Ins
 
@@ -473,7 +500,7 @@ Tap a student's indicator to cycle through statuses. There's a **Mark All Presen
 
 ## Attendance in Today View
 
-The Today view includes an attendance strip at the top — a quick visual showing who's present. Tap to expand the full attendance grid without leaving the Today view.
+On the Mac, the Today view includes an attendance strip at the top — a quick visual showing who's present. Tap to expand the full attendance grid without leaving the Today view. On iPad, the **Attendance** button in Today's toolbar opens the same grid as a sheet.
 
 ## Attendance History
 

@@ -25,7 +25,8 @@ struct LessonsEssentialsPictureTests {
                 )
             }
         let view = VStack(alignment: .leading, spacing: 16) {
-            TodaySweepLine(count: 3, action: {})
+            // The sweep line is a Needs you row since plan "Today in two halves".
+            TodayNeedsYouRow(row: TodayNeedsYou.rows(TodayNeedsYou.Input(unansweredEarlier: 3))[0]) { _ in }
             TodayNextUpList(rows: rows, onAdd: { _ in })
         }
         .padding()

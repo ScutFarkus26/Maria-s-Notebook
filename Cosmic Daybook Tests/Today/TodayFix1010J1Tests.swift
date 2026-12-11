@@ -91,19 +91,24 @@ struct TodayFix1010J1Tests {
         #expect(withNew == [ids[0], ids[3], ids[2], ids[1], ids[4], newcomer])
     }
 
-    @Test("Saving the Meetings order under a filter keeps the hidden meetings' places")
+    @Test("Saving the order under a filter keeps the hidden meetings' places and halves")
     func savedMeetingOrderUnderFilter() throws {
         let context = try CoreDataTestHelpers.makeContext()
         let day = AppCalendar.startOfDay(Date())
         let meetings = (0..<4).map { _ in CDScheduledMeeting(context: context) }
         #expect(CoreDataTestHelpers.save(context))
-        let ids = try meetings.map { try #require($0.id) }
+        let items = meetings.map { AgendaItem.meeting($0) }
+        let ids = items.map(\.id)
+        let marker = TodayRunningOrder.afternoonMarkerID
 
-        TodayAgendaBuilder.saveMeetingOrder(meetingIDs: ids, day: day, context: context)
+        TodayAgendaBuilder.saveOrder(
+            halves: .init(morning: [items[0], items[1]], afternoon: [items[2], items[3]]),
+            day: day, context: context
+        )
         // Under a filter only meetings 0 and 2 show; she moves 2 to the top.
-        TodayAgendaBuilder.saveMeetingOrder(meetingIDs: [ids[2], ids[0]], day: day, context: context)
+        TodayAgendaBuilder.saveOrder(halves: .init(morning: [items[2], items[0]]), day: day, context: context)
 
-        let ordered = TodayAgendaBuilder.orderMeetings(meetings, day: day, context: context)
-        #expect(ordered.compactMap(\.id) == [ids[2], ids[1], ids[0], ids[3]])
+        let saved = TodayAgendaBuilder.savedOrderIDs(for: day, context: context)
+        #expect(saved == [ids[2], ids[1], ids[0], marker, ids[3]])
     }
 }
