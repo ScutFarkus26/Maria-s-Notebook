@@ -191,6 +191,34 @@ struct MCPCurriculumToolsTests {
                 == ["Logical Analysis", "Word Study"])
     }
 
+    @Test("create_lesson starts a new area only with new_area, and new_area reuses an existing one")
+    func createStartsNewAreaOnRequest() async throws {
+        let (tools, context) = try makeTools()
+        seedSequence(["Subject"], area: "Language", sequence: "Logical Analysis", in: context)
+        #expect(CoreDataTestHelpers.save(context))
+
+        let output = try await tool(named: "create_lesson", in: tools).handler([
+            "name": .string("Introduction to Music"), "area": .string(" Music "),
+            "sub_area": .string("Introduction"), "new_area": .bool(true)
+        ])
+        #expect(output.contains("Music › Introduction (new area)"))
+        #expect(MCPNotebookTools.curriculumAreas(from: lessons(in: context)).contains("Music"))
+
+        let second = try await tool(named: "create_lesson", in: tools).handler([
+            "name": .string("Matching the Bells"), "area": .string("music"),
+            "sub_area": .string("The Bells"), "new_area": .bool(true)
+        ])
+        #expect(second.contains("Music › The Bells (new sub-area)"))
+        #expect(lessons(in: context).filter { $0.area == "Music" }.count == 2)
+        #expect(!lessons(in: context).contains { $0.area == "music" })
+
+        await #expect(throws: MCPToolError.self) {
+            try await tool(named: "create_lesson", in: tools).handler([
+                "name": .string("X"), "area": .string("  "), "sub_area": .string("Y"), "new_area": .bool(true)
+            ])
+        }
+    }
+
     // MARK: - update_lesson
 
     @Test("update_lesson renames without breaking a presentation that references the lesson")
