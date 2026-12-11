@@ -74,7 +74,7 @@ Where they could live:
 
 **Precedence** (Danny, 2026-12-10, 11:04 PM), because some open work points at a lesson that doesn't match it (long division and multiplication facts filed under a racks-and-tubes lesson): each printed line takes the item's own `Work.plainTitle` first; then, for practice only, `Lesson.nickname` and `Lesson.practiceLine`; else the work's title. `WorkPrintLine.line(for:lessonName:)` holds that order. Draft nicknames for 63 lessons are in a project file, to be loaded once storage is settled, not on this branch.
 
-**Leaning:** A, schema 29, when the printout is built: a nickname and a practice line have no honest home today, and a stuffed field would show under the wrong label. Danny decides.
+**Leaning:** A, schema 29, when the printout is built: a nickname and a practice line have no honest home today, and a stuffed field would show under the wrong label. **Needs Danny's OK** before any schema change. This branch adds none: the helpers return nil, so the printout falls back to the work's title.
 
 ## Steps
 
