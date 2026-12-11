@@ -4,8 +4,9 @@ import Testing
 @testable import CosmicDaybook
 
 /// The Given sheet read like the old Up next record sheet: each child Had it
-/// (the default), Not ready or Absent, and when she had it Practice or
-/// Follow-up (never both) and Mastered; Everyone toggles; one "What to do"
+/// (the default), Not ready or Absent, and when she had it Practice,
+/// Follow-up (either or both, Danny 2026-12-10) and Mastered, a follow-up
+/// marked You set it or She chose; Everyone toggles; one "What to do"
 /// line titling the follow-up work. Recorded, Practice makes one practice
 /// item and Follow-up one follow-up item, each with no due date, no steps
 /// and no check-in, and her row of the record says which.
@@ -33,22 +34,28 @@ struct GivenFollowUpTests {
         #expect(recording.followUpTitle.isEmpty)
     }
 
-    @Test("Practice and Follow-up exclude each other: turning one on takes the other off")
-    func exclusive() {
+    @Test("Practice and Follow-up go together: a child may have both, and She chose goes with Follow-up")
+    func both() {
         var answers = GivenAnswers(children)
         answers.setPractice(true, for: "A")
-        #expect(answers.practising == ["A"])
         answers.setFollowUp(true, for: "A")
-        #expect(answers.followUp == ["A"])
-        #expect(answers.practising.isEmpty)
-        answers.setPractice(true, for: "A")
         #expect(answers.practising == ["A"])
-        #expect(answers.followUp.isEmpty)
-        answers.setPractice(false, for: "A")
-        #expect(answers.practising.isEmpty && answers.followUp.isEmpty)
+        #expect(answers.followUp == ["A"])
+        answers.setChildChose(true, for: "A")
+        var recording = answers.recording(children, on: nil)
+        #expect(recording.outcomes["A"] == .practising)
+        #expect(recording.alsoFollowUp == ["A"])
+        #expect(recording.childChose == ["A"])
+
+        answers.setFollowUp(false, for: "A")
+        #expect(answers.practising == ["A"])
+        #expect(answers.childChose.isEmpty, "off forgets whether she chose it")
+        recording = answers.recording(children, on: nil)
+        #expect(recording.alsoFollowUp.isEmpty)
+        #expect(recording.childChose.isEmpty)
     }
 
-    @Test("Everyone's Practice and Follow-up cover the children who had it, and exclude each other")
+    @Test("Everyone's Practice and Follow-up cover the children who had it, and go together")
     func everyoneToggles() {
         var answers = GivenAnswers(children)
         answers.outcomes["C"] = .notReady
@@ -59,8 +66,8 @@ struct GivenFollowUpTests {
 
         answers.setEveryonePractising(true, children)
         #expect(answers.practising == ["A", "B"])
-        #expect(answers.followUp.isEmpty)
-        #expect(!answers.everyoneFollowUp(children))
+        #expect(answers.followUp == ["A", "B"])
+        #expect(answers.everyoneFollowUp(children))
 
         answers.setEveryonePractising(false, children)
         #expect(answers.practising.isEmpty)
@@ -189,6 +196,31 @@ struct GivenFollowUpTests {
         #expect(stored[ava] == "practising")
         #expect(stored[ben] == "followUp")
         #expect(stored[cleo] == "hadIt")
+    }
+
+    @Test("Practice and Follow-up both make two items; her record says Practising; She chose marks hers")
+    func bothRecorded() throws {
+        let fixture = try makeFixture()
+        let (ava, ben) = (fixture.ids[0], fixture.ids[1])
+        var choices = LessonRecorder.Choices(outcomes: [ava: .practising, ben: .followUp])
+        choices.alsoFollowUp = [ava]
+        choices.childChose = [ava]
+        let (receipt, _) = try LessonRecorder.give(
+            fixture.plan, on: fixture.today, choices: choices,
+            context: fixture.context, saveCoordinator: fixture.coordinator
+        )
+        #expect(receipt.workCreated == 3)
+        #expect(Set(receipt.followUp) == [ava, ben])
+        let avas = works(fixture.context).filter { $0.studentID == ava.uuidString }
+        #expect(Set(avas.compactMap(\.kind)) == [.practiceLesson, .followUpAssignment])
+        let avaFollowUp = try #require(avas.first { $0.kind == .followUpAssignment })
+        #expect(avaFollowUp.sourceContextType == .childChoice)
+        #expect(avas.first { $0.kind == .practiceLesson }?.sourceContextType == nil)
+        let bens = works(fixture.context).first { $0.studentID == ben.uuidString }
+        #expect(bens?.sourceContextType == nil, "you set it")
+        #expect(try outcomes(fixture)[ava] == "practising")
+        #expect(WorkSourceContextType(rawValue: "childChoice") == .childChoice)
+        #expect(PracticeAnswer.stillGoing.title == "Keep practicing")
     }
 
     @Test("Follow-up with no What to do is called Follow up: <lesson>")

@@ -8,7 +8,7 @@
 //  one line, and when she had it, Practice or Follow-up (at most one of the
 //  two, both off by default and the only ways a work item is made) and
 //  Mastered on a second, as the old Up next record sheet read; any earlier
-//  open practice on the strand with Still going / Done / Mastered. An
+//  open practice on the strand with Keep practicing / Done / Mastered. An
 //  Everyone row sets them all. When anyone has Follow-up, a "Follow-up
 //  work" section asks what to do (one line for all of them). The Day chip
 //  is the day it is recorded on, or the plan's own day when that differs.

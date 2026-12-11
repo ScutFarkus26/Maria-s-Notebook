@@ -64,6 +64,9 @@ extension MCPNotebookTools {
         lines.append("  Status: \(work.status.displayName)")
         if let kind = work.kind {
             lines.append("  Kind: \(kind.displayName)")
+            if kind == .followUpAssignment {
+                lines.append(work.sourceContextType == .childChoice ? "  Chosen: she chose it" : "  Chosen: you set it")
+            }
         }
         lines.append("  Students: \(workStudentNames(for: work, in: modelContext))")
         lines.append("  Owner: \(ownerLine(of: work, in: modelContext))")

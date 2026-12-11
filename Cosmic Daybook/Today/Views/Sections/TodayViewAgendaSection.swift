@@ -279,7 +279,7 @@ extension TodayView {
             )
             viewModel.reload()
             switch answer {
-            case .stillGoing: toast("\(practice.title): still going")
+            case .stillGoing: toast("\(practice.title): keep practicing")
             case .done: toast("\(practice.title): done")
             case .mastered: toast("\(practice.title): mastered")
             }

@@ -6,9 +6,10 @@
 //  the view: each child's outcome, the Practice, Follow-up and Mastered
 //  chips, the follow-up work's "What to do" line, the answers to earlier
 //  practice and the note. Kept here so the defaults (Had it, Absent from
-//  attendance, Practice and Follow-up off), the rule that a child has
-//  Practice or Follow-up but not both, and the big-group line are tested
-//  without drawing the sheet.
+//  attendance, Practice and Follow-up off), the rule that a child may have
+//  Practice and Follow-up both (Danny, 2026-12-10), each follow-up marked
+//  "You set it" or "She chose", and the big-group line are tested without
+//  drawing the sheet.
 //
 
 import CoreData
@@ -28,8 +29,11 @@ struct GivenAnswers: Equatable {
     /// Children with Practice: one practice work item each.
     var practising: Set<String> = []
     /// Children with Follow-up: one follow-up work item each, titled from
-    /// `followUpTitle`. Never a child in `practising` too.
+    /// `followUpTitle`. A child may be in `practising` too.
     var followUp: Set<String> = []
+    /// Children whose follow-up she chose herself ("She chose"); the rest
+    /// the guide set ("You set it").
+    var childChose: Set<String> = []
     var mastered: Set<String> = []
     /// The follow-up work's "What to do" line, one for every child with
     /// Follow-up; blank gives "Follow up: <lesson>".
@@ -57,6 +61,7 @@ struct GivenAnswers: Equatable {
                 outcomes[child.id] = .absent
                 practising.remove(child.id)
                 followUp.remove(child.id)
+                childChose.remove(child.id)
                 mastered.remove(child.id)
             } else if outcomes[child.id] == .absent {
                 outcomes[child.id] = .hadIt
@@ -90,24 +95,25 @@ struct GivenAnswers: Equatable {
         outcome(of: child).isRecorded && followUp.contains(child.id)
     }
 
-    /// Practice on or off for one child; on takes her Follow-up off.
+    /// Practice on or off for one child. Her Follow-up stays as it is.
     mutating func setPractice(_ on: Bool, for id: String) {
-        if on {
-            practising.insert(id)
-            followUp.remove(id)
-        } else {
-            practising.remove(id)
-        }
+        if on { practising.insert(id) } else { practising.remove(id) }
     }
 
-    /// Follow-up on or off for one child; on takes her Practice off.
+    /// Follow-up on or off for one child. Her Practice stays as it is; off
+    /// forgets whether she chose it.
     mutating func setFollowUp(_ on: Bool, for id: String) {
         if on {
             followUp.insert(id)
-            practising.remove(id)
         } else {
             followUp.remove(id)
+            childChose.remove(id)
         }
+    }
+
+    /// "She chose" (true) or "You set it" (false) for one child's follow-up.
+    mutating func setChildChose(_ chose: Bool, for id: String) {
+        if chose { childChose.insert(id) } else { childChose.remove(id) }
     }
 
     /// Whether anyone who had it has Follow-up: the sheet then asks what to do.
@@ -129,7 +135,7 @@ struct GivenAnswers: Equatable {
         return !here.isEmpty && here.allSatisfy { practising.contains($0.id) }
     }
 
-    /// Practice for everyone who had it (taking their Follow-up off), or for nobody.
+    /// Practice for everyone who had it, or for nobody.
     mutating func setEveryonePractising(_ on: Bool, _ children: [UpNextRecordChild]) {
         for child in children where outcome(of: child).isRecorded {
             setPractice(on, for: child.id)
@@ -141,7 +147,7 @@ struct GivenAnswers: Equatable {
         return !here.isEmpty && here.allSatisfy { followUp.contains($0.id) }
     }
 
-    /// Follow-up for everyone who had it (taking their Practice off), or for nobody.
+    /// Follow-up for everyone who had it, or for nobody.
     mutating func setEveryoneFollowUp(_ on: Bool, _ children: [UpNextRecordChild]) {
         for child in children where outcome(of: child).isRecorded {
             setFollowUp(on, for: child.id)
@@ -178,13 +184,19 @@ struct GivenAnswers: Equatable {
         )
         for child in children {
             let outcome = outcome(of: child)
-            recording.outcomes[child.id] = if outcome == .hadIt && practising.contains(child.id) {
+            let practice = outcome == .hadIt && practising.contains(child.id)
+            let followsUp = outcome == .hadIt && followUp.contains(child.id)
+            recording.outcomes[child.id] = if practice {
                 .practising
-            } else if outcome == .hadIt && followUp.contains(child.id) {
+            } else if followsUp {
                 .followUp
             } else {
                 outcome
             }
+            // Practice and Follow-up both: her outcome says Practising, and
+            // the follow-up work comes as well.
+            if practice && followsUp { recording.alsoFollowUp.insert(child.id) }
+            if followsUp && childChose.contains(child.id) { recording.childChose.insert(child.id) }
             if outcome.isRecorded, mastered.contains(child.id) { recording.mastered.insert(child.id) }
         }
         if anyoneFollowUp(children) { recording.followUpTitle = followUpTitle.trimmed() }

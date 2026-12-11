@@ -34,6 +34,10 @@ struct UpNextRecording {
     /// The follow-up work's title (the sheet's "What to do" line); blank
     /// gives "Follow up: <lesson>".
     var followUpTitle = ""
+    /// Children with Practising who have follow-up work too.
+    var alsoFollowUp: Set<String> = []
+    /// Children whose follow-up work she chose herself ("She chose").
+    var childChose: Set<String> = []
     /// Saved as a quick note tagged "to fill in" (`QuickNote`), which the
     /// 3:45 end-of-day chat picks up.
     var note = ""
@@ -222,6 +226,8 @@ extension UpNextTodayModel {
         for id in planned {
             if let outcome = recording.outcomes[id.uuidString] { choices.outcomes[id] = outcome }
             if recording.mastered.contains(id.uuidString) { choices.mastered.insert(id) }
+            if recording.alsoFollowUp.contains(id.uuidString) { choices.alsoFollowUp.insert(id) }
+            if recording.childChose.contains(id.uuidString) { choices.childChose.insert(id) }
         }
         return choices
     }
