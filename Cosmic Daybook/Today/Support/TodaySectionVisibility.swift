@@ -125,7 +125,7 @@ enum TodayAlsoToday: String, CaseIterable, Sendable {
         switch self {
         case .whosNext: "Next up, ready for a next lesson, following"
         case .meetingsAndWork: "Meetings, work gone quiet, schedule"
-        case .todosAndRest: "Todos, restock, watching, notes, calendar, done"
+        case .todosAndRest: "Todos, watching, notes, calendar, done"
         }
     }
 
