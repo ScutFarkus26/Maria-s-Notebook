@@ -157,7 +157,9 @@ nonisolated enum ChildrenWorkRules {
 
     /// "Started in October": the mark an old item wears.
     static func startedLine(givenOn: Date, calendar: Calendar) -> String {
-        let month = calendar.monthSymbols[calendar.component(.month, from: givenOn) - 1]
+        // Month names in the device's language: a calendar made without a
+        // locale names them "M10".
+        let month = Calendar.current.monthSymbols[calendar.component(.month, from: givenOn) - 1]
         return "Started in \(month)"
     }
 }
