@@ -11,13 +11,15 @@ import SwiftUI
 struct UpNextRunningCalendar: View {
     let list: UpNextRunningList
     let today: Date
+    var onOpen: ((UpNextRunningRow) -> Void)?
 
     var body: some View {
         GeometryReader { proxy in
             // Three days and the start of a fourth, so it's plain there's more.
             ScrollView([.horizontal, .vertical]) {
                 UpNextRunningCalendarDays(
-                    list: list, today: today, columnWidth: max((proxy.size.width - 16) / 3.35, 220)
+                    list: list, today: today, columnWidth: max((proxy.size.width - 16) / 3.35, 220),
+                    onOpen: onOpen
                 )
                 .padding(8)
             }
@@ -30,6 +32,8 @@ struct UpNextRunningCalendarDays: View {
     let list: UpNextRunningList
     let today: Date
     let columnWidth: CGFloat
+    /// A click or tap on a lesson's box; nil in pictures and print.
+    var onOpen: ((UpNextRunningRow) -> Void)?
 
     static let pointsPerMinute: CGFloat = 1.5
     static let laneWidth: CGFloat = 58
@@ -116,14 +120,16 @@ struct UpNextRunningCalendarDays: View {
             in: RoundedRectangle(cornerRadius: 4)
         )
         .frame(height: max(CGFloat(row.timed.end - row.timed.start) * Self.pointsPerMinute, 18))
-        .offset(y: y(row.timed.start))
         .accessibilityElement(children: .combine)
+        .upNextOpensOnTap(onOpen.map { open in { open(row) } })
+        .offset(y: y(row.timed.start))
     }
 }
 
 struct UpNextRunningChildren: View {
     let list: UpNextRunningList
     let today: Date
+    var onOpen: ((UpNextRunningRow) -> Void)?
 
     private var children: [(id: String, name: String)] {
         Set(list.rows.flatMap(\.children))
@@ -146,6 +152,7 @@ struct UpNextRunningChildren: View {
                                     .accessibilityLabel("Given")
                             }
                         }
+                        .upNextOpensOnTap(onOpen.map { open in { open(row) } })
                     }
                 }
             }

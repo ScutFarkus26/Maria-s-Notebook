@@ -23,6 +23,8 @@ struct UpNextRunningListView: View {
     @State private var mode: Mode = .list
     @State private var didSetUp = false
     @State private var printProblem: String?
+    /// The lesson a row's click or tap opened.
+    @State private var opened: UpNextOpenedLesson?
 
     private var calendar: Calendar { AppCalendar.shared }
 
@@ -57,6 +59,12 @@ struct UpNextRunningListView: View {
             } message: {
                 Text(printProblem ?? "")
             }
+            .sheet(item: $opened) { lesson in
+                UpNextLessonSheet(
+                    opened: lesson, model: model, names: list.names,
+                    onChange: rebuild, onClose: { opened = nil }
+                )
+            }
     }
 
     @ViewBuilder
@@ -70,8 +78,8 @@ struct UpNextRunningListView: View {
         } else {
             switch mode {
             case .list: listView
-            case .calendar: UpNextRunningCalendar(list: list, today: Date())
-            case .children: UpNextRunningChildren(list: list, today: Date())
+            case .calendar: UpNextRunningCalendar(list: list, today: Date(), onOpen: open)
+            case .children: UpNextRunningChildren(list: list, today: Date(), onOpen: open)
             }
         }
     }
@@ -88,7 +96,8 @@ struct UpNextRunningListView: View {
                         UpNextRunningRowView(
                             row: row, dayName: dayName, names: list.names,
                             onPin: { setPinned(!row.isPinned, row) },
-                            onLength: { setLength($0, row) }
+                            onLength: { setLength($0, row) },
+                            onOpen: { open(row) }
                         )
                         if index == list.rows.count - 1, list.firstDayEndsBefore == list.rows.count { endsHereLine }
                     }
@@ -120,6 +129,11 @@ struct UpNextRunningListView: View {
     private func dayName(_ index: Int) -> String {
         guard list.days.indices.contains(index) else { return "Later" }
         return UpNextRunningWords.dayName(list.days[index].day, today: Date(), calendar: calendar)
+    }
+
+    /// A row's click or tap: the lesson's page, with Start and Given.
+    private func open(_ row: UpNextRunningRow) {
+        opened = UpNextOpenedLesson(row: row, dayName: dayName)
     }
 
     // MARK: - Loading
@@ -189,6 +203,8 @@ struct UpNextRunningRowView: View {
     let names: [String: String]
     var onPin: (() -> Void)?
     var onLength: ((Int?) -> Void)?
+    /// A click or tap anywhere but the pin opens the lesson.
+    var onOpen: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -229,7 +245,11 @@ struct UpNextRunningRowView: View {
             }
         }
         .padding(.vertical, 2)
+        .upNextOpensOnTap(onOpen)
         .contextMenu {
+            if let onOpen {
+                Button("Open Lesson", systemImage: "doc.text.magnifyingglass", action: onOpen)
+            }
             if let onLength {
                 Menu("Length: \(row.length) min") {
                     ForEach([15, 20, 30, 45, 60], id: \.self) { minutes in
@@ -244,5 +264,30 @@ struct UpNextRunningRowView: View {
 
     private var timeText: String {
         row.timed.dayIndex == nil ? "—" : UpNextRunningWords.time(of: row.timed)
+    }
+}
+
+/// A click or tap on an Up next lesson opens it: the whole row or box, as a
+/// button for VoiceOver. A button inside (the pin) keeps its own tap, and a
+/// drag still reorders. Nothing when there's nothing to open (pictures, print).
+private struct UpNextOpensOnTap: ViewModifier {
+    let action: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let action {
+            content
+                .contentShape(Rectangle())
+                .onTapGesture(perform: action)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(named: "Open Lesson", action)
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func upNextOpensOnTap(_ action: (() -> Void)?) -> some View {
+        modifier(UpNextOpensOnTap(action: action))
     }
 }
