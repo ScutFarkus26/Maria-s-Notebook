@@ -96,4 +96,4 @@ Nothing is removed during the trial. Afterwards, each only with Danny's OK: the 
 - [x] 5 Settings › Up next (with step 1)
 - [x] 6 MCP tools
 - [x] 7 Today
-- [ ] 8 Branch pushed, pictures
+- [x] 8 Branch pushed, pictures (drawn from the views on a made-up class, in docs/Pictures/Up next running list/)
