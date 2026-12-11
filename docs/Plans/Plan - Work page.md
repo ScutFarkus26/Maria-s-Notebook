@@ -46,7 +46,7 @@ Open work whose `assignedAt` (else `createdAt`) falls before November 1 of the s
 
 ### Stages
 
-`ReportStages` already keeps a report's stages as its steps. Its stage titles now depend on the kind (`ReportStages.standardTitles(for:)`):
+`ReportStages` already keeps a report's stages as its steps. Its stage titles now depend on the kind (`ReportStages.stageTitles(for:)`):
 
 - Report: Topic, Research, Writing, Ready, Presented
 - Project: Plan, Working, Ready, Shared
@@ -58,22 +58,21 @@ Reaching the last stage closes every open copy as Finished, as a report's Presen
 
 A report from a meeting comes from a report lesson; a project or book club has no lesson to come from, and the brief's sheet asks for none. The new rows carry an empty `lessonID` (as the kept project-session rows can). I checked what sweeps rows: the junk clean-up (`NotebookJunkCleanup`) and the orphan clean-up look at presentations, participants and completion records, never a work row's lesson, so nothing removes or flags them. The copies are linked with `WorkAssignmentService.link` (one `assignmentID`), so grouping never falls back to guessing by lesson. The creator is `ReportStages.startLongerWork(kind:title:studentIDs:dueAt:context:)`, beside `startReport`; `WorkRepository.createWork` is unchanged.
 
-## Plain lines and materials: storage options
+## Plain lines and nicknames: storage options
 
-Danny chose (2026-12-10, 10:54 PM) that the printout names the **material** under each item ("Bead boards and test tubes (racks and tubes)") rather than the lesson, that each lesson gets a plain "what the practice is" line written once, and that follow-ups typed in shorthand get a plain-English rewrite by Claude each evening, keeping the original underneath. Nothing is stored yet. The printout's small line goes through `WorkPrintLine.materialLine(for:)`, which returns nil for now.
+Danny's choices (2026-12-10, 10:54 to 11:00 PM): every printed item is one line the assistant can read aloud to the child as is: a small grey "Practice ·" or "Follow-up ·", then the bold nickname (the name he uses for the lesson with the children, "Racks and tubes", falling back to the lesson's name), a colon, and a short instruction to the child ("do a problem and write down what you used."), written once per lesson. A follow-up typed in shorthand gets Claude's plain-English rewrite each evening, the original kept. No separate adult line. The intro: "Practice means repeating a lesson until it comes easily. Follow-up means a task to do after a lesson. Each line is written so you can read it to the child as is. The bold words are what she calls the work." Nothing is stored yet and no schema changes on this branch. The printout reads them through `WorkPrintLine.nickname(for:)`, `practiceLine(for:)` and `plainTitle(for:)` (`Work/Page/WorkPrintLine.swift`), all nil for now.
 
-Where these could live:
+Where they could live:
 
-**A. New optional attributes (schema 29).** `Lesson.plainPracticeLine: String?`, `Lesson.material: String?`, `WorkModel.plainTitle: String?`. Clean and searchable; each needs a line in `Backup/BackupEntityTable.swift` and a backup format bump (v51), one Debug `-InitializeCloudKitSchema` run against Development, then a CloudKit Production deploy before a build that writes them ships. Lesson and WorkModel are private (not in the classroom share), so the Assistant is untouched.
+**A. New optional attributes (schema 29).** `Lesson.nickname: String?`, `Lesson.practiceLine: String?`, and `WorkModel.plainTitle: String?` for the follow-up rewrite. Each means exactly one thing, the lesson editor can show them under their own labels, and Claude's tools (`update_lesson`, `update_work`) can write them. Cost: three lines in `Backup/BackupEntityTable.swift` and a backup format bump (v51), the model edited in place (one model version), one Debug `-InitializeCloudKitSchema` run against Development, then a CloudKit Production deploy before a build that writes them ships. Lesson and WorkModel are private (not in the classroom share), so the Daybook Assistant is untouched.
 
-**B. Fields that already exist (no schema change).**
+**B. Fields that already exist (no schema change).** I looked at every text field on `CDLesson` (`Lessons/LessonEntity.swift`), `CDWorkModel` (`Work/Models/WorkModelEntity.swift`) and the lesson's sample works:
 
-- `CDLesson.materials` (String, non-optional) already exists: the lesson editor and `LessonRepository` write it, and the Sample Class mirrors it. It is the natural home for the material line, if what's in it now is short enough to print. Its contents in the live notebook haven't been looked at (this session doesn't read the real notebook); album-imported lessons may hold long lists. Option: print its first line only.
-- `CDLesson.suggestedFollowUpWork` (String) and `CDLesson.purpose` (String) are free text the lesson editor shows. Either could hold "what the practice is", but both already mean something else to the guide, and overloading them would show the plain line in the lesson editor under the wrong label.
-- `CDSampleWork.notes` (String), on the lesson's sample works, is per-lesson free text, but a lesson can have several sample works or none.
-- `CDWorkModel` has no spare free-text field for a plain title: `title` is the guide's own words (the rewrite must keep them), and `scheduledNote` (3 uses) belongs to scheduling. A dated note on the work (`unifiedNotes`, tagged, e.g. `plain title`) could carry Claude's rewrite with no schema change, the way quick notes carry `to fill in`; the printout would read the newest such note.
+- Nickname: no field means it. `CDLesson.name` is the album title and the key many screens and Claude match on; `CDLesson.albumLessonTitle` is the album link's own title, rewritten by album linking. Neither can take a nickname.
+- Practice line (the instruction to the child): `CDLesson.suggestedFollowUpWork`, `CDLesson.purpose`, `CDLesson.teacherNotes` and `CDLesson.writeUp` are free text the lesson editor already shows under other labels; overloading one would put the line in the editor under the wrong heading, mixed with what's there. `CDSampleWork.notes` is per sample work, and a lesson has several or none. (`CDLesson.materials` exists too, for the materials list.)
+- Follow-up rewrite: `CDWorkModel.title` is the guide's own words, which the rewrite must keep, and `scheduledNote` belongs to scheduling. The one no-schema home is a note on the work (`unifiedNotes`) tagged, say, `plain title`, the way quick notes carry `to fill in`; the printout would read the newest such note. It works, but it shows in the work's notes and the child's Notes timeline.
 
-**Leaning:** materials from the existing `CDLesson.materials` (no change), and schema 29 for `plainPracticeLine` and `plainTitle` when the printout is built, because neither has a field that means it today. Danny decides.
+**Leaning:** A, schema 29, when the printout is built: a nickname and a practice line have no honest home today, and a stuffed field would show under the wrong label. Danny decides.
 
 ## Steps
 
@@ -85,7 +84,7 @@ Where these could live:
 6. Tests in `Cosmic Daybook Tests/Work/ChildrenWorkRulesTests.swift`: status mapping, the old rule and banner words, book club and stage titles, `startLongerWork` linking. Compiled, not run.
 7. One iOS build-for-testing after any other build on the Mac finishes; push `work-page`. No Mac build, no test run, no merge (the coordinating thread does those).
 
-Later, not on this branch: the printout (iPad and Mac, Letter, "What each child is working on"); filling `materialLine`.
+Later, not on this branch: the printout (iPad and Mac, Letter, "What each child is working on"); the nickname, practice-line and plain-title storage.
 
 ## What it could replace
 

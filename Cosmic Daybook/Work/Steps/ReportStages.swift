@@ -26,6 +26,30 @@ enum ReportStages {
     /// The five stages a report goes through when it has no steps of its own.
     static let standardTitles = ["Topic", "Research", "Writing", "Ready", "Presented"]
 
+    /// A project's stages (plan "Work page", 2026-12-10).
+    static let projectTitles = ["Plan", "Working", "Ready", "Shared"]
+
+    /// A book club's stages; the meeting is the work's due date.
+    static let bookClubTitles = ["Read to the page", "Written response", "Met"]
+
+    /// The stages a kind of longer work goes through when it has no steps of
+    /// its own: a report's five, a project's four, a book club's three. Nil
+    /// for practice and follow-up work, which has no stages.
+    static func stageTitles(for kind: WorkKind?) -> [String]? {
+        switch kind {
+        case .report: standardTitles
+        case .research: projectTitles
+        case .bookClub: bookClubTitles
+        case .practiceLesson, .followUpAssignment, nil: nil
+        }
+    }
+
+    /// Whether this kind of work moves through stages (Longer work on the
+    /// Work page).
+    static func hasStages(_ kind: WorkKind?) -> Bool {
+        stageTitles(for: kind) != nil
+    }
+
     /// The purpose of the check-in on the day she presents to the class.
     static let presentPurpose = "Present to the class"
 
@@ -35,10 +59,11 @@ enum ReportStages {
 
     // MARK: - Reading
 
-    /// The report's stages: its own steps, or the five when it has none yet.
+    /// The report's stages: its own steps, or its kind's standard stages
+    /// (a report's five) when it has none yet.
     static func titles(of work: CDWorkModel) -> [String] {
         let steps = work.orderedSteps
-        return steps.isEmpty ? standardTitles : steps.map(\.title)
+        return steps.isEmpty ? (stageTitles(for: work.kind) ?? standardTitles) : steps.map(\.title)
     }
 
     /// Closed as Finished or Mastered: she has presented it.
@@ -139,11 +164,12 @@ enum ReportStages {
         return true
     }
 
-    /// Gives a report with no steps the five stages, at Topic.
+    /// Gives a report with no steps the five stages, at Topic; a project or
+    /// book club its own kind's stages.
     static func addStandardSteps(to work: CDWorkModel, context: NSManagedObjectContext) {
         guard work.orderedSteps.isEmpty else { return }
         let service = WorkStepService(context: context)
-        for title in standardTitles {
+        for title in stageTitles(for: work.kind) ?? standardTitles {
             _ = try? service.createStep(for: work, title: title)
         }
     }

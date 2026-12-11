@@ -11,6 +11,10 @@ nonisolated public enum WorkKind: String, Codable, CaseIterable, Hashable, Ident
     case followUpAssignment
     case research
     case report
+    /// A book club: one or more children reading one book, meeting on
+    /// `dueAt` (2026-12-10, plan "Work page"). An older build reads the raw
+    /// value as nil, which it shows as Practice.
+    case bookClub
 
     public var id: String { rawValue }
 
@@ -20,6 +24,7 @@ nonisolated public enum WorkKind: String, Codable, CaseIterable, Hashable, Ident
         case .followUpAssignment: return "Follow-Up"
         case .research: return "Project"
         case .report: return "Report"
+        case .bookClub: return "Book Club"
         }
     }
 }
@@ -184,6 +189,7 @@ nonisolated public extension WorkKind {
         case .followUpAssignment: return .orange
         case .research: return .teal
         case .report: return .green
+        case .bookClub: return .pink
         }
     }
 
@@ -194,6 +200,7 @@ nonisolated public extension WorkKind {
         case .followUpAssignment: return "arrow.uturn.forward.circle"
         case .research: return "magnifyingglass.circle"
         case .report: return "doc.text"
+        case .bookClub: return "book"
         }
     }
 
@@ -204,6 +211,7 @@ nonisolated public extension WorkKind {
         case .followUpAssignment: return "Follow-Up"
         case .research: return "Project"
         case .report: return "Report"
+        case .bookClub: return "Book Club"
         }
     }
 

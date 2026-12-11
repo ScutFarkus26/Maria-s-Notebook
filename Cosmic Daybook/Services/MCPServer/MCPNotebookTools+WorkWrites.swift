@@ -52,8 +52,8 @@ extension MCPNotebookTools {
             ],
             "kind": [
                 "type": "string",
-                "enum": ["practiceLesson", "followUpAssignment", "research", "report"],
-                "description": "practiceLesson, followUpAssignment, research, or report"
+                "enum": ["practiceLesson", "followUpAssignment", "research", "report", "bookClub"],
+                "description": "practiceLesson, followUpAssignment, research (a project), report, or bookClub"
             ],
             "due_date": [
                 "type": "string",
