@@ -57,7 +57,7 @@ One pure function (`UpNextTiming`): the ordered items and the school days ahead 
 - The guide teaches one lesson at a time, in list order. A lesson steps past class blocks (lunch, recess, quiet time, specials), the guide's own turns, and any of its children's groups (Kodesh) or early pickups; the whole group moves.
 - A group with a child absent, or moved off the day at Start, goes to the next school day; the others carry on.
 - The first lesson that doesn't fit before clean-up ends the day ("Today probably ends here"); it and everything after go first on the next school day.
-- A later lesson never jumps ahead into a gap a blocked one left: the list order is the order the lessons are given.
+- When the next lesson waits only because one of its children is away (a Kodesh group), the earliest later lesson whose children are all free and that fits in the gap moves up into it, then the next while room is left. The waiting lesson still starts the moment its group is back (a lesson moves up only if it ends by then), a pinned lesson never moves up, and the list order itself doesn't change: only the times and the day's running order. A wait for lunch or another class block isn't a gap to fill.
 
 ## What it could cut (CLAUDE.md standing rule)
 
@@ -77,7 +77,7 @@ Nothing is removed during the trial. Afterwards, each only with Danny's OK: the 
 ## Decisions made while building
 
 - **A lesson may start at exactly clean-up (3:15)**; only one starting after it goes to the next day.
-- **No gap-filling.** A later lesson never jumps into a gap a blocked one left: the list order is the order lessons are given.
+- **Gaps fill (changed 2026-12-11, Danny: "a later lesson should move up").** Was: no gap-filling. Now a later lesson with free children moves up into the gap a group at Kodesh leaves, only if it ends by the time the group is back; pinned lessons stay put; its quiet note says "Moved up while Toba is at Kodesh". Branch `up-next-fill-gaps`.
 - **A child away for the rest of the day** (leaving early, a group that runs to clean-up) moves only her group to the next day; the day goes on for the others. A child absent all day does the same.
 - **Lunch, recess and quiet time are added on a tap** ("Add lunch, recess and quiet time" in Settings › Schedules), never by themselves, so two devices can't add them twice.
 - **Settings gained two categories**, Up next (the notes for Claude, then How Up next picks lessons, moved from School year) and Schedules (the school day, weekly blocks, one-day changes).

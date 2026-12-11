@@ -32,9 +32,11 @@ struct UpNextTimingTests {
 
     private static func item(
         _ id: String, _ children: Set<String>, length: Int = 30, state: UpNextTimingItem.State = .open,
-        movedOff: Set<Date> = []
+        movedOff: Set<Date> = [], pinned: Bool = false
     ) -> UpNextTimingItem {
-        UpNextTimingItem(id: id, children: children, length: length, state: state, movedOff: movedOff)
+        UpNextTimingItem(
+            id: id, children: children, length: length, state: state, movedOff: movedOff, isPinned: pinned
+        )
     }
 
     private func starts(_ result: UpNextTiming.Result) -> [String: Int] {
@@ -132,8 +134,139 @@ struct UpNextTimingTests {
         // 9:15 would overlap Ava's Kodesh group until 9:25: the whole group waits.
         #expect(starts(result)["2"] == Self.minute(9, 25))
         #expect(result.item("2")?.why == .steppedPast("Kodesh"))
-        // The list order holds: nothing jumps into the gap.
+        // The 10-minute gap is too short for a 30-minute lesson: nothing moves up.
         #expect(starts(result)["3"] == Self.minute(9, 55))
+        #expect(result.item("3")?.why == nil)
+    }
+
+    // MARK: - Filling a gap
+
+    private static let dov = "D"
+
+    @Test("While a group is at Kodesh, later lessons with free children move up; the group starts when it's back")
+    func kodeshGapFilled() {
+        // Ava's Kodesh runs 9:15-10:15, as in the Up next pictures.
+        var day = Self.day()
+        day.childrenBusy = [
+            UpNextBusy(start: Self.minute(9, 15), end: Self.minute(10, 15), title: "Kodesh", children: [Self.ava])
+        ]
+        let list = [
+            Self.item("1", [Self.ben]),
+            Self.item("2", [Self.ava, Self.cal]),
+            Self.item("3", [Self.ava]),
+            Self.item("4", [Self.ben]),
+            Self.item("5", [Self.dov], pinned: true),
+            Self.item("6", [Self.cal]),
+            Self.item("7", [Self.ben])
+        ]
+        let result = UpNextTiming.schedule(list, days: [day], nowMinute: nil)
+        #expect(starts(result)["1"] == Self.minute(8, 45))
+        // Ava's group waits for Kodesh, and starts the moment she's back.
+        #expect(starts(result)["2"] == Self.minute(10, 15))
+        #expect(result.item("2")?.why == .steppedPast("Kodesh"))
+        // 3 has Ava in it, and 5 is pinned: neither moves up. 4 and 6 fill the hour.
+        #expect(starts(result)["4"] == Self.minute(9, 15))
+        #expect(result.item("4")?.why == .movedUp(title: "Kodesh", children: [Self.ava]))
+        #expect(starts(result)["6"] == Self.minute(9, 45))
+        #expect(result.item("6")?.why == .movedUp(title: "Kodesh", children: [Self.ava]))
+        // The rest go on in list order after the waiting group.
+        #expect(starts(result)["3"] == Self.minute(10, 45))
+        #expect(starts(result)["5"] == Self.minute(13, 30))
+        #expect(result.item("5")?.why == .steppedPast("Lunch"))
+        #expect(starts(result)["7"] == Self.minute(14))
+        // The day's running order changes; the list's order doesn't.
+        #expect(result.items.map(\.id) == ["1", "2", "3", "4", "5", "6", "7"])
+        #expect(result.items(onDay: 0).map(\.id) == ["1", "4", "6", "2", "3", "5", "7"])
+        #expect(result.firstDayEndsBefore == nil)
+    }
+
+    @Test("A lesson moves up only if it ends by the time the group is back")
+    func gapTooShortForLongerLesson() {
+        var day = Self.day()
+        day.childrenBusy = [
+            UpNextBusy(start: Self.minute(8, 45), end: Self.minute(9, 10), title: "Kodesh", children: [Self.ava])
+        ]
+        let result = UpNextTiming.schedule(
+            [Self.item("1", [Self.ava]), Self.item("2", [Self.ben]), Self.item("3", [Self.cal], length: 20)],
+            days: [day], nowMinute: nil
+        )
+        // 25 minutes: the 30-minute lesson would hold Ava's group past 9:10; the 20-minute one fits.
+        #expect(starts(result)["3"] == Self.minute(8, 45))
+        #expect(starts(result)["1"] == Self.minute(9, 10))
+        #expect(starts(result)["2"] == Self.minute(9, 40))
+        #expect(result.item("2")?.why == nil)
+    }
+
+    @Test("A lesson whose own children are busy in the gap doesn't move up; the next free one does")
+    func fillerNeedsItsOwnChildrenFree() {
+        var day = Self.day()
+        day.childrenBusy = [
+            UpNextBusy(start: Self.minute(8, 45), end: Self.minute(9, 45), title: "Kodesh", children: [Self.ava]),
+            UpNextBusy(start: Self.minute(9), end: Self.minute(9, 20), title: "Speech", children: [Self.ben])
+        ]
+        let result = UpNextTiming.schedule(
+            [Self.item("1", [Self.ava]), Self.item("2", [Self.ben]), Self.item("3", [Self.cal])],
+            days: [day], nowMinute: nil
+        )
+        #expect(starts(result)["3"] == Self.minute(8, 45))
+        // At 9:15 Ben is still at Speech, so 2 can't fill the last half hour either.
+        #expect(starts(result)["1"] == Self.minute(9, 45))
+        #expect(starts(result)["2"] == Self.minute(10, 15))
+    }
+
+    @Test("A lesson whose child is busy for the gap's first minutes moves up when she's free")
+    func fillerStartsLaterInTheGap() {
+        var day = Self.day()
+        day.childrenBusy = [
+            UpNextBusy(start: Self.minute(8, 45), end: Self.minute(9, 45), title: "Kodesh", children: [Self.ava]),
+            UpNextBusy(start: Self.minute(8, 45), end: Self.minute(8, 55), title: "Speech", children: [Self.ben])
+        ]
+        let result = UpNextTiming.schedule(
+            [Self.item("1", [Self.ava]), Self.item("2", [Self.ben])], days: [day], nowMinute: nil
+        )
+        #expect(starts(result)["2"] == Self.minute(8, 55))
+        #expect(starts(result)["1"] == Self.minute(9, 45))
+    }
+
+    @Test("The gap starts after lunch when Kodesh comes right after it")
+    func gapAfterClassBlock() {
+        // Ava's Kodesh 1:30-2:00 right after quiet time: nothing moves up before lunch.
+        var day = Self.day()
+        day.start = Self.minute(11, 15)
+        day.childrenBusy = [
+            UpNextBusy(start: Self.minute(13, 30), end: Self.minute(14), title: "Kodesh", children: [Self.ava])
+        ]
+        let result = UpNextTiming.schedule(
+            [Self.item("1", [Self.ava]), Self.item("2", [Self.ben], length: 15), Self.item("3", [Self.cal])],
+            days: [day], nowMinute: nil
+        )
+        #expect(starts(result)["2"] == Self.minute(13, 30))
+        #expect(result.item("2")?.why == .movedUp(title: "Kodesh", children: [Self.ava]))
+        #expect(starts(result)["1"] == Self.minute(14))
+        #expect(starts(result)["3"] == Self.minute(14, 30))
+    }
+
+    @Test("A wait for the class's own block (lunch) isn't a gap to fill")
+    func classBlockIsNoGap() {
+        var day = Self.day()
+        day.start = Self.minute(11)
+        let result = UpNextTiming.schedule(
+            [Self.item("1", [Self.ava], length: 45), Self.item("2", [Self.ben], length: 20)],
+            days: [day], nowMinute: nil
+        )
+        #expect(starts(result)["1"] == Self.minute(13, 30))
+        #expect(starts(result)["2"] == Self.minute(14, 15))
+    }
+
+    @Test("The quiet note says who is away")
+    func movedUpWords() {
+        let names = [Self.ava: "Toba", Self.ben: "Rivka"]
+        #expect(UpNextRunningWords.reason(.movedUp(title: "Kodesh", children: [Self.ava]), names: names)
+            == "Moved up while Toba is at Kodesh")
+        #expect(UpNextRunningWords.reason(.movedUp(title: "Kodesh", children: [Self.ava, Self.ben]), names: names)
+            == "Moved up while Rivka and Toba are at Kodesh")
+        #expect(UpNextRunningWords.reason(.movedUp(title: "leaving early", children: [Self.ava]), names: names)
+            == "Moved up while Toba is away")
     }
 
     @Test("A child leaving early moves her group to the next day without ending the day for the others")

@@ -105,7 +105,16 @@ nonisolated enum UpNextRunningWords {
         case .awayRestOfDay(let title): "\(title) runs to the end of the day"
         case .moved: "Moved at Start"
         case .noRoom: "No room before clean-up"
+        case .movedUp(let title, let children):
+            movedUp(title: title, who: children.map { names[$0] ?? "A child" }.sorted())
         }
+    }
+
+    /// "Moved up while Toba is at Kodesh", "Moved up while Toba and Rivka are away".
+    static func movedUp(title: String, who: [String]) -> String {
+        let place = title == "leaving early" ? "away" : "at \(title)"
+        guard !who.isEmpty else { return "Moved up while the group is \(place)" }
+        return "Moved up while \(PresentationSessionSummary.list(who)) \(who.count == 1 ? "is" : "are") \(place)"
     }
 }
 
@@ -161,7 +170,8 @@ enum UpNextRunningListBuilder {
                 tokens.contains { $0.sameLesson(as: token) } ? day : nil
             })
             return UpNextTimingItem(
-                id: token.text, children: Set(token.children), length: length, state: state, movedOff: movedOff
+                id: token.text, children: Set(token.children), length: length, state: state, movedOff: movedOff,
+                isPinned: pins.contains { $0.sameLesson(as: token) }
             )
         }
         let firstIsToday = days.first.map { calendar.isDate($0.day, inSameDayAs: today) } ?? false

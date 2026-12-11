@@ -21,8 +21,12 @@
 //    goes to the next school day; the others carry on.
 //  - The first lesson that doesn't fit before clean-up ends the day. It and
 //    everything after it go to the next school day, first.
-//  - A later lesson never jumps into a gap a blocked one left: the list order
-//    is the order the lessons are given.
+//  - When the next lesson waits only because one of its children is away
+//    (a Kodesh group), the earliest later lesson whose children are all free
+//    and that fits in the gap, before its own blocks, moves up into it; then
+//    the next, while room is left. The waiting lesson still starts the moment
+//    its group is back: a lesson moves up only if it ends by then. A pinned
+//    lesson is never moved up. The list order itself doesn't change.
 //
 
 import Foundation
@@ -79,6 +83,8 @@ nonisolated struct UpNextTimingItem: Sendable, Hashable {
     var state: State = .open
     /// Days the group was moved off (start of day).
     var movedOff: Set<Date> = []
+    /// Pinned to its place: never moved up into a gap.
+    var isPinned = false
 }
 
 /// Where one lesson falls.
@@ -95,6 +101,9 @@ nonisolated struct UpNextTimedItem: Sendable, Hashable {
         case moved
         /// Didn't fit before clean-up.
         case noRoom
+        /// Moved up into the gap an earlier lesson left while these of its
+        /// children were away (`title`: "Kodesh").
+        case movedUp(title: String, children: Set<String>)
     }
 
     let id: String
@@ -179,46 +188,110 @@ nonisolated enum UpNextTiming {
         return held
     }
 
-    /// Places the open lessons in list order. Once one doesn't fit on a day,
-    /// that day takes no more: everything after it goes to the next. Returns
-    /// the index of the first lesson that didn't fit on the first day.
+    /// Places the open lessons day by day, in list order. Once one doesn't
+    /// fit on a day, that day takes no more: it and everything after it go to
+    /// the next. Returns the index of the first lesson that didn't fit on the
+    /// first day.
     private static func placeOpen(
         _ list: [UpNextTimingItem], days: [UpNextTimingDay], cursors: inout [Int],
         into results: inout [UpNextTimedItem]
     ) -> Int? {
-        var closed = Array(repeating: false, count: days.count)
         var firstDayEndsBefore: Int?
-        for (index, item) in list.enumerated() {
-            guard case .open = item.state else { continue }
-            for dayIndex in days.indices where !closed[dayIndex] {
-                let day = days[dayIndex]
+        var waiting = list.indices.filter { if case .open = list[$0].state { true } else { false } }
+        for dayIndex in days.indices where !waiting.isEmpty {
+            let day = days[dayIndex]
+            var position = 0
+            while position < waiting.count {
+                let index = waiting[position]
+                let item = list[index]
                 if let reason = offDay(item, day: day) {
                     results[index].skipped[dayIndex] = reason
+                    position += 1
                     continue
                 }
-                if let (start, stepped) = fit(item, day: day, from: cursors[dayIndex]) {
-                    results[index].dayIndex = dayIndex
-                    results[index].start = start
-                    results[index].end = start + item.length
-                    if let stepped, results[index].skipped.isEmpty { results[index].why = .steppedPast(stepped) }
-                    cursors[dayIndex] = start + item.length
+                guard var (start, stepped) = fit(item, day: day, from: cursors[dayIndex]) else {
+                    // Only a lack of the class's time ends the day; a group
+                    // kept out by its own children moves on alone.
+                    if let away = awayRestOfDay(item, day: day, from: cursors[dayIndex]) {
+                        results[index].skipped[dayIndex] = .awayRestOfDay(away)
+                        position += 1
+                        continue
+                    }
+                    results[index].skipped[dayIndex] = .noRoom
+                    if dayIndex == 0 { firstDayEndsBefore = index }
                     break
                 }
-                // Only a lack of the class's time ends the day; a group kept
-                // out by its own children moves on alone.
-                if let away = awayRestOfDay(item, day: day, from: cursors[dayIndex]) {
-                    results[index].skipped[dayIndex] = .awayRestOfDay(away)
-                    continue
+                if let gap = childrenAway(item, day: day, from: cursors[dayIndex], start: start) {
+                    let filled = fillGap(
+                        after: position, in: &waiting, list: list, day: day, dayIndex: dayIndex,
+                        from: gap.from, until: start, why: gap.why, into: &results
+                    )
+                    cursors[dayIndex] = filled
+                    // The gap's lessons end by `start`, so it still starts then.
+                    if let refit = fit(item, day: day, from: filled) { start = refit.0; stepped = stepped ?? refit.1 }
                 }
-                closed[dayIndex] = true
-                results[index].skipped[dayIndex] = .noRoom
-                if dayIndex == 0, firstDayEndsBefore == nil { firstDayEndsBefore = index }
-            }
-            if results[index].why == nil, let first = results[index].skipped.keys.min() {
-                results[index].why = results[index].skipped[first]
+                results[index].dayIndex = dayIndex
+                results[index].start = start
+                results[index].end = start + item.length
+                if let stepped, results[index].skipped.isEmpty { results[index].why = .steppedPast(stepped) }
+                cursors[dayIndex] = start + item.length
+                waiting.remove(at: position)
             }
         }
+        for index in results.indices where results[index].why == nil {
+            if let first = results[index].skipped.keys.min() { results[index].why = results[index].skipped[first] }
+        }
         return firstDayEndsBefore
+    }
+
+    /// When a lesson waits until `start` only for its own children: the
+    /// minute it could have started but for them (after any class block in
+    /// the way), and the stretch they're away for, as a note.
+    private static func childrenAway(
+        _ item: UpNextTimingItem, day: UpNextTimingDay, from: Int, start: Int
+    ) -> (from: Int, why: UpNextTimedItem.Why)? {
+        guard start > from else { return nil }
+        var free = day
+        free.childrenBusy = []
+        guard let (freeStart, _) = fit(item, day: free, from: from), freeStart < start else { return nil }
+        let length = max(item.length, 1)
+        let away = day.childrenBusy
+            .filter { !$0.children.isDisjoint(with: item.children) && $0.end > freeStart && $0.start < start + length }
+            .min { ($0.start, $0.end, $0.title) < ($1.start, $1.end, $1.title) }
+        guard let away else { return nil }
+        return (freeStart, .movedUp(title: away.title, children: item.children.intersection(away.children)))
+    }
+
+    /// Moves later lessons up into the gap from `from` to `until`: each whose
+    /// children are all free, that isn't pinned, and that ends by `until`.
+    /// The first in list order that can start right away goes first; when
+    /// none can (a child busy for the gap's first minutes), the one that can
+    /// start soonest. Returns the minute the gap's lessons end.
+    private static func fillGap(
+        after position: Int, in waiting: inout [Int], list: [UpNextTimingItem], day: UpNextTimingDay,
+        dayIndex: Int, from: Int, until: Int, why: UpNextTimedItem.Why, into results: inout [UpNextTimedItem]
+    ) -> Int {
+        var cursor = from
+        while cursor < until {
+            var best: (place: Int, start: Int)?
+            for place in waiting.indices.dropFirst(position + 1) {
+                let item = list[waiting[place]]
+                guard !item.isPinned, offDay(item, day: day) == nil,
+                      let (start, _) = fit(item, day: day, from: cursor), start + item.length <= until
+                else { continue }
+                if start < (best?.start ?? .max) { best = (place, start) }
+                if start == cursor { break }
+            }
+            guard let best else { break }
+            let index = waiting[best.place]
+            results[index].dayIndex = dayIndex
+            results[index].start = best.start
+            results[index].end = best.start + list[index].length
+            if results[index].skipped.isEmpty { results[index].why = why }
+            cursor = max(results[index].end, best.start + 1)
+            waiting.remove(at: best.place)
+        }
+        return min(cursor, until)
     }
 
     /// Why the group can't be given on `day` at all, if it can't.
