@@ -105,6 +105,8 @@ Curriculum lessons organized by subject and group.
 | `isKeyLesson` | Bool | Milestone flag (schema 6, 2026-09). Key lessons are the Three-Year View's default rows, together with the first lesson of every sequence |
 | `strandID` | String? | The `Strand` its area + sub-area name stand for (schema 26). Kept in step by `StrandService.assign` on every write path; nil for an unfiled lesson (no sub-area), which has no strand. Older builds don't write it, so a lesson they file gets its strand the next time this build saves it |
 | `isTeacherNote` | Bool | A note for the guide, not a lesson (schema 26): an introduction or teacher's notes, kept to read and never given, planned, recorded or counted. `isGivable` is its opposite; the pickers, Up next, the Class Grid, progress counts, readiness, the curriculum map, the Groups ladder, LibraryChecks and MCP `record_presentation` / `schedule_presentation` leave notes out. Set through `TeacherNoteMark` (Settings › Up next, MCP `update_lesson is_teacher_note`), which keeps Up next's older `notALesson` mark in step for older builds |
+| `nickname` | String? | What the guide calls the lesson with the children (schema 29): "Racks and tubes". Bold on the printed work list (`WorkPrintLine`). Set under the lesson's name on its page and by MCP `update_lesson nickname` |
+| `practiceLine` | String? | A short instruction to the child for practicing it (schema 29), read after the nickname and a colon on the printed work list. Set with the nickname; MCP `update_lesson practice_line` |
 
 **Computed Properties:**
 - `source: LessonSource` - Enum accessor (.album, .personal)
