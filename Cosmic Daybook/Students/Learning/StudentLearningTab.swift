@@ -115,7 +115,7 @@ struct StudentLearningTab: View {
 
     /// What the tab reads: a change to any of them moves a square.
     static let inputEntities: Set<String> = [
-        "Lesson", "LessonAssignment", "LessonPresentation", "WorkModel", "WorkCheckIn"
+        "Lesson", "LessonAssignment", "LessonPresentation", "WorkModel"
     ]
 
     private var loadKey: StudentLearningModel.LoadKey {

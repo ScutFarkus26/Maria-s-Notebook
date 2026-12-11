@@ -246,15 +246,29 @@ struct StudentDetailView: View {
         // A lesson planned, given or changed reads her next lesson again (the
         // class's Up next line); a note or an attendance mark reads only the
         // parts it moves (student page speed, 2026-12-10).
+        // A change to the child herself (level, status, leaving date) reads
+        // everything again, as before the speed work.
         .onPresentationDataChangeWhenVisible(
-            of: ["LessonAssignment", "LessonPresentation", "Lesson"],
+            of: ["LessonAssignment", "LessonPresentation", "Lesson", "Student"],
             in: viewContext, catchUpOnAppear: false
         ) {
             scheduleReload()
         }
         .onPresentationDataChangeWhenVisible(
-            of: ["Note", "AttendanceRecord", "Student"],
-            in: viewContext, catchUpOnAppear: false
+            of: ["AttendanceRecord"], in: viewContext, catchUpOnAppear: false
+        ) {
+            refreshNotesAndAttendance()
+        }
+        // Notes aren't among the entities the presentation-change watcher
+        // follows (its Debug check stops the app on one that isn't), so the
+        // page hears its own context's note edits directly.
+        .onReceive(
+            NotificationCenter.default
+                .publisher(for: .NSManagedObjectContextObjectsDidChange, object: viewContext)
+                .filter { @Sendable note in
+                    !ManagedObjectChangeScope.touched(["Note", "NoteStudentLink"], in: note.userInfo).isEmpty
+                }
+                .map { @Sendable _ in () }
         ) {
             refreshNotesAndAttendance()
         }
