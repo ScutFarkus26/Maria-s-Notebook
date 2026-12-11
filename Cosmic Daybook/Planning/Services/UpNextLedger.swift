@@ -296,12 +296,12 @@ struct UpNextLedger {
     }
 
     /// "2026-11-30" in the classroom's calendar.
-    static func dayString(_ day: Date, calendar: Calendar = AppCalendar.shared) -> String {
+    nonisolated static func dayString(_ day: Date, calendar: Calendar = AppCalendar.shared) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: day)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
-    static func day(from string: String, calendar: Calendar = AppCalendar.shared) -> Date? {
+    nonisolated static func day(from string: String, calendar: Calendar = AppCalendar.shared) -> Date? {
         let parts = string.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3,
               let date = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))

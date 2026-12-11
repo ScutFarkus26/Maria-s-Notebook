@@ -1,0 +1,99 @@
+//
+//  UpNextTimingDays.swift
+//  Cosmic Daybook
+//
+//  The days the timing rule reads (plan "Up next running list", step 2):
+//  each school day as Schedules resolves it, so cancels, Only This Day
+//  changes, one-offs, Out Today and no-school days all count, plus the day's
+//  start and clean-up from Up next's ledger. `day(from:)` is plain; only
+//  `days(_:)` reads the store.
+//
+
+import CoreData
+import Foundation
+
+nonisolated enum UpNextTimingDays {
+
+    /// One resolved day as the timing rule reads it:
+    /// - the class's own blocks: a room's blocks (not the adolescent room's)
+    ///   that nobody teaches and that name no children, as lunch, recess,
+    ///   quiet time and specials are kept in "Our class";
+    /// - the guide's turns in a room, and whether he is out (`AwayTimes.day`);
+    /// - the children away for a stretch (a co-teacher's group, leaving early)
+    ///   and those absent all day.
+    static func day(from resolved: ScheduleDay, times: UpNextLedger.DayTimes) -> UpNextTimingDay {
+        let away = AwayTimes.day(from: resolved)
+        var timing = UpNextTimingDay(day: resolved.day, start: times.start, cleanUp: times.cleanUp)
+        timing.classBlocks = classBlocks(resolved)
+        timing.guideBusy = away.turns.map {
+            UpNextBusy(start: $0.startMinute, end: $0.endMinute, title: $0.roomName.isEmpty ? "your turn" : $0.roomName)
+        }
+        timing.guideIsOut = away.guideIsOut
+        for block in away.blocks {
+            let children = Set(block.studentIDs.map { $0.uppercased() })
+            switch block.reason {
+            case .absent:
+                timing.absent.formUnion(children)
+            case .leavingEarly:
+                timing.childrenBusy.append(UpNextBusy(
+                    start: block.startMinute, end: block.endMinute, title: "leaving early", children: children
+                ))
+            case .group:
+                let title = block.title.isEmpty ? "\(block.personName)'s group" : block.title
+                timing.childrenBusy.append(UpNextBusy(
+                    start: block.startMinute, end: block.endMinute, title: title, children: children
+                ))
+            }
+        }
+        return timing
+    }
+
+    /// The class's own blocks on the day: lunch, recess, quiet time, specials.
+    static func classBlocks(_ resolved: ScheduleDay) -> [UpNextBusy] {
+        resolved.lanes
+            .filter { $0.lane.kind == .room && !ScheduleDayResolver.isAdolescentRoom($0.lane) }
+            .flatMap(\.items)
+            .compactMap { item -> UpNextBusy? in
+                guard case .block(let block) = item.kind, block.teacherLaneID == nil,
+                      block.values.studentIDs.isEmpty, block.values.lengthMinutes > 0 else { return nil }
+                let title = block.values.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                return UpNextBusy(
+                    start: block.values.startMinute, end: block.values.endMinute,
+                    title: title.isEmpty ? "a class block" : title
+                )
+            }
+            .sorted { ($0.start, $0.end) < ($1.start, $1.end) }
+    }
+
+    /// The school days from `first` on, at most `count` of them, looking no
+    /// further than `searchDays` days ahead, each ready for the timing rule.
+    @MainActor
+    static func days(
+        from first: Date, count: Int, searchDays: Int = 21,
+        ledger: UpNextLedger, in context: NSManagedObjectContext, calendar: Calendar = AppCalendar.shared
+    ) -> [UpNextTimingDay] {
+        let start = calendar.startOfDay(for: first)
+        guard count > 0, let last = calendar.date(byAdding: .day, value: searchDays, to: start) else { return [] }
+        let nonSchool = SchoolDayChecker.nonSchoolDaySet(
+            in: start..<TimetableService.dayAfter(last, calendar: calendar), using: context, calendar: calendar
+        )
+        var schoolDays: [Date] = []
+        var cursor = start
+        while cursor <= last, schoolDays.count < count {
+            if !nonSchool.contains(cursor) { schoolDays.append(cursor) }
+            cursor = TimetableService.dayAfter(cursor, calendar: calendar)
+        }
+        guard let lastSchoolDay = schoolDays.last else { return [] }
+        let timetable = TimetableService.timetable(from: start, through: lastSchoolDay, in: context, calendar: calendar)
+        let childrenAway = ScheduleChildrenAway.days(
+            from: start, through: lastSchoolDay, in: context, calendar: calendar
+        )
+        return schoolDays.map { day in
+            let resolved = ScheduleDayResolver.resolve(ScheduleDayResolver.Input(
+                day: day, lanes: timetable.lanes, blocks: timetable.blocks, changes: timetable.changes,
+                isSchoolDay: true, childrenAway: childrenAway[day] ?? [], calendar: calendar
+            ))
+            return Self.day(from: resolved, times: ledger.dayTimes(on: day))
+        }
+    }
+}
