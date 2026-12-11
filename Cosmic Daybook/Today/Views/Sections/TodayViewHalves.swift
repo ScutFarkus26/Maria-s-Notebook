@@ -28,9 +28,10 @@ extension TodayView {
         return false
     }
 
-    /// "MORNING · 5 lessons", with Up next's summary under the morning's.
+    /// "MORNING · 5 lessons, 1 meeting", with Up next's summary under the morning's.
     func halfHeading(_ half: DayPeriod) -> some View {
-        let count = viewModel.halves[half].count
+        let rows = viewModel.halves[half]
+        let meetings = rows.count { if case .meeting = $0 { true } else { false } }
         let summary = half == .morning && viewModel.upNext.isActive ? viewModel.upNext.summary : ""
         return VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline) {
@@ -40,7 +41,7 @@ extension TodayView {
                     .textCase(.uppercase)
                     .tracking(0.8)
                 Spacer(minLength: 8)
-                Text(TodayDayHalves.countLine(count))
+                Text(TodayDayHalves.countLine(rows.count - meetings, meetings: meetings))
                     .font(AppTheme.ScaledFont.caption)
                     .foregroundStyle(.tertiary)
             }

@@ -6,7 +6,8 @@
 // right under it. Open lines are remembered on the device; on the Mac they
 // start open.
 //
-// Next up and Up next's rest of the week live here too, under Who's next.
+// Next up and Up next's rest of the week (one line that opens the Week grid)
+// live here too, under Who's next.
 
 import SwiftUI
 
@@ -111,7 +112,7 @@ extension TodayView {
         case .meetingsAndWork:
             let schedule = isNonSchoolDaySync(viewModel.date) ? 0 : viewModel.scheduleRows.count
             return [
-                viewModel.scheduledMeetings.count + viewModel.meetingsDue.count,
+                viewModel.meetingsDue.count,
                 viewModel.goneQuietItems.count,
                 schedule
             ]
@@ -152,10 +153,14 @@ extension TodayView {
     @ViewBuilder
     var restOfWeekListSection: some View {
         if viewModel.upNext.isActive {
-            // The row titles itself "Rest of the week", so the section has no header.
+            // One line, no header (Danny, 2026-12-10): the days come from the
+            // Week grid, which the line opens.
             Section {
-                UpNextPreviewRow(model: viewModel.upNext)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                TodayRestOfWeekLine(
+                    days: TodayRestOfWeek.line(viewModel.upNext.preview),
+                    firstInLine: viewModel.upNext.firstInLine
+                ) { activeSheet = .upNextGrid }
+                .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
             }
         }
     }

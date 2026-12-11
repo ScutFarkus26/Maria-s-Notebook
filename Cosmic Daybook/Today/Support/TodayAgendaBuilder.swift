@@ -1,7 +1,8 @@
 // TodayAgendaBuilder.swift
 // Builds the unified agenda by merging lessons and work items with persisted ordering.
-// Scheduled meetings are not on it: they have a Meetings section of their own,
-// whose order is saved beside the agenda's (`saveMeetingOrder`).
+// Booked meetings join it in their saved places (`TodayRunningOrder`), and the
+// whole day's order, meetings and the Afternoon marker included, is saved in
+// one go (`saveOrder(halves:)`).
 // Neither is quiet work: Gone quiet groups it here (`groupFollowUpWork`) and
 // lists it in its own section, most quiet first.
 
@@ -41,7 +42,7 @@ enum TodayAgendaBuilder {
         var usedIDs = Set<UUID>()
 
         // Two devices can each save a row for the same item; the first one
-        // places it and the rest are ignored, as `orderMeetings` does.
+        // places it and the rest are ignored.
         for entry in savedOrder {
             guard let entryItemID = entry.itemID, let item = itemsByID[entryItemID],
                   usedIDs.insert(entryItemID).inserted else { continue }
@@ -137,81 +138,42 @@ enum TodayAgendaBuilder {
         }
     }
 
-    /// Persists the current agenda order for a day. The Meetings section's
-    /// order shares the day's rows (`saveMeetingOrder`) and is left alone.
+    /// Persists the day's running order: the morning, the Afternoon marker,
+    /// the afternoon, with the meetings among the lessons (`TodayRunningOrder`).
     static func saveOrder(
-        items: [AgendaItem],
+        halves: TodayDayHalves.Split<AgendaItem>,
         day: Date,
         context: NSManagedObjectContext
     ) {
         replaceOrder(
-            with: items.map { ($0.itemType, $0.id) },
-            replacing: { $0 != .meeting },
+            with: TodayRunningOrder.savedEntries(halves) { ($0.itemType, $0.id) },
             day: day,
             context: context
         )
     }
 
-    /// Persists the Meetings section's order for a day, as `.meeting` rows
-    /// beside the agenda's. The agenda's own rows are left alone.
-    static func saveMeetingOrder(
-        meetingIDs: [UUID],
-        day: Date,
-        context: NSManagedObjectContext
-    ) {
-        replaceOrder(
-            with: meetingIDs.map { (.meeting, $0) },
-            replacing: { $0 == .meeting },
-            day: day,
-            context: context
-        )
-    }
-
-    /// The day's meetings in their saved order. Meetings with no saved
-    /// position follow, in the order given.
-    static func orderMeetings(
-        _ meetings: [CDScheduledMeeting],
-        day: Date,
-        context: NSManagedObjectContext
-    ) -> [CDScheduledMeeting] {
-        guard meetings.count > 1 else { return meetings }
-        let positions = Dictionary(
-            fetchSavedOrder(for: day, context: context)
-                .filter { $0.itemType == .meeting }
-                .compactMap { entry in entry.itemID.map { ($0, entry.position) } },
-            uniquingKeysWith: { first, _ in first }
-        )
-        guard !positions.isEmpty else { return meetings }
-        return meetings.enumerated().sorted { lhs, rhs in
-            let left = lhs.element.id.flatMap { positions[$0] }
-            let right = rhs.element.id.flatMap { positions[$0] }
-            switch (left, right) {
-            case let (left?, right?): return left == right ? lhs.offset < rhs.offset : left < right
-            case (.some, nil): return true
-            case (nil, .some): return false
-            case (nil, nil): return lhs.offset < rhs.offset
-            }
-        }.map(\.element)
+    /// The ids of the day's saved order, first to last.
+    static func savedOrderIDs(for day: Date, context: NSManagedObjectContext) -> [UUID] {
+        fetchSavedOrder(for: day, context: context).compactMap(\.itemID)
     }
 
     // MARK: - Private
 
-    /// Rewrites the day's order rows of the kinds `replacing` picks out.
+    /// Rewrites the day's order rows.
     /// `entries` are the rows on screen, which under a level filter are only
     /// some of the day's: the rows saved for items not on screen keep their
     /// places (`mergedOrder`), so reordering under one level no longer erases
     /// the order arranged under another.
     private static func replaceOrder(
         with entries: [(AgendaItemType, UUID)],
-        replacing: (AgendaItemType) -> Bool,
         day: Date,
         context: NSManagedObjectContext
     ) {
         let dayStart = AppCalendar.startOfDay(day)
 
-        // Delete this kind's existing entries for the day, remembering their order
+        // Delete the day's existing entries, remembering their order
         var saved: [(AgendaItemType, UUID)] = []
-        for entry in fetchSavedOrder(for: day, context: context) where replacing(entry.itemType) {
+        for entry in fetchSavedOrder(for: day, context: context) {
             if let itemID = entry.itemID { saved.append((entry.itemType, itemID)) }
             context.delete(entry)
         }

@@ -59,8 +59,8 @@ final class TodayViewModel {
     var levelFilter: LevelFilter = .all { didSet { scheduleReload() } }
 
     // MARK: - Outputs
-    // `private(set)` where only this file writes; `agendaItems` and
-    // `scheduledMeetings` are written by extensions in other files.
+    // `private(set)` where only this file writes; `agendaItems` and `halves`
+    // are written by extensions in other files.
 
     private(set) var todaysLessons: [CDLessonAssignment] = []
 
@@ -76,14 +76,15 @@ final class TodayViewModel {
     /// due check-ins in the Todos list), folded onto those rows.
     private(set) var linkedTodos: TodayLinkedTodos = .empty
 
-    // The day's lessons, Morning then Afternoon (`setAgenda`), and by half.
+    // The day's lessons and booked meetings, Morning then Afternoon
+    // (`setAgenda`), and by half.
     var agendaItems: [AgendaItem] = []
     var halves = TodayDayHalves.Split<AgendaItem>()
 
     // Completed work, the day's calendar events, scheduled and completed meetings
     private(set) var completedWork: [CDWorkModel] = []
     private(set) var todaysCalendarEvents: [CDCalendarEvent] = []
-    var scheduledMeetings: [CDScheduledMeeting] = []
+    private(set) var scheduledMeetings: [CDScheduledMeeting] = []
     private(set) var completedMeetings: [CDStudentMeeting] = []
 
     /// The day's blocks on the Schedules timetable, in time order (`TodayScheduleRows`).
@@ -341,11 +342,9 @@ final class TodayViewModel {
         linkedTodos = linked
         completedWork = filteredCompletedWork
         todaysCalendarEvents = calendarEvents
-        scheduledMeetings = TodayAgendaBuilder.orderMeetings(
-            TodayMeetingRows.filter(
-                meetingsResult.meetings, studentsByID: studentsByID, levelFilter: levelFilter
-            ),
-            day: day, context: context
+        // In the order fetched; `setAgenda` places them among the lessons.
+        scheduledMeetings = TodayMeetingRows.filter(
+            meetingsResult.meetings, studentsByID: studentsByID, levelFilter: levelFilter
         )
         completedMeetings = TodayMeetingRows.filterCompleted(
             completedMeetingsResult.meetings, studentsByID: studentsByID, levelFilter: levelFilter

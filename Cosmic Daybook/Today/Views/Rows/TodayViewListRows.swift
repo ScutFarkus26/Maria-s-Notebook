@@ -131,7 +131,7 @@ struct ScheduledMeetingListRow: View {
 
             Spacer()
 
-            Text("Scheduled")
+            Text("Meeting")
                 .font(AppTheme.ScaledFont.caption)
                 .foregroundStyle(.secondary)
         }

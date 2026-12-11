@@ -24,10 +24,12 @@ extension TodayView {
     // MARK: - Unified Agenda Section
 
     var agendaListSection: some View {
-        // Decided once per draw: the lesson drawn as the Next card, if any.
+        // Decided once per draw: the lesson or meeting drawn as the Next card, if any.
         let nextLessonID: UUID? = nextAgendaItem.flatMap { item in
-            if case .lesson = item { return item.id }
-            return nil
+            switch item {
+            case .lesson, .meeting: return item.id
+            default: return nil
+            }
         }
         return Section {
             nextCheckInCard
@@ -65,9 +67,11 @@ extension TodayView {
     @ViewBuilder
     func agendaRow(for item: AgendaItem, isNext: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            // A lesson row leads with its time column instead of a mark.
-            if case .lesson = item {} else {
-                agendaTypeIndicator(for: item)
+            // A lesson row leads with its time column, a meeting row with its
+            // own mark, instead of this one.
+            switch item {
+            case .lesson, .meeting: EmptyView()
+            default: agendaTypeIndicator(for: item)
             }
             agendaRowContent(for: item, isNext: isNext)
         }
@@ -80,6 +84,8 @@ extension TodayView {
             switch item {
             case .lesson:
                 return ("book.fill", .blue)
+            case .meeting:
+                return ("person.crop.circle.badge.clock", .teal)
             case .scheduledWork:
                 return ("clock.fill", .orange)
             case .followUp:
@@ -100,6 +106,7 @@ extension TodayView {
     func agendaRowContent(for item: AgendaItem, isNext: Bool) -> some View {
         switch item {
         case .lesson(let sl): agendaLessonRow(sl, isNext: isNext)
+        case .meeting(let meeting): meetingRow(meeting, isNext: isNext)
         case .scheduledWork(let scheduled): agendaScheduledWorkRow(scheduled)
         case .followUp, .groupedFollowUp: goneQuietRow(for: item, checkInDay: nextSchoolDaySync(after: Date()))
         }

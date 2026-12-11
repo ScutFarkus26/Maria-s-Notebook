@@ -23,11 +23,12 @@ struct FollowUpWorkItem: Identifiable {
 // MARK: - Agenda Item Types
 
 /// The kind of item that can appear in the unified Today agenda.
-/// `meeting` is no longer produced (meetings have their own Today section);
-/// it stays so older saved order rows still decode.
+/// `meeting`: a booked meeting in the running order (`TodayRunningOrder`).
+/// `afternoonStart`: the saved order's marker for the Afternoon heading.
 enum AgendaItemType: String, Codable, Sendable {
     case lesson
     case meeting
+    case afternoonStart
     case scheduledWork
     case followUp
     case groupedScheduledWork
@@ -35,10 +36,11 @@ enum AgendaItemType: String, Codable, Sendable {
 }
 
 /// A unified wrapper for items in the Today agenda.
-/// Represents either a lesson or a work item (scheduled check-in or follow-up).
+/// Represents a lesson, a booked meeting, or a work item (scheduled check-in or follow-up).
 /// Grouped variants merge multiple students' work from the same lesson into one row.
 enum AgendaItem: Identifiable {
     case lesson(CDLessonAssignment)
+    case meeting(CDScheduledMeeting)
     case scheduledWork(ScheduledWorkItem)
     case followUp(FollowUpWorkItem)
     case groupedFollowUp([FollowUpWorkItem])
@@ -46,6 +48,7 @@ enum AgendaItem: Identifiable {
     var id: UUID {
         switch self {
         case .lesson(let sl): return sl.id ?? UUID()
+        case .meeting(let meeting): return meeting.id ?? UUID()
         case .scheduledWork(let item): return item.id
         case .followUp(let item): return item.id
         case .groupedFollowUp(let items): return items.first?.id ?? UUID()
@@ -55,6 +58,7 @@ enum AgendaItem: Identifiable {
     var itemType: AgendaItemType {
         switch self {
         case .lesson: return .lesson
+        case .meeting: return .meeting
         case .scheduledWork: return .scheduledWork
         case .followUp: return .followUp
         case .groupedFollowUp: return .groupedFollowUp

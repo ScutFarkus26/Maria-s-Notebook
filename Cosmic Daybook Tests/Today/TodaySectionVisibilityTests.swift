@@ -97,14 +97,6 @@ struct TodaySectionVisibilityTests {
         #expect(TodaySectionVisibility.showsGoneQuiet(count: 1))
     }
 
-    @Test("The Meetings section shows only on a day with a scheduled meeting")
-    func meetingsNeedAMeeting() {
-        #expect(TodaySectionVisibility.showsMeetings(count: 0) == false)
-        #expect(TodaySectionVisibility.showsMeetings(count: 1))
-        // The "Due for a meeting" line alone keeps the section.
-        #expect(TodaySectionVisibility.showsMeetings(count: 0, dueCount: 2))
-    }
-
     @Test("The macOS right column is This week, then Also today")
     func macRightColumnMirrorsThePhone() {
         #expect(

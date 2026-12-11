@@ -122,8 +122,12 @@ enum TodayDayHalves {
 
     // MARK: - Words
 
-    /// "5 lessons", "1 lesson", "Nothing planned".
-    static func countLine(_ count: Int) -> String {
-        count == 0 ? "Nothing planned" : UpNextWords.count(count, "lesson", "lessons")
+    /// "5 lessons", "1 lesson", "2 lessons, 1 meeting", "1 meeting",
+    /// "Nothing planned".
+    static func countLine(_ count: Int, meetings: Int = 0) -> String {
+        var parts: [String] = []
+        if count > 0 { parts.append(UpNextWords.count(count, "lesson", "lessons")) }
+        if meetings > 0 { parts.append(UpNextWords.count(meetings, "meeting", "meetings")) }
+        return parts.isEmpty ? "Nothing planned" : parts.joined(separator: ", ")
     }
 }

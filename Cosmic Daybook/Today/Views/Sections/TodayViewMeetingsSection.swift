@@ -1,9 +1,7 @@
 // TodayViewMeetingsSection.swift
-// The day's scheduled meetings, in a small section of their own after the
-// lessons, led by the "Due for a meeting" line (hidden when there is neither),
-// dragged into whatever order the day
-// needs, plus the supporting functions
-// (start/clear meeting, lesson plan resolution).
+// "Due for a meeting" under Also today (hidden when nobody is due), the row a
+// booked meeting has among the lessons (`TodayRunningOrder`), and the
+// supporting functions (start/clear meeting, lesson plan resolution).
 
 import SwiftUI
 import CoreData
@@ -11,37 +9,30 @@ import OSLog
 
 extension TodayView {
 
-    // MARK: - Meetings Section
+    // MARK: - Due for a meeting
 
+    /// The children past their meeting rhythm, under Also today. Booked
+    /// meetings are rows among the lessons instead.
     @ViewBuilder
     var meetingsListSection: some View {
-        if TodaySectionVisibility.showsMeetings(
-            count: viewModel.scheduledMeetings.count, dueCount: viewModel.meetingsDue.count
-        ) {
+        if !viewModel.meetingsDue.isEmpty {
             Section {
-                if !viewModel.meetingsDue.isEmpty {
-                    TodayMeetingsDueLine(children: viewModel.meetingsDue) { startDueMeeting(with: $0) }
-                        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
-                        .moveDisabled(true)
-                }
-                ForEach(viewModel.scheduledMeetings) { meeting in
-                    meetingRow(meeting)
-                        .id(meeting.id)
-                        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
-                }
-                .onMove { source, destination in
-                    viewModel.moveMeeting(from: source, to: destination)
-                }
+                TodayMeetingsDueLine(children: viewModel.meetingsDue) { startDueMeeting(with: $0) }
+                    .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
             } header: {
                 sectionHeader("Meetings")
             }
         }
     }
 
-    private func meetingRow(_ meeting: CDScheduledMeeting) -> some View {
+    /// A booked meeting's row among the lessons. As the Next row it carries
+    /// Start (⌘↩).
+    func meetingRow(_ meeting: CDScheduledMeeting, isNext: Bool) -> some View {
         TodayMeetingRow(
             names: meetingStudentName(for: meeting),
             children: meetingChildren(for: meeting),
+            isNext: isNext,
+            shortcut: isNext ? nextCardShortcut : nil,
             onStart: { startMeeting(meeting, with: $0) },
             onRemove: { clearScheduledMeeting(meeting) }
         )
@@ -117,13 +108,20 @@ struct TodayMeetingRow: View {
 
     let names: String
     let children: [Child]
+    var isNext = false
+    var shortcut: KeyboardShortcut?
     let onStart: (UUID) -> Void
     let onRemove: () -> Void
 
     @State private var isPickingChild = false
 
     var body: some View {
-        ScheduledMeetingListRow(studentName: names, onTap: start)
+        HStack(spacing: 10) {
+            ScheduledMeetingListRow(studentName: names, onTap: start)
+            if isNext {
+                TodayNextButton(title: "Start", shortcut: shortcut, action: start)
+            }
+        }
             .contextMenu {
                 Button(action: start) {
                     Label("Start Meeting", systemImage: "play.fill")

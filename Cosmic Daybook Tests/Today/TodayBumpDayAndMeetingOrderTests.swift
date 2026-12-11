@@ -4,8 +4,8 @@ import Testing
 @testable import CosmicDaybook
 
 /// Where Today's moves and bumps land is named for the day they land on, and
-/// the Meetings section keeps its own dragged order beside the agenda's,
-/// which lists each item once.
+/// the agenda lists each item once. (The meetings' own order is gone: they
+/// share the lessons' order, `TodayRunningOrderTests`.)
 @Suite("Today bump day and meeting order")
 @MainActor
 struct TodayBumpDayAndMeetingOrderTests {
@@ -75,24 +75,7 @@ struct TodayBumpDayAndMeetingOrderTests {
         #expect(TodayBumpDay.base(showing: today, now: friday, calendar: calendar) == today)
     }
 
-    // MARK: - Meeting order
-
-    private func meetings(_ count: Int, in context: NSManagedObjectContext) -> [CDScheduledMeeting] {
-        (0..<count).map { _ in CDScheduledMeeting(context: context) }
-    }
-
-    @Test("Meetings come back in their saved order; one not yet ordered follows")
-    func meetingOrderIsSaved() throws {
-        let context = try CoreDataTestHelpers.makeInMemoryStack().viewContext
-        let rows = meetings(3, in: context)
-        let today = Date()
-        TodayAgendaBuilder.saveMeetingOrder(
-            meetingIDs: [rows[2], rows[0]].compactMap(\.id), day: today, context: context
-        )
-
-        let ordered = TodayAgendaBuilder.orderMeetings(rows, day: today, context: context)
-        #expect(ordered.map(\.id) == [rows[2], rows[0], rows[1]].map(\.id))
-    }
+    // MARK: - Agenda order
 
     @Test("A lesson with an order row from each of two devices is listed once, where the first puts it")
     func duplicateOrderRowsListOnce() throws {
@@ -114,28 +97,5 @@ struct TodayBumpDayAndMeetingOrderTests {
             lessons: [first, second], day: day, context: context
         )
         #expect(agenda.map(\.id) == [second.id, first.id].compactMap { $0 })
-    }
-
-    @Test("Saving the lessons' order keeps the meetings' order, and the other way round")
-    func ordersAreIndependent() throws {
-        let context = try CoreDataTestHelpers.makeInMemoryStack().viewContext
-        let rows = meetings(2, in: context)
-        let today = Date()
-        TodayAgendaBuilder.saveMeetingOrder(
-            meetingIDs: [rows[1], rows[0]].compactMap(\.id), day: today, context: context
-        )
-        let lesson = CDLessonAssignment(context: context)
-        lesson.id = UUID()
-        TodayAgendaBuilder.saveOrder(items: [.lesson(lesson)], day: today, context: context)
-
-        let ordered = TodayAgendaBuilder.orderMeetings(rows, day: today, context: context)
-        #expect(ordered.map(\.id) == [rows[1], rows[0]].map(\.id))
-
-        TodayAgendaBuilder.saveMeetingOrder(
-            meetingIDs: [rows[0], rows[1]].compactMap(\.id), day: today, context: context
-        )
-        let saved = context.safeFetch(CDFetchRequest(CDTodayAgendaOrder.self))
-        #expect(saved.filter { $0.itemType == .lesson }.map(\.itemID) == [lesson.id])
-        #expect(saved.count(where: { $0.itemType == .meeting }) == 2)
     }
 }

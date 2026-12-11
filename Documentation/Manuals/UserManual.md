@@ -129,14 +129,16 @@ One card with everything that's waiting on you, one row each with a count and a 
 
 ### Morning and Afternoon
 
-The day's lessons are split in two. A lesson with a set time sits in its half by its time; the others sit where you put them. Drag a lesson within a half to change the order, or past the **Afternoon** heading to move it to the afternoon (and back). A lesson you've given stays in its place, greyed. The line under **Morning** says how Up next filled the day.
+The day's lessons and booked meetings are split in two, in the order you mean to do them. A lesson with a set time sits in its half by its time; everything else sits where you put it. Drag a lesson or a meeting within a half to change the order, or past the **Afternoon** heading to move it to the afternoon (and back). A lesson you've given stays in its place, greyed. Each heading counts its lessons and meetings ("3 lessons, 1 meeting"), and the line under **Morning** says how Up next filled the day.
+
+A meeting you book for today lands right after the lesson you're on, and stays where it lands until you move it. When a meeting is next, it is drawn as the **Next** row with a **Start** button (⌘↩); for a group booking, Start asks which child you're meeting first.
 
 ### Also Today
 
 Three lines that open in place, each with a count. A line with nothing in it hides.
 
-- **Who's next:** Next up, the rest of the week's picks, children ready for a next lesson, and following presentations.
-- **Meetings and work:** today's booked meetings (they have no time, so they live here rather than in a half), who's due for a meeting, work that's gone quiet, and your schedule.
+- **Who's next:** Next up, one **Rest of the week** line that counts the coming school days' lessons ("5 Fri · 1 Mon · 1 Tue") with a **Week Grid** button that opens the week by child and subject, children ready for a next lesson, and following presentations.
+- **Meetings and work:** who's due for a meeting, work that's gone quiet, and your schedule. (Booked meetings are with the lessons, above.)
 - **Todos and the rest:** to-dos, day cards, children you're watching, recent observations, calendar events, and what's done so far.
 
 On the Mac all three start open; on iPad and iPhone they start closed. Each remembers whether you left it open.
@@ -162,9 +164,9 @@ If a child still has practice open from an earlier lesson in the same sequence, 
 
 ### Meetings
 
-Student meetings scheduled for today. Tap to open the meeting and record notes.
+Student meetings booked for today are rows among the lessons, in Morning or Afternoon (see Morning and Afternoon). Tap one to open the meeting and record notes; its **…** menu has **Start Meeting** and **Remove**.
 
-Above them, **Due for a meeting** names up to three children who are most past their meeting rhythm (never met this year first), leaving out anyone absent or already booked today. Each has **Start Meeting**, which opens the meeting with her straight away. The section shows whenever there is a booking or someone due.
+Under Also today › Meetings and work, **Due for a meeting** names up to three children who are most past their meeting rhythm (never met this year first), leaving out anyone absent or already booked today. Each has **Start Meeting**, which opens the meeting with her straight away. It shows whenever someone is due.
 
 ### Scheduled Check-Ins
 
