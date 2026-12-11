@@ -13,6 +13,8 @@ struct StudentLearningTab: View {
     /// Her Up next pick from the line, read by the page (`StudentUpNext`);
     /// nil when the line has none for her (or for the Sample Class).
     let upNextLessonID: UUID?
+    /// Her loaded Learning, kept by the page across tab switches.
+    let model: StudentLearningModel
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dependencies) private var dependencies
@@ -20,7 +22,6 @@ struct StudentLearningTab: View {
     @Environment(\.openWindow) private var openWindow
     #endif
 
-    @State private var model = StudentLearningModel()
     @State private var scope: LearningScope = .thisYear
     @State private var width: CGFloat = 0
     @State private var openStanding: SequenceStanding?
@@ -32,14 +33,6 @@ struct StudentLearningTab: View {
     static let wideWidth: CGFloat = 760
 
     private var schoolYear: SchoolYearStore { dependencies.schoolYearStore }
-
-    /// What a load depends on besides the store.
-    private struct LoadKey: Hashable {
-        let studentID: UUID?
-        let upNextLessonID: UUID?
-        let startMonth: Int
-        let startDay: Int
-    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -64,19 +57,18 @@ struct StudentLearningTab: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .task(id: LoadKey(
-            studentID: student.id, upNextLessonID: upNextLessonID,
-            startMonth: schoolYear.startMonth, startDay: schoolYear.startDay
-        )) {
-            await reload()
+        // Reads only when something moved since the last read: the page
+        // keeps the model and marks it stale on a change while the tab is
+        // away (`StudentDetailView`), so a tab switch alone reads nothing.
+        .task(id: loadKey) {
+            await model.loadIfNeeded(loadKey, from: viewContext)
         }
         // A lesson given, work closed or a mark made anywhere moves a square.
         .onPresentationDataChangeWhenVisible(
-            of: ["Lesson", "LessonAssignment", "LessonPresentation", "WorkModel", "WorkCheckIn"],
-            in: viewContext,
-            catchUpOnAppear: false
+            of: Self.inputEntities, in: viewContext, catchUpOnAppear: false
         ) {
-            Task { await reload() }
+            model.markStale()
+            Task { await model.loadIfNeeded(loadKey, from: viewContext) }
         }
         .sheet(item: $openStanding) { standing in
             StudentTrackDetailView(student: student, standing: standing)
@@ -121,15 +113,19 @@ struct StudentLearningTab: View {
         .studentDetailSheetSizing()
     }
 
-    // MARK: - Actions
+    /// What the tab reads: a change to any of them moves a square.
+    static let inputEntities: Set<String> = [
+        "Lesson", "LessonAssignment", "LessonPresentation", "WorkModel", "WorkCheckIn"
+    ]
 
-    private func reload() async {
-        guard let studentID = student.id else { return }
-        await model.load(
-            studentID: studentID, upNextLessonID: upNextLessonID, from: viewContext,
+    private var loadKey: StudentLearningModel.LoadKey {
+        StudentLearningModel.LoadKey(
+            studentID: student.id, upNextLessonID: upNextLessonID,
             startMonth: schoolYear.startMonth, startDay: schoolYear.startDay
         )
     }
+
+    // MARK: - Actions
 
     /// Her lessons in the strand, read fresh from the store.
     private func open(strand: LearningStrand) {

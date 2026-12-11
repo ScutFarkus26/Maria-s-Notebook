@@ -268,9 +268,12 @@ extension UpNextTodayModel {
 
     /// Takes children off today's lesson before it is given. Not ready keeps
     /// a dated mark (twice on one lesson raises a question); Not today only
-    /// skips them today.
+    /// skips them today. `refreshes` false leaves the line as it was for a
+    /// caller that reads the child's next lesson itself (the student page),
+    /// so the line isn't run twice.
     func takeOff(
-        _ children: Set<String>, from card: Card, notReady: Bool, context: NSManagedObjectContext
+        _ children: Set<String>, from card: Card, notReady: Bool, context: NSManagedObjectContext,
+        refreshes: Bool = true
     ) throws {
         guard let today, !children.isEmpty else { return }
         let ledger = ledger.withRecords(in: context)
@@ -298,7 +301,7 @@ extension UpNextTodayModel {
         let plural = children.count > 1 ? (notReady ? "aren't ready for" : "skip") : what
         message = "\(who) \(plural) \(card.lessonName) today."
             + (planStays ? " Your plan stays on the calendar." : "")
-        refresh(context: context)
+        if refreshes { refresh(context: context) }
     }
 
     /// Undoes a Not today mark.

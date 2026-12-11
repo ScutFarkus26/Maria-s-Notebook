@@ -22,13 +22,12 @@ struct StudentMeetingsTab: View {
     @Environment(\.managedObjectContext) var viewContext
     @Environment(\.dependencies) var dependencies
 
-    // Query all work models; we'll filter by studentID
-    @FetchRequest(sortDescriptors: [NSSortDescriptor(keyPath: \CDWorkModel.createdAt, ascending: false)])
-    var allWorkModels: FetchedResults<CDWorkModel>
-
-    // Query all lesson assignments
-    @FetchRequest(sortDescriptors: [NSSortDescriptor(keyPath: \CDLessonAssignment.presentedAt, ascending: false)])
-    var allLessonAssignments: FetchedResults<CDLessonAssignment>
+    /// Her work and lessons since her last meeting, read for her alone
+    /// (`MeetingWorkSnapshotHelper.snapshot(for:)`) once per change, not on
+    /// every redraw. The tab used to fetch every work row and every
+    /// presentation in the notebook, and work out her work lists up to a
+    /// dozen times a redraw, a letter typed in a box included.
+    @State var snapshot = MeetingWorkSnapshotHelper.StudentSnapshot()
 
     // Meetings for this student only — scoped at the fetch level in init.
     @FetchRequest private var meetingItemsRaw: FetchedResults<CDStudentMeeting>
@@ -125,20 +124,9 @@ struct StudentMeetingsTab: View {
     /// The workspace's lesson catalog by ID (first row wins on CloudKit duplicates).
     var lessonsByID: [UUID: CDLesson] { dependencies.lessonCatalog.byID }
 
-    private var workStats: MeetingWorkSnapshotHelper.WorkStats {
-        guard let studentID = student.id else {
-            return MeetingWorkSnapshotHelper.WorkStats(open: [], overdue: [], recentCompleted: [])
-        }
-        return MeetingWorkSnapshotHelper.computeWorkStats(
-            for: studentID,
-            allWorkModels: Array(allWorkModels),
-            workOverdueDays: workOverdueDays
-        )
-    }
-
-    var openWorkModelsForStudent: [CDWorkModel] { workStats.open }
-    var overdueWorkModelsForStudent: [CDWorkModel] { workStats.overdue }
-    var recentCompletedWorkModelsForStudent: [CDWorkModel] { workStats.recentCompleted }
+    var openWorkModelsForStudent: [CDWorkModel] { snapshot.stats.open }
+    var overdueWorkModelsForStudent: [CDWorkModel] { snapshot.stats.overdue }
+    var recentCompletedWorkModelsForStudent: [CDWorkModel] { snapshot.stats.recentCompleted }
 
     var openWorkCountText: String {
         openWorkModelsForStudent.isEmpty ? "\u{2014}" : "\(openWorkModelsForStudent.count)"
@@ -153,17 +141,27 @@ struct StudentMeetingsTab: View {
 
     // MARK: - Lessons since last meeting (delegated to MeetingWorkSnapshotHelper)
 
-    private var lastMeetingDate: Date? {
+    var lastMeetingDate: Date? {
         meetingItems.first?.date
     }
 
-    var lessonsSinceLastMeetingForStudent: [CDLessonAssignment] {
-        guard let studentID = student.id else { return [] }
-        return MeetingWorkSnapshotHelper.lessonsSinceLastMeeting(
-            for: studentID,
-            lastMeetingDate: lastMeetingDate,
-            allLessonAssignments: Array(allLessonAssignments)
+    var lessonsSinceLastMeetingForStudent: [CDLessonAssignment] { snapshot.lessonsSince }
+
+    /// Reads her snapshot again.
+    func reloadSnapshot() {
+        guard let studentID = student.id else {
+            snapshot = MeetingWorkSnapshotHelper.StudentSnapshot()
+            return
+        }
+        snapshot = MeetingWorkSnapshotHelper.snapshot(
+            for: studentID, lastMeetingDate: lastMeetingDate, workOverdueDays: workOverdueDays, in: viewContext
         )
+    }
+
+    /// What the snapshot reads besides the store.
+    private struct SnapshotKey: Hashable {
+        let lastMeetingDate: Date?
+        let workOverdueDays: Int
     }
 
     private var bodyContent: some View {
@@ -209,6 +207,18 @@ struct StudentMeetingsTab: View {
         bodyWithPersistence
             .onChange(of: insightsTimeframeDays) { _, _ in meetingInsights = nil }
             .onChange(of: meetingItems.count) { _, _ in meetingInsights = nil }
+            // On appear, and when her last meeting or the Work Age setting moves.
+            .task(id: SnapshotKey(lastMeetingDate: lastMeetingDate, workOverdueDays: workOverdueDays)) {
+                reloadSnapshot()
+            }
+            // Her work or a lesson given, changed anywhere.
+            .onPresentationDataChangeWhenVisible(
+                of: ["WorkModel", "WorkParticipantEntity", "LessonAssignment"], in: viewContext
+            ) {
+                reloadSnapshot()
+            }
+            // "Recently completed" and "stuck" count days back from today.
+            .onCalendarDayChange { reloadSnapshot() }
     }
 
     private var bodyWithSheets: some View {
