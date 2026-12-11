@@ -413,6 +413,8 @@ Once a presentation is marked as "Presented," the lesson title and details are f
 
 **Work** represents the independent practice and follow-up activities students do after receiving a lesson. Work items track a student's progress from initial assignment through mastery.
 
+**Work** has its own row in the sidebar's Plan group, right after Up next (on iPhone, **More ▸ Plan ▸ Work**). It opens the Work page straight away: the children down the side, each child's open work with **Done**, **Keep practicing** and **Set aside**, plus the **Chart** and **History**. It is the same page as the Work half of Lessons & Work, which stays as it was.
+
 ## How Work Gets Created
 
 Work items are typically created:
@@ -611,7 +613,7 @@ The first time you turn sharing on, Cosmic Daybook matches to-dos you already ha
 
 # Planning Tools
 
-**Lessons & Work** is on the iPhone bar; the rest of the planning tools are under **More ▸ Plan** (or the Plan group in the sidebar).
+**Up next** is on the iPhone bar; the rest of the planning tools, **Work** and **Lessons & Work** among them, are under **More ▸ Plan** (or the Plan group in the sidebar).
 
 ## Lessons & Work
 

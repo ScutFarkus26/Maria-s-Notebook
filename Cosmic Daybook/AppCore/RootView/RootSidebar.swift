@@ -90,6 +90,14 @@ extension RootSidebar {
                     Label("New Work…", systemImage: SFSymbol.Action.plusCircle)
                 }
             }
+        case .work:
+            row.contextMenu {
+                Button {
+                    quickCapture?.newWork()
+                } label: {
+                    Label("New Work…", systemImage: SFSymbol.Action.plusCircle)
+                }
+            }
         case .lessons:
             row.contextMenu {
                 Button {

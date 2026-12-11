@@ -59,6 +59,10 @@ extension RootView {
         // The Up next running list (2026-12-10), in Lessons & Work's place.
         case upNext
 
+        // The Work page on its own (2026-12-11), beside Lessons & Work's
+        // Work half for the trial.
+        case work
+
         var id: Self { self }
 
         /// Cases kept only so a saved raw value still decodes; each renders as
@@ -151,6 +155,7 @@ extension RootView {
             case .parshaCalendar:      return ("Parsha Calendar", "calendar")
             case .orders:              return ("Orders", "cart")
             case .upNext:              return ("Up next", "list.number")
+            case .work:                return ("Work", "pencil.and.list.clipboard")
             }
         }
 
@@ -197,6 +202,8 @@ extension RootView {
                 return "Annual calendar of every Shabbat and its parsha for the current Hebrew year"
             case .upNext:
                 return "The lessons to give, in order, with the times they will probably happen"
+            case .work:
+                return "Each child's open work: done, keep practicing, or set aside"
             case .orders:
                 return "Request classroom orders from the office and track them until they arrive"
             }
