@@ -30,4 +30,22 @@ enum WorkPrintLine {
     static func plainTitle(for work: CDWorkModel) -> String? {
         nil
     }
+
+    /// The printed line's two parts: the bold words and what follows the
+    /// colon. The item's own plain title wins, since some work points at a
+    /// lesson that doesn't match it (Danny, 2026-12-10); then, for practice
+    /// only, the lesson's nickname and practice line; else the work's title.
+    static func line(for work: CDWorkModel, lessonName: String?) -> (bold: String, rest: String?) {
+        if let plain = plainTitle(for: work)?.trimmed(), !plain.isEmpty {
+            return (plain, nil)
+        }
+        if work.displayKind == .practiceLesson {
+            let nick = nickname(for: work)?.trimmed()
+            if let nick, !nick.isEmpty {
+                return (nick, practiceLine(for: work))
+            }
+        }
+        let title = work.title.trimmed()
+        return (title.isEmpty ? (lessonName ?? "") : title, nil)
+    }
 }

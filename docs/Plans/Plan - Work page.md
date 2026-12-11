@@ -72,6 +72,8 @@ Where they could live:
 - Practice line (the instruction to the child): `CDLesson.suggestedFollowUpWork`, `CDLesson.purpose`, `CDLesson.teacherNotes` and `CDLesson.writeUp` are free text the lesson editor already shows under other labels; overloading one would put the line in the editor under the wrong heading, mixed with what's there. `CDSampleWork.notes` is per sample work, and a lesson has several or none. (`CDLesson.materials` exists too, for the materials list.)
 - Follow-up rewrite: `CDWorkModel.title` is the guide's own words, which the rewrite must keep, and `scheduledNote` belongs to scheduling. The one no-schema home is a note on the work (`unifiedNotes`) tagged, say, `plain title`, the way quick notes carry `to fill in`; the printout would read the newest such note. It works, but it shows in the work's notes and the child's Notes timeline.
 
+**Precedence** (Danny, 2026-12-10, 11:04 PM), because some open work points at a lesson that doesn't match it (long division and multiplication facts filed under a racks-and-tubes lesson): each printed line takes the item's own `Work.plainTitle` first; then, for practice only, `Lesson.nickname` and `Lesson.practiceLine`; else the work's title. `WorkPrintLine.line(for:lessonName:)` holds that order. Draft nicknames for 63 lessons are in a project file, to be loaded once storage is settled, not on this branch.
+
 **Leaning:** A, schema 29, when the printout is built: a nickname and a practice line have no honest home today, and a stuffed field would show under the wrong label. Danny decides.
 
 ## Steps
