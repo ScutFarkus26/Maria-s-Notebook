@@ -102,27 +102,6 @@ extension TodayView {
         guard let lesson = lessonForPresentation(presentation) else { return }
         LessonPlanDocument.open(for: lesson)
     }
-
-    /// Print Pages… in a lesson row's menu: the lesson's pages (the one rule,
-    /// `LessonPlanDocument`) to the system print UI, when they are a PDF.
-    func printLessonPages(for presentation: CDLessonAssignment) {
-        guard let lesson = lessonForPresentation(presentation),
-              let url = LessonPlanDocument.fileURL(for: lesson) else {
-            ToastService.shared.showError(
-                "Couldn't find the pages. The file may have been moved or deleted. Try again in a moment."
-            )
-            return
-        }
-        guard url.pathExtension.lowercased() == "pdf" else {
-            ToastService.shared.showInfo("Only PDF pages can be printed from here. Open the pages to print them.")
-            return
-        }
-        Task {
-            if let message = await PDFPrinting.printFile(at: url, jobName: lesson.name) {
-                ToastService.shared.showError(message)
-            }
-        }
-    }
 }
 
 // MARK: - Meeting Row

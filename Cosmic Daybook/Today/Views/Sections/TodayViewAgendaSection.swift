@@ -43,6 +43,7 @@ extension TodayView {
                 ForEach(viewModel.agendaItems) { item in
                     agendaRow(for: item, isNext: item.id == nextLessonID)
                         .id(item.id)
+                        .listRowBackground(pagesSelectionBackground(for: item))
                         .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
                         // A lesson with a set time is placed by its time, not by hand.
                         .moveDisabled(TodayAgendaBuilder.setTime(of: item) != nil)
@@ -158,9 +159,9 @@ extension TodayView {
             trailingAccessorySystemName: hasPlan ? "doc.richtext" : nil,
             trailingAccessoryLabel: "Open pages",
             onTrailingAccessoryTap: hasPlan ? {
-                openLessonPlan(for: sl)
+                openPages(for: sl)
             } : nil,
-            onOpenAlbumPage: albumPage.map { page in { albumPanelPage = page } },
+            onOpenAlbumPage: albumPage.map { page in { openAlbumPage(page) } },
             onMoveAbsent: movesAbsent ? { moveAbsentToTomorrow(from: [sl]) } : nil,
             moveAbsentTitle: "Move absent to \(bumpTargetName)",
             form: isNext ? .open : .compact,
@@ -246,11 +247,6 @@ extension TodayView {
         actions.append(LessonRowAction(title: "Add Note About This Lesson", systemImage: "square.and.pencil") {
             quickNoteAboutLesson(sl)
         })
-        if viewModel.lessonIDsWithPlan.contains(sl.resolvedLessonID) {
-            actions.append(LessonRowAction(title: "Print Pages…", systemImage: "printer") {
-                printLessonPages(for: sl)
-            })
-        }
         return actions
     }
 
