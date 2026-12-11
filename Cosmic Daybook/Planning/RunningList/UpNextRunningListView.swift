@@ -90,6 +90,7 @@ struct UpNextRunningListView: View {
                             onPin: { setPinned(!row.isPinned, row) },
                             onLength: { setLength($0, row) }
                         )
+                        if index == list.rows.count - 1, list.firstDayEndsBefore == list.rows.count { endsHereLine }
                     }
                     .moveDisabled(row.isGiven || row.isStarted)
                 }

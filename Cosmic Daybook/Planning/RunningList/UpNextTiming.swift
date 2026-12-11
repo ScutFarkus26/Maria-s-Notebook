@@ -130,8 +130,9 @@ nonisolated enum UpNextTiming {
         /// The items in list order.
         var items: [UpNextTimedItem]
         /// The index in `items` of the first lesson that didn't fit on the
-        /// first day: where "Today probably ends here" is drawn. Nil when
-        /// everything fits.
+        /// first day: where "Today probably ends here" is drawn, below any
+        /// later one that moved up into today (`items.count` when that's the
+        /// last). Nil when everything fits.
         var firstDayEndsBefore: Int?
 
         func item(_ id: String) -> UpNextTimedItem? { items.first { $0.id == id } }
@@ -159,7 +160,15 @@ nonisolated enum UpNextTiming {
         // nothing started, the day runs from now.
         let held = placeFixed(list, firstDay: days[0], nowMinute: nowMinute, into: &results)
         cursors[0] = max(cursors[0], nowMinute ?? cursors[0], held)
-        let ends = placeOpen(list, days: days, cursors: &cursors, into: &results)
+        var ends = placeOpen(list, days: days, cursors: &cursors, into: &results)
+        // A lesson that moved up into a gap today is given today, though the
+        // list's order puts it after the one that ended the day.
+        if let end = ends, let last = results.indices.last(where: { index in
+            guard index > end, results[index].dayIndex == 0, case .movedUp? = results[index].why else { return false }
+            return true
+        }) {
+            ends = last + 1
+        }
         return Result(items: results, firstDayEndsBefore: ends)
     }
 

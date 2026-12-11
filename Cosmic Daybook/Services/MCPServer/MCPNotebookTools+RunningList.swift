@@ -44,6 +44,7 @@ extension MCPNotebookTools {
                 let tagText = tags.joined(separator: ", ")
                 lines.append("\(index + 1). \(when) \(row.lessonName) — \(row.childNames) (\(tagText))")
             }
+            if list.firstDayEndsBefore == list.rows.count { lines.append("-- today probably ends here --") }
         }
         let times = ledger.dayTimes(on: Date())
         lines.append("Today runs \(UpNextRunningWords.time(times.start))–\(UpNextRunningWords.time(times.cleanUp))"

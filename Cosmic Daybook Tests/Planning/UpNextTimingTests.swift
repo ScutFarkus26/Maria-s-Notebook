@@ -180,6 +180,32 @@ struct UpNextTimingTests {
         #expect(result.firstDayEndsBefore == nil)
     }
 
+    @Test("A lesson that moved up from below the day's end stays above \"Today probably ends here\"")
+    func movedUpLessonAboveDayEnd() {
+        var day = Self.day(lunch: false)
+        day.start = Self.minute(14, 30)
+        day.childrenBusy = [
+            UpNextBusy(start: Self.minute(14, 30), end: Self.minute(15), title: "Kodesh", children: [Self.ava])
+        ]
+        let result = UpNextTiming.schedule(
+            [Self.item("1", [Self.ava]), Self.item("2", [Self.ava]), Self.item("3", [Self.ben]),
+             Self.item("4", [Self.cal])],
+            days: [day, Self.day(Self.tuesday)], nowMinute: nil
+        )
+        // 3 fills Ava's Kodesh; 1 runs to 3:30, so 2 doesn't fit and goes to Tuesday with 4.
+        #expect(starts(result)["3"] == Self.minute(14, 30))
+        #expect(starts(result)["1"] == Self.minute(15))
+        #expect(result.item("2")?.dayIndex == 1)
+        #expect(result.item("4")?.dayIndex == 1)
+        #expect(result.firstDayEndsBefore == 3)
+        // When the moved-up lesson is the last row, the line goes after it.
+        let shorter = UpNextTiming.schedule(
+            [Self.item("1", [Self.ava]), Self.item("2", [Self.ava]), Self.item("3", [Self.ben])],
+            days: [day, Self.day(Self.tuesday)], nowMinute: nil
+        )
+        #expect(shorter.firstDayEndsBefore == 3)
+    }
+
     @Test("A lesson moves up only if it ends by the time the group is back")
     func gapTooShortForLongerLesson() {
         var day = Self.day()
