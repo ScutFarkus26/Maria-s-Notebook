@@ -87,8 +87,6 @@ struct TodayView: View {
     @AppStorage(UserDefaultsKeys.todayDoneTodayExpanded) var isDoneTodayExpanded: Bool = false
     /// Which Also today lines are open (`TodayAlsoToday.openLines`).
     @AppStorage(UserDefaultsKeys.todayAlsoTodayOpen) var alsoTodayOpenStored = TodayAlsoToday.defaultStored
-    /// Bumped when a day card is dismissed to force the section to recompute.
-    @State var dayCardsRefreshTrigger: Int = 0
 
     // MARK: - Wrap-up (`TodayView+WrapUp.swift`)
     @State var wrapUpClock = Date() // moved at 3 PM and on return to the app

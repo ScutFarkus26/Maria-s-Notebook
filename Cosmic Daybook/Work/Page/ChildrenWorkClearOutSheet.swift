@@ -71,9 +71,9 @@ struct ChildrenWorkClearOutSheet: View {
                                     of: old.item, lessonsByID: lessonsByID,
                                     roster: dependencies.roster.enrolled
                                 ),
-                                onOpen: {},
+                                onOpen: nil,
                                 onAction: { action in onLog([old.item.work], action) },
-                                onNextStage: {}
+                                onNextStage: nil
                             )
                         }
                     }

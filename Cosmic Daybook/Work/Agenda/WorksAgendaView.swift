@@ -324,7 +324,8 @@ struct WorksAgendaView: View {
                 roster: rosterStudents,
                 lessonsByID: lessonsByID,
                 searchText: debouncedSearchText,
-                onOpenWork: openDetail
+                onOpenWork: openDetail,
+                focusedWorkID: focusedWorkID
             )
 
         case .reports:

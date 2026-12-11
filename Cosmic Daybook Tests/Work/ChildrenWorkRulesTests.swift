@@ -59,8 +59,11 @@ struct ChildrenWorkRulesTests {
         #expect(parts == DateComponents(year: 2026, month: 11, day: 1))
         let march = ChildrenWorkRules.oldCutoff(now: try day(2027, 3, 2), calendar: calendar)
         #expect(calendar.component(.year, from: march) == 2026)
+        // Before this school year's November 1, nothing is old: work given
+        // this week must never be set aside with the old.
         let september = ChildrenWorkRules.oldCutoff(now: try day(2026, 9, 2), calendar: calendar)
-        #expect(calendar.component(.year, from: september) == 2026)
+        #expect(!ChildrenWorkRules.isOld(givenOn: try day(2026, 9, 1), cutoff: september))
+        #expect(september == .distantPast)
     }
 
     @Test("Old goes by the day the work was given, never its due date")

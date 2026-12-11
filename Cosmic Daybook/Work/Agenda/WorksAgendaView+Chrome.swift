@@ -40,16 +40,9 @@ extension WorksAgendaView {
                 Label("New Work", systemImage: "plus")
             }
 
-            if showsWorkGrid {
-                Menu("Output", systemImage: "square.and.arrow.up") {
-                    Button("Print", systemImage: "printer") {
-                        printWorkView()
-                    }
-                    Button("Export PDF", systemImage: "arrow.down.doc") {
-                        exportWorkPDF()
-                    }
-                }
-            }
+            // No Print or Export PDF on the Work page yet: the menu printed the
+            // old grid it replaced, with filters that can no longer be changed.
+            // The page's own printout is step 5 of plan "Work page".
         }
     }
     #endif

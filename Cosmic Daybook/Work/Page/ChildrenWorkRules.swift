@@ -123,13 +123,15 @@ nonisolated enum ChildrenWorkRules {
     // MARK: - Old work
 
     /// The day open work counts as old before: November 1 of the school year
-    /// in progress. From August on that is this year's; before August, last
-    /// year's.
+    /// in progress. From November to July that is the last November 1; from
+    /// August to October this year's hasn't come yet, so nothing is old (a
+    /// cutoff still ahead would have made today's work old).
     static func oldCutoff(now: Date, calendar: Calendar) -> Date {
         let parts = calendar.dateComponents([.year, .month], from: now)
-        let year = (parts.year ?? 2000) - ((parts.month ?? 12) >= 8 ? 0 : 1)
-        return calendar.date(from: DateComponents(year: year, month: 11, day: 1))
-            ?? calendar.startOfDay(for: now)
+        let month = parts.month ?? 12
+        if (8...10).contains(month) { return .distantPast }
+        let year = (parts.year ?? 2000) - (month >= 11 ? 0 : 1)
+        return calendar.date(from: DateComponents(year: year, month: 11, day: 1)) ?? .distantPast
     }
 
     /// The day the work was given: `assignedAt`, else `createdAt`. Due dates

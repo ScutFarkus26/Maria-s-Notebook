@@ -19,6 +19,8 @@ struct ChildrenWorkView: View {
     let lessonsByID: [UUID: CDLesson]
     let searchText: String
     let onOpenWork: (CDWorkModel) -> Void
+    /// A work item a link asked for: the page opens on its child.
+    var focusedWorkID: UUID?
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(SaveCoordinator.self) private var saveCoordinator
@@ -42,7 +44,7 @@ struct ChildrenWorkView: View {
             openWork: openWork, ownership: ownership, roster: roster,
             filter: filter, searchText: searchText, now: Date(), calendar: AppCalendar.shared
         )
-        let childID = selectedChildID ?? board.children.first(where: { $0.openCount > 0 })?.id
+        let childID = board.child(selectedChildID)?.id ?? board.children.first(where: { $0.openCount > 0 })?.id
         VStack(spacing: 0) {
             chipsBar
             if !board.oldItems.isEmpty {
@@ -50,6 +52,12 @@ struct ChildrenWorkView: View {
             }
             Divider()
             content(board, childID: childID)
+        }
+        .task(id: focusedWorkID) {
+            guard let focusedWorkID,
+                  let work = openWork.first(where: { $0.id == focusedWorkID }),
+                  let owner = ownership.students(of: work).first ?? WorkGrouping.owner(of: work) else { return }
+            selectedChildID = owner
         }
         .sheet(isPresented: $showsClearOut) {
             ChildrenWorkClearOutSheet(board: board, lessonsByID: lessonsByID, onLog: log)

@@ -10,9 +10,11 @@ import SwiftUI
 struct ChildrenWorkItemRow: View {
     let item: ChildrenWorkBoard.Item
     let detail: String
-    let onOpen: () -> Void
+    /// Nil where the row can't open its work (Clear Out): no Open button.
+    let onOpen: (() -> Void)?
     let onAction: (ChildrenWorkRules.Action) -> Void
-    let onNextStage: () -> Void
+    /// Nil where stages can't be moved (Clear Out): no Next stage button.
+    let onNextStage: (() -> Void)?
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -32,7 +34,7 @@ struct ChildrenWorkItemRow: View {
     }
 
     private var summary: some View {
-        Button(action: onOpen) {
+        Button { onOpen?() } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(ChildrenWorkRules.tag(for: item.work.kind))
                     .font(.caption.weight(.bold))
@@ -79,7 +81,7 @@ struct ChildrenWorkItemRow: View {
             }
             .controlSize(.large)
             .fixedSize()
-        } else {
+        } else if let onOpen {
             Button("Open", action: onOpen)
                 .buttonStyle(.bordered)
                 .controlSize(.large)
@@ -103,9 +105,11 @@ struct ChildrenWorkItemRow: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Stage: \(titles[min(current, titles.count - 1)])")
-            Button("Next stage", action: onNextStage)
-                .buttonStyle(.bordered)
-                .controlSize(.large)
+            if let onNextStage {
+                Button("Next stage", action: onNextStage)
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+            }
         }
         .fixedSize()
     }
