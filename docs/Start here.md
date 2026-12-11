@@ -22,6 +22,7 @@ run `docs-index`; edit only the Other documents section by hand.
 | [Plan - Up next lesson line](<Plans/Plan - Up next lesson line.md>) | an "Up next" line on Today that picks each school day's lessons by itself, rotating each upper elementary child through Math, Geometry, Language, Biology and Geography, so Danny stops dragging cards onto the week calendar. A TRIAL: nothing is removed. | Working on it | 2026-11-28 |
 | [Plan - Who made a change](<Plans/Plan - Who made a change.md>) | Save each device's real CloudKit ID instead of the shared stand-in, show who added something only when it isn't you, and make the office run a plain errand list (what, how urgent, where it goes). | Working on it | 2026-10-05 |
 | [Plan - Widgets and Control Center](<Plans/Plan - Widgets and Control Center.md>) | Widgets and Control Center recipe; no widget target exists yet. | Not started | 2026-09-30 |
+| [Plan - Work page](<Plans/Plan - Work page.md>) | one Work page in Plan › Lessons & Work, for iPad mini first, that lists each child's open work with three plain buttons, clears out the old work from September and October, and gives reports, projects and book clubs stages and a "+ New" sheet. | Working on it | — |
 | [Plan - macOS Human Interface Guidelines](<Plans/Plan - macOS Human Interface Guidelines.md>) | Making the Mac app follow Apple's Mac design guidelines; phase 4 and sweeps are still open. | Working on it | 2026-09-30 |
 
 ## Done

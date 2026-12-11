@@ -1,0 +1,96 @@
+# Work page
+
+> **Working on it.**
+> In short: one Work page in Plan › Lessons & Work, for iPad mini first, that lists each child's open work with three plain buttons, clears out the old work from September and October, and gives reports, projects and book clubs stages and a "+ New" sheet.
+
+## Why
+
+Danny asked for it on 2026-12-10 (10:50 PM ET), from the mockups in the Work page canvas (claude.ai artifact Dopw6vuzaz8innu8DReUbP). The Work half of Lessons & Work today is a pill row of states over a grid of cards; the guide has to read state words ("Needs checking", "Stale") to decide what to do. The new page asks one question per item: is it done, does she keep practicing, or is it set aside.
+
+Danny's word the same evening: "Start building the rest while we work on the printed work list." So the printout (step 5 of the brief) waits; this branch builds everything else and leaves one stub for it.
+
+## What it is
+
+- **Where.** The Work half of Lessons & Work (`WorksAgendaView`, `case .work`) shows the new page (`Work/Page/ChildrenWorkView.swift`) in place of `LessonsAndWorkWorkView`. The Presentations and Reports halves, the Scheduled week under it, and the half's Chart and History (the existing list picker, `WorkspaceList`) stay as they are. No new sidebar row and no `NavigationItem` change.
+- **Children down the left** (iPad and Mac): every enrolled child, with her open count and, in orange, how many of those are old ("1 old"). On an iPhone the same list is a menu at the top.
+- **Her work, in two groups.** "After lessons" holds Practice and Follow-up. "Longer work" holds Reports, Projects and Book club. Each item says what it is (a tag), its title, and a small line: the lesson it came from, the due or meeting date, and who else has it.
+- **Filter chips:** All / Practice / Follow-up / Reports / Projects / Book club. They narrow both the child list's counts and her items.
+- **Three buttons on each Practice or Follow-up item:** Done / Keep practicing / Set aside. Each one logs through `WorkLogService` in one save, and the toast has Undo.
+- **Clear-out banner** when open work assigned before November 1 exists: "N items from September and October are still open" and a Clear out button. The sheet lists those items by child, each with the same three buttons, and "Set all aside" at the bottom (one log, one Undo).
+- **Longer work** shows its stages as a row of small labels with the current one marked, and a Next stage button. The stage moves every linked copy (one report, project or book club given to several children).
+- **"+ New"** opens a sheet to start a Report, Project or Book club: kind, title ("Book" for a book club), one or more children, and a due date ("Meets on" for a book club).
+
+## Choices
+
+### The three buttons and `WorkStatus`
+
+| Button | Status | Why |
+|---|---|---|
+| Done | `.done` ("Finished") | Closes the work with no verdict, as Done does everywhere else. Not mastery. |
+| Keep practicing | `.keepPracticing` | The existing verdict. It **closes** this piece of work (it leaves the page) and tells the ready-for-next rules she isn't ready to move on (`ReadyForNextEngine+PreviousLesson.swift`, the Given sheet's "before you start" choices). The toast says so and has Undo. |
+| Set aside | `.incomplete` | Closes it, logged and undoable through `WorkLogService`, so "Set all aside" really empties the clear-out banner. |
+
+Set aside was the open choice. `restingUntil` was ruled out: a resting row stays open (so the September and October banner would never empty), needs a wake date the guide would have to pick, isn't set through `WorkLogService` (no Undo), and the Reports board already uses resting for "paused, coming back". `.incomplete` reads as "Incomplete" in History, which is honest for work put away unfinished.
+
+A row several children share (a shared row, not linked copies) shows no buttons, only Open: a button under one child mustn't close it for the others (`WorkOwnership.Reader.isHersAlone`). The work's own page handles a part finished child by child.
+
+### What counts as old
+
+Open work whose `assignedAt` (else `createdAt`) falls before November 1 of the school year in progress (the year the year started in: from August on, this year; before August, last year). Due dates are not used. The rule is one small type, `ChildrenWorkRules.isOld(_:cutoff:)` and `oldCutoff(now:calendar:)`, so the banner, the child list's counts and the later printout agree. The banner says "from September and October" when every old item is from those months, else "from before November".
+
+### New kind: Book club
+
+`WorkKind.bookClub` (raw `"bookClub"`). An older build reads the unknown raw value as nil, which it shows as Practice; nothing crashes and nothing is rewritten. Every switch over `WorkKind` gets the case (`WorkTypes.swift`, `WorkCardTypes.swift`, `WorkChart.kind(of:)` leaves it out of the chart like reports). Claude's `assign_work` kind list gains `bookClub`. No Core Data schema change: `kindRaw` is a string.
+
+`WorkKind.research` stays the stored value for a project and keeps its label "Project".
+
+### Stages
+
+`ReportStages` already keeps a report's stages as its steps. Its stage titles now depend on the kind (`ReportStages.standardTitles(for:)`):
+
+- Report: Topic, Research, Writing, Ready, Presented
+- Project: Plan, Working, Ready, Shared
+- Book club: Read to the page, Written response, Met
+
+Reaching the last stage closes every open copy as Finished, as a report's Presented always has; an earlier stage reopens a closed copy. A project or book club that already has steps of its own keeps them as its stages. The Reports board still lists reports only.
+
+### "+ New" makes rows with no lesson
+
+A report from a meeting comes from a report lesson; a project or book club has no lesson to come from, and the brief's sheet asks for none. The new rows carry an empty `lessonID` (as the kept project-session rows can). I checked what sweeps rows: the junk clean-up (`NotebookJunkCleanup`) and the orphan clean-up look at presentations, participants and completion records, never a work row's lesson, so nothing removes or flags them. The copies are linked with `WorkAssignmentService.link` (one `assignmentID`), so grouping never falls back to guessing by lesson. The creator is `ReportStages.startLongerWork(kind:title:studentIDs:dueAt:context:)`, beside `startReport`; `WorkRepository.createWork` is unchanged.
+
+## Plain lines and materials: storage options
+
+Danny chose (2026-12-10, 10:54 PM) that the printout names the **material** under each item ("Bead boards and test tubes (racks and tubes)") rather than the lesson, that each lesson gets a plain "what the practice is" line written once, and that follow-ups typed in shorthand get a plain-English rewrite by Claude each evening, keeping the original underneath. Nothing is stored yet. The printout's small line goes through `WorkPrintLine.materialLine(for:)`, which returns nil for now.
+
+Where these could live:
+
+**A. New optional attributes (schema 29).** `Lesson.plainPracticeLine: String?`, `Lesson.material: String?`, `WorkModel.plainTitle: String?`. Clean and searchable; each needs a line in `Backup/BackupEntityTable.swift` and a backup format bump (v51), one Debug `-InitializeCloudKitSchema` run against Development, then a CloudKit Production deploy before a build that writes them ships. Lesson and WorkModel are private (not in the classroom share), so the Assistant is untouched.
+
+**B. Fields that already exist (no schema change).**
+
+- `CDLesson.materials` (String, non-optional) already exists: the lesson editor and `LessonRepository` write it, and the Sample Class mirrors it. It is the natural home for the material line, if what's in it now is short enough to print. Its contents in the live notebook haven't been looked at (this session doesn't read the real notebook); album-imported lessons may hold long lists. Option: print its first line only.
+- `CDLesson.suggestedFollowUpWork` (String) and `CDLesson.purpose` (String) are free text the lesson editor shows. Either could hold "what the practice is", but both already mean something else to the guide, and overloading them would show the plain line in the lesson editor under the wrong label.
+- `CDSampleWork.notes` (String), on the lesson's sample works, is per-lesson free text, but a lesson can have several sample works or none.
+- `CDWorkModel` has no spare free-text field for a plain title: `title` is the guide's own words (the rewrite must keep them), and `scheduledNote` (3 uses) belongs to scheduling. A dated note on the work (`unifiedNotes`, tagged, e.g. `plain title`) could carry Claude's rewrite with no schema change, the way quick notes carry `to fill in`; the printout would read the newest such note.
+
+**Leaning:** materials from the existing `CDLesson.materials` (no change), and schema 29 for `plainPracticeLine` and `plainTitle` when the printout is built, because neither has a field that means it today. Danny decides.
+
+## Steps
+
+1. Plan (this file). ✓
+2. `WorkKind.bookClub`, kind-aware stage titles, `startLongerWork`, `ChildrenWorkRules` (filters, groups, buttons, old rule, banner words).
+3. `ChildrenWorkView`: children column, her two groups, chips, banner, three buttons with Undo, Next stage.
+4. Clear-out sheet, "+ New" sheet.
+5. Wire into `WorksAgendaView`; stop showing the old grid's kind chips and sort controls for the Work half.
+6. Tests in `Cosmic Daybook Tests/Work/ChildrenWorkRulesTests.swift`: status mapping, the old rule and banner words, book club and stage titles, `startLongerWork` linking. Compiled, not run.
+7. One iOS build-for-testing after any other build on the Mac finishes; push `work-page`. No Mac build, no test run, no merge (the coordinating thread does those).
+
+Later, not on this branch: the printout (iPad and Mac, Letter, "What each child is working on"); filling `materialLine`.
+
+## What it could replace
+
+If the trial goes well, the old Work half's files can go: `LessonsAndWorkWorkView.swift`, `OpenWorkGrid*.swift`, `QuietStudentsRail/Strip/Order.swift`, `WorkFilterChip.swift`, `BeforeLessonWork.swift`, the kind chip bar and the sort mode, and the Reports half (its board shows as the Reports chip here). They stay for now: a trial comes before cuts.
+
+## Not checked
+
+Nothing here has been run or seen on a device. Only the iOS build compiled; the Mac build and the tests were not run.
