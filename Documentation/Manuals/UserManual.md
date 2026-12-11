@@ -117,15 +117,40 @@ At the top, you'll see today's date with arrow buttons on either side. Tap the a
 
 ## Sections
 
-The Today view is organized into collapsible sections. From top to bottom:
+The Today view is organized from top to bottom: what needs you, the day's lessons in two halves, then **Also today**. On the Mac the lessons are on the left and Also today on the right; on iPad and iPhone everything is in one column.
 
-### Attendance Strip
+### Attendance
 
-A quick row of student indicators showing who's present, absent, or not yet marked. Tap to expand the full attendance grid.
+On the Mac, a quick row of student indicators sits at the top showing who's present, absent, or not yet marked. Tap it to expand the full attendance grid. On iPad, attendance is a toolbar button instead: it says **Attendance** until you mark anyone, then how many are here ("16 here · 2 absent"). Tap it to open the attendance grid as a sheet.
 
-### Reminders
+### Needs You
 
-Any reminders due today or overdue from previous days.
+One card with everything that's waiting on you, one row each with a count and a button that takes you to the fix: lessons not answered yet (**Answer**), a day over its lesson limit (**Trim**), clashes (**Fix**), children with no strand in a subject (**Pick**), picks not on the calendar (**Week grid**), Up next's questions about a child, and anyone you set to **Not today** (put her back from here). The card hides when nothing needs you. **Week Grid…**, **Plan a Lesson…** and **Mark Ready…** are in the **+** menu (on the Mac, the **Up Next** toolbar menu).
+
+### Morning and Afternoon
+
+The day's lessons are split in two. A lesson with a set time sits in its half by its time; the others sit where you put them. Drag a lesson within a half to change the order, or past the **Afternoon** heading to move it to the afternoon (and back). A lesson you've given stays in its place, greyed. The line under **Morning** says how Up next filled the day.
+
+### Also Today
+
+Three lines that open in place, each with a count. A line with nothing in it hides.
+
+- **Who's next:** Next up, the rest of the week's picks, children ready for a next lesson, and following presentations.
+- **Meetings and work:** today's booked meetings (they have no time, so they live here rather than in a half), who's due for a meeting, work that's gone quiet, and your schedule.
+- **Todos and the rest:** to-dos, day cards, children you're watching, recent observations, calendar events, and what's done so far.
+
+On the Mac all three start open; on iPad and iPhone they start closed. Each remembers whether you left it open.
+
+### Wrap-up
+
+From 3 PM on a school day, Today turns into **Wrap-up** by itself. A **Teaching / Wrap-up** switch at the top lets you change it back; your pick holds for the rest of that day. Wrap-up shows:
+
+1. **Answer what wasn't recorded:** lessons from earlier days nobody answered, oldest first. Tap **Given** to record it (if a child was absent, the Given form opens), or **Not given** to put it back on Next up. Either has **Undo**.
+2. **Today's lessons still open**, answered the same way.
+3. **Tomorrow:** the next school day's lessons, with **Print Pages**.
+4. **Before you leave:** jot an observation, and the to-dos due.
+
+The end-of-day sheet still opens from the 3:45 chat's link.
 
 ### Lessons Due
 
@@ -471,7 +496,7 @@ Tap a student's indicator to cycle through statuses. There's a **Mark All Presen
 
 ## Attendance in Today View
 
-The Today view includes an attendance strip at the top — a quick visual showing who's present. Tap to expand the full attendance grid without leaving the Today view.
+On the Mac, the Today view includes an attendance strip at the top — a quick visual showing who's present. Tap to expand the full attendance grid without leaving the Today view. On iPad, the **Attendance** button in Today's toolbar opens the same grid as a sheet.
 
 ## Attendance History
 

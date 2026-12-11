@@ -51,18 +51,19 @@ Layout only: no schema change, no new synced data. Every write goes through a wr
 ## Open questions for Danny
 
 1. Booked meetings have no time, so they can't sit in Morning or Afternoon. They're under Also today › Meetings and work. Is that right, or should they show above the lessons?
-2. The Up next strip's five-day preview tiles are gone from Today (the Week grid has the same week). Bring them back?
+2. The Up next strip's five-day preview tiles moved to Also today › Who's next, as "Rest of the week". Keep them there, or leave them to the Week grid?
+3. "Not given" in Wrap-up puts the lesson back on Next up (the old "Not given" mark had no reader any more). Is that what you mean by Not given?
 
 ## Progress
 
 - [x] Branch made from the pages panel branch; compile check
 - [x] 1 Needs you card
 - [x] 2 Morning and Afternoon
-- [ ] 3 Meetings under Also today
-- [ ] 4 Also today
-- [ ] 5 Attendance button (iPad)
-- [ ] 6 Wrap-up mode
-- [ ] 7 Mac columns
-- [ ] 8 iPhone order
+- [x] 3 Meetings under Also today
+- [x] 4 Also today
+- [x] 5 Attendance button (iPad)
+- [x] 6 Wrap-up mode
+- [x] 7 Mac columns
+- [x] 8 iPhone order
 - [ ] 9 Tests, pictures, manual
 - [ ] Full test suite and both platform builds, once
