@@ -155,9 +155,6 @@ enum MCPNotebookTools {
         [
             familiesTool(context: context),
             updateGuardianTool(context: context),
-            listSuppliesTool(context: context),
-            adjustSupplyTool(context: context),
-            markSuppliesTool(context: context),
             dayPadTool(context: context)
         ]
     }

@@ -30,12 +30,6 @@ struct SchoolDaysAndOrdersFix1017Cal {
         return try await tool.handler(arguments)
     }
 
-    private func outcome(of block: () async throws -> String) async throws -> (MCPCallOutcome, String) {
-        let outcome = MCPCallOutcome()
-        let reply = try await MCPCallOutcome.$current.withValue(outcome) { try await block() }
-        return (outcome, reply)
-    }
-
     private func day(_ year: Int, _ month: Int, _ dayOfMonth: Int, hour: Int = 0) throws -> Date {
         try #require(AppCalendar.shared.date(
             from: DateComponents(year: year, month: month, day: dayOfMonth, hour: hour)
@@ -160,50 +154,4 @@ struct SchoolDaysAndOrdersFix1017Cal {
         #expect(mixed.contains("isn't kept"))
         #expect(mixed.contains("2026-10-18"))
     }
-
-    // MARK: - #16 mark_supplies needs with nothing to change
-
-    @Test("#16 mark_supplies needs that change nothing says so and isn't journaled")
-    func orderUpdateWithNothingToChange() async throws {
-        let harness = try makeHarness()
-        _ = try await call("mark_supplies", [
-            "new_needs": .array([.object(["url": .string("example.com/glue"), "title": .string("Glue sticks")])])
-        ], in: harness)
-        let item = try #require(harness.context.safeFetch(CDFetchRequest(CDOrderItem.self)).first)
-        let id = try #require(item.id?.uuidString)
-        let modifiedBefore = item.modifiedAt
-
-        let (sameStage, stageReply) = try await outcome {
-            try await call("mark_supplies", [
-                "needs": .array([.object(["id": .string(id), "stage": .string("to_request")])])
-            ], in: harness)
-        }
-        #expect(sameStage.wroteNothing)
-        #expect(!stageReply.contains("Updated 1"))
-        #expect(stageReply.contains("Nothing changed"))
-
-        let (sameTitle, titleReply) = try await outcome {
-            try await call("mark_supplies", [
-                "needs": .array([.object([
-                    "id": .string(id), "title": .string("Glue sticks"), "quantity": .int(Int(item.quantity))
-                ])])
-            ], in: harness)
-        }
-        #expect(sameTitle.wroteNothing)
-        #expect(titleReply.contains("Nothing changed"))
-        #expect(item.modifiedAt == modifiedBefore)
-
-        let (renamed, renameReply) = try await outcome {
-            try await call("mark_supplies", [
-                "needs": .array([.object(["id": .string(id), "title": .string("Glue sticks, large")])])
-            ], in: harness)
-        }
-        #expect(!renamed.wroteNothing)
-        #expect(renameReply.contains("Updated 1"))
-        #expect(item.title == "Glue sticks, large")
-    }
-
-    // #35's test moved to MCPOrdersAndDaysFix1017ReviewB (review (b)): it
-    // moved the app's default zone, which the formatter, now made for
-    // AppCalendar's zone, doesn't follow.
 }

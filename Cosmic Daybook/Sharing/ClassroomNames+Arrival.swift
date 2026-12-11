@@ -180,7 +180,7 @@ extension ClassroomNames {
             // hold her name back for good; the import check below covers her.
             guard !FirstDownloadGate.isPending(), !CoreDataStack.isSecondaryProcess else { return false }
             #endif
-            guard let store = RestockService.destinationStore(for: role, in: context) else { return true }
+            guard let store = ClassroomStores.destinationStore(for: role, in: context) else { return true }
             guard let started = importStarts[store.identifier ?? ""] else { return false }
             return started >= (membership.modifiedAt ?? membership.joinedAt ?? .distantPast)
         }

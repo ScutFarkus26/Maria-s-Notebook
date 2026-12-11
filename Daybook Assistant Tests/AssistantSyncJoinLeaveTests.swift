@@ -129,7 +129,7 @@ extension AssistantIdentitySuites {
         func namesWaitForTheAccount() async throws {
             let stack = try AssistantTestSupport.makeStack()
             let context = stack.viewContext
-            await AssistantRestockTestSupport.asIdentity("_ana", named: "Ana") {
+            await AssistantTestSupport.asIdentity("_ana", named: "Ana") {
                 AssistantNameStore.writesHeld = true
                 defer { AssistantNameStore.writesHeld = false }
                 #expect(await !AssistantNameStore.writeWaitingName(in: context, container: nil))
@@ -156,7 +156,7 @@ extension AssistantIdentitySuites {
                 }
                 ClassroomIdentity.currentUserRecordName = "_ana"
             }
-            await AssistantRestockTestSupport.asIdentity("_ana", named: "Ana") {
+            await AssistantTestSupport.asIdentity("_ana", named: "Ana") {
                 #expect(await AssistantNameStore.setInList("Ana", in: context, save: save))
                 let row = context.safeFetch(CDFetchRequest(CDClassroomPerson.self)).first
 
@@ -181,13 +181,13 @@ extension AssistantIdentitySuites {
             let stack = try AssistantTestSupport.makeStack()
             let context = stack.viewContext
             let save = { (context: NSManagedObjectContext, _: [NSManagedObject]) -> Bool in context.safeSave() }
-            await AssistantRestockTestSupport.asIdentity("_bea", named: "Bea") {
+            await AssistantTestSupport.asIdentity("_bea", named: "Bea") {
                 #expect(await AssistantNameStore.setInList("Bea", in: context, save: save))
             }
             let bea = context.safeFetch(CDFetchRequest(CDClassroomPerson.self)).first
 
             // Typed under _ana (no class to write to yet); the app opens under _bea.
-            await AssistantRestockTestSupport.asIdentity("_ana", named: "Ana") {
+            await AssistantTestSupport.asIdentity("_ana", named: "Ana") {
                 ClassroomNames.markWaiting(as: .assistant)
                 #expect(ClassroomIdentity.nameWaitingFor == "_ana")
                 ClassroomIdentity.currentUserRecordName = "_bea"
@@ -197,7 +197,7 @@ extension AssistantIdentitySuites {
             }
 
             // Typed under _ana; it opens under _ana again.
-            await AssistantRestockTestSupport.asIdentity("_ana", named: "Ana") {
+            await AssistantTestSupport.asIdentity("_ana", named: "Ana") {
                 ClassroomNames.markWaiting(as: .assistant)
                 #expect(await AssistantNameStore.writeWaitingName(in: context, container: nil))
                 #expect(ClassroomNames.snapshot(in: context).name(forRecordName: "_ana") == "Ana")
@@ -219,7 +219,7 @@ extension AssistantIdentitySuites {
                 return [:]
             }
             let answering: @Sendable ([NSManagedObjectID]) -> [NSManagedObjectID: String] = { _ in [:] }
-            await AssistantRestockTestSupport.asIdentity("_ana", named: "Ana") {
+            await AssistantTestSupport.asIdentity("_ana", named: "Ana") {
                 #expect(await AssistantNameStore.setInList("Ana", in: context) { context, _ in context.safeSave() })
                 let row = context.safeFetch(CDFetchRequest(CDClassroomPerson.self)).first
                 #expect(row?.displayName == "Ana")

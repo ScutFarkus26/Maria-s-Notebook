@@ -29,6 +29,7 @@ run `docs-index`; edit only the Other documents section by hand.
 
 | Plan | What it is | Status | Date |
 |---|---|---|---|
+| [Plan - Take out Restock](<Plans/Plan - Take out Restock.md>) | take Restock (staples, office run, order list) out of Cosmic Daybook and the Daybook Assistant, keeping every record it holds. | Done (d124b9b18) | 2026-12-10 |
 | [Plan - Today follow-ups](<Plans/Plan - Today follow-ups.md>) | Today loses the "N children need a lesson" card, and Up next runs in the Sample Class with marks of its own that never reach My Class. | Done (cc98b76c7) | 2026-12-07 |
 | [Plan - Meeting rhythm and work chart](<Plans/Plan - Meeting rhythm and work chart.md>) | each child gets a meeting rhythm on her own record (schema 28), shown on the roster, Today and to Claude, and the Given sheet gets Practice and Follow-up back, with a work chart in Children Working that shows every child's open practice and follow-ups. | Done (42115d6e4) | 2026-12-07 |
 | [Plan - Students essentials](<Plans/Plan - Students essentials.md>) | The Students roster and the child's page cut down to what Danny uses every day: six roster columns, one header, three tabs (Overview, Learning, Notes), and about 4,900 fewer lines of app code. | Done (d6251e662) | 2026-12-04 |

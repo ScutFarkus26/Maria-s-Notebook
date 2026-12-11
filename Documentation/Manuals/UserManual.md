@@ -36,7 +36,7 @@ The groups under **More** (and in the sidebar) are:
 | Today | Today, Attendance |
 | Children | Students, Meetings, Notes (your observations) |
 | Plan | Lessons & Work, Groups, Class Grid, Calendar, This Week’s Parsha |
-| Classroom | Restock, Schedules |
+| Classroom | Schedules |
 | Library | Lessons (your full lesson library), Albums |
 | System | Settings |
 
@@ -58,6 +58,8 @@ The in-app Ask AI chat has been removed.
 ### Features taken out
 
 On 2026-11-21 and 2026-11-22 these features lost their screens and their Claude tools: **Parent Reports** (the monthly letters) and the per-child report, **recall checks** (spaced re-checks of lessons), **Projects**, **Book Club**, **Community** topics, **Issues**, **Resources** (the library of files, Stories and packets), **Procedures**, **Going Out**, **Today's Pad** card, custom **meeting templates**, and the **Todos** screen. Nothing you wrote in them was deleted: every record stays in your notebook and in your backups. Old recall checks still show as rings in the Class Grid and the curriculum map, and still count toward readiness. Old links and saved windows open the nearest screen that stayed: Parent Reports opens Students; Projects, Book Club, Community, Going Out and Todos open Today; Resources, Stories and Procedures open Lessons. **Restock** and the guardians on a child's Overview stay.
+
+On 2026-12-10 **Restock** (the staples, the office run and the order list) left both the notebook and the Daybook Assistant: its page, its Today card, its Settings card for order requests, its Siri phrases ("We're out of…", "We're low on…", "Add to the office run") and its Claude tools. Every staple, need and history line is still kept in the notebook, in the classroom share and in backups.
 
 ## Switching Between My Class and Sample Class
 
@@ -604,42 +606,6 @@ If you also use the Tide app for your classroom to-dos, Cosmic Daybook can share
 - **Once a to-do has been sent, Tide owns the wording.** Changing its title here doesn't change it in Tide, so make wording changes in Tide.
 
 The first time you turn sharing on, Cosmic Daybook matches to-dos you already have on both sides by their words, so you don't get doubles.
-
----
-
-# Restock
-
-Track your classroom materials and inventory so you always know what you have and what needs restocking. **Restock** is in the **Classroom** group.
-
-## Supplies List
-
-Tap **Restock** in the navigation to see all your tracked materials. Each supply shows:
-
-- Name
-- Status badge — **In Stock** (green), **Low** (yellow), **Critical** (orange), or **Out of Stock** (red)
-- Category and location
-
-## Adding a Supply
-
-Tap the add button and fill in:
-
-- **Name** (required) — e.g., "Colored Pencils"
-- **Category** (required) — Materials, Books, Equipment, Consumables, Art Supplies, Food, or Other
-- **Current Quantity** — How many you have now
-- **Minimum Threshold** — The quantity at which the status switches to "Low"
-- **Reorder Amount** — How many to order when restocking
-- **Location** — Where it's stored in your classroom
-- **Notes** — Any additional information
-
-## Managing Inventory
-
-From a supply's detail view, you can:
-
-- **Adjust quantity** — Add or remove stock
-- **Mark as on order** — Flag that you've ordered more
-- **View transaction history** — See all additions and removals over time
-
-The status automatically updates based on your current quantity versus the minimum threshold.
 
 ---
 

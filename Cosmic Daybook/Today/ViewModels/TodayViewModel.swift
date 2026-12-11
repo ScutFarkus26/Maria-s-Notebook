@@ -124,10 +124,6 @@ final class TodayViewModel {
     private(set) var recentNotes: [CDNote] = []
     private(set) var recentNoteStudentsByID: [UUID: CDStudent] = [:]
 
-    /// What Restock needs, for the Restock day card (shown only when
-    /// something is needed). Read in every reload: a few open needs.
-    private(set) var restockDigest = RestockDigest.empty
-
     /// Due and overdue work check-ins, one per work, for the todo list.
     /// Departed children's rows are kept and marked (see TodayFollowUpLoader).
     private(set) var followUpCheckIns: [WorkCheckInFollowUp] = []
@@ -331,9 +327,6 @@ final class TodayViewModel {
             workIDsOnScreen: workIDsOnScreen, day: day, calendar: calendar, context: context
         )
 
-        // 7c. Restock's open needs, for its day card
-        let restock = TodayRestockLoader.digest(in: context)
-
         // BATCH UPDATE: Apply all observed changes together to minimize view re-renders
         todaysLessons = filteredLessons
         staleFollowUps = workResult.staleFollowUps
@@ -381,7 +374,6 @@ final class TodayViewModel {
         recentNoteStudentsByID = updatedRecentNoteStudents
         followUpCheckIns = followUps
         departedStudentsByID = departed
-        if restock != restockDigest { restockDigest = restock }
 
         // 8. The lessons, by half (due check-ins and quiet work have sections of their own).
         setAgenda(lessons: filteredLessons, day: day)

@@ -120,20 +120,16 @@
 		DDF0358DE6115F5BAB492BCC /* AttendanceBirthday.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCF0358DE6115F5BAB492BCC /* AttendanceBirthday.swift */; };
 		DDF920B5AB04CCFFBB1EEF4B /* AttendanceRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCF920B5AB04CCFFBB1EEF4B /* AttendanceRow.swift */; };
 		DE5C0A1E2C3F4B5A6978D002 /* RestockModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE5C0A1E2C3F4B5A6978D001 /* RestockModels.swift */; };
-		DE5C0A1E2C3F4B5A6978D004 /* RestockService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE5C0A1E2C3F4B5A6978D003 /* RestockService.swift */; };
-		DE5C0A1E2C3F4B5A6978D006 /* RestockService+Staples.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE5C0A1E2C3F4B5A6978D005 /* RestockService+Staples.swift */; };
-		DE5C0A1E2C3F4B5A6978D008 /* RestockService+Needs.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE5C0A1E2C3F4B5A6978D007 /* RestockService+Needs.swift */; };
 		DE5C0A1E2C3F4B5A6978D010 /* SupplyEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE5C0A1E2C3F4B5A6978D009 /* SupplyEntity.swift */; };
 		DE5C0A1E2C3F4B5A6978D012 /* SupplyTransactionEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE5C0A1E2C3F4B5A6978D011 /* SupplyTransactionEntity.swift */; };
 		DE5C0A1E2C3F4B5A6978D014 /* Supply.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE5C0A1E2C3F4B5A6978D013 /* Supply.swift */; };
 		DE5C0A1E2C3F4B5A6978D016 /* OrderItemEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE5C0A1E2C3F4B5A6978D015 /* OrderItemEntity.swift */; };
-		DE5C0A1E2C3F4B5A6978D018 /* OrderService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE5C0A1E2C3F4B5A6978D017 /* OrderService.swift */; };
-		DE5C0A1E2C3F4B5A6978D020 /* OrderLinkCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE5C0A1E2C3F4B5A6978D019 /* OrderLinkCleaner.swift */; };
 		DE5C0A1E2C3F4B5A6978D022 /* DateFormatters.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE5C0A1E2C3F4B5A6978D021 /* DateFormatters.swift */; };
 		DF6D1B2F3D4A5C6B7A89E002 /* ClassroomPersonEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF6D1B2F3D4A5C6B7A89E001 /* ClassroomPersonEntity.swift */; };
 		DF6D1B2F3D4A5C6B7A89E004 /* ClassroomNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF6D1B2F3D4A5C6B7A89E003 /* ClassroomNames.swift */; };
 		DF6D1B2F3D4A5C6B7A89E006 /* ClassroomNames+Arrival.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF6D1B2F3D4A5C6B7A89E005 /* ClassroomNames+Arrival.swift */; };
 		DF6D1B2F3D4A5C6B7A89E008 /* ClassroomNames+Zones.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF6D1B2F3D4A5C6B7A89E007 /* ClassroomNames+Zones.swift */; };
+		DF6D1B2F3D4A5C6B7A89E0B2 /* ClassroomStores.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF6D1B2F3D4A5C6B7A89E0B1 /* ClassroomStores.swift */; };
 		EA5E0C1E2C3F4B5A6978D102 /* EmailRecipients.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA5E0C1E2C3F4B5A6978D101 /* EmailRecipients.swift */; };
 		EB7C0A1E2D3F4A5B6C7D0002 /* ParentLockerWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB7C0A1E2D3F4A5B6C7D0001 /* ParentLockerWire.swift */; };
 		EB7C0A1E2D3F4A5B6C7D0004 /* ParentLockerWire+Roster.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB7C0A1E2D3F4A5B6C7D0003 /* ParentLockerWire+Roster.swift */; };
@@ -299,20 +295,16 @@
 		DCF0358DE6115F5BAB492BCC /* AttendanceBirthday.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AttendanceBirthday.swift; path = "Cosmic Daybook/Attendance/Delight/AttendanceBirthday.swift"; sourceTree = SOURCE_ROOT; };
 		DCF920B5AB04CCFFBB1EEF4B /* AttendanceRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AttendanceRow.swift; path = "Cosmic Daybook/Attendance/Views/AttendanceRow.swift"; sourceTree = SOURCE_ROOT; };
 		DE5C0A1E2C3F4B5A6978D001 /* RestockModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RestockModels.swift; path = "Cosmic Daybook/Supplies/RestockModels.swift"; sourceTree = SOURCE_ROOT; };
-		DE5C0A1E2C3F4B5A6978D003 /* RestockService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RestockService.swift; path = "Cosmic Daybook/Supplies/Services/RestockService.swift"; sourceTree = SOURCE_ROOT; };
-		DE5C0A1E2C3F4B5A6978D005 /* RestockService+Staples.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RestockService+Staples.swift"; path = "Cosmic Daybook/Supplies/Services/RestockService+Staples.swift"; sourceTree = SOURCE_ROOT; };
-		DE5C0A1E2C3F4B5A6978D007 /* RestockService+Needs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RestockService+Needs.swift"; path = "Cosmic Daybook/Supplies/Services/RestockService+Needs.swift"; sourceTree = SOURCE_ROOT; };
 		DE5C0A1E2C3F4B5A6978D009 /* SupplyEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SupplyEntity.swift; path = "Cosmic Daybook/Supplies/SupplyEntity.swift"; sourceTree = SOURCE_ROOT; };
 		DE5C0A1E2C3F4B5A6978D011 /* SupplyTransactionEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SupplyTransactionEntity.swift; path = "Cosmic Daybook/Supplies/SupplyTransactionEntity.swift"; sourceTree = SOURCE_ROOT; };
 		DE5C0A1E2C3F4B5A6978D013 /* Supply.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Supply.swift; path = "Cosmic Daybook/Supplies/Supply.swift"; sourceTree = SOURCE_ROOT; };
 		DE5C0A1E2C3F4B5A6978D015 /* OrderItemEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OrderItemEntity.swift; path = "Cosmic Daybook/Orders/Models/OrderItemEntity.swift"; sourceTree = SOURCE_ROOT; };
-		DE5C0A1E2C3F4B5A6978D017 /* OrderService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OrderService.swift; path = "Cosmic Daybook/Orders/Services/OrderService.swift"; sourceTree = SOURCE_ROOT; };
-		DE5C0A1E2C3F4B5A6978D019 /* OrderLinkCleaner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OrderLinkCleaner.swift; path = "Cosmic Daybook/Orders/Services/OrderLinkCleaner.swift"; sourceTree = SOURCE_ROOT; };
 		DE5C0A1E2C3F4B5A6978D021 /* DateFormatters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DateFormatters.swift; path = "Cosmic Daybook/Utils/Formatting/DateFormatters.swift"; sourceTree = SOURCE_ROOT; };
 		DF6D1B2F3D4A5C6B7A89E001 /* ClassroomPersonEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ClassroomPersonEntity.swift; path = "Cosmic Daybook/Sharing/ClassroomPersonEntity.swift"; sourceTree = SOURCE_ROOT; };
 		DF6D1B2F3D4A5C6B7A89E003 /* ClassroomNames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ClassroomNames.swift; path = "Cosmic Daybook/Sharing/ClassroomNames.swift"; sourceTree = SOURCE_ROOT; };
 		DF6D1B2F3D4A5C6B7A89E005 /* ClassroomNames+Arrival.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ClassroomNames+Arrival.swift"; path = "Cosmic Daybook/Sharing/ClassroomNames+Arrival.swift"; sourceTree = SOURCE_ROOT; };
 		DF6D1B2F3D4A5C6B7A89E007 /* ClassroomNames+Zones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ClassroomNames+Zones.swift"; path = "Cosmic Daybook/Sharing/ClassroomNames+Zones.swift"; sourceTree = SOURCE_ROOT; };
+		DF6D1B2F3D4A5C6B7A89E0B1 /* ClassroomStores.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ClassroomStores.swift; path = "Cosmic Daybook/Sharing/ClassroomStores.swift"; sourceTree = SOURCE_ROOT; };
 		EA5E0C1E2C3F4B5A6978D101 /* EmailRecipients.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = EmailRecipients.swift; path = "Cosmic Daybook/Attendance/Email/EmailRecipients.swift"; sourceTree = SOURCE_ROOT; };
 		EB7C0A1E2D3F4A5B6C7D0001 /* ParentLockerWire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ParentLockerWire.swift; path = "Cosmic Daybook/Attendance/ParentLocker/ParentLockerWire.swift"; sourceTree = SOURCE_ROOT; };
 		EB7C0A1E2D3F4A5B6C7D0003 /* ParentLockerWire+Roster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ParentLockerWire+Roster.swift"; path = "Cosmic Daybook/Attendance/ParentLocker/ParentLockerWire+Roster.swift"; sourceTree = SOURCE_ROOT; };
@@ -555,20 +547,16 @@
 				DA9364C079370B59BC25F592 /* AttendanceIntents.swift */,
 				DA50681C41E7DF7962C2D702 /* Notification.Name+SiriAttendance.swift */,
 				DE5C0A1E2C3F4B5A6978D001 /* RestockModels.swift */,
-				DE5C0A1E2C3F4B5A6978D003 /* RestockService.swift */,
-				DE5C0A1E2C3F4B5A6978D005 /* RestockService+Staples.swift */,
-				DE5C0A1E2C3F4B5A6978D007 /* RestockService+Needs.swift */,
 				DE5C0A1E2C3F4B5A6978D009 /* SupplyEntity.swift */,
 				DE5C0A1E2C3F4B5A6978D011 /* SupplyTransactionEntity.swift */,
 				DE5C0A1E2C3F4B5A6978D013 /* Supply.swift */,
 				DE5C0A1E2C3F4B5A6978D015 /* OrderItemEntity.swift */,
-				DE5C0A1E2C3F4B5A6978D017 /* OrderService.swift */,
-				DE5C0A1E2C3F4B5A6978D019 /* OrderLinkCleaner.swift */,
 				DE5C0A1E2C3F4B5A6978D021 /* DateFormatters.swift */,
 				DF6D1B2F3D4A5C6B7A89E001 /* ClassroomPersonEntity.swift */,
 				DF6D1B2F3D4A5C6B7A89E003 /* ClassroomNames.swift */,
 				DF6D1B2F3D4A5C6B7A89E005 /* ClassroomNames+Arrival.swift */,
 				DF6D1B2F3D4A5C6B7A89E007 /* ClassroomNames+Zones.swift */,
+				DF6D1B2F3D4A5C6B7A89E0B1 /* ClassroomStores.swift */,
 				EB7C0A1E2D3F4A5B6C7D0001 /* ParentLockerWire.swift */,
 				EB7C0A1E2D3F4A5B6C7D0003 /* ParentLockerWire+Roster.swift */,
 				EB7C0A1E2D3F4A5B6C7D0005 /* ParentLockerPlanner.swift */,
@@ -900,20 +888,16 @@
 				DA5C5CCA4E75ACBED92597FB /* AttendanceIntents.swift in Sources */,
 				DABC801FA1D6BE8CBB96B9D7 /* Notification.Name+SiriAttendance.swift in Sources */,
 				DE5C0A1E2C3F4B5A6978D002 /* RestockModels.swift in Sources */,
-				DE5C0A1E2C3F4B5A6978D004 /* RestockService.swift in Sources */,
-				DE5C0A1E2C3F4B5A6978D006 /* RestockService+Staples.swift in Sources */,
-				DE5C0A1E2C3F4B5A6978D008 /* RestockService+Needs.swift in Sources */,
 				DE5C0A1E2C3F4B5A6978D010 /* SupplyEntity.swift in Sources */,
 				DE5C0A1E2C3F4B5A6978D012 /* SupplyTransactionEntity.swift in Sources */,
 				DE5C0A1E2C3F4B5A6978D014 /* Supply.swift in Sources */,
 				DE5C0A1E2C3F4B5A6978D016 /* OrderItemEntity.swift in Sources */,
-				DE5C0A1E2C3F4B5A6978D018 /* OrderService.swift in Sources */,
-				DE5C0A1E2C3F4B5A6978D020 /* OrderLinkCleaner.swift in Sources */,
 				DE5C0A1E2C3F4B5A6978D022 /* DateFormatters.swift in Sources */,
 				DF6D1B2F3D4A5C6B7A89E002 /* ClassroomPersonEntity.swift in Sources */,
 				DF6D1B2F3D4A5C6B7A89E004 /* ClassroomNames.swift in Sources */,
 				DF6D1B2F3D4A5C6B7A89E006 /* ClassroomNames+Arrival.swift in Sources */,
 				DF6D1B2F3D4A5C6B7A89E008 /* ClassroomNames+Zones.swift in Sources */,
+				DF6D1B2F3D4A5C6B7A89E0B2 /* ClassroomStores.swift in Sources */,
 				EB7C0A1E2D3F4A5B6C7D0002 /* ParentLockerWire.swift in Sources */,
 				EB7C0A1E2D3F4A5B6C7D0004 /* ParentLockerWire+Roster.swift in Sources */,
 				EB7C0A1E2D3F4A5B6C7D0006 /* ParentLockerPlanner.swift in Sources */,

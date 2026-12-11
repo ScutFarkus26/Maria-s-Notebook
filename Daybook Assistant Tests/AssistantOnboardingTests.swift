@@ -58,7 +58,7 @@ extension AssistantIdentitySuites {
                 saves.append(created)
                 return context.safeSave()
             }
-            try await AssistantRestockTestSupport.asIdentity("_ana", named: nil) {
+            try await AssistantTestSupport.asIdentity("_ana", named: nil) {
                 #expect(await AssistantNameStore.setInList("Ana", in: context, save: save))
                 let first = try #require(saves.first?.first as? CDClassroomPerson)
                 #expect(first.recordName == "_ana")
@@ -84,7 +84,7 @@ extension AssistantIdentitySuites {
         func nameWaitsForRecordName() async throws {
             let stack = try AssistantTestSupport.makeStack()
             let context = stack.viewContext
-            await AssistantRestockTestSupport.asIdentity(nil, named: nil) {
+            await AssistantTestSupport.asIdentity(nil, named: nil) {
                 var saved = false
                 #expect(await AssistantNameStore.setInList("Ana", in: context) { _, _ in
                     saved = true
@@ -114,9 +114,9 @@ extension AssistantIdentitySuites {
         func waitingNameForgottenForNewAccount() async throws {
             let stack = try AssistantTestSupport.makeStack()
             let context = stack.viewContext
-            await AssistantRestockTestSupport.asIdentity("_bea", named: "Ana") {
+            await AssistantTestSupport.asIdentity("_bea", named: "Ana") {
                 let bea = CDClassroomPerson(context: context)
-                if let store = RestockService.destinationStore(for: .assistant, in: context) {
+                if let store = ClassroomStores.destinationStore(for: .assistant, in: context) {
                     context.assign(bea, to: store)
                 }
                 bea.id = UUID()
@@ -139,7 +139,7 @@ extension AssistantIdentitySuites {
         func olderNameJoinsAtLaunch() async throws {
             let stack = try AssistantTestSupport.makeStack()
             let context = stack.viewContext
-            await AssistantRestockTestSupport.asIdentity("_ana", named: "Ana") {
+            await AssistantTestSupport.asIdentity("_ana", named: "Ana") {
                 #expect(await AssistantNameStore.writeWaitingName(in: context, container: nil))
                 #expect(ClassroomNames.snapshot(in: context).name(forRecordName: "_ana") == "Ana")
             }
@@ -507,7 +507,7 @@ extension AssistantIdentitySuites {
 
         @Test("Saving sets her name at once, so the one name sheet stops asking before it goes")
         func nameIsSetAtOnce() async {
-            await AssistantRestockTestSupport.asIdentity(nil, named: nil) {
+            await AssistantTestSupport.asIdentity(nil, named: nil) {
                 let kept = NSUbiquitousKeyValueStore.default.string(forKey: "Assistant.displayName")
                 defer { NSUbiquitousKeyValueStore.default.set(kept, forKey: "Assistant.displayName") }
 

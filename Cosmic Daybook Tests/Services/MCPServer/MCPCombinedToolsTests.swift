@@ -130,7 +130,7 @@ struct MCPCombinedToolsTests {
         #expect(wording.contains("search:") && wording.contains("marks:"))
     }
 
-    // MARK: - find_lessons and Restock
+    // MARK: - find_lessons
 
     @Test("find_lessons needs a query or an area")
     func findLessonsNeedsQueryOrArea() async throws {
@@ -139,37 +139,6 @@ struct MCPCombinedToolsTests {
         await #expect(throws: MCPToolError.self) { _ = try await find.handler([:]) }
         let required = find.inputSchema.objectValue?["required"]
         #expect(required == nil)
-    }
-
-    @Test("mark_supplies takes one of supplies, new_needs or needs per call")
-    func markSuppliesRefusesMixedCalls() async throws {
-        let (tools, _) = try makeTools()
-        let mark = try tool(named: "mark_supplies", in: tools)
-        do {
-            _ = try await mark.handler([
-                "supplies": [["supply": "Tape", "level": "low"]],
-                "new_needs": [["title": "Glue"]]
-            ])
-            Issue.record("a mixed call should be refused")
-        } catch let error as MCPToolError {
-            #expect(error.message.contains("only one of supplies, new_needs or needs"))
-        }
-        await #expect(throws: MCPToolError.self) { _ = try await mark.handler([:]) }
-    }
-
-    @Test("list_supplies with a stage lists needs, not staples")
-    func listSuppliesWithAStageListsNeeds() async throws {
-        let (tools, context) = try makeTools()
-        let author = RestockAuthor(role: .leadGuide)
-        _ = RestockService.addStaple(.init(name: "Paper Towels"), level: .out, by: author, in: context)
-        #expect(CoreDataTestHelpers.save(context))
-        let list = try tool(named: "list_supplies", in: tools)
-
-        let staples = try await list.handler([:])
-        #expect(staples.contains("supply/supplies"))
-        let needs = try await list.handler(["stage": "open"])
-        #expect(needs.contains("Requests go to:"))
-        #expect(needs.contains("office run (1)") || needs.contains("to order, to_request (1)"))
     }
 
     // MARK: - Retired views

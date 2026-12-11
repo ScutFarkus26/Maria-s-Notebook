@@ -17,7 +17,6 @@ struct AssistantStackTests {
         #expect(throws: AssistantStack.OpenError.hostedTestRun) { try AssistantStack.shared() }
         // What the system asks once `updateAppShortcutParameters()` has run.
         await #expect(throws: SiriAttendanceError.self) { try await StudentEntityQuery().suggestedEntities() }
-        await #expect(throws: AssistantStack.OpenError.self) { try await SupplyEntityQuery().suggestedEntities() }
         #expect(!AssistantStack.isOpen)
         #expect(AssistantStack.filingStopReason == nil)
     }

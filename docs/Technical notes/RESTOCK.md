@@ -1,5 +1,7 @@
 # Restock (Supplies + Orders)
 
+> **Taken out 2026-12-10** (`../Plans/Plan - Take out Restock.md`). Restock left both apps; its entities stay in the model, the classroom share and backups, and nothing writes them. What follows describes how it worked, for bringing it back.
+
 Moved from `Cosmic Daybook/CLAUDE.md` on 2026-10-04. The build plan and its history are in `../Plans/Plan - Restock.md`; this file holds the rules for the shipped feature. They are rules: follow them.
 
 ## Rules

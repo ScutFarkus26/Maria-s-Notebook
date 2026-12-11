@@ -37,17 +37,6 @@ struct MCPTodoLibraryToolsFix1012MCTests {
         }
     }
 
-    /// Runs one handler call inside a call outcome, as the request handler does.
-    private func outcome(
-        _ name: String, _ arguments: [String: JSONValue], in tools: [MCPToolDefinition]
-    ) async throws -> MCPCallOutcome {
-        let outcome = MCPCallOutcome()
-        _ = try await MCPCallOutcome.$current.withValue(outcome) {
-            try await call(name, arguments, in: tools)
-        }
-        return outcome
-    }
-
     private func day(_ iso: String) -> Date {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -116,21 +105,4 @@ struct MCPTodoLibraryToolsFix1012MCTests {
     }
 
     // MARK: - #29: archived book clubs, retired jobs, children who left
-
-    // MARK: - #20: replies that change nothing stay out of the write journal
-
-    @Test("adjust_supply's already-at reply is not journaled as a write")
-    func adjustSupplyNoOpWritesNothing() async throws {
-        let (tools, context) = try makeTools()
-        let supply = CDSupply(context: context)
-        supply.id = UUID()
-        supply.name = "Paper Towels"
-        supply.currentQuantity = 6
-        #expect(CoreDataTestHelpers.save(context))
-
-        let same = try await outcome("adjust_supply", [
-            "supply": .string("Paper Towels"), "set_to": .int(6)
-        ], in: tools)
-        #expect(same.wroteNothing)
-    }
 }

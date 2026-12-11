@@ -22,7 +22,6 @@ enum SettingsCopy {
         case ageIndicators
         case quickCapture
         case attendanceEmail
-        case orderRequests
         // Add-ons
         case jewishSchool
         // Intelligence, then its connections
@@ -50,7 +49,7 @@ enum SettingsCopy {
             switch self {
             case .schoolYearStart, .daysOff, .newYear, .upNext: return .schoolYear
             case .classroomSharing: return .classroom
-            case .ageIndicators, .quickCapture, .attendanceEmail, .orderRequests:
+            case .ageIndicators, .quickCapture, .attendanceEmail:
                 return .lookAndFeel
             case .jewishSchool: return .addOns
             case .appleIntelligence, .siri, .appleCalendar, .tide, .claudeDesktop:
@@ -71,7 +70,6 @@ enum SettingsCopy {
             case .ageIndicators: return "Age indicators"
             case .quickCapture: return "Quick capture"
             case .attendanceEmail: return "Attendance to the School"
-            case .orderRequests: return "Order requests"
             case .jewishSchool: return "Jewish school"
             case .appleCalendar: return "Apple Calendar events"
             case .tide: return "Tide"
@@ -99,7 +97,6 @@ enum SettingsCopy {
             case .ageIndicators: return "paintpalette.fill"
             case .quickCapture: return "plus.circle.fill"
             case .attendanceEmail: return "checkmark.circle.fill"
-            case .orderRequests: return "cart.fill"
             case .jewishSchool: return "star.of.david"
             case .appleCalendar: return "calendar.day.timeline.left"
             case .tide: return "water.waves"
@@ -142,8 +139,6 @@ enum SettingsCopy {
             case .attendanceEmail:
                 return ["Email", "Send to", "From", "Name order", "Group by level", "Front desk", "Deadline",
                         "Remind me", "ParentLocker", "Send attendance by", "Sign in", "Sign out", "Match Names"]
-            case .orderRequests:
-                return ["Orders", "Restock", "Office", "Send requests to", "CC", "Copy", "Sign off", "Message"]
             case .jewishSchool:
                 return ["Add-ons", "Judaic", "Hebrew date", "Parsha", "This week", "Hebrew birthdays",
                         "Through a Jewish lens", "Chagim", "Holidays", "Torah portion"]
@@ -227,7 +222,7 @@ enum SettingsCopy {
         static let title = "Your name"
         static let systemImage = "person.text.rectangle"
         static let prompt = "First name"
-        static let footer = "Your assistants see this name in attendance and Restock, in place of "
+        static let footer = "Your assistants see this name in attendance, in place of "
             + "\u{201C}your guide.\u{201D} Change it any time; their phones follow, old entries included."
         static let waiting = "Saved on this device. Your assistants will see it once iCloud is reachable."
         static let notSaved = "Not saved: the Apple Account on this device changed while saving. Type your name again."

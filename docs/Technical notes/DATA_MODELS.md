@@ -579,6 +579,7 @@ Fourteen features lost their screens and Claude tools on 2026-11-21/22 (`docs/Pl
 | Custom meeting templates | `MeetingTemplate` | the built-in templates (`BuiltInTemplateSeeder.meetingTemplate(from:)`) |
 | The To-dos screen | `TodoItem` | Today, meetings, Tide sharing, chat (`TODOS.md`) |
 | The AI lesson planner (2026-12-04, `docs/Plans/Plan - Library essentials.md` Step 4) | `PlanningRecommendation` (`Models/`; `PlanningDepth` stays beside it, because a backup row restores only with a depth it names) | backups, `StudentDeletion`, lesson merges and the library census; its four `LessonPlanning.*` preference keys stay in the backup and the settings export |
+| Restock (2026-12-10, `docs/Plans/Plan - Take out Restock.md`), in both apps | `Supply`, `SupplyTransaction`, `OrderItem` (`Supplies/`, `Orders/Models/`), still in the classroom share (`sharedEntityNames` unchanged) | backups, the share's set-up report and dedup; nothing writes them |
 
 The same step left two lesson attributes with no reader: the old single pages file (`Lesson.pagesFileBookmark` / `pagesFileRelativePath`; the Mac's one-time `PagesSlotMove` makes it one of the lesson's files and clears it, and until then the lesson dedup carries it and the file sweep counts its path) and the album matcher's `Lesson.albumLinkConfidence`. Both stay in the model and the backup.
 

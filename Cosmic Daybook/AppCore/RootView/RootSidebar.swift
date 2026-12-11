@@ -13,9 +13,6 @@ struct RootSidebar: View {
     /// This window's own create actions: the shared router flags opened an
     /// editor in every main window at once, or in the one behind the key one.
     @Environment(\.quickCaptureActions) private var quickCapture
-    @Environment(\.managedObjectContext) private var viewContext
-    /// Open needs, for the Restock row's badge.
-    @State private var restockNeeds = 0
 
     var body: some View {
         #if os(macOS)
@@ -41,7 +38,6 @@ extension RootSidebar {
             }
         }
         .listStyle(.sidebar)
-        .trackingRestockNeedCount($restockNeeds, in: viewContext)
         // A selection that arrives from outside the sidebar — ⌘6 Notes, a
         // restored Community, an album deep link — must not vanish into a
         // collapsed group.
@@ -102,8 +98,6 @@ extension RootSidebar {
                     Label("New Lesson", systemImage: SFSymbol.Action.plusCircle)
                 }
             }
-        case .supplies:
-            row.badge(restockNeeds)
         default:
             row
         }

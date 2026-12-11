@@ -19,8 +19,8 @@ struct MCPToolRegistryTests {
         // Round-two Simplify, Phase 6 left about 60 tools, not 97; cutting
         // unused features (2026-11-21) took eight more.
         #expect(
-            (50...66).contains(names.count),
-            "66 tools: the 2026-11-21 cuts, Up next, set_strand, library clean-up, parsha_week"
+            (50...63).contains(names.count),
+            "63 tools: the 2026-11-21 cuts, Up next, set_strand, library clean-up, parsha_week, Restock out"
         )
         #expect(Set(names) == Set(Self.expectedTools))
         // A retired name is answered, never listed.
@@ -60,7 +60,6 @@ struct MCPToolRegistryTests {
         // families
         "families", "update_guardian",
         // classroom
-        "list_supplies", "adjust_supply", "mark_supplies",
         "day_pad",
         // school calendar and the app
         "school_calendar", "set_school_days", "update_school_calendar",
@@ -81,7 +80,7 @@ struct MCPToolRegistryTests {
             serverVersion: "1.0-test", tools: MCPNotebookTools.makeTools(context: { context })
         )
         let table = MCPNotebookTools.retiredTools
-        #expect(table.count == 46)
+        #expect(table.count == 49)
         for (name, sentence) in table.sorted(by: { $0.key < $1.key }) {
             let request = #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"\#(name)","arguments":{}}}"#
             let reply = try #require(await handler.handle(line: Data(request.utf8)))
@@ -141,7 +140,7 @@ struct MCPToolRegistryTests {
     /// is a red test rather than a silently softened permission prompt.
     private static let writingTools: Set<String> = [
         // creates
-        "add_follow_up", "adjust_supply", "assign_work",
+        "add_follow_up", "assign_work",
         "create_lesson", "create_meeting_entry", "create_observation",
         "record_presentation", "schedule_meeting",
         "schedule_presentation", "set_target", "mark_ready",
@@ -152,7 +151,7 @@ struct MCPToolRegistryTests {
         "update_observation", "update_presentation_roster",
         "update_student", "update_todo", "update_work", "update_year_plan_entry",
         "set_school_days", "update_school_calendar", "change_schedule_day",
-        "mark_supplies", "attach_file_to_lesson", "set_strand", "undo_merge",
+        "attach_file_to_lesson", "set_strand", "undo_merge",
         // deletes and retirements
         "clear_year_plan", "discard_presentation", "remove_student_from_work",
         "skip_year_plan_entries", "set_timetable", "remove_lesson_attachment",

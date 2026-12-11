@@ -114,8 +114,8 @@ struct AssistantMenuTests {
         #expect(try who("Leah") == "Chana")
         #expect(try sender() == "Daniel DeBerry")
 
-        AssistantRestockTestSupport.person("_guide", "Danny", role: .leadGuide, in: context)
-        AssistantRestockTestSupport.person("_chana", "Hannah", in: context)
+        AssistantTestSupport.person("_guide", "Danny", role: .leadGuide, in: context)
+        AssistantTestSupport.person("_chana", "Hannah", in: context)
         model.load()
         #expect(model.names.guideName == "Danny")
         #expect(try who("Ari") == "Danny")

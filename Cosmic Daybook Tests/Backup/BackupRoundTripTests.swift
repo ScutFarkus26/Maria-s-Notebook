@@ -957,7 +957,9 @@ final class Backup2RoundTripTests {
         #expect(restoredUsed.quantityChange == -2)
         #expect(restoredUsed.supply == nil)
 
-        let history = RestockService.history(for: restoredSupply, in: dctx)
+        let historyRequest = CDFetchRequest(CDSupplyTransaction.self)
+        historyRequest.predicate = NSPredicate(format: "supplyID ==[c] %@", try #require(restoredSupply.id).uuidString)
+        let history = dctx.safeFetch(historyRequest)
         #expect(Set(history.map(\.id)) == Set([stocked.id, used.id]), "the staple's history, found by supplyID")
     }
 }

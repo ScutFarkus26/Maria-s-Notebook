@@ -17,51 +17,6 @@ private func call(
     return try await tool.handler(arguments)
 }
 
-// MARK: - adjust_supply refuses a count too big to add up
-
-// A separate suite: before the fix this one stops the test run (the sum
-// overflows and the app traps).
-@Suite("adjust_supply with huge numbers (Fix1011ReviewB1)")
-@MainActor
-struct SupplyHugeNumberFix1011ReviewB1Tests {
-    private func seedPencils(in context: NSManagedObjectContext) -> CDSupply {
-        let supply = CDSupply(context: context)
-        supply.id = UUID()
-        supply.name = "Pencils"
-        supply.currentQuantity = 40
-        supply.createdAt = Date()
-        #expect(CoreDataTestHelpers.save(context))
-        return supply
-    }
-
-    @Test("A change or count far too big is refused, and the count is left alone")
-    func hugeNumbersAreRefused() async throws {
-        let context = try CoreDataTestHelpers.makeInMemoryStack().viewContext
-        let tools = MCPNotebookTools.makeTools(context: { context })
-        let pencils = seedPencils(in: context)
-
-        for arguments: [String: JSONValue] in [
-            ["supply": .string("Pencils"), "change": .int(Int.max)],
-            ["supply": .string("Pencils"), "change": .int(Int.min)],
-            ["supply": .string("Pencils"), "change": .int(5_000_000)],
-            ["supply": .string("Pencils"), "set_to": .int(Int.min)],
-            ["supply": .string("Pencils"), "set_to": .int(Int.max)],
-            ["supply": .string("Pencils"), "set_to": .int(5_000_000)]
-        ] {
-            await #expect(throws: MCPToolError.self) {
-                _ = try await call("adjust_supply", arguments, in: tools)
-            }
-        }
-        #expect(pencils.currentQuantity == 40)
-        #expect(!context.hasChanges)
-
-        let ordinary = try await call(
-            "adjust_supply", ["supply": .string("Pencils"), "change": .int(-12)], in: tools
-        )
-        #expect(ordinary.contains("now 28"))
-    }
-}
-
 // MARK: - mark_mastered says what a partial save kept
 
 // MARK: - Notes filed or unflagged over MCP are announced
