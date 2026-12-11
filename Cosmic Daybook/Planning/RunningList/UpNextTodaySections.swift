@@ -26,7 +26,12 @@ struct UpNextTodaySections: View {
             }
         }
         .task(id: reloadToken) {
-            list = UpNextRunningListBuilder.build(from: model, context: viewContext)
+            // Again once a minute: "no earlier than now" moves with the clock,
+            // and a Start or Claude's rearranging moves the times.
+            while !Task.isCancelled {
+                list = UpNextRunningListBuilder.build(from: model, context: viewContext)
+                try? await Task.sleep(for: .seconds(60))
+            }
         }
     }
 

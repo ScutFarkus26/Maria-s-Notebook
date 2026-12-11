@@ -44,7 +44,11 @@ struct SchedulesSettingsView: View {
         var id: Date { day }
     }
 
-    private var ledger: UpNextLedger { UpNextLedger.synced.withRecords(in: viewContext) }
+    @Environment(\.isSampleClassroom) private var isSampleClassroom
+
+    private var ledger: UpNextLedger {
+        (isSampleClassroom ? UpNextLedger.sampleClass : .synced).withRecords(in: viewContext)
+    }
 
     var body: some View {
         VStack(spacing: SettingsStyle.groupSpacing) {
@@ -89,7 +93,11 @@ struct SchedulesSettingsView: View {
         Binding(
             get: { SchedulesSettingsTime.date(minute: times[keyPath: part]) },
             set: { date in
-                times[keyPath: part] = SchedulesSettingsTime.minute(of: date)
+                var changed = times
+                changed[keyPath: part] = SchedulesSettingsTime.minute(of: date)
+                // Lessons have to start before clean-up; anything else is left as it was.
+                guard changed.start < changed.cleanUp else { return }
+                times = changed
                 ledger.setStandardDayTimes(times)
                 save("Change the school day")
             }
@@ -187,6 +195,8 @@ struct SchedulesSettingsView: View {
                     save("Change one day's times")
                     load()
                 }
+                .disabled(changeTimes.start >= changeTimes.cleanUp)
+                .help("Lessons have to start before clean-up")
                 Button("Add a Block on That Day") {
                     addingBlock = BlockRequest(
                         mode: .oneOff(laneID: UpNextClassDay.classLane(in: viewContext)?.id, day: changeDay)

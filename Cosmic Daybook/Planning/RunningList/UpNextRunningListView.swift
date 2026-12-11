@@ -49,7 +49,7 @@ struct UpNextRunningListView: View {
                 // The times move with the clock: once a minute is plenty.
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(60))
-                    rebuild()
+                    reload()
                 }
             }
             .alert("Couldn't print", isPresented: showsPrintProblem) {

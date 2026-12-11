@@ -18,9 +18,12 @@ struct UpNextNotesView: View {
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(SaveCoordinator.self) private var saveCoordinator
+    @Environment(\.isSampleClassroom) private var isSampleClassroom
     @State private var notes: [UpNextNote] = []
 
-    private var ledger: UpNextLedger { UpNextLedger.synced.withRecords(in: viewContext) }
+    private var ledger: UpNextLedger {
+        (isSampleClassroom ? UpNextLedger.sampleClass : .synced).withRecords(in: viewContext)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -41,7 +44,9 @@ struct UpNextNotesView: View {
             }
         }
         .onAppear(perform: load)
-        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextObjectsDidChange)) { _ in
+        .onReceive(NotificationCenter.default.publisher(
+            for: .NSManagedObjectContextObjectsDidChange, object: viewContext
+        )) { _ in
             load()
         }
     }

@@ -40,7 +40,8 @@ struct UpNextDaySheetPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Day sheet · \(today.formatted(date: .complete, time: .omitted))").font(.title2.bold())
+            Text("Day sheet · \((list.days.first?.day ?? today).formatted(date: .complete, time: .omitted))")
+                .font(.title2.bold())
             half("Morning", lines.filter { $0.start < 12 * 60 })
             half("Afternoon", lines.filter { $0.start >= 12 * 60 })
             if !list.extras.isEmpty {

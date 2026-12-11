@@ -140,15 +140,19 @@ enum UpNextRunningListBuilder {
         let started = ledger.started
         let moved = ledger.movedByDay
         let today = calendar.startOfDay(for: now)
+        let lengths = ledger.lessonLengths
+        let standardLength = ledger.standardLength
         let nowMinute = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
         let items: [UpNextTimingItem] = order.map { index in
             let pick = unique[index]
             let token = base[index]
-            let length = ledger.length(ofLesson: pick.lessonID)
+            let length = lengths[pick.lessonID.uppercased()] ?? standardLength
             var state = UpNextTimingItem.State.open
             if let givenAt = pick.givenAt, calendar.isDate(givenAt, inSameDayAs: now) {
                 let end = minute(of: givenAt, calendar: calendar)
-                let begun = token.planID.flatMap { started[$0] }.map { minute(of: $0, calendar: calendar) }
+                let begun = token.planID.flatMap { started[$0] }
+                    .filter { calendar.isDate($0, inSameDayAs: now) }
+                    .map { minute(of: $0, calendar: calendar) }
                 state = .given(start: begun ?? max(end - length, 0), end: end)
             } else if let planID = token.planID, let begun = started[planID],
                       calendar.isDate(begun, inSameDayAs: now) {

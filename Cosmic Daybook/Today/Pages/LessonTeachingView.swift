@@ -235,7 +235,7 @@ struct LessonTeachingView: View {
         }
     }
 
-    private var ledger: UpNextLedger { UpNextLedger.synced.withRecords(in: viewContext) }
+    private var ledger: UpNextLedger { upNext.ledger.withRecords(in: viewContext) }
 
     private func loadStarted() {
         startedAt = item.flatMap { ledger.started[$0.id.uuidString.uppercased()] }
