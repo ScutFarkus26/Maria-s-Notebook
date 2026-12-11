@@ -46,7 +46,7 @@ nonisolated enum LegacyRows {
     static let fieldsAddedSinceFreeze: [String: Set<String>] = [
         "WorkModel": ["assignmentID", "isSharedRow"],
         "LessonPresentation": ["needsPractice", "needsAnotherPresentation", "manuallyUnblocked", "outcome"],
-        "Lesson": ["strandID", "isTeacherNote"],
+        "Lesson": ["strandID", "isTeacherNote", "nickname", "practiceLine"],
         "Student": ["meetingRhythmDays"]
     ]
 

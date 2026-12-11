@@ -17,7 +17,8 @@ public typealias SampleWorkDTO = ModelRow<SampleWorkBackupRow>
 /// formats v9 to v25 (the album fields, the overrides, the sort index, the
 /// album page and confidence, the key-lesson flag, the pages file and primary
 /// attachment, and v48's teacher-note mark) leave the record's own when a
-/// row lacks them, as does its strand (v48, `BackupFieldsAddedLater`); the parsha,
+/// row lacks them, as do its strand (v48) and its nickname and practice line
+/// (v51, both left out while unset; `BackupFieldsAddedLater`); the parsha,
 /// Great Lesson, derived-from, story and album links are cleared then. The
 /// Pages bookmark is this device's own. The old row's `createdAt` and
 /// `updatedAt` were always written as nil and never restored (the model has

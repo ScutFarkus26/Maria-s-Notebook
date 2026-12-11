@@ -65,6 +65,14 @@ nonisolated public class CDLesson: NSManagedObject {
     /// progress counts, records and the record pickers leave it out
     /// (`CDLesson.isGivable`).
     @NSManaged public var isTeacherNote: Bool
+    /// What the guide calls the lesson with the children (schema 29, plan
+    /// "Work page"): "Racks and tubes". The printed work list puts it in bold;
+    /// nil prints the work's own title.
+    @NSManaged public var nickname: String?
+    /// A short instruction to the child for practicing this lesson, written
+    /// once (schema 29): "do a problem and write down what you used." It
+    /// follows the nickname and a colon on the printed work list.
+    @NSManaged public var practiceLine: String?
 
     // MARK: - Relationships
     @NSManaged public var attachments: NSSet?

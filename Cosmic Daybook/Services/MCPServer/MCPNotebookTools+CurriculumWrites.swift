@@ -208,6 +208,17 @@ extension MCPNotebookTools {
                     "teacher_notes": ["type": "string", "description": "Replaces the notes; empty string clears"],
                     "purpose": ["type": "string", "description": "Replaces the purpose; empty string clears"],
                     "materials": ["type": "string", "description": "Replaces materials; empty string clears"],
+                    "nickname": [
+                        "type": "string",
+                        "description": .string("What the guide calls the lesson with the children (\"Racks and "
+                            + "tubes\"), printed in bold on the work list; empty string clears")
+                    ],
+                    "practice_line": [
+                        "type": "string",
+                        "description": .string("A short instruction to the child for practicing it, read aloud "
+                            + "after the nickname (\"do a problem and write down what you used.\"); "
+                            + "empty string clears")
+                    ],
                     "is_key_lesson": [
                         "type": "boolean",
                         "description": .string("Mark or unmark the lesson as a key lesson, a milestone the "
@@ -333,6 +344,19 @@ extension MCPNotebookTools {
                   value != lesson[keyPath: field.keyPath] else { continue }
             lesson[keyPath: field.keyPath] = value
             changes.append(value.trimmed().isEmpty ? "cleared \(field.label)" : "\(field.label)")
+        }
+        // The printed work list's words (schema 29): stored trimmed, an
+        // empty string clears to none.
+        let printed: [(key: String, label: String, keyPath: ReferenceWritableKeyPath<CDLesson, String?>)] = [
+            ("nickname", "nickname", \.nickname),
+            ("practice_line", "practice line", \.practiceLine)
+        ]
+        for field in printed {
+            guard let raw = arguments[field.key]?.stringValue else { continue }
+            let value: String? = raw.trimmed().isEmpty ? nil : raw.trimmed()
+            guard value != lesson[keyPath: field.keyPath] else { continue }
+            lesson[keyPath: field.keyPath] = value
+            changes.append(value == nil ? "cleared \(field.label)" : "\(field.label)")
         }
         return changes
     }

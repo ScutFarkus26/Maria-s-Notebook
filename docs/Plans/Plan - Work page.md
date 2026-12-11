@@ -3,6 +3,13 @@
 > **Working on it.**
 > In short: one Work page in Plan › Lessons & Work, for iPad mini first, that lists each child's open work with three plain buttons, clears out the old work from September and October, and gives reports, projects and book clubs stages and a "+ New" sheet.
 
+**CloudKit schema deploy to Production needed before TestFlight** (branch `work-page-nicknames` only; `work-page` has no schema change). Schema 29 adds two optional String fields on the private Lesson: `nickname` and `practiceLine`; backup format 51. Additive only. The steps used for schemas 26 to 28 (2026-12-04 and 12-07):
+1. A throwaway, uncommitted Debug hook builds the container on one private store in the app's tmp folder and runs `initializeCloudKitSchema` against **Development** (`CLOUDKIT_ENVIRONMENT=Development`; a Production build refuses a schema run). The real notebook is untouched: check the real store files' dates before and after. Run the built executable directly. If the first run times out on the zone save ("a 30s wait failed"), retry once.
+2. In CloudKit Console, check `CD_Lesson` gained `CD_nickname` and `CD_practiceLine` and nothing else changed.
+3. Deploy Development to Production in the Console, only with Danny's explicit OK.
+4. Then the build can go to TestFlight. The Daybook Assistant compiles the data model, so it needs an upload too.
+5. `CoreDataSchemaVersionTests.expectedModelDigest` must be pasted from that test's failure message on the first test run (this session couldn't run tests); `Schema29MigrationTests` already holds schema 28's digest.
+
 ## Why
 
 Danny asked for it on 2026-12-10 (10:50 PM ET), from the mockups in the Work page canvas (claude.ai artifact Dopw6vuzaz8innu8DReUbP). The Work half of Lessons & Work today is a pill row of states over a grid of cards; the guide has to read state words ("Needs checking", "Stale") to decide what to do. The new page asks one question per item: is it done, does she keep practicing, or is it set aside.
