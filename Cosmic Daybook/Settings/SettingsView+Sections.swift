@@ -72,11 +72,6 @@ extension SettingsView {
                 AttendanceEmailSettingsView()
                     .frame(maxWidth: .infinity)
             }
-
-            SettingsGroup(.orderRequests) {
-                OrderRequestSettingsView()
-                    .frame(maxWidth: .infinity)
-            }
         }
     }
 

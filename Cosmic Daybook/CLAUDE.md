@@ -134,11 +134,11 @@ Cosmic Daybook/
 ├── ClassGrid/        # The Class Grid: Checklist and By Strand views over one engine (Engine/)
 ├── CurriculumMap/    # The loader/store/types the Class Grid and the child's Learning tab read (the per-child Three-Year View was replaced by Learning, 2026-12-04)
 ├── Logs/             # Attendance and meetings log views (Attendance's List, Meetings' History)
-├── Orders/           # Restock's needs to order: request email, stages, link titles
+├── Orders/           # Kept entity only (CDOrderItem): Restock was taken out 2026-12-10
 ├── Parsha/           # The Jewish school add-on (Settings › Add-ons, synced, off hides): Hebrew dates and parsha, lessons through a Jewish lens (ParshaConnection) and adapted lessons, This week (Today card and sheet), the Parsha year map, the Kodesh teacher's schedule (Kodesh/); plan docs/Plans/Plan - Jewish school add-on.md
 ├── PerpetualCalendar/# Calendar notes
 ├── Schedules/        # Schedules: rooms' and people's weekly blocks, one-day changes, the guide's lessons (Model/, Services/, Views/); old Schedule/ScheduleSlot files kept unused
-├── Supplies/         # Restock: staples with levels, needs, the one page
+├── Supplies/         # Kept entities only (CDSupply, CDSupplyTransaction, their enums): Restock was taken out 2026-12-10
 │
 ├── SchoolYear/       # School-year lens: store, picker, scoping, rollover grades
 ├── Sharing/          # CloudKit sharing (classroom collaboration)
@@ -149,7 +149,7 @@ Cosmic Daybook/
 ├── Assets.xcassets/  # Asset catalog
 └── CosmicDaybook.xcdatamodeld/ # Core Data model
 
-Daybook Assistant/    # Assistant iPhone app (tabs Attendance, Restock, Schedule): Attendance/, Restock/, Schedule/, Onboarding/, Siri/, Reminders/, Sync/, FrontDesk/, Wallpaper/
+Daybook Assistant/    # Assistant iPhone app (tabs Attendance, Schedule): Attendance/, Schedule/, Onboarding/, Siri/, Reminders/, Sync/, FrontDesk/, Wallpaper/
                       # (also compiles ~90 notebook files by path; see project.pbxproj)
 Cosmic Daybook Tests/ # Feature-mirrored test target
 Scripts/              # Build lock, install/archive, structure and unused-code checks
@@ -157,7 +157,7 @@ Documentation/        # manuals (Manuals/) and their PDFs (Generated/) only
 docs/                 # everything else; start at docs/Start here.md (plans and status); old doc paths in code comments: docs/Old names.md
 ```
 
-Sidebar/tab grouping lives in `RootView.NavigationGroup` (`AppCore/RootView/RootView+NavigationGroup.swift`); `NavigationGroupTests` pins it, and pins every `NavigationItem` raw value (they are persisted — never rename one; alias a retired case via `NavigationItem.aliases`; `landing` / `ScreenLanding` opens it on the right view of its replacement). Six groups, 14 rows (2026-12-04; the rows of features taken out are aliases to Today, Students, Lessons or the Class Grid, and This Week's Parsha and the Parsha Calendar land on Today's This week sheet).
+Sidebar/tab grouping lives in `RootView.NavigationGroup` (`AppCore/RootView/RootView+NavigationGroup.swift`); `NavigationGroupTests` pins it, and pins every `NavigationItem` raw value (they are persisted — never rename one; alias a retired case via `NavigationItem.aliases`; `landing` / `ScreenLanding` opens it on the right view of its replacement). Six groups, 13 rows (2026-12-10, Restock taken out; the rows of features taken out are aliases to Today, Students, Lessons or the Class Grid (Restock's and Orders' open Today), and This Week's Parsha and the Parsha Calendar land on Today's This week sheet).
 
 ## Architecture
 
@@ -170,15 +170,15 @@ MVVM with services on `NSPersistentCloudKitContainer` (private and shared stores
 ## Sharing Model
 
 - **Lead Guide** — full read/write on everything; the only role that sets up sharing (on the Mac only) or locks a day
-- **Assistant** — the Daybook Assistant: reads the classroom share, writes attendance on any unlocked day, marks staples, checks off the office run and adds needs (Restock), and sets her own name (`ClassroomNames`). An assistant added as View only (the Add Member picker no longer offers it, but older members may hold it) changes nothing: attendance and Restock both refuse
-- These roles are app conventions, not access control: CloudKit enforces only the share participant's permission, over all 15 share types. "Attendance, Restock and your own name only", "only the guide locks" and "a locked day refuses edits" hold because the apps enforce them (`ClassroomPermissions`, `CDAttendanceStore`), and `recordedBy`/`recordedByName` are stamped by the writing device.
+- **Assistant** — the Daybook Assistant: reads the classroom share, writes attendance on any unlocked day and sets her own name (`ClassroomNames`). An assistant added as View only (the Add Member picker no longer offers it, but older members may hold it) changes nothing: attendance refuses. (Restock, her staples and office run, was taken out of both apps on 2026-12-10.)
+- These roles are app conventions, not access control: CloudKit enforces only the share participant's permission, over all 15 share types. "Attendance and your own name only", "only the guide locks" and "a locked day refuses edits" hold because the apps enforce them (`ClassroomPermissions`, `CDAttendanceStore`), and `recordedBy`/`recordedByName` are stamped by the writing device.
 - Classroom share (15 types, listed in `CoreDataStack.sharedEntityNames`; schema 28 is current): Student (schema 21 adds `bornAfterSunset`, which moves the Hebrew birthday a day; schema 28 adds `meetingRhythmDays`), AttendanceRecord, NonSchoolDay, SchoolDayOverride, AttendanceDayLock, AttendanceEmailSend, AttendanceEmailSettings (schema 12), Supply, SupplyTransaction, OrderItem (schema 15), ClassroomPerson (schema 16: the name each person sets, looked up when a line is worded; `ClassroomNames` is the only reader and writer), and the four Schedules types TimetableLane, TimetableBlock, TimetableChange and TimetableBooking (schema 20: only the guide's devices write them, assistants read)
 - **This school year only (2026-09-30):** students who are enrolled or left during this school year, and attendance from its first day on (`ClassroomShareScope`). The first day is the school-year start, or the school session's first day (Settings › School Year) when that falls earlier; a session can only move the cutoff earlier, never later, so setting one takes nothing out of the share (scope version 2, schema 25). Last year leaves the share only by the Mac's Settings › Classroom › Remove Last Year from the Share (`ClassroomShareRelease`). See CloudKit.
 - Everything else is the guide's own (70 types, 7 of them retired): lessons, notes, work, todos, projects, meetings, ClassroomMembership, …
 
 ## Siri (App Intents)
 
-Rules: `docs/Technical notes/SIRI.md`. Apple allows 10 App Shortcuts per app and the notebook is at 10 (the Assistant 9): adding one means merging another.
+Rules: `docs/Technical notes/SIRI.md`. Apple allows 10 App Shortcuts per app and the notebook is at 10 (the Assistant 6, since Restock's three went on 2026-12-10): adding one means merging another.
 
 ## Code Conventions
 
@@ -227,15 +227,15 @@ Rules: `docs/Technical notes/ALBUMS.md`. The PDFs stay where they live; never co
 
 ## MCP Server (Claude Desktop)
 
-Rules: `docs/Technical notes/MCP_SERVER.md`. Every write goes through the service the in-app control uses, never straight to Core Data; every tool gets an `MCPToolAnnotations` and a line in `MCPToolRegistryTests`. 66 tools (56 after the 2026-11-22 feature cuts, plus the Up next trial's `up_next`, `set_target` (2026-11-28) `mark_ready` (2026-11-30) and `set_strand` (2026-12-04), and the library clean-up's `library_census`, `compare_census`, `merge_lessons`, `undo_merge` and `rehearse_merge` (2026-12-04)) plus the Jewish school add-on's `parsha_week` (66; `update_lesson` sets the parsha links); a retired name answers with a sentence from `MCPNotebookTools.retiredTools`.
+Rules: `docs/Technical notes/MCP_SERVER.md`. Every write goes through the service the in-app control uses, never straight to Core Data; every tool gets an `MCPToolAnnotations` and a line in `MCPToolRegistryTests`. 63 tools (56 after the 2026-11-22 feature cuts, plus the Up next trial's `up_next`, `set_target` (2026-11-28) `mark_ready` (2026-11-30) and `set_strand` (2026-12-04), and the library clean-up's `library_census`, `compare_census`, `merge_lessons`, `undo_merge` and `rehearse_merge` (2026-12-04)) plus the Jewish school add-on's `parsha_week` (66), less Restock's `list_supplies`, `adjust_supply` and `mark_supplies` (2026-12-10): 63 tools (`update_lesson` sets the parsha links); a retired name answers with a sentence from `MCPNotebookTools.retiredTools`.
 
 ## The lesson loop
 
 A quick note is an ordinary note tagged `to fill in`, linked to the lesson and its children (`Notes/QuickNote.swift`; `update_observation` drops the tag when it replaces the words). Recording a lesson makes no check-in, on any path (Claude's `record_presentation` included, since 2026-12-04); each recorded child's row carries her outcome (`LessonPresentation.outcome`, schema 27). The day the presentation's own sheet offers follows `Work/Support/PracticeCheckInTiming.swift`: the school day before the child's next planned lesson in that sequence, else three school days after; planning a later lesson (or moving one to a new day, or adding a child) moves the earliest open check-in on earlier work to the school day before it, only when none falls by then, never a due-date check or a done one, and never before the next school day after the work was set. The 3:45 pm school-day Claude chat ("End of the school day") reads `schedule_for_range` › `unrecorded`. Design: `docs/Plans/Plan - Cut unused features and close the lesson loop.md`.
 
-## Restock (Supplies + Orders)
+## Restock (taken out 2026-12-10)
 
-Rules: `docs/Technical notes/RESTOCK.md`. `RestockService` is the only writer; a need's stage is derived, never stored.
+Restock left both apps on 2026-12-10 (`docs/Plans/Plan - Take out Restock.md`): no screen, Today card, sidebar row, Claude tool, Siri phrase or Assistant tab. Its three entities (Supply, SupplyTransaction, OrderItem) stay in the model, the classroom share and backups, untouched; nothing writes them. `docs/Technical notes/RESTOCK.md` describes how it worked. `ClassroomStores.destinationStore` (once `RestockService`'s) picks the store a new classroom row goes into.
 
 ## ParentLocker (attendance to the school)
 

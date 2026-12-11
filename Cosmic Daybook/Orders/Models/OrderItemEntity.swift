@@ -12,8 +12,8 @@ import CoreData
 /// confirmed beats asked for — so there is no status column that could
 /// disagree with them, and each date merges on its own when two devices edit
 /// the same item. A need from the office goes only To Request → Received.
-/// Every change goes through `RestockService` (the stage moves through
-/// `OrderService`).
+/// Restock was taken out of both apps on 2026-12-10: nothing writes these
+/// any more, and the rows are kept (in the classroom share and in backups).
 @objc(CDOrderItem)
 nonisolated public class CDOrderItem: NSManagedObject {
     // MARK: - Core Data Properties
@@ -62,7 +62,9 @@ nonisolated public class CDOrderItem: NSManagedObject {
     /// never open a mail, file or script link that found its way in.
     var url: URL? {
         let trimmed = urlString.trimmed()
-        guard !trimmed.isEmpty, let url = URL(string: trimmed), OrderService.isWebURL(url) else { return nil }
+        guard !trimmed.isEmpty, let url = URL(string: trimmed),
+              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              !(url.host() ?? "").isEmpty else { return nil }
         return url
     }
 

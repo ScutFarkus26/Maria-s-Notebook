@@ -191,7 +191,7 @@ answered questions about one subject became one tool. The cuts of 2026-11-21 and
   tool unchanged: the other arguments go to that view's own handler, and a
   property two views read keeps each view's wording in its schema. A tool with a
   default view answers a call without `view`; the others refuse it, naming the views.
-- **Restock's needs** are `list_supplies` with `stage` and `mark_supplies` with
+- **Restock (taken out 2026-12-10)**: `list_supplies`, `adjust_supply` and `mark_supplies` answer that it was taken out; formerly its needs were `list_supplies` with `stage` and `mark_supplies` with
   `new_needs` / `needs`; **a whole area of the curriculum** is `find_lessons` with `area`.
 - **Retired with their features**: Going Out, Procedures, Book Club, the story shelf,
   Projects (all of it, including `list_projects`), Classroom Jobs, practice sessions and
@@ -281,8 +281,6 @@ zone is set it is the device's own (domain logic review A4, 2026-11-27):
 | `families` view `guardians`, the default (was `list_guardians`) | `CDGuardian`, optionally only those flagged `receivesReports`; without a named child, only guardians of enrolled children |
 | `update_guardian` (write) | adds or edits a `CDGuardian` — name, email, relationship, report flag, notes. A parent of two children in the class has a row on each, and since 2026-11-21 the rows for one person share a `personID` (`GuardianPeople`, matched by email and name; guardians have no phone number). An edit changes every copy of that parent: name, email, relationship and the report flag reach the sibling's row too, and the reply says "Also changed on Leo's record." The notes stay on the one child's row |
 | **Classroom operations** | |
-| `list_supplies` / `mark_supplies` (write) / `adjust_supply` (write) | Restock's staples (`CDSupply`), folded by id (classroom entities live in both store configurations, so one shelf could come back two or three times until `DataCleanupService.shelfDuplicates` folds them at launch). `list_supplies` reports level (stocked / low / out), place, source (office / order), and who set the level and when. `mark_supplies` sets levels in a batch through `RestockService.setLevel` (every name resolved first, one save; a low or out staple gets one open need, stocked closes it, each change writes a history line). `adjust_supply` records a count through `RestockService.setCount`: it moves no level, and writes history only with a reason |
-| `list_supplies` with `stage` / `mark_supplies` with `new_needs` or `needs` (write) | Restock's needs (`CDOrderItem`), folded into the supplies tools on 2026-11-04 (were `list_orders`, `add_order_items`, `update_order_items`). `list_supplies` with `stage` (`open`, one stage, or `all`) shows the office run and to-order apart (stage read off the item's dates via `CDOrderItem.stage`), a staple's need labeled "staple need". `mark_supplies` with `new_needs` takes a link, a title, or both, plus `source: office\|order` (a link means order), through `RestockService.addOneOff`; it skips a need already waiting. `mark_supplies` with `needs` (order id from the listing, plus `stage`, `title`, `quantity`, `notes`) goes through `RestockService`: `received` checks a need off (its staple goes back to Stocked), an office need cannot be asked for or confirmed, and needs newly marked asked_for in one call form one request; when nothing differs it replies "Nothing changed" and isn't journaled; `asked_for` on a confirmed or received need, or `confirmed` on a received one, is refused with why, changing nothing (2026-10-17). One of `supplies`, `new_needs` or `needs` per call, so a refusal in one can't leave another saved. Nothing sends the request email and nothing deletes a need — both stay in the app |
 | **Library & shelves** |
 | `day_pad` (read + write) | `CDDayPad` for one day, the one day note (the Calendar's day note; Today's pad card was taken out on 2026-11-22, the record stays); writing replaces the day's text |
 | `albums` view `marks` (was `album_marks`) | `CDAlbumBookmark` / `CDAlbumPageNote` / `CDAlbumHighlight`, cited as `[albumPage …]` so a mark can be followed with `get_album_page`. Pencil ink is excluded — it has no text |
@@ -532,8 +530,7 @@ never existed is still an unknown-tool error. Nothing here is listed in `tools/l
 | `list_guardians` | `families` with `view: "guardians"` (or no view) |
 | `scheduled_meetings` | `schedule_for_range` with `view: "meetings"` |
 | `list_lessons_by_area` | `find_lessons` with `area` (and `sub_area`) |
-| `list_orders` | `list_supplies` with `stage` |
-| `add_order_items`, `update_order_items` | `mark_supplies` with `new_needs`, `needs` (the same entries) |
+| `list_supplies`, `adjust_supply`, `mark_supplies`, `list_orders`, `add_order_items`, `update_order_items` | nothing: Restock was taken out of the app on 2026-12-10; its staples and needs are kept |
 | `draft_parent_report`, `record_parent_communication`, `parent_communications` | none: Parent Reports was taken out of the app on 2026-11-21; its records are kept. `families` still lists the guardians |
 | `recall_checks` | none: Lesson Recall was taken out on 2026-11-21; past checks are kept and still show in `student_record` and `class_curriculum_map` |
 | `list_projects`, `project_detail`, `update_project`, `add_project_session` | none: Projects was taken out on 2026-11-21; its records are kept |

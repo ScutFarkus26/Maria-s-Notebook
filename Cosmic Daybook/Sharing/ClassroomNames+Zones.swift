@@ -173,7 +173,7 @@ extension ClassroomNames {
     ) -> [CDClassroomPerson] {
         let request = CDFetchRequest(CDClassroomPerson.self)
         request.predicate = NSPredicate(format: "recordName == %@", recordName)
-        if let store = RestockService.destinationStore(for: role, in: context) { request.affectedStores = [store] }
+        if let store = ClassroomStores.destinationStore(for: role, in: context) { request.affectedStores = [store] }
         return context.safeFetch(request)
     }
 

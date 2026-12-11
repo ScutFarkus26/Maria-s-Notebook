@@ -26,13 +26,6 @@ struct TodaySectionVisibilityTests {
         #expect(TodaySectionVisibility.showsDoneToday(total: 1))
     }
 
-    @Test("The Restock card shows only when something is needed")
-    func restockCardNeedsANeed() {
-        #expect(TodaySectionVisibility.showsRestock(officeRun: 0, toOrder: 0) == false)
-        #expect(TodaySectionVisibility.showsRestock(officeRun: 1, toOrder: 0))
-        #expect(TodaySectionVisibility.showsRestock(officeRun: 0, toOrder: 2))
-    }
-
     // MARK: - Orderings
 
     @Test("The agenda, its meetings, the schedules and Gone quiet own the macOS left column")

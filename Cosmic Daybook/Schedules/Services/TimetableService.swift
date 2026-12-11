@@ -210,7 +210,7 @@ enum TimetableService {
     /// `SharedStoreOrphanGuard` shares them once the view context saves.
     /// Nothing to choose with one store (tests, the Sample Class).
     static func assignToGuideStore(_ object: NSManagedObject, in context: NSManagedObjectContext) {
-        if let store = RestockService.destinationStore(for: .leadGuide, in: context) {
+        if let store = ClassroomStores.destinationStore(for: .leadGuide, in: context) {
             context.assign(object, to: store)
         }
     }

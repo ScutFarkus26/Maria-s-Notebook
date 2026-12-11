@@ -34,7 +34,7 @@ struct SettingsSearchTests {
 
     @Test("Matching ignores case and accents")
     func caseAndDiacritics() {
-        #expect(SettingsSearch.firstMatchingGroup(in: .lookAndFeel, query: "ORDER REQUESTS") == .orderRequests)
+        #expect(SettingsSearch.firstMatchingGroup(in: .lookAndFeel, query: "QUICK CAPTURE") == .quickCapture)
         #expect(SettingsSearch.firstMatchingGroup(in: .lookAndFeel, query: "PARENTLOCKER") == .attendanceEmail)
         #expect(SettingsSearch.firstMatchingGroup(in: .intelligence, query: "sirì") == .siri)
     }

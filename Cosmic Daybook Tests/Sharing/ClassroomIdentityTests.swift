@@ -121,18 +121,6 @@ extension ClassroomNamesSuites {
             #expect(RestockAuthor.assistant(in: context).ownerRecordName == "_guide")
         }
 
-        @Test("A need opened by an author rebuilt from a stand-in stamp carries no ID")
-        func stampsNoStandIn() throws {
-            let context = try CoreDataTestHelpers.makeContext()
-            let staple = try RestockTestSupport.staple("Paper Towels", in: context)
-            // The way the restock backfill rebuilds the last setter from the staple.
-            let setter = RestockAuthor(role: .leadGuide, recordName: standIn)
-            RestockService.setLevel(staple, to: .out, by: setter, at: RestockTestSupport.at(60), in: context)
-            let need = try #require(RestockService.openNeeds(for: staple, in: context).first)
-            #expect(need.addedByID == nil)
-            #expect(staple.levelChangedByID == nil)
-        }
-
         // MARK: - Attendance and the front-desk email
 
         @Test("An assistant's stand-in-stamped mark reads with her name on the guide's devices")

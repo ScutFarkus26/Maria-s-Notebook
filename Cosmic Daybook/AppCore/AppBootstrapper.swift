@@ -201,20 +201,11 @@ final class AppBootstrapper {
         let viewContext = coreDataStack.viewContext
         runLaunchBatch(
             in: viewContext,
-            oneShotFlags: [UserDefaultsKeys.attendanceLocksCarriedOver, UserDefaultsKeys.restockLevelsFromCounts]
+            oneShotFlags: [UserDefaultsKeys.attendanceLocksCarriedOver]
         ) {
             // Locked attendance days moved from an iCloud setting to shared lock
             // records (schema 9); carry this device's old ones over, once.
             AttendanceDayLocks.migrateStoredLegacyKeysIfNeeded(in: viewContext)
-
-            // Staples kept as counts before Restock's levels (schema 15) get a level
-            // from their count, once, on the Mac only: an iPad that hadn't caught up
-            // with the Mac could set a staple restocked there back to Out. On the view
-            // context, so the needs it opens join the classroom share when the batch
-            // saves.
-            #if os(macOS)
-            RestockLevelBackfill.runIfNeeded(in: viewContext)
-            #endif
 
             // The front-desk email's settings travel to the assistants in the
             // classroom share (schema 12). Written here only when the share has

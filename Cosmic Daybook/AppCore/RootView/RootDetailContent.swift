@@ -37,12 +37,12 @@ struct RootDetailContent: View {
                 curriculumContent
             case .planningCalendar:
                 PlanningCalendarView()
-            case .supplies, .schedules:
-                resourcesContent
+            case .schedules:
+                SchedulesView()
             case .notes, .settings:
                 toolsContent
             // Aliases: `item` is canonical, so these never get here.
-            case .note, .more, .perpetualCalendar, .orders, .logs, .curriculumMap,
+            case .note, .more, .perpetualCalendar, .orders, .supplies, .logs, .curriculumMap,
                  .progressDashboard, .lessonRecall, .parshaCalendar, .stories, .procedures,
                  .resourceLibrary, .goingOut, .bookClub, .askAI, .parentReports, .planningProjects,
                  .community, .todos, .thisWeeksParsha:
@@ -78,15 +78,6 @@ struct RootDetailContent: View {
         case .planningChecklist: ClassGridView()
         case .planningAgenda: WorksAgendaView()
         case .smallSequencePlanner: GroupsView()
-        default: EmptyView()
-        }
-    }
-
-    @ViewBuilder
-    private var resourcesContent: some View {
-        switch item {
-        case .supplies: RestockView()
-        case .schedules: SchedulesView()
         default: EmptyView()
         }
     }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Chooses between onboarding and the app's tabs (Attendance and Restock),
+/// Chooses between onboarding and the app's tabs (Attendance and Schedule),
 /// based on whether this device has joined a classroom.
 struct AssistantRootView: View {
     @Environment(AssistantBootstrapper.self) private var bootstrapper

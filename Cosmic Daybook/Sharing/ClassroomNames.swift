@@ -15,7 +15,7 @@ import Foundation
 ///   anyone else's. Before that name is known, what they type waits on the
 ///   device (`ClassroomIdentity.displayName`) and `writeWaitingName` writes it
 ///   once `ClassroomIdentity.refreshRecordName()` has answered.
-/// - **Where rows go.** By role, as Restock's do (`RestockService.destinationStore`):
+/// - **Where rows go.** By role, as Restock's do (`ClassroomStores.destinationStore`):
 ///   the guide's into the private store, which `SharedStoreOrphanGuard` shares
 ///   from, and it watches only view-context saves, so every write here is saved
 ///   on the view context; an assistant's straight into the shared store, then
@@ -400,7 +400,7 @@ enum ClassroomNames {
         }
         guard !typed.isEmpty else { return nil }
         let row = CDClassroomPerson(context: context)
-        if let store = RestockService.destinationStore(for: role, in: context) { context.assign(row, to: store) }
+        if let store = ClassroomStores.destinationStore(for: role, in: context) { context.assign(row, to: store) }
         row.recordName = recordName
         row.role = role
         row.displayName = typed

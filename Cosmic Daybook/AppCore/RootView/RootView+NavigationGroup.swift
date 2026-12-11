@@ -18,12 +18,13 @@ extension RootView {
         let id: NavigationGroupID
         let title: String
         let items: [NavigationItem]
-        /// Only Classroom starts collapsed: the room's running (Restock,
-        /// schedules) is reached a few times a term, not daily.
+        /// Only Classroom starts collapsed: the room's schedules are reached
+        /// a few times a term, not daily.
         let isExpandedByDefault: Bool
 
-        /// Six groups, 14 rows (Simplify the app, Phase 11; Cut unused
-        /// features, 2026-11-21 and 22; This Week's Parsha moved into Today 2026-12-04). The retired rows are aliases
+        /// Six groups, 13 rows (Simplify the app, Phase 11; Cut unused
+        /// features, 2026-11-21 and 22; This Week's Parsha moved into Today 2026-12-04;
+        /// Restock taken out 2026-12-10). The retired rows are aliases
         /// (`NavigationItem.aliases`) and open inside these.
         static let all: [NavigationGroup] = [
             .init(id: .today, title: "Today",
@@ -36,7 +37,7 @@ extension RootView {
                   items: [.planningAgenda, .smallSequencePlanner, .planningChecklist, .planningCalendar],
                   isExpandedByDefault: true),
             .init(id: .classroom, title: "Classroom",
-                  items: [.supplies, .schedules],
+                  items: [.schedules],
                   isExpandedByDefault: false),
             .init(id: .library, title: "Library",
                   items: [.lessons, .teachingAlbums],

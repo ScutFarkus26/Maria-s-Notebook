@@ -129,7 +129,7 @@ extension ScheduleBookingPublisher {
     /// Every booking in the guide's store (the private store on a device with two).
     private static func bookings(in context: NSManagedObjectContext) -> [CDTimetableBooking] {
         let request = CDFetchRequest(CDTimetableBooking.self)
-        if let store = RestockService.destinationStore(for: .leadGuide, in: context) {
+        if let store = ClassroomStores.destinationStore(for: .leadGuide, in: context) {
             request.affectedStores = [store]
         }
         return context.safeFetch(request).filter { !$0.isDeleted }

@@ -8,7 +8,7 @@ import Testing
 // 2026-11-03.md, #7, #25 to #31). Siri's Undo test is in `AssistantSiriTests`,
 // which runs one test at a time: it uses the app's own Late and undo
 // memories in standard defaults.
-@Suite("Assistant classroom share reads: View only, Siri and Restock")
+@Suite("Assistant classroom share reads: View only and Siri")
 @MainActor
 struct AssistantClassroomShareReadsTests {
 
@@ -48,11 +48,9 @@ struct AssistantClassroomShareReadsTests {
         }
         ClassroomPermissions.shareIsViewOnly = true
         #expect(UserDefaults.standard.bool(forKey: Self.viewOnlyKey))
-        #expect(AssistantRestockModel.refusedByShare)
 
         ClassroomPermissions.shareIsViewOnly = false
         #expect(UserDefaults.standard.object(forKey: Self.viewOnlyKey) == nil)
-        #expect(!AssistantRestockModel.refusedByShare)
     }
 
     // MARK: - #25
@@ -76,24 +74,6 @@ struct AssistantClassroomShareReadsTests {
         #expect(Set(filed.map(ObjectIdentifier.init)) == Set([siris, leftover, need].map(ObjectIdentifier.init)))
     }
 
-    // MARK: - #28
-
-    @Test("Restock's level colors and tags are made once")
-    func restockColorsAreMadeOnce() {
-        for level in RestockLevel.allCases {
-            let first = AssistantRestockStyle.level(level)
-            let again = AssistantRestockStyle.level(level)
-            #expect(first.fill == again.fill)
-            #expect(first.border == again.border)
-            #expect(first.text == again.text)
-            #expect(first.detail == again.detail)
-            #expect(first.barOn == again.barOn)
-            #expect(first.barOff == again.barOff)
-        }
-        #expect(AssistantRestockStyle.level(.out).barsOutlined)
-        #expect(!AssistantRestockStyle.level(.low).barsOutlined)
-    }
-
     // MARK: - #30
 
     @Test("Siri's lookup by id gives one child, the roster's copy, when she has a row in both stores")
@@ -114,38 +94,10 @@ struct AssistantClassroomShareReadsTests {
         #expect(entities.first?.displayName == "Maya")
     }
 
-    // MARK: - #31
-
-    @Test("An assistant's level change reads its staple's needs from the classroom share only")
-    func needsReadFromTheShare() throws {
-        let stores = try Self.twoStores()
-        let (context, shared, own) = (stores.stack.viewContext, stores.shared, stores.own)
-        let ana = AssistantRestockTestSupport.ana
-        let details = RestockService.StapleDetails(name: "Paper Towels", place: "Sink", source: .office)
-        let staple = try #require(RestockService.addStaple(details, by: ana, in: context)).object
-        #expect(context.safeSave())
-        #expect(staple.objectID.persistentStore === shared)
-        // A need in the private store naming the same staple isn't the class's.
-        let stray = CDOrderItem(context: context)
-        stray.id = UUID()
-        stray.title = "Paper Towels"
-        stray.supplyID = staple.id?.uuidString
-        stray.createdAt = Date()
-        context.assign(stray, to: own)
-        #expect(context.safeSave())
-
-        #expect(RestockService.setLevel(staple, to: .low, by: ana, in: context))
-        let open = RestockService.openNeeds(in: context, store: shared)
-        #expect(open.count == 1)
-        #expect(open.first?.supplyID == staple.id?.uuidString)
-        #expect(stray.receivedAt == nil && !stray.isDeleted)
-    }
-
     @Test("The join screen's Sample Class tells Siri no names")
     func sampleClassSkipsSiriNames() throws {
         let stack = try AssistantTestSupport.makeStack()
         let student = AssistantTestSupport.student("Zev", "Quill", in: stack.viewContext)
         #expect(!AssistantSiriVocabulary.refresh(for: [student], sampleChosen: true))
-        #expect(!AssistantRestockVocabulary.refresh(for: [], sampleChosen: true))
     }
 }

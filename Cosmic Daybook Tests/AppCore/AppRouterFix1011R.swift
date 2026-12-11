@@ -86,10 +86,10 @@ struct AppRouterFix1011R {
 
     @Test("A pending aliased section lands on what it shows")
     func pendingAliasIsCanonical() {
-        let resolution = Restorer.launchSelection(pending: .orders) {
+        let resolution = Restorer.launchSelection(pending: .logs) {
             RootView.NavigationSelectionResolution(item: .today)
         }
-        #expect(resolution.item == .supplies)
+        #expect(resolution.item == .notes)
     }
 
     @Test("The router hands over a pending section once, so the same request later switches again")

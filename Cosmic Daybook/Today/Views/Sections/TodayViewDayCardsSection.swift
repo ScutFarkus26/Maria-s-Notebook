@@ -1,52 +1,34 @@
 // TodayViewDayCardsSection.swift
-// Day-aware top cards — small banners that surface only when relevant:
-// "Restock: 3 for the office run, 2 to order" when something is needed (an assistant marking
-// a staple Out shows here, and nowhere else). Each card names its two actions
-// (its own, and Hide until tomorrow); hiding is per date. On the Mac
-// the card heads the right column; on iPhone and iPad it follows Gone quiet,
-// just above the todos, as it does there.
+// Day-aware top cards: small banners that surface only when relevant. Each
+// card names its two actions (its own, and Hide until tomorrow); hiding is per
+// date. On the Mac the cards head the right column; on iPhone and iPad they
+// follow Gone quiet, just above the todos.
+//
+// There is no card now: the only one, Restock's, went with Restock
+// (2026-12-10). The section draws nothing until a card is added to `DayCard`.
 
 import SwiftUI
 import CoreData
 
 extension TodayView {
 
-    enum DayCard: String, CaseIterable {
-        case restock
-
+    enum DayCard: Hashable, CaseIterable {
         /// What the card is called in accessibility labels; the visible title
         /// carries the count (`DayCardText`).
-        var name: String {
-            switch self {
-            case .restock: return "Restock"
-            }
-        }
+        var name: String { switch self {} }
 
         /// The card's primary action (`destination`).
-        var actionTitle: String {
-            switch self {
-            case .restock: return "Open Restock"
-            }
-        }
+        var actionTitle: String { switch self {} }
 
-        var icon: String {
-            switch self {
-            case .restock: return "shippingbox"
-            }
-        }
+        var icon: String { switch self {} }
 
-        var tint: Color {
-            switch self {
-            case .restock: return RestockStyle.outFill
-            }
-        }
+        var tint: Color { switch self {} }
 
         /// Where the card's action goes.
-        var destination: DayCardDestination {
-            switch self {
-            case .restock: return .section(.supplies)
-            }
-        }
+        var destination: DayCardDestination { switch self {} }
+
+        /// The card's part of its per-date dismissal key.
+        var key: String { switch self {} }
     }
 
     /// Where a day card's action goes.
@@ -138,14 +120,7 @@ extension TodayView {
     // MARK: - Conditions
 
     private func textIfActive(_ card: DayCard) -> DayCardText? {
-        switch card {
-        case .restock:
-            let digest = viewModel.restockDigest
-            let counts = (officeRun: digest.officeRun.count, toOrder: digest.toOrder.count)
-            guard TodaySectionVisibility.showsRestock(officeRun: counts.officeRun, toOrder: counts.toOrder),
-                  let title = digest.cardTitle else { return nil }
-            return DayCardText(title: title, subtitle: digest.cardSubtitle)
-        }
+        switch card {}
     }
 
     // MARK: - Dismissal
@@ -155,7 +130,7 @@ extension TodayView {
         // every call — DateFormatter creation is one of the most expensive Foundation
         // operations, and this runs per day-card on the app's most-visited screen.
         let dayString = DateFormatters.isoDateLocal.string(from: viewModel.date)
-        return "\(UserDefaultsKeys.todayDayCardDismissedPrefix)\(dayString).\(card.rawValue)"
+        return "\(UserDefaultsKeys.todayDayCardDismissedPrefix)\(dayString).\(card.key)"
     }
 
     private func isCardDismissed(_ card: DayCard) -> Bool {

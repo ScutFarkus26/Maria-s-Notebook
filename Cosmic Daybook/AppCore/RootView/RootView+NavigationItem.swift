@@ -64,8 +64,10 @@ extension RootView {
             .perpetualCalendar: .planningCalendar,
             .note: .today,
             .more: .today,
-            // Orders folded into Restock (2026-10-03): its lists are Restock's to-order card.
-            .orders: .supplies,
+            // Orders folded into Restock (2026-10-03), and Restock was taken
+            // out of the app (2026-12-10): both rows open Today.
+            .orders: .today,
+            .supplies: .today,
             // Simplify the app, Phase 11 (2026-10-19): each retired row opens
             // the screen that took its place, on its view (`landing`).
             .logs: .notes,

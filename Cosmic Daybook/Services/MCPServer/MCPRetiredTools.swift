@@ -55,16 +55,12 @@ extension MCPNotebookTools {
         table["list_lessons_by_area"] = moved(
             "list_lessons_by_area", into: "find_lessons", pass: "area (and sub_area)"
         )
-        table["list_orders"] = moved(
-            "list_orders", into: "list_supplies",
-            pass: "stage: \"open\" (or to_request, asked_for, confirmed, received, all)"
-        )
-        table["add_order_items"] = moved(
-            "add_order_items", into: "mark_supplies", pass: "new_needs: [the same entries]"
-        )
-        table["update_order_items"] = moved(
-            "update_order_items", into: "mark_supplies", pass: "needs: [the same entries]"
-        )
+        // Restock was taken out of both apps on 2026-12-10; its staples and needs are kept.
+        let restockGone = "Restock was taken out of the app on 2026-12-10; its staples and needs are kept."
+        for name in ["list_supplies", "adjust_supply", "mark_supplies", "list_orders", "add_order_items",
+                     "update_order_items"] {
+            table[name] = "\(name) is retired: \(restockGone)"
+        }
 
         // Retired in Phases 1 and 2.
         table["list_reminders"] = "list_reminders is retired: Apple Reminders sync was removed, and to-dos live in "

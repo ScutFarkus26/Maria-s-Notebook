@@ -7,8 +7,8 @@ extension ClassroomNamesSuites {
 
     // The notebook's side of the names people set for themselves: the lead
     // guide's "Your name" in Settings › Classroom writes his row, and the screens
-    // that name people (Restock's who-lines, the roll's marks, the front-desk
-    // email, list_supplies over MCP) read the list from the store, so a person's
+    // that name people (the roll's marks, the front-desk
+    // email) read the list from the store, so a person's
     // current name beats the one stamped, and with no row the stamped name stays.
     @Suite("Classroom names: the notebook", .serialized)
     @MainActor
@@ -122,33 +122,6 @@ extension ClassroomNamesSuites {
             #expect(SettingsCategory.classroom.matches("your name"))
         }
 
-        // MARK: - Restock
-
-        @Test("Restock's who-lines on the guide's devices use her current name, else the stamped one")
-        func restockWhoLines() throws {
-            let context = try CoreDataTestHelpers.makeContext()
-            let names = try seedList(in: context)
-            let guide = RestockAuthor(role: .leadGuide, recordName: "_guide").reading(names)
-
-            #expect(RestockView.addedByLine(changedByID: "_ana", name: "Ana", viewer: guide) == "added by Ana B")
-            #expect(RestockView.addedByLine(changedByID: "_cal", name: "Cal", viewer: guide) == "added by Cal")
-            #expect(RestockView.addedByLine(changedByID: "_guide", name: "", viewer: guide) == nil)
-
-            let now = Date()
-            let hers = RestockView.byLine(
-                isNeeded: true, changedAt: now, changedByID: "_ana", name: "Ana", viewer: guide, now: now
-            )
-            #expect(hers.hasPrefix("Ana B · "))
-            let his = RestockView.byLine(
-                isNeeded: true, changedAt: now, changedByID: "_cal", name: "Cal", viewer: guide, now: now
-            )
-            #expect(his.hasPrefix("Cal · "))
-
-            // Without the list, her old stamp reads as stamped.
-            let withoutList = RestockAuthor(role: .leadGuide, recordName: "_guide")
-            #expect(RestockView.addedByLine(changedByID: "_ana", name: "Ana", viewer: withoutList) == "added by Ana")
-        }
-
         // MARK: - Attendance
 
         @Test("The roll and the front-desk line on the guide's devices use her current name, else the stamped one")
@@ -173,33 +146,6 @@ extension ClassroomNamesSuites {
             #expect(sender(Support.send(by: .assistant, id: "_ana", name: "Ana", in: context)) == "Ana B")
             #expect(sender(Support.send(by: .assistant, id: "_cal", name: "Cal", in: context)) == "Cal")
             #expect(sender(Support.send(by: .leadGuide, id: "_guide", name: nil, in: context)) == "you")
-        }
-
-        // MARK: - MCP
-
-        @Test("list_supplies says who set a level by the name they go by now")
-        func listSuppliesUsesCurrentNames() async throws {
-            let stack = try CoreDataTestHelpers.makeInMemoryStack()
-            let context = stack.viewContext
-            let tools = MCPNotebookTools.makeTools(context: { context })
-            let listSupplies = try #require(tools.first { $0.name == "list_supplies" })
-
-            for (name, id, stamped) in [("Paper Towels", "_ana", "Ana"), ("Tissues", "_cal", "Cal")] {
-                let supply = CDSupply(context: context)
-                supply.id = UUID()
-                supply.name = name
-                supply.createdAt = Support.at(0)
-                supply.levelChangedAt = Support.at(100)
-                supply.levelChangedByID = id
-                supply.levelChangedByName = stamped
-            }
-            _ = try seedList(in: context)
-
-            let lines = try await listSupplies.handler([:]).components(separatedBy: "\n")
-            let towels = try #require(lines.first { $0.contains("Paper Towels") })
-            let tissues = try #require(lines.first { $0.contains("Tissues") })
-            #expect(towels.contains("by Ana B"))
-            #expect(tissues.contains("by Cal"))
         }
     }
 }

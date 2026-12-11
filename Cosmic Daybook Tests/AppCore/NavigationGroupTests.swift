@@ -55,12 +55,12 @@ struct NavigationGroupTests {
 
     // MARK: - Group shape
 
-    @Test("Six groups in order, 14 rows, and only Classroom starts collapsed")
+    @Test("Six groups in order, 13 rows, and only Classroom starts collapsed")
     func groupOrderAndDefaults() {
         #expect(NavigationGroup.all.map(\.id) == [.today, .children, .planning, .classroom, .library, .system])
         #expect(NavigationGroup.all.map(\.title) == ["Today", "Children", "Plan", "Classroom", "Library", "System"])
         #expect(NavigationGroup.all.filter { !$0.isExpandedByDefault }.map(\.id) == [.classroom])
-        #expect(NavigationGroup.all.flatMap(\.items).count == 14)
+        #expect(NavigationGroup.all.flatMap(\.items).count == 13)
         #expect(NavigationGroup.primaryTabs == [.today, .students, .attendance, .planningAgenda])
         // The Plan group keeps the old Planning group's expansion key.
         #expect(RootView.NavigationGroupID.planning.rawValue == "planning")
@@ -73,7 +73,7 @@ struct NavigationGroupTests {
         #expect(rows[.children] == [.students, .meetings, .notes])
         #expect(rows[.planning] == [.planningAgenda, .smallSequencePlanner, .planningChecklist,
                                     .planningCalendar])
-        #expect(rows[.classroom] == [.supplies, .schedules])
+        #expect(rows[.classroom] == [.schedules])
         #expect(rows[.library] == [.lessons, .teachingAlbums])
         #expect(rows[.system] == [.settings])
     }
@@ -143,7 +143,8 @@ struct NavigationGroupTests {
             ("more", .today, nil),
             ("note", .today, nil),
             ("notes", .notes, nil),
-            ("orders", .supplies, nil),
+            ("orders", .today, nil),
+            ("supplies", .today, nil),
             ("garbage", .today, nil)
         ]
     )
@@ -262,12 +263,12 @@ struct NavigationGroupTests {
 
     // MARK: - Restock
 
-    @Test("Supplies shows as Restock, and Orders folds into it")
-    func restockReplacesSuppliesAndOrders() {
-        #expect(NavigationItem.supplies.displayName == "Restock")
-        #expect(NavigationItem.supplies.icon == "shippingbox")
-        #expect(NavigationItem.orders.canonical == .supplies)
-        #expect(NavigationGroup.containing(.supplies)?.id == .classroom)
+    @Test("Restock and Orders were taken out: both open Today and no group lists them")
+    func restockTakenOut() {
+        #expect(NavigationItem.supplies.canonical == .today)
+        #expect(NavigationItem.orders.canonical == .today)
+        #expect(NavigationGroup.containing(.supplies)?.id == .today)
+        #expect(NavigationGroup.all.flatMap(\.items).contains(.supplies) == false)
         #expect(NavigationGroup.all.flatMap(\.items).contains(.orders) == false)
     }
 
