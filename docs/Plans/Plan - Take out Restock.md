@@ -1,6 +1,6 @@
 # Take out Restock
 
-> **Working on it.** Built 2026-12-10 on branch `remove-restock`; waits for the shared merge with `today-two-halves`, its full tests and builds, and Danny's go.
+> **Done 2026-12-10** (d124b9b18). Merged to main at Danny's word before the full test run and the Mac build; those run with the `today-two-halves` merge. Not yet on TestFlight.
 > In short: take Restock (staples, office run, order list) out of Cosmic Daybook and the Daybook Assistant, keeping every record it holds.
 
 ## Why
