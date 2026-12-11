@@ -87,7 +87,7 @@ enum StudentUpNext {
             }
         }
 
-        let lessons = lessonsByID(Set(answers.values.map(\.lessonID)), in: context)
+        let lessons = DataQueryService(context: context).fetchLessons(ids: Set(answers.values.map(\.lessonID)))
         var result: [UUID: NextLesson] = [:]
         for (studentID, answer) in answers {
             guard let lesson = lessons[answer.lessonID] else { continue }
@@ -176,15 +176,5 @@ enum StudentUpNext {
         request.predicate = NSPredicate(format: "id == %@", uuid as CVarArg)
         request.fetchLimit = 1
         return context.safeFetchFirst(request)
-    }
-
-    private static func lessonsByID(_ ids: Set<UUID>, in context: NSManagedObjectContext) -> [UUID: CDLesson] {
-        guard !ids.isEmpty else { return [:] }
-        let request = CDFetchRequest(CDLesson.self)
-        request.predicate = NSPredicate(format: "id IN %@", Array(ids))
-        return Dictionary(
-            context.safeFetch(request).compactMap { lesson in lesson.id.map { ($0, lesson) } },
-            uniquingKeysWith: { first, _ in first }
-        )
     }
 }

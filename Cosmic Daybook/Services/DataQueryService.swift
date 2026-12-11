@@ -173,6 +173,21 @@ final class DataQueryService {
             || context.deletedObjects.contains { $0 is CDLesson }
     }
 
+    /// Just these lessons, by id, keyed by id (the first row wins on CloudKit
+    /// duplicates). One fetch; nothing when `ids` is empty.
+    func fetchLessons(ids: Set<UUID>) -> [UUID: CDLesson] {
+        guard !ids.isEmpty else { return [:] }
+        if let cached = lessonsCache {
+            return cached.filter { ids.contains($0.key) }
+        }
+        let request = CDFetchRequest(CDLesson.self)
+        request.predicate = NSPredicate(format: "id IN %@", Array(ids))
+        return Dictionary(
+            context.safeFetch(request).compactMap { lesson in lesson.id.map { ($0, lesson) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
+
     /// Get lessons as a dictionary keyed by ID.
     func fetchLessonsDictionary() -> [UUID: CDLesson] {
         if let cached = lessonsCache {

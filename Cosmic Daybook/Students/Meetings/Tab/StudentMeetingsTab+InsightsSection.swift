@@ -198,7 +198,7 @@ extension StudentMeetingsTab {
         isGeneratingInsights = true
         insightsError = nil
 
-        guard let studentID = student.id else {
+        guard student.id != nil else {
             insightsError = "Couldn't find this student. Close their page and open it again."
             isGeneratingInsights = false
             return
@@ -214,7 +214,8 @@ extension StudentMeetingsTab {
             return
         }
 
-        let studentWorkModels = allWorkModels.filter { $0.studentID == studentID.uuidString }
+        // The rows she owns, as before: the snapshot reads only rows that name her.
+        let studentWorkModels = snapshot.ownedRows
 
         do {
             meetingInsights = try await dependencies.meetingInsightsService.analyzeMeetings(

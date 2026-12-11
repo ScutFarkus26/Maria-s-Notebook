@@ -1,14 +1,13 @@
 // StudentDetailViewModel.swift
-// View model for StudentDetailView. Manages caches, selections, and derived summaries.
-// Behavior-preserving cleanup: comments and MARKs only.
+// View model for StudentDetailView: her plans, her next lesson, her work,
+// Not ready on the Up next card, and the Learning tab's loaded model, which
+// lives here so switching tabs doesn't read it all again.
 
 import Foundation
 import SwiftUI
 import CoreData
 
 /// View model backing StudentDetailView.
-/// Builds in-memory caches and exposes selection state for sheets.
-/// All methods maintain existing behavior; this refactor adds structure and docs only.
 @Observable
 final class StudentDetailViewModel {
     // MARK: - Properties
@@ -20,6 +19,9 @@ final class StudentDetailViewModel {
     /// Her next lesson by the one rule the roster's column reads
     /// (`StudentUpNext`): the Up next line's pick, else her earliest plan.
     private(set) var upNext: StudentUpNext.NextLesson?
+    /// The Learning tab's loaded state, kept here so a tab switch shows what
+    /// was read instead of reading it all again.
+    let learning = StudentLearningModel()
 
     // MARK: - Initialization
     init(student: CDStudent) {
@@ -37,7 +39,7 @@ final class StudentDetailViewModel {
             StudentUpNext.nextLesson(for: $0, in: viewContext, readsUpNext: readsUpNext)
         }
         guard let studentID = student.id else {
-            updateData(lessons: [], lessonAssignments: [])
+            apply(lessons: [:], open: [])
             return
         }
         let open = StudentAssignmentsFetch.assignments(
@@ -50,33 +52,22 @@ final class StudentDetailViewModel {
             in: viewContext
         )
 
-        let neededLessonIDs = Set(open.map(\.resolvedLessonID))
-        let fetchedLessons: [CDLesson]
-        if !neededLessonIDs.isEmpty {
-            // Just her lessons, by id. A capped whole-library read (the first
-            // 1,000 rows in store order) silently left out lessons past it.
-            let descriptor = CDFetchRequest(CDLesson.self)
-            descriptor.predicate = NSPredicate(format: "id IN %@", Array(neededLessonIDs))
-            fetchedLessons = viewContext.safeFetch(descriptor)
-        } else {
-            fetchedLessons = []
-        }
-
-        updateData(lessons: fetchedLessons, lessonAssignments: open)
+        // Just her lessons, by id. A capped whole-library read (the first
+        // 1,000 rows in store order) silently left out lessons past it.
+        let lessons = DataQueryService(context: viewContext).fetchLessons(ids: Set(open.map(\.resolvedLessonID)))
+        apply(lessons: lessons, open: open)
     }
 
     // MARK: - Public API
-    func updateData(lessons: [CDLesson], lessonAssignments: [CDLessonAssignment]) {
-        // DEDUPLICATION: CloudKit sync can create duplicate records with the same ID.
-        lessonsByID = Dictionary(
-            lessons.uniqueByID.compactMap { l in l.id.map { ($0, l) } },
-            uniquingKeysWith: { first, _ in first }
-        )
 
-        // Next lessons for this student (not yet presented)
-        let studentID = student.id ?? UUID()
-        let upcoming = lessonAssignments.filter { $0.resolvedStudentIDs.contains(studentID) && !$0.isPresented }
-        let sorted = upcoming.sorted { lhs, rhs in
+    /// Keeps her lessons and her plans not yet given, unscheduled ones last.
+    /// The fetch already kept only hers and only those not given
+    /// (`StudentAssignmentsFetch`, `stateRaw != presented`), so nothing is
+    /// filtered again here; the sort stays, since the store puts plans with
+    /// no day first.
+    private func apply(lessons: [UUID: CDLesson], open: [CDLessonAssignment]) {
+        lessonsByID = lessons
+        let sorted = open.sorted { lhs, rhs in
             switch (lhs.scheduledFor, rhs.scheduledFor) {
             case let (l?, r?):
                 return l < r
@@ -109,8 +100,9 @@ final class StudentDetailViewModel {
         descriptor.sortDescriptors = [NSSortDescriptor(keyPath: \CDWorkModel.createdAt, ascending: false)]
         descriptor.fetchLimit = 500 // Reasonable limit for incomplete work per student
         // Prefetch unifiedNotes so StudentOverviewTab's needsAttention/latestNoteDate
-        // reads each work's notes from the row cache instead of faulting per row (N+1).
-        descriptor.relationshipKeyPathsForPrefetching = ["unifiedNotes", "participants"]
+        // reads each work's notes from the row cache instead of faulting per row (N+1),
+        // and checkIns, which each Working on card reads as it draws.
+        descriptor.relationshipKeyPathsForPrefetching = ["unifiedNotes", "participants", "checkIns"]
         return WorkOwnership.work(
             of: studentID, among: viewContext.safeFetch(descriptor), in: viewContext
         )
@@ -122,14 +114,47 @@ final class StudentDetailViewModel {
     func lessonsForWork(_ work: [CDWorkModel], viewContext: NSManagedObjectContext) -> [UUID: CDLesson] {
         let ids = Set(work.compactMap { UUID(uuidString: $0.lessonID) })
         let missing = ids.subtracting(lessonsByID.keys)
-        var lessons = lessonsByID.filter { ids.contains($0.key) }
+        let lessons = lessonsByID.filter { ids.contains($0.key) }
         guard !missing.isEmpty else { return lessons }
-        let descriptor = CDFetchRequest(CDLesson.self)
-        descriptor.predicate = NSPredicate(format: "id IN %@", Array(missing))
-        for lesson in viewContext.safeFetch(descriptor) {
-            if let id = lesson.id, lessons[id] == nil { lessons[id] = lesson }
+        return lessons.merging(DataQueryService(context: viewContext).fetchLessons(ids: missing)) { held, _ in held }
+    }
+
+    // MARK: - Not ready
+
+    /// What Not ready on the Up next card came to.
+    enum NotReadyOutcome: Equatable {
+        /// Taken off today's pick; the line's sentence, when it has one.
+        case done(message: String?)
+        /// Today's line has no card with her on this lesson.
+        case notFound
+        case saveFailed
+    }
+
+    /// Takes her off today's pick for `lessonID` the way Today's Up next card
+    /// does (`UpNextTodayModel.takeOff`), so she is first in line for it next
+    /// time. The line is run once here, to find the card; it isn't run again
+    /// after the change (`refreshes: false`), since the page's reload reads
+    /// her next lesson. It used to run three times: to find the card, inside
+    /// `takeOff`, and in the page's reload.
+    func markNotReady(lessonID: UUID, viewContext: NSManagedObjectContext) -> NotReadyOutcome {
+        guard let studentID = student.id else { return .notFound }
+        let line = UpNextTodayModel()
+        // The Sample Class's own line, as on its Today (picks on every device).
+        if UpNextLedger.isSampleClass(viewContext) { line.useSampleClass() }
+        line.refresh(context: viewContext)
+        let card = line.cards.first { card in
+            UUID(uuidString: card.pick.lessonID) == lessonID
+                && card.children.contains { UUID(uuidString: $0.id) == studentID }
         }
-        return lessons
+        guard let card else { return .notFound }
+        do {
+            try line.takeOff(
+                [studentID.uuidString], from: card, notReady: true, context: viewContext, refreshes: false
+            )
+            return .done(message: line.message)
+        } catch {
+            return .saveFailed
+        }
     }
 
 }

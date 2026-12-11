@@ -6,7 +6,9 @@
 import CoreData
 import Foundation
 
-enum StudentAssignmentsFetch {
+// Nonisolated: the Learning tab's snapshot reads through it on a background
+// context (`CurriculumMapLoader.snapshot(forStudent:in:)`).
+nonisolated enum StudentAssignmentsFetch {
 
     /// Her presentations among those `predicate` matches, sorted by
     /// `sortDescriptors`. Who is on a presentation lives in an encoded blob a

@@ -30,8 +30,9 @@ nonisolated enum CurriculumMapLoader {
     /// One child's snapshot: every lesson, and only her records, for a screen
     /// about her alone (the Learning tab). `ClassGridEngine.cells(for:input:)`
     /// over it gives the cells the classroom snapshot gives her. The roster of
-    /// a presentation is an encoded list, so the given presentations are read
-    /// whole and narrowed in memory; her work brings the rows beside it that
+    /// a presentation is an encoded list, so the given presentations' rosters
+    /// are read as one column and only hers come back as objects
+    /// (`StudentAssignmentsFetch`); her work brings the rows beside it that
     /// tell a classmate's copy from a row she shares
     /// (`WorkOwnership.Reader(covering:in:)`). Call inside `context.perform`.
     static func snapshot(forStudent studentID: UUID, in context: NSManagedObjectContext) -> CurriculumMapInput {
@@ -39,7 +40,11 @@ nonisolated enum CurriculumMapLoader {
         var input = CurriculumMapInput()
         input.lessons = lessons(in: context)
         input.students = students(matching: NSPredicate(format: "id == %@", studentID as CVarArg), in: context)
-        input.presentations = presentations(in: context).filter { $0.studentIDs.contains(studentID) }
+        input.presentations = presentations(
+            StudentAssignmentsFetch.assignments(
+                of: studentID, matching: givenPredicate, in: context
+            )
+        )
         input.masteries = masteries(matching: NSPredicate(format: "studentID ==[c] %@", key), in: context)
         let request = workRequest()
         request.predicate = NSPredicate(format: "studentID ==[c] %@ OR ANY participants.studentID ==[c] %@", key, key)
@@ -109,11 +114,19 @@ nonisolated enum CurriculumMapLoader {
     }
 
     /// Given presentations only; a plan that was never given is not evidence.
+    private static var givenPredicate: NSPredicate {
+        NSPredicate(format: "stateRaw == %@", LessonAssignmentState.presented.rawValue)
+    }
+
     private static func presentations(in context: NSManagedObjectContext) -> [CurriculumPresentationRef] {
         let request = CDFetchRequest(CDLessonAssignment.self)
-        request.predicate = NSPredicate(format: "stateRaw == %@", LessonAssignmentState.presented.rawValue)
+        request.predicate = givenPredicate
         request.fetchBatchSize = 200
-        return context.safeFetch(request).compactMap { assignment in
+        return presentations(context.safeFetch(request))
+    }
+
+    private static func presentations(_ assignments: [CDLessonAssignment]) -> [CurriculumPresentationRef] {
+        assignments.compactMap { assignment in
             guard let id = assignment.id, let lessonID = assignment.lessonIDUUID else { return nil }
             return CurriculumPresentationRef(
                 id: id,

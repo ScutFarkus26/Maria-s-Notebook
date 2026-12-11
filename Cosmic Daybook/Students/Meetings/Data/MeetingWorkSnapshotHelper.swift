@@ -48,8 +48,22 @@ enum MeetingWorkSnapshotHelper {
         allWorkModels: [CDWorkModel],
         workOverdueDays: Int
     ) -> WorkStats {
-        let ownership = WorkOwnership.Reader(rows: allWorkModels)
-        let workModelsForStudent = allWorkModels.filter { ownership.isWork($0, of: studentID) }
+        computeWorkStats(
+            for: studentID, rows: allWorkModels, ownership: WorkOwnership.Reader(rows: allWorkModels),
+            workOverdueDays: workOverdueDays
+        )
+    }
+
+    /// `computeWorkStats` over `rows` with the ownership rule already read
+    /// (`ownership`), for a caller that read only the child's rows and the
+    /// rows beside them (`snapshot(for:)`).
+    static func computeWorkStats(
+        for studentID: UUID,
+        rows: [CDWorkModel],
+        ownership: WorkOwnership.Reader,
+        workOverdueDays: Int
+    ) -> WorkStats {
+        let workModelsForStudent = rows.filter { ownership.isWork($0, of: studentID) }
 
         let notComplete = workModelsForStudent.filter { $0.status.isOpen }
 
@@ -67,6 +81,61 @@ enum MeetingWorkSnapshotHelper {
         }
 
         return WorkStats(open: openWork, overdue: overdueWork, recentCompleted: recentCompleted)
+    }
+
+    // MARK: - One child's snapshot (the Meetings tab)
+
+    /// What the student page's Meetings tab shows about her work and
+    /// lessons, read once per change rather than on every redraw.
+    struct StudentSnapshot {
+        var stats = WorkStats(open: [], overdue: [], recentCompleted: [])
+        /// The rows she owns, newest first (what Insights reads).
+        var ownedRows: [CDWorkModel] = []
+        /// Lessons given since her last meeting, newest first.
+        var lessonsSince: [CDLessonAssignment] = []
+    }
+
+    /// The work rows that name her, as owner or participant, newest first.
+    /// The tab used to read every work row in the notebook to find these.
+    static func workRows(of studentID: UUID, in context: NSManagedObjectContext) -> [CDWorkModel] {
+        let key = studentID.uuidString
+        let request = CDFetchRequest(CDWorkModel.self)
+        request.predicate = NSPredicate(format: "studentID ==[c] %@ OR ANY participants.studentID ==[c] %@", key, key)
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \CDWorkModel.createdAt, ascending: false)]
+        request.relationshipKeyPathsForPrefetching = ["participants"]
+        return context.safeFetch(request)
+    }
+
+    /// Her snapshot: her work by the one ownership rule, over her rows and
+    /// the rows on the lessons where one names several children (which tell
+    /// a classmate's copy from a row she shares, `WorkOwnership.Reader`),
+    /// and her presentations given since her last meeting. Nothing of the
+    /// rest of the class is read.
+    static func snapshot(
+        for studentID: UUID,
+        lastMeetingDate: Date?,
+        workOverdueDays: Int,
+        in context: NSManagedObjectContext
+    ) -> StudentSnapshot {
+        let rows = workRows(of: studentID, in: context)
+        let stats = computeWorkStats(
+            for: studentID, rows: rows, ownership: WorkOwnership.Reader(covering: rows, in: context),
+            workOverdueDays: workOverdueDays
+        )
+        let cutoff = SchoolYearCounters.countFrom(lastMeetingDate ?? Date.distantPast)
+        let presented = StudentAssignmentsFetch.assignments(
+            of: studentID,
+            matching: lessonsSincePredicate(cutoff: cutoff),
+            sortedBy: [NSSortDescriptor(keyPath: \CDLessonAssignment.presentedAt, ascending: false)],
+            in: context
+        )
+        return StudentSnapshot(
+            stats: stats,
+            ownedRows: rows.filter { $0.studentID == studentID.uuidString },
+            lessonsSince: lessonsSinceLastMeeting(
+                for: studentID, lastMeetingDate: lastMeetingDate, allLessonAssignments: presented
+            )
+        )
     }
 
     // MARK: - Lessons Since Last Meeting

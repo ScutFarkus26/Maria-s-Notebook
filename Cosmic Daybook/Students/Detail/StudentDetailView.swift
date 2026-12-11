@@ -46,6 +46,9 @@ struct StudentDetailView: View {
     @State var activeSheet: ActiveSheet?
     /// The Give a lesson draft last shown, checked when its sheet closes.
     @State private var lastLessonDraftID: UUID?
+    /// A reload waiting to run, so a burst of changes (a save touching
+    /// several kinds of record, a sync) runs the Up next line once.
+    @State private var pendingReload: Task<Void, Never>?
 
     private var selectedSection: StudentWorkspaceSection {
         StudentWorkspaceSection.migrating(storedValue: selectedSectionRaw)
@@ -74,7 +77,8 @@ struct StudentDetailView: View {
         case .learning:
             StudentLearningTab(
                 student: student,
-                upNextLessonID: vm.upNext.flatMap { $0.isUpNextPick ? $0.lessonID : nil }
+                upNextLessonID: vm.upNext.flatMap { $0.isUpNextPick ? $0.lessonID : nil },
+                model: vm.learning
             )
         case .notes:
             StudentNotesWorkspace(student: student, mode: $notesMode)
@@ -83,6 +87,26 @@ struct StudentDetailView: View {
 
     private func fetchWorkForStudent() -> [CDWorkModel] {
         vm.fetchWorkModelsForStudent(viewContext: viewContext)
+    }
+
+    /// One reload for whatever arrives in the next moment.
+    private func scheduleReload() {
+        guard pendingReload == nil else { return }
+        pendingReload = Task {
+            try? await Task.sleep(for: .milliseconds(50))
+            pendingReload = nil
+            reload()
+        }
+    }
+
+    /// After a note or an attendance mark: only the parts of the Overview
+    /// they move. Her own mark for today feeds the Up next line (an absent
+    /// child isn't picked), so a change to it reads her next lesson again;
+    /// any other mark, the class's included, leaves the line alone.
+    private func refreshNotesAndAttendance() {
+        let before = summary.todayStatus
+        summary = StudentOverviewLoader.refreshingNotesAndAttendance(summary, student: student, in: viewContext)
+        if summary.todayStatus != before { scheduleReload() }
     }
 
     /// Her plans and next lesson, then the Overview built on them.
@@ -146,27 +170,18 @@ struct StudentDetailView: View {
     /// Today's Up next card does (`UpNextTodayModel.takeOff`), so she is first
     /// in line for it next time.
     private func markNotReady() {
-        guard let studentID = student.id, let next = summary.upNext, next.isTodaysPick else { return }
-        let line = UpNextTodayModel()
-        // The Sample Class's own line, as on its Today (picks on every device).
-        if UpNextLedger.isSampleClass(viewContext) { line.useSampleClass() }
-        line.refresh(context: viewContext)
-        let card = line.cards.first { card in
-            UUID(uuidString: card.pick.lessonID) == next.lessonID
-                && card.children.contains { UUID(uuidString: $0.id) == studentID }
-        }
-        guard let card else {
+        guard let next = summary.upNext, next.isTodaysPick else { return }
+        switch vm.markNotReady(lessonID: next.lessonID, viewContext: viewContext) {
+        case .done(let message):
+            if let message { ToastService.shared.showSuccess(message) }
+        case .notFound:
             ToastService.shared.showError("Couldn't find this lesson in today's Up next. Try again from Today.")
             return
-        }
-        do {
-            try line.takeOff([studentID.uuidString], from: card, notReady: true, context: viewContext)
-            if let message = line.message { ToastService.shared.showSuccess(message) }
-        } catch {
-            Self.logger.warning("Not ready from the student page failed: \(error)")
+        case .saveFailed:
+            Self.logger.warning("Not ready from the student page failed to save")
             ToastService.shared.showError("Couldn't save the change. Try again.")
         }
-        reload()
+        scheduleReload()
     }
 
     /// Give a lesson, for a child still in the class.
@@ -228,18 +243,35 @@ struct StudentDetailView: View {
         // The Overview follows changes made anywhere: the work sheet, another
         // window, a sync. Its lists reloaded only when the page's own lists
         // changed, which only the page's own reload did (bug hunt 2026-11-03 #25).
+        // A lesson planned, given or changed reads her next lesson again (the
+        // class's Up next line); a note or an attendance mark reads only the
+        // parts it moves (student page speed, 2026-12-10).
         .onPresentationDataChangeWhenVisible(
-            of: ["LessonAssignment", "LessonPresentation", "Note", "AttendanceRecord", "Student"],
+            of: ["LessonAssignment", "LessonPresentation", "Lesson"],
             in: viewContext, catchUpOnAppear: false
         ) {
-            reload()
+            scheduleReload()
+        }
+        .onPresentationDataChangeWhenVisible(
+            of: ["Note", "AttendanceRecord", "Student"],
+            in: viewContext, catchUpOnAppear: false
+        ) {
+            refreshNotesAndAttendance()
+        }
+        // Learning is kept across tab switches; a change while it's away
+        // marks it to read again on its next visit.
+        .onPresentationDataChange(of: StudentLearningTab.inputEntities, in: viewContext) { _ in
+            if selectedSection != .learning { vm.learning.markStale() }
         }
         .onPresentationDataChangeWhenVisible(
             of: ["WorkModel", "WorkParticipantEntity"], in: viewContext, catchUpOnAppear: false
         ) {
             refreshWorkCache()
         }
-        .onCalendarDayChange { reload() }
+        .onCalendarDayChange {
+            reload()
+            vm.learning.markStale()
+        }
         #if os(macOS)
         .onChange(of: selectedWorkID) { _, workID in
             guard let workID else { return }

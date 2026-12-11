@@ -90,11 +90,51 @@ enum StudentLearningLoader {
 
 /// The tab's loaded state. Her records are read on a background context;
 /// the school days are counted on the view context's calendar cache.
+///
+/// The page owns it (`StudentDetailViewModel.learning`), not the tab, so
+/// switching to Learning and back shows what was read rather than reading it
+/// all again. The page marks it stale when something it reads changes while
+/// the tab is away (`markStale`); the tab then reloads on its next visit.
 @Observable
 final class StudentLearningModel {
     private(set) var summary: StudentLearningSummary?
 
+    /// What a load depends on besides the store.
+    struct LoadKey: Hashable {
+        let studentID: UUID?
+        let upNextLessonID: UUID?
+        let startMonth: Int
+        let startDay: Int
+    }
+
     @ObservationIgnored private var generation = 0
+    /// The key of the last load started, and whether the store has moved
+    /// since.
+    @ObservationIgnored private var loadedKey: LoadKey?
+    @ObservationIgnored private var isStale = false
+
+    /// Something the tab reads changed: the next visit (or `reloadIfNeeded`)
+    /// reads again.
+    func markStale() {
+        isStale = true
+    }
+
+    /// Whether a load for `key` would read anything new: never loaded, the
+    /// key moved, or the store changed since.
+    func needsLoad(for key: LoadKey) -> Bool {
+        isStale || loadedKey != key || summary == nil
+    }
+
+    /// Loads for `key` when `needsLoad(for:)`, else does nothing.
+    func loadIfNeeded(_ key: LoadKey, from viewContext: NSManagedObjectContext) async {
+        guard needsLoad(for: key), let studentID = key.studentID else { return }
+        loadedKey = key
+        isStale = false
+        await load(
+            studentID: studentID, upNextLessonID: key.upNextLessonID, from: viewContext,
+            startMonth: key.startMonth, startDay: key.startDay
+        )
+    }
 
     /// Loads (or reloads) her summary. A call that lands while another is in
     /// flight supersedes it.

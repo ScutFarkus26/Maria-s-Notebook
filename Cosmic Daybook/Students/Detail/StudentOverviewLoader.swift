@@ -38,7 +38,8 @@ enum StudentOverviewLoader {
         let given = givenLessons(of: studentID, since: yearAgo, in: context)
         var lessonIDs = Set(given.map(\.lessonID))
         if let upNext { lessonIDs.insert(upNext.lessonID) }
-        let lessons = fetchLessons(lessonIDs, in: context).merging(plannedLessons) { found, _ in found }
+        let lessons = DataQueryService(context: context).fetchLessons(ids: lessonIDs)
+            .merging(plannedLessons) { found, _ in found }
         let counted = given.filter { row in
             guard let lesson = lessons[row.lessonID] else { return true }
             return !DaysSinceLastLesson.isParsha(area: lesson.area, sequence: lesson.sequence)
@@ -67,6 +68,24 @@ enum StudentOverviewLoader {
             schoolDaysSince: { schoolCalendar.schoolDaysBetween(start: $0, end: today, using: context) }
         )
 
+        return refreshingNotesAndAttendance(summary, student: student, in: context, now: now, calendar: calendar)
+    }
+
+    /// `summary` with only the parts a note or an attendance mark moves read
+    /// again (the latest observation, the month's attendance and today's
+    /// mark): the page's answer to a note or attendance change, which used to
+    /// read everything, the class's Up next line included.
+    static func refreshingNotesAndAttendance(
+        _ summary: StudentOverviewSummary,
+        student: CDStudent,
+        in context: NSManagedObjectContext,
+        now: Date = Date(),
+        calendar: Calendar = AppCalendar.shared
+    ) -> StudentOverviewSummary {
+        guard let studentID = student.id else { return summary }
+        let today = calendar.startOfDay(for: now)
+        let yearAgo = calendar.date(byAdding: .year, value: -1, to: today) ?? today
+        var summary = summary
         summary.observation = StudentLatestObservation.latest(
             among: notes(about: studentID, since: yearAgo, in: context), about: studentID
         )
@@ -159,16 +178,6 @@ enum StudentOverviewLoader {
         request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
         request.fetchLimit = 1
         return request
-    }
-
-    private static func fetchLessons(_ ids: Set<UUID>, in context: NSManagedObjectContext) -> [UUID: CDLesson] {
-        guard !ids.isEmpty else { return [:] }
-        let request = CDFetchRequest(CDLesson.self)
-        request.predicate = NSPredicate(format: "id IN %@", Array(ids))
-        return Dictionary(
-            context.safeFetch(request).compactMap { lesson in lesson.id.map { ($0, lesson) } },
-            uniquingKeysWith: { first, _ in first }
-        )
     }
 
     // MARK: - Up next
