@@ -10,6 +10,7 @@
 // shown from here since Today's own sheet can't show over this one), and
 // Next lesson, the next one in Today's order not recorded yet.
 
+import CoreData
 import SwiftUI
 
 struct LessonTeachingView: View {
@@ -22,8 +23,14 @@ struct LessonTeachingView: View {
     let makeGiven: (UUID) -> UpNextGiven?
     /// After the Given sheet closes: Today reloads, and says what was saved.
     let onGivenClosed: (String?) -> Void
+    /// Start's moves: the whole lesson to the next school day (nil), or these
+    /// children onto it there while the rest stay.
+    let onMove: (UUID, Set<UUID>?) -> Void
     let onNext: (UUID) -> Void
     let onClose: () -> Void
+
+    @Environment(\.managedObjectContext) private var viewContext
+    @Environment(SaveCoordinator.self) private var saveCoordinator
 
     @State private var file = LessonPagesFile()
     @State private var given: UpNextGiven?
@@ -31,6 +38,9 @@ struct LessonTeachingView: View {
     @State private var albumPage: AlbumPanelPage?
     /// What was saved, shown on the bar for a moment (Today's toast is under this view).
     @State private var savedLine: String?
+    /// When this lesson was started (Up next running list), nil before Start.
+    @State private var startedAt: Date?
+    @State private var starting: UpNextGiven?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -42,6 +52,22 @@ struct LessonTeachingView: View {
         }
         .background(.background)
         .onChange(of: item?.id) { albumPage = nil }
+        .task(id: item?.id) { loadStarted() }
+        .sheet(item: $starting) { given in
+            UpNextStartSheet(
+                given: given,
+                onSettle: settle,
+                onOutcome: { outcome in
+                    starting = nil
+                    begin(outcome)
+                },
+                onNotToday: {
+                    starting = nil
+                    if let item { onMove(item.id, nil) }
+                },
+                onCancel: { starting = nil }
+            )
+        }
         .sheet(item: $given) { given in
             GivenSheet(model: upNext, given: given) { line in
                 self.given = nil
@@ -153,6 +179,7 @@ struct LessonTeachingView: View {
                     .font(AppTheme.ScaledFont.bodySemibold)
                     .foregroundStyle(.green)
             } else {
+                startControls(item)
                 Button {
                     given = makeGiven(item.id)
                 } label: {
@@ -181,6 +208,64 @@ struct LessonTeachingView: View {
             .buttonStyle(.bordered)
             .controlSize(.large)
             .help("Shows the next lesson not yet given today")
+        }
+    }
+
+    // MARK: - Start
+
+    /// Start before the lesson; "Started 9:22" and Undo Start once begun.
+    @ViewBuilder
+    private func startControls(_ item: LessonPagesItem) -> some View {
+        if let startedAt {
+            Text("Started \(startedAt.formatted(date: .omitted, time: .shortened))")
+                .font(AppTheme.ScaledFont.callout)
+                .foregroundStyle(.secondary)
+            Button("Undo Start") { setStarted(nil) }
+                .buttonStyle(.borderless)
+                .help("Takes the start back; the times after it go back too")
+        } else {
+            Button {
+                starting = makeGiven(item.id)
+            } label: {
+                Text("Start").frame(minHeight: 32)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .help("Checks who is here and earlier work, then starts the lesson")
+        }
+    }
+
+    private var ledger: UpNextLedger { UpNextLedger.synced.withRecords(in: viewContext) }
+
+    private func loadStarted() {
+        startedAt = item.flatMap { ledger.started[$0.id.uuidString.uppercased()] }
+    }
+
+    private func setStarted(_ date: Date?) {
+        guard let item else { return }
+        ledger.setStarted(date, planID: item.id.uuidString)
+        saveCoordinator.save(viewContext, reason: date == nil ? "Undo Start" : "Start a lesson")
+        loadStarted()
+    }
+
+    private func settle(_ answers: [NSManagedObjectID: PracticeAnswer]) -> Bool {
+        do {
+            try LessonRecorder.settle(answers, context: viewContext, saveCoordinator: saveCoordinator)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private func begin(_ outcome: UpNextStartAnswers.Outcome) {
+        guard let item else { return }
+        switch outcome {
+        case .moveGroup:
+            onMove(item.id, nil)
+        case .start(let without):
+            if !without.isEmpty { onMove(item.id, without) }
+            setStarted(Date())
+            show("Started")
         }
     }
 

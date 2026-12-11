@@ -155,6 +155,14 @@ extension TodayView {
                     viewModel.reload()
                     if let line { toast(line) }
                 },
+                onMove: { presentationID, children in
+                    guard let lesson = agendaLesson(withID: presentationID) else { return }
+                    if let children {
+                        moveAbsentToTomorrow(from: [lesson], absent: children)
+                    } else {
+                        bumpLessonToTomorrow(lesson)
+                    }
+                },
                 onNext: { showTeaching($0) },
                 onClose: { closeTeaching() }
             )

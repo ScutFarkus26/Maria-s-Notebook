@@ -81,12 +81,14 @@ extension TodayView {
         return TodayBumpDay.title(for: day, today: Date(), calendar: calendar)
     }
 
-    func moveAbsentToTomorrow(from lessons: [CDLessonAssignment]) {
+    /// `absent` defaults to the children attendance marks absent; Start on the
+    /// lesson page passes the ones the guide said aren't here.
+    func moveAbsentToTomorrow(from lessons: [CDLessonAssignment], absent: Set<UUID>? = nil) {
         guard let tomorrow = bumpTargetDay() else { return }
         do {
             guard let receipt = try TodayAbsentMover.moveAbsent(
                 from: lessons,
-                absent: viewModel.absentStudentIDs,
+                absent: absent ?? viewModel.absentStudentIDs,
                 to: tomorrow,
                 context: viewContext,
                 saveCoordinator: saveCoordinator
