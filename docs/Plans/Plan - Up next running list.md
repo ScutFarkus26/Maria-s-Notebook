@@ -76,16 +76,24 @@ Nothing is removed during the trial. Afterwards, each only with Danny's OK: the 
 
 ## Decisions made while building
 
-(Filled in as the build goes.)
+- **A lesson may start at exactly clean-up (3:15)**; only one starting after it goes to the next day.
+- **No gap-filling.** A later lesson never jumps into a gap a blocked one left: the list order is the order lessons are given.
+- **A child away for the rest of the day** (leaving early, a group that runs to clean-up) moves only her group to the next day; the day goes on for the others. A child absent all day does the same.
+- **Lunch, recess and quiet time are added on a tap** ("Add lunch, recess and quiet time" in Settings › Schedules), never by themselves, so two devices can't add them twice.
+- **Settings gained two categories**, Up next (the notes for Claude, then How Up next picks lessons, moved from School year) and Schedules (the school day, weekly blocks, one-day changes).
+- **Start is on the lesson page only**, where every lesson already has a plan, so Start never makes a plan. "Not today" and "Move the group to tomorrow" both move the plan to the next school day (Today's own bump); "Give it without Maya" moves the children who aren't here onto the same lesson the next school day (Today's own absent move) and starts it for the rest.
+- **Up next took Lessons & Work's place on the iPhone tab bar**; Lessons & Work stays in the Plan group for the trial.
+- **On Today** the running list adds two sections after the lessons ("Up next times", "If there's time") and one in Wrap-up ("Tomorrow starts with"); the Today redesign's rows are untouched.
+- **Claude's tools**: `set_day_times`, `arrange_up_next` (order, pins, lengths) and `notes_for_claude` (add, remove, list); `up_next` now ends with the running list and the notes. 66 tools.
 
 ## Progress
 
-- [ ] Branch made from main; plan committed
-- [ ] 1 Settings › Schedules
-- [ ] 2 Timing rule and tests
-- [ ] 3 Start and Given on the lesson page
-- [ ] 4 Up next page
-- [ ] 5 Settings › Up next
-- [ ] 6 MCP tools
-- [ ] 7 Today
+- [x] Branch made from main; plan committed (7975b0bbe)
+- [x] 1 Settings › Schedules (ac1956f1e)
+- [x] 2 Timing rule and tests (e2582c595)
+- [x] 3 Start and Given on the lesson page (f0fd52feb)
+- [x] 4 Up next page
+- [x] 5 Settings › Up next (with step 1)
+- [x] 6 MCP tools
+- [x] 7 Today
 - [ ] 8 Branch pushed, pictures

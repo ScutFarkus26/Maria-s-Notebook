@@ -1,0 +1,217 @@
+// UpNextRunningListBuilder.swift
+// The Up next page's list (plan "Up next running list", step 4): Up next's
+// picks for today and the days ahead, in the saved order, each with its
+// times from the timing rule and a quiet note saying why it moved. Worked
+// out the same on every device from the same marks; nothing here is saved.
+
+import CoreData
+import Foundation
+
+/// One lesson on the running list.
+struct UpNextRunningRow: Identifiable, Hashable {
+    let token: UpNextToken
+    var id: String { token.text }
+    let lessonID: String
+    let lessonName: String
+    /// Upper-cased child ids, sorted.
+    let children: [String]
+    /// "Maya S, Theo R".
+    let childNames: String
+    /// The plan on the calendar, when there is one (upper-cased).
+    let planID: String?
+    let isPinned: Bool
+    /// Minutes.
+    let length: Int
+    let timed: UpNextTimedItem
+
+    var isGiven: Bool {
+        if case .given = timed.state { return true }
+        return false
+    }
+
+    var isStarted: Bool {
+        if case .started = timed.state { return true }
+        return false
+    }
+}
+
+/// The whole list, ready for the page and Today.
+struct UpNextRunningList: Hashable {
+    var rows: [UpNextRunningRow] = []
+    var days: [UpNextTimingDay] = []
+    /// The index in `rows` where "Today probably ends here" goes.
+    var firstDayEndsBefore: Int?
+    /// child id (upper-cased) → name.
+    var names: [String: String] = [:]
+
+    static let empty = UpNextRunningList()
+
+    func rows(onDay index: Int) -> [UpNextRunningRow] {
+        rows.filter { $0.timed.dayIndex == index }.sorted { $0.timed.start < $1.timed.start }
+    }
+
+    /// Today's lessons not given yet, then the next two after today ends (the
+    /// "If there's time" extras), for Today.
+    var todayOpen: [UpNextRunningRow] { rows(onDay: 0).filter { !$0.isGiven } }
+
+    var extras: [UpNextRunningRow] {
+        Array(rows.filter { ($0.timed.dayIndex ?? .max) > 0 && !$0.isGiven }.prefix(2))
+    }
+
+    /// What goes first on the next school day.
+    var firstTomorrow: [UpNextRunningRow] { Array(rows(onDay: 1).prefix(3)) }
+}
+
+nonisolated enum UpNextRunningWords {
+
+    /// "9:52"
+    static func time(_ minute: Int) -> String {
+        let hour = minute / 60
+        let shown = hour > 12 ? hour - 12 : (hour == 0 ? 12 : hour)
+        return String(format: "%d:%02d", shown, minute % 60)
+    }
+
+    /// "~9:52", or "9:52" once it is started or given.
+    static func time(of item: UpNextTimedItem) -> String {
+        (item.isEstimate ? "~" : "") + time(item.start)
+    }
+
+    /// "Today", "Tomorrow", "Monday".
+    static func dayName(_ day: Date, today: Date, calendar: Calendar) -> String {
+        if calendar.isDate(day, inSameDayAs: today) { return "Today" }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: today)),
+           calendar.isDate(day, inSameDayAs: tomorrow) { return "Tomorrow" }
+        return day.formatted(.dateTime.weekday(.wide))
+    }
+
+    /// The quiet note under a row: why it isn't where it would have been.
+    static func note(for item: UpNextTimedItem, names: [String: String], dayName: (Int) -> String) -> String? {
+        if case .started(let minute) = item.state {
+            return "Started \(time(minute)); everything after waits until it's given"
+        }
+        if let first = item.skipped.keys.min(), let why = item.skipped[first] {
+            return reason(why, names: names) + ", so it moved to \(item.dayIndex.map(dayName) ?? "later")"
+        }
+        if let why = item.why, item.isEstimate { return reason(why, names: names) }
+        if item.dayIndex == nil { return "Doesn't fit in the days ahead yet" }
+        return nil
+    }
+
+    static func reason(_ why: UpNextTimedItem.Why, names: [String: String]) -> String {
+        switch why {
+        case .steppedPast(let title): "After \(title)"
+        case .absent(let children):
+            "\(PresentationSessionSummary.list(children.map { names[$0] ?? "A child" }.sorted())) absent"
+        case .awayRestOfDay(let title): "\(title) runs to the end of the day"
+        case .moved: "Moved at Start"
+        case .noRoom: "No room before clean-up"
+        }
+    }
+}
+
+@MainActor
+enum UpNextRunningListBuilder {
+
+    /// One pick as the builder reads it.
+    struct Pick: Hashable {
+        var lessonID: String
+        var lessonName: String
+        var children: [String]
+        /// "Maya S, Theo R".
+        var childNames: String
+        var planID: String?
+        /// When it was given, for a lesson given today.
+        var givenAt: Date?
+    }
+
+    /// The list from the picks in the engine's order (today's, then each day
+    /// ahead), the ledger's marks, and the school days ahead.
+    static func build(
+        picks: [Pick], ledger: UpNextLedger, days: [UpNextTimingDay], now: Date, calendar: Calendar
+    ) -> UpNextRunningList {
+        var seen = Set<String>()
+        let unique = picks.filter { pick in
+            seen.insert(UpNextToken(planID: pick.planID, lessonID: pick.lessonID, children: pick.children).text)
+                .inserted
+        }
+        let base = unique.map { UpNextToken(planID: $0.planID, lessonID: $0.lessonID, children: $0.children) }
+        let order = UpNextListOrder.arrange(base: base, saved: ledger.listOrder)
+        let pins = ledger.pins
+        let started = ledger.started
+        let moved = ledger.movedByDay
+        let today = calendar.startOfDay(for: now)
+        let nowMinute = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+        let items: [UpNextTimingItem] = order.map { index in
+            let pick = unique[index]
+            let token = base[index]
+            let length = ledger.length(ofLesson: pick.lessonID)
+            var state = UpNextTimingItem.State.open
+            if let givenAt = pick.givenAt, calendar.isDate(givenAt, inSameDayAs: now) {
+                let end = minute(of: givenAt, calendar: calendar)
+                let begun = token.planID.flatMap { started[$0] }.map { minute(of: $0, calendar: calendar) }
+                state = .given(start: begun ?? max(end - length, 0), end: end)
+            } else if let planID = token.planID, let begun = started[planID],
+                      calendar.isDate(begun, inSameDayAs: now) {
+                state = .started(minute: minute(of: begun, calendar: calendar))
+            }
+            let movedOff = Set(moved.compactMap { day, tokens in
+                tokens.contains { $0.sameLesson(as: token) } ? day : nil
+            })
+            return UpNextTimingItem(
+                id: token.text, children: Set(token.children), length: length, state: state, movedOff: movedOff
+            )
+        }
+        let firstIsToday = days.first.map { calendar.isDate($0.day, inSameDayAs: today) } ?? false
+        let timing = UpNextTiming.schedule(items, days: days, nowMinute: firstIsToday ? nowMinute : nil)
+        let rows: [UpNextRunningRow] = order.enumerated().map { place, index in
+            let pick = unique[index]
+            let token = base[index]
+            return UpNextRunningRow(
+                token: token, lessonID: pick.lessonID, lessonName: pick.lessonName, children: token.children,
+                childNames: pick.childNames,
+                planID: token.planID, isPinned: pins.contains { $0.sameLesson(as: token) },
+                length: items[place].length, timed: timing.items[place]
+            )
+        }
+        return UpNextRunningList(
+            rows: rows, days: days, firstDayEndsBefore: firstIsToday ? timing.firstDayEndsBefore : nil
+        )
+    }
+
+    static func minute(of date: Date, calendar: Calendar) -> Int {
+        calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
+    }
+}
+
+extension UpNextRunningListBuilder {
+
+    /// The list for Up next's current reading: its picks, today's given times
+    /// from the plans, and the next five school days from Schedules.
+    @MainActor
+    static func build(
+        from model: UpNextTodayModel, context: NSManagedObjectContext, now: Date = Date(),
+        calendar: Calendar = AppCalendar.shared
+    ) -> UpNextRunningList {
+        guard let result = model.result, let loaded = model.loaded else { return .empty }
+        let ledger = model.ledger.withRecords(in: context)
+        let names = Dictionary(
+            model.names.map { ($0.key.uppercased(), $0.value) }, uniquingKeysWith: { first, _ in first }
+        )
+        let picks = (result.today.picks + result.preview.flatMap(\.picks)).map { pick in
+            let plan = pick.planID.flatMap { loaded.plansByID[$0] ?? loaded.plansByID[$0.uppercased()] }
+                .flatMap { context.existing(CDLessonAssignment.self, $0) }
+            return Pick(
+                lessonID: pick.lessonID,
+                lessonName: model.lessonNames[pick.lessonID] ?? "A lesson",
+                children: pick.children,
+                childNames: pick.children.map { names[$0.uppercased()] ?? "A child" }.joined(separator: ", "),
+                planID: pick.planID,
+                givenAt: pick.isGiven ? plan?.presentedAt : nil
+            )
+        }
+        let days = UpNextTimingDays.days(from: now, count: 5, ledger: ledger, in: context)
+        var list = build(picks: picks, ledger: ledger, days: days, now: now, calendar: calendar)
+        list.names = names
+        return list
+    }
+}

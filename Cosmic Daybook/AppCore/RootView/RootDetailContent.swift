@@ -33,7 +33,7 @@ struct RootDetailContent: View {
             case .students, .meetings:
                 studentsContent
             case .lessons, .teachingAlbums, .planningChecklist, .planningAgenda,
-                 .smallSequencePlanner:
+                 .smallSequencePlanner, .upNext:
                 curriculumContent
             case .planningCalendar:
                 PlanningCalendarView()
@@ -77,6 +77,7 @@ struct RootDetailContent: View {
         case .teachingAlbums: AlbumsRootView()
         case .planningChecklist: ClassGridView()
         case .planningAgenda: WorksAgendaView()
+        case .upNext: UpNextRunningListView()
         case .smallSequencePlanner: GroupsView()
         default: EmptyView()
         }

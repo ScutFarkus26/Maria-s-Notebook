@@ -22,7 +22,7 @@ extension MCPNotebookTools {
         [
             upNextTool(context: context), setTargetTool(context: context), markReadyTool(context: context),
             setStrandTool(context: context)
-        ]
+        ] + runningListTools(context: context)
     }
 
     // MARK: - up_next
@@ -43,7 +43,8 @@ extension MCPNotebookTools {
                     context: modelContext, ledger: UpNextLedger.synced.withRecords(in: modelContext)
                 ).load()
                 guard loaded.isSchoolDay else { return "Today is not a school day, so Up next has nothing planned." }
-                return describeUpNext(UpNextEngine.plan(loaded.input), loaded: loaded)
+                return describeUpNext(UpNextEngine.plan(loaded.input), loaded: loaded) + "\n"
+                    + describeRunningList(in: modelContext).joined(separator: "\n")
             }
         )
     }

@@ -1,0 +1,247 @@
+// UpNextRunningListView.swift
+// The Up next page (plan "Up next running list", step 4): the lessons to
+// give, in order, with the times they will probably happen. List | Calendar
+// | Children. The guide drags to reorder and pins what must stay put; times
+// move by themselves around lunch, recess, quiet time, specials and the
+// children's groups. Notes for Claude sit at the bottom, in full.
+
+import CoreData
+import SwiftUI
+
+struct UpNextRunningListView: View {
+    @Environment(\.managedObjectContext) private var viewContext
+    @Environment(SaveCoordinator.self) private var saveCoordinator
+    @Environment(\.isSampleClassroom) private var isSampleClassroom
+
+    enum Mode: String, CaseIterable, Identifiable {
+        case list = "List", calendar = "Calendar", children = "Children"
+        var id: String { rawValue }
+    }
+
+    @State private var model = UpNextTodayModel()
+    @State private var list = UpNextRunningList.empty
+    @State private var mode: Mode = .list
+    @State private var didSetUp = false
+    @State private var printProblem: String?
+
+    private var calendar: Calendar { AppCalendar.shared }
+
+    var body: some View {
+        content
+            .navigationTitle("Up next")
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Picker("Show", selection: $mode) {
+                        ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Print Day Sheet", systemImage: "printer") { printDaySheet() }
+                        .help("Prints today's lessons with their times, in two halves")
+                        .disabled(list.rows.isEmpty)
+                }
+            }
+            .onAppear(perform: setUp)
+            .onReceiveWhenVisible(TodayViewModel.inputChanges(), catchUpOnAppear: true) { reload() }
+            .task {
+                // The times move with the clock: once a minute is plenty.
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(60))
+                    rebuild()
+                }
+            }
+            .alert("Couldn't print", isPresented: showsPrintProblem) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(printProblem ?? "")
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if list.rows.isEmpty {
+            ContentUnavailableView {
+                Label("Nothing up next", systemImage: "list.number")
+            } description: {
+                Text(model.waitingOnMac ?? "Up next fills this list on school days from the lessons each child needs.")
+            }
+        } else {
+            switch mode {
+            case .list: listView
+            case .calendar: UpNextRunningCalendar(list: list, today: Date())
+            case .children: UpNextRunningChildren(list: list, today: Date())
+            }
+        }
+    }
+
+    // MARK: - List
+
+    private var listView: some View {
+        List {
+            Section {
+                ForEach(Array(list.rows.enumerated()), id: \.element.id) { index, row in
+                    // One view per row, so drag offsets stay the rows' own.
+                    VStack(alignment: .leading, spacing: 6) {
+                        if index == list.firstDayEndsBefore { endsHereLine }
+                        UpNextRunningRowView(
+                            row: row, dayName: dayName, names: list.names,
+                            onPin: { setPinned(!row.isPinned, row) },
+                            onLength: { setLength($0, row) }
+                        )
+                    }
+                    .moveDisabled(row.isGiven || row.isStarted)
+                }
+                .onMove(perform: move)
+            } footer: {
+                Text("Drag to change the order. Times are estimates and move by themselves.")
+            }
+            Section("Notes for Claude") {
+                UpNextNotesView(canDelete: false)
+            }
+        }
+        #if os(macOS)
+        .listStyle(.inset)
+        #endif
+    }
+
+    private var endsHereLine: some View {
+        HStack(spacing: 8) {
+            Rectangle().frame(height: 1)
+            Text("Today probably ends here").font(AppTheme.ScaledFont.caption).fixedSize()
+            Rectangle().frame(height: 1)
+        }
+        .foregroundStyle(.orange)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func dayName(_ index: Int) -> String {
+        guard list.days.indices.contains(index) else { return "Later" }
+        return UpNextRunningWords.dayName(list.days[index].day, today: Date(), calendar: calendar)
+    }
+
+    // MARK: - Loading
+
+    private func setUp() {
+        guard !didSetUp else { return }
+        didSetUp = true
+        if isSampleClassroom { model.useSampleClass() }
+        reload()
+    }
+
+    private func reload() {
+        model.refreshIfNeeded(context: viewContext, day: Date())
+        rebuild()
+    }
+
+    private func rebuild() {
+        list = UpNextRunningListBuilder.build(from: model, context: viewContext)
+    }
+
+    // MARK: - Changes
+
+    private var ledger: UpNextLedger { model.ledger.withRecords(in: viewContext) }
+
+    private func move(from source: IndexSet, to destination: Int) {
+        let tokens = UpNextListOrder.move(
+            list.rows.map(\.token), from: source, to: destination, pins: ledger.pins
+        )
+        ledger.setListOrder(tokens)
+        save("Reorder Up next")
+    }
+
+    private func setPinned(_ isOn: Bool, _ row: UpNextRunningRow) {
+        ledger.setPinned(isOn, row.token)
+        save(isOn ? "Pin a lesson" : "Unpin a lesson")
+    }
+
+    private func setLength(_ minutes: Int?, _ row: UpNextRunningRow) {
+        ledger.setLength(minutes, lessonID: row.lessonID)
+        save("Set a lesson's length")
+    }
+
+    private func save(_ reason: String) {
+        saveCoordinator.save(viewContext, reason: reason)
+        rebuild()
+    }
+
+    // MARK: - Print
+
+    private var showsPrintProblem: Binding<Bool> {
+        Binding(get: { printProblem != nil }, set: { if !$0 { printProblem = nil } })
+    }
+
+    private func printDaySheet() {
+        guard let document = UpNextDaySheet.document(list: list, today: Date()),
+              PDFPrinting.present(document, jobName: "Day sheet") else {
+            printProblem = "Couldn't open the print window. Try again."
+            return
+        }
+    }
+}
+
+/// One lesson: its time, name, children and why it moved.
+struct UpNextRunningRowView: View {
+    let row: UpNextRunningRow
+    let dayName: (Int) -> String
+    let names: [String: String]
+    var onPin: (() -> Void)?
+    var onLength: ((Int?) -> Void)?
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(timeText)
+                    .font(AppTheme.ScaledFont.bodySemibold)
+                    .monospacedDigit()
+                    .foregroundStyle(row.timed.isEstimate ? .secondary : .primary)
+                if let day = row.timed.dayIndex, day > 0 {
+                    Text(dayName(day)).font(AppTheme.ScaledFont.captionSmall).foregroundStyle(.secondary)
+                }
+            }
+            .frame(minWidth: 64, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(row.lessonName).font(AppTheme.ScaledFont.body)
+                    if row.isGiven {
+                        Label("Given", systemImage: "checkmark.circle.fill")
+                            .labelStyle(.iconOnly).foregroundStyle(.green)
+                    } else if row.isStarted {
+                        Text("Started").font(AppTheme.ScaledFont.captionSmall).foregroundStyle(.orange)
+                    }
+                }
+                Text(row.childNames).font(AppTheme.ScaledFont.caption).foregroundStyle(.secondary)
+                if let note = UpNextRunningWords.note(for: row.timed, names: names, dayName: dayName) {
+                    Text(note).font(AppTheme.ScaledFont.captionSmall).foregroundStyle(.tertiary)
+                }
+            }
+            Spacer(minLength: 8)
+            if let onPin, !row.isGiven {
+                Button(action: onPin) {
+                    Image(systemName: row.isPinned ? "pin.fill" : "pin")
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(row.isPinned ? Color.accentColor : Color.secondary)
+                .help(row.isPinned ? "Unpin: let it move with the list" : "Pin: keep it in this place")
+                .accessibilityLabel(row.isPinned ? "Unpin" : "Pin")
+            }
+        }
+        .padding(.vertical, 2)
+        .contextMenu {
+            if let onLength {
+                Menu("Length: \(row.length) min") {
+                    ForEach([15, 20, 30, 45, 60], id: \.self) { minutes in
+                        Button("\(minutes) minutes") { onLength(minutes) }
+                    }
+                    Divider()
+                    Button("Usual length") { onLength(nil) }
+                }
+            }
+        }
+    }
+
+    private var timeText: String {
+        row.timed.dayIndex == nil ? "—" : UpNextRunningWords.time(of: row.timed)
+    }
+}

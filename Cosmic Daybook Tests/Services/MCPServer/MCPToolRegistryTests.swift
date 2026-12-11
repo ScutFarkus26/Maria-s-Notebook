@@ -19,8 +19,8 @@ struct MCPToolRegistryTests {
         // Round-two Simplify, Phase 6 left about 60 tools, not 97; cutting
         // unused features (2026-11-21) took eight more.
         #expect(
-            (50...63).contains(names.count),
-            "63 tools: the 2026-11-21 cuts, Up next, set_strand, library clean-up, parsha_week, Restock out"
+            (50...66).contains(names.count),
+            "66 tools: the 2026-11-21 cuts, Up next, library clean-up, parsha_week, Restock out, running list"
         )
         #expect(Set(names) == Set(Self.expectedTools))
         // A retired name is answered, never listed.
@@ -65,6 +65,8 @@ struct MCPToolRegistryTests {
         "school_calendar", "set_school_days", "update_school_calendar",
         // the Up next trial
         "up_next", "set_target", "mark_ready", "set_strand",
+        // Up next as a running list
+        "set_day_times", "arrange_up_next", "notes_for_claude",
         // the library clean-up (plan "Library clean-up, safely")
         "library_census", "compare_census", "merge_lessons", "undo_merge", "rehearse_merge",
         "create_backup",
@@ -152,6 +154,7 @@ struct MCPToolRegistryTests {
         "update_student", "update_todo", "update_work", "update_year_plan_entry",
         "set_school_days", "update_school_calendar", "change_schedule_day",
         "attach_file_to_lesson", "set_strand", "undo_merge",
+        "set_day_times", "arrange_up_next", "notes_for_claude",
         // deletes and retirements
         "clear_year_plan", "discard_presentation", "remove_student_from_work",
         "skip_year_plan_entries", "set_timetable", "remove_lesson_attachment",

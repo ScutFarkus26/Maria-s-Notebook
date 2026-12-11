@@ -22,7 +22,8 @@ extension RootView {
         /// a few times a term, not daily.
         let isExpandedByDefault: Bool
 
-        /// Six groups, 13 rows (Simplify the app, Phase 11; Cut unused
+        /// Six groups, 14 rows (Up next joined Plan 2026-12-10, in Lessons & Work's
+        /// tab slot; Lessons & Work stays reachable for the trial) (Simplify the app, Phase 11; Cut unused
         /// features, 2026-11-21 and 22; This Week's Parsha moved into Today 2026-12-04;
         /// Restock taken out 2026-12-10). The retired rows are aliases
         /// (`NavigationItem.aliases`) and open inside these.
@@ -34,7 +35,7 @@ extension RootView {
                   items: [.students, .meetings, .notes],
                   isExpandedByDefault: true),
             .init(id: .planning, title: "Plan",
-                  items: [.planningAgenda, .smallSequencePlanner, .planningChecklist, .planningCalendar],
+                  items: [.upNext, .planningAgenda, .smallSequencePlanner, .planningChecklist, .planningCalendar],
                   isExpandedByDefault: true),
             .init(id: .classroom, title: "Classroom",
                   items: [.schedules],
@@ -48,7 +49,7 @@ extension RootView {
         ]
 
         /// iPhone tab bar order; `RootAdaptiveTabs` adds "More" after them.
-        static let primaryTabs: [NavigationItem] = [.today, .students, .attendance, .planningAgenda]
+        static let primaryTabs: [NavigationItem] = [.today, .students, .attendance, .upNext]
 
         /// This group's rows as the iPhone More list and iPad sidebar show
         /// them — the primary tabs are already in the bar, and a `Tab` may

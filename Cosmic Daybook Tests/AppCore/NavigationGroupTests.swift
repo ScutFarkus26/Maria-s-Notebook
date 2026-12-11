@@ -55,13 +55,13 @@ struct NavigationGroupTests {
 
     // MARK: - Group shape
 
-    @Test("Six groups in order, 13 rows, and only Classroom starts collapsed")
+    @Test("Six groups in order, 14 rows, and only Classroom starts collapsed")
     func groupOrderAndDefaults() {
         #expect(NavigationGroup.all.map(\.id) == [.today, .children, .planning, .classroom, .library, .system])
         #expect(NavigationGroup.all.map(\.title) == ["Today", "Children", "Plan", "Classroom", "Library", "System"])
         #expect(NavigationGroup.all.filter { !$0.isExpandedByDefault }.map(\.id) == [.classroom])
-        #expect(NavigationGroup.all.flatMap(\.items).count == 13)
-        #expect(NavigationGroup.primaryTabs == [.today, .students, .attendance, .planningAgenda])
+        #expect(NavigationGroup.all.flatMap(\.items).count == 14)
+        #expect(NavigationGroup.primaryTabs == [.today, .students, .attendance, .upNext])
         // The Plan group keeps the old Planning group's expansion key.
         #expect(RootView.NavigationGroupID.planning.rawValue == "planning")
     }
@@ -71,7 +71,7 @@ struct NavigationGroupTests {
         let rows = Dictionary(uniqueKeysWithValues: NavigationGroup.all.map { ($0.id, $0.items) })
         #expect(rows[.today] == [.today, .attendance])
         #expect(rows[.children] == [.students, .meetings, .notes])
-        #expect(rows[.planning] == [.planningAgenda, .smallSequencePlanner, .planningChecklist,
+        #expect(rows[.planning] == [.upNext, .planningAgenda, .smallSequencePlanner, .planningChecklist,
                                     .planningCalendar])
         #expect(rows[.classroom] == [.schedules])
         #expect(rows[.library] == [.lessons, .teachingAlbums])
@@ -93,8 +93,9 @@ struct NavigationGroupTests {
 
     @Test("Every raw value is byte-identical to what saved scenes hold")
     func rawValuesArePinned() {
-        #expect(NavigationItem.allCases.count == 34)
+        #expect(NavigationItem.allCases.count == 35)
         #expect(NavigationItem.today.rawValue == "today")
+        #expect(NavigationItem.upNext.rawValue == "upNext")
         #expect(NavigationItem.attendance.rawValue == "attendance")
         #expect(NavigationItem.note.rawValue == "note")
         #expect(NavigationItem.students.rawValue == "students")

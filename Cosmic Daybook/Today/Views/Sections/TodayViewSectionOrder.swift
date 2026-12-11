@@ -56,9 +56,11 @@ extension TodayView {
         needsYouListSection
         if isWrappingUp {
             wrapUpListSections(includesTodos: true)
+            upNextTomorrowSection
         } else {
             thisWeekListSection
             agendaListSection
+            upNextTimesSections
             alsoTodayListSections
         }
     }
@@ -97,8 +99,10 @@ extension TodayView {
         needsYouListSection
         if isWrappingUp {
             wrapUpListSections(includesTodos: false)
+            upNextTomorrowSection
         } else {
             agendaListSection
+            upNextTimesSections
         }
     }
 
