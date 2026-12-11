@@ -3,10 +3,11 @@
 // list (plan "One lesson list on Today"): the first lesson not yet given drawn
 // open as the Next lesson with its Given button (⌘↩), the rest compact, each
 // with its Up next pick's parts when it has one and a … menu
-// (`lessonRowActions`). Scheduled meetings and quiet work have sections
-// of their own (TodayViewMeetingsSection.swift,
-// TodayViewGoneQuietSection.swift). The end-of-day sweep's line sits on top
-// and Next up below (plan "Lessons essentials", `TodaySweepViews.swift`).
+// (`lessonRowActions`). Since plan "Today in two halves" the list has two
+// heading rows, Morning and Afternoon (`TodayViewHalves.swift`); dragging a
+// lesson past a heading moves it to that half. Meetings, quiet work and Next
+// up sit under Also today (`TodayViewAlsoTodaySection.swift`), and what
+// wasn't recorded is a line on the Needs you card.
 // The header and the absent-children move
 // live in TodayView+AbsentMove.swift. The retrospective halves it used to
 // carry (Lessons Presented, Work Checked) live in
@@ -55,11 +56,6 @@ extension TodayView {
                 .onMove { source, destination in
                     viewModel.moveLessonRow(from: source, to: destination)
                 }
-            }
-            if !viewModel.nextUpRows.isEmpty {
-                TodayNextUpList(rows: viewModel.nextUpRows) { addNextUpToToday($0) }
-                    .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
-                    .moveDisabled(true)
             }
         } header: {
             lessonsSectionHeader

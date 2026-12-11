@@ -35,39 +35,51 @@ struct TodaySectionVisibilityTests {
 
     // MARK: - Orderings
 
-    @Test("The agenda, its meetings, the schedules and Gone quiet own the macOS left column")
+    @Test("Needs you and the lessons own the macOS left column")
     func agendaPlacement() {
         #expect(TodaySectionVisibility.phoneOrder.contains(.agenda))
-        #expect(TodaySectionVisibility.macLeftColumnOrder == [.needsYou, .agenda, .meetings, .schedule, .goneQuiet])
+        #expect(TodaySectionVisibility.macLeftColumnOrder == [.needsYou, .agenda])
         #expect(TodaySectionVisibility.macRightColumnOrder.contains(.agenda) == false)
-        #expect(TodaySectionVisibility.macRightColumnOrder.contains(.meetings) == false)
-        #expect(TodaySectionVisibility.macRightColumnOrder.contains(.schedule) == false)
-        #expect(TodaySectionVisibility.macRightColumnOrder.contains(.goneQuiet) == false)
+        #expect(TodaySectionVisibility.macRightColumnOrder.contains(.needsYou) == false)
     }
 
-    @Test("Meetings follow the lessons directly on the phone")
-    func meetingsFollowTheAgendaOnThePhone() throws {
-        let order = TodaySectionVisibility.phoneOrder
-        let agenda = try #require(order.firstIndex(of: .agenda))
-        #expect(order[agenda + 1] == .meetings)
-    }
-
-    @Test("On the phone the meetings are followed by the schedules, Gone quiet, Needs-a-lesson and the todos")
-    func goneQuietFollowsTheMeetingsOnThePhone() throws {
-        let order = TodaySectionVisibility.phoneOrder
-        let meetings = try #require(order.firstIndex(of: .meetings))
-        #expect(order[meetings + 1] == .schedule)
-        #expect(order[meetings + 2] == .goneQuiet)
-        #expect(order[meetings + 3] == .dayCards)
-        #expect(order[meetings + 4] == .todos)
-    }
-
-    @Test("The phone leads with the plan: This week's card, lessons, meetings, schedules, Gone quiet")
+    @Test("The phone leads with Needs you, This week's card and the lessons, then Also today")
     func phoneLeadsWithThePlan() {
+        #expect(Array(TodaySectionVisibility.phoneOrder.prefix(3)) == [.needsYou, .thisWeek, .agenda])
         #expect(
-            Array(TodaySectionVisibility.phoneOrder.prefix(6))
-                == [.needsYou, .thisWeek, .agenda, .meetings, .schedule, .goneQuiet]
+            Array(TodaySectionVisibility.phoneOrder.dropFirst(3))
+                == TodayAlsoToday.allCases.flatMap(\.sections)
         )
+    }
+
+    @Test("Also today's three lines, in order, and what each opens")
+    func alsoTodayLines() {
+        #expect(TodayAlsoToday.allCases == [.whosNext, .meetingsAndWork, .todosAndRest])
+        #expect(TodayAlsoToday.whosNext.sections == [.nextUp, .restOfWeek, .readyForNext, .followingPresentations])
+        // Booked meetings have no time of day, so they live here with Due for a meeting.
+        #expect(TodayAlsoToday.meetingsAndWork.sections == [.meetings, .goneQuiet, .schedule])
+        #expect(
+            TodayAlsoToday.todosAndRest.sections
+                == [.todos, .dayCards, .watching, .recentNotes, .calendarEvents, .doneToday]
+        )
+    }
+
+    @Test("A line hides only when every section is known to be empty")
+    func alsoTodaySummary() {
+        #expect(TodayAlsoToday.summary(counts: [0, 0, 0]) == .hidden)
+        #expect(TodayAlsoToday.summary(counts: [2, 0, 3]) == .shown(count: 5))
+        // A section that fetches its own rows keeps the line, with what is known counted.
+        #expect(TodayAlsoToday.summary(counts: [0, nil]) == .shown(count: nil))
+        #expect(TodayAlsoToday.summary(counts: [4, nil]) == .shown(count: 4))
+    }
+
+    @Test("Open lines round-trip through the stored list, unknown names ignored")
+    func alsoTodayOpenLines() {
+        let stored = TodayAlsoToday.storing([.todosAndRest, .whosNext])
+        #expect(stored == "whosNext,todosAndRest")
+        #expect(TodayAlsoToday.openLines(from: stored) == [.whosNext, .todosAndRest])
+        #expect(TodayAlsoToday.openLines(from: "whosNext,someRetiredLine") == [.whosNext])
+        #expect(TodayAlsoToday.openLines(from: "").isEmpty)
     }
 
     @Test("The Schedule section shows only when the timetable has something on the day, and school is open")
@@ -93,20 +105,12 @@ struct TodaySectionVisibilityTests {
         #expect(TodaySectionVisibility.showsMeetings(count: 0, dueCount: 2))
     }
 
-    @Test("The macOS right column is the phone ordering minus the plan")
+    @Test("The macOS right column is This week, then Also today")
     func macRightColumnMirrorsThePhone() {
         #expect(
             TodaySectionVisibility.macRightColumnOrder
-                == TodaySectionVisibility.phoneOrder.filter {
-                    $0 != .needsYou && $0 != .agenda && $0 != .meetings && $0 != .schedule && $0 != .goneQuiet
-                }
+                == [.thisWeek] + TodayAlsoToday.allCases.flatMap(\.sections)
         )
-    }
-
-    @Test("The macOS right column leads with This week's card, the Needs-a-lesson card, then todos")
-    func macRightColumnLeads() {
-        #expect(Array(TodaySectionVisibility.macRightColumnOrder.prefix(3)) == [.thisWeek, .dayCards, .todos])
-        #expect(TodaySectionVisibility.macRightColumnOrder.last == .doneToday)
     }
 
     @Test("The Mac places every section, each in one column")

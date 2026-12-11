@@ -32,7 +32,12 @@ enum TodaySection: String, CaseIterable, Sendable {
     case needsYou
     /// The Jewish school add-on's This week card, when its part is on.
     case thisWeek
+    /// The lessons, in two halves (`TodayDayHalves`).
     case agenda
+    /// Next up: the undated plans, with Add to Today (Also today › Who's next).
+    case nextUp
+    /// Up next's rest of the week (Also today › Who's next).
+    case restOfWeek
     case meetings
     case schedule
     case goneQuiet
@@ -89,47 +94,93 @@ enum TodaySectionVisibility {
 
     // MARK: - Orderings
 
-    /// iPhone and iPad, top to bottom: the day's plan first — the lessons,
-    /// led by the Next card, then its meetings, the day's schedule, and the
-    /// work gone quiet — then
-    /// the Needs-a-lesson card and her todo list, then what she is watching
-    /// (ready-for-next, following presentations, observations), then the
-    /// external feeds, and last the retrospective.
+    /// iPhone and iPad, top to bottom (plan "Today in two halves"): Needs
+    /// you, the Jewish school add-on's This week card, the lessons in two
+    /// halves, then the three Also today lines and what each opens
+    /// (`TodayAlsoToday`).
     ///
-    /// There is no Right Now hero any more, on either platform: its Next up
-    /// is the Next card at the top of the plan, and its "open work to check"
-    /// count is Gone quiet's header plus the todo list's due check-ins.
-    ///
-    /// There is no Overdue section: it duplicated the Todos section's own
-    /// "Overdue" subgroup with a single row that only navigated away, and
-    /// was removed (bug hunt 2026-10-12).
-    ///
-    /// The Up next trial sits above it all, on both platforms, for as long as
-    /// it runs beside the week calendar (2026-11-28); it hides itself on any
-    /// day but today and on a day without school.
-    static let phoneOrder: [TodaySection] = [
-        .needsYou,
-        .thisWeek,
-        .agenda,
-        .meetings,
-        .schedule,
-        .goneQuiet,
-        .dayCards,
-        .todos,
-        .watching,
-        .readyForNext,
-        .followingPresentations,
-        .recentNotes,
-        .calendarEvents,
-        .doneToday
-    ]
+    /// Booked meetings carry no time of day (`MeetingScheduler` books the
+    /// start of a day), so none sits in a half: they are under Meetings and
+    /// work with Due for a meeting.
+    static let phoneOrder: [TodaySection] = [.needsYou, .thisWeek, .agenda]
+        + TodayAlsoToday.allCases.flatMap(\.sections)
 
-    /// macOS left column, the wide one: the day's plan, full height — the
-    /// lessons, then the meetings, the schedules, then the work gone quiet.
-    static let macLeftColumnOrder: [TodaySection] = [.needsYou, .agenda, .meetings, .schedule, .goneQuiet]
+    /// macOS left column, the wide one: Needs you and the two halves.
+    static let macLeftColumnOrder: [TodaySection] = [.needsYou, .agenda]
 
-    /// macOS right column, 340 pt: the phone ordering minus the plan.
+    /// macOS right column, 340 pt: This week, then Also today, open by default.
     static let macRightColumnOrder: [TodaySection] = phoneOrder.filter {
         !macLeftColumnOrder.contains($0)
+    }
+}
+
+// MARK: - Also today
+
+/// The three lines at the foot of Today, each opening its sections in place.
+enum TodayAlsoToday: String, CaseIterable, Sendable {
+    case whosNext
+    case meetingsAndWork
+    case todosAndRest
+
+    var title: String {
+        switch self {
+        case .whosNext: "Who's next"
+        case .meetingsAndWork: "Meetings and work"
+        case .todosAndRest: "Todos and the rest"
+        }
+    }
+
+    /// What the line holds, in plain words, under its title.
+    var subtitle: String {
+        switch self {
+        case .whosNext: "Next up, ready for a next lesson, following"
+        case .meetingsAndWork: "Meetings, work gone quiet, schedule"
+        case .todosAndRest: "Todos, restock, watching, notes, calendar, done"
+        }
+    }
+
+    /// The sections the line opens, in order.
+    var sections: [TodaySection] {
+        switch self {
+        case .whosNext: [.nextUp, .restOfWeek, .readyForNext, .followingPresentations]
+        case .meetingsAndWork: [.meetings, .goneQuiet, .schedule]
+        case .todosAndRest: [.todos, .dayCards, .watching, .recentNotes, .calendarEvents, .doneToday]
+        }
+    }
+
+    /// What a line shows: hidden, or its count (nil when it can't be told).
+    enum Summary: Equatable, Sendable {
+        case hidden
+        case shown(count: Int?)
+    }
+
+    /// The line's count from its sections' counts. A section that fetches its
+    /// own rows (todos, watching, following) gives nil: the line can't know
+    /// it is empty, so it stays, and counts only what it knows.
+    static func summary(counts: [Int?]) -> Summary {
+        let known = counts.compactMap(\.self).reduce(0, +)
+        let hasUnknown = counts.contains(nil)
+        if known == 0 && !hasUnknown { return .hidden }
+        return .shown(count: known > 0 ? known : nil)
+    }
+
+    /// Which lines are open, from the stored list ("whosNext,todosAndRest").
+    static func openLines(from stored: String) -> Set<TodayAlsoToday> {
+        Set(stored.split(separator: ",").compactMap { TodayAlsoToday(rawValue: String($0)) })
+    }
+
+    /// The stored list after `line` is opened or closed.
+    static func storing(_ open: Set<TodayAlsoToday>) -> String {
+        allCases.filter(open.contains).map(\.rawValue).joined(separator: ",")
+    }
+
+    /// Open by default on the Mac, where the right column has the room;
+    /// closed on iPhone and iPad.
+    static var defaultStored: String {
+        #if os(macOS)
+        storing(Set(allCases))
+        #else
+        ""
+        #endif
     }
 }

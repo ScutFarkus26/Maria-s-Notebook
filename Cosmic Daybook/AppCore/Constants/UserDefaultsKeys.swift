@@ -230,6 +230,11 @@ nonisolated enum UserDefaultsKeys {
     // MARK: - Today
     static let todayDayPadExpanded = "Today.dayPadExpanded"
     static let todayDoneTodayExpanded = "Today.doneTodayExpanded"
+    /// Which Also today lines are open: "whosNext,todosAndRest" (`TodayAlsoToday`).
+    static let todayAlsoTodayOpen = "Today.alsoTodayOpen"
+    /// Per-date key for Teaching / Wrap-up picked by hand: "Today.wrapUpChoice.<yyyy-MM-dd>"
+    /// (`TodayWrapUp`); this device only, for that day.
+    static let todayWrapUpChoicePrefix = "Today.wrapUpChoice."
     /// Dynamic per-date keys for dismissable Today cards: "Today.dayCardDismissed.<yyyy-MM-dd>.<cardName>"
     static let todayDayCardDismissedPrefix = "Today.dayCardDismissed."
 
