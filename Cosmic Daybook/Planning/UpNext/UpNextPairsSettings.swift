@@ -24,7 +24,8 @@ struct UpNextPairsSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Keep together or apart").font(.subheadline.weight(.semibold))
-            Text("Up next reads these when it forms groups. Two kept apart are never in one group; "
+            Text("Up next reads these when it forms groups. Two kept apart are never in one small group "
+                + "(whole-class lessons and Biology, Geography and History take everyone); "
                 + "two kept together go in the same group when a lesson is split.")
                 .font(.caption2).foregroundStyle(.secondary)
             ForEach(pairs) { pair in

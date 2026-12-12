@@ -1,5 +1,5 @@
 // AlbumsSettingsView.swift
-// Settings › Intelligence › Albums (plan "Lessons view A + Albums fold"):
+// Settings › Connections › Albums (plan "Lessons view A + Albums fold"):
 // the album folders, moved here from the Albums section's Library Options
 // menu when that section folded into Lessons. Choose a folder, take one
 // away, keep every album in iCloud so the iPad has them, and read the

@@ -166,7 +166,7 @@ extension BackupService {
         guard !albumIDs.isEmpty, !AlbumLibrary.hasResolvableFolderBookmark() else { return nil }
         let noun = albumIDs.count == 1 ? "album" : "albums"
         return "This backup includes bookmarks, notes, highlights, or drawings for "
-            + "\(albumIDs.count) \(noun). In Settings › Albums, add your album folder to reattach them."
+            + "\(albumIDs.count) \(noun). In Settings › Connections › Albums, add your album folder to reattach them."
     }
 
     // MARK: - Denormalized Fields

@@ -106,7 +106,7 @@ struct AlbumPagePanel: View {
             case .needsFolder:
                 unavailable(
                     "No Albums Here Yet",
-                    "Choose your albums folder in Settings › Albums to see this page here."
+                    "Choose your albums folder in Settings › Connections › Albums to see this page here."
                 )
             case .ready, .failed:
                 unavailable(

@@ -91,7 +91,7 @@ nonisolated extension UpNextPlanner {
                 member.child != lead && (missing.contains(member.child) || !outTomorrow.contains(member.child))
             }
             guard let chosen = decide(
-                lessonID: choice.lessonID, members: keepingApart([choice] + joiners), missing: missing,
+                lessonID: choice.lessonID, members: keepingApart([choice] + joiners, missing: missing), missing: missing,
                 at: index, day: &day
             ) else { continue }
             for group in evenGroups(chosen) {
@@ -258,15 +258,16 @@ nonisolated extension UpNextPlanner {
 
     /// One group (not split, not a big group): a child kept apart from
     /// someone already in it waits for this lesson another day. In order, so
-    /// the lead and the longest-waiting stay.
-    func keepingApart(_ members: [Candidate]) -> [Candidate] {
+    /// the lead and the longest-waiting stay. A child absent today clashes
+    /// with nobody (`decide` settles her), so she can't cost another the lesson.
+    func keepingApart(_ members: [Candidate], missing: Set<String> = []) -> [Candidate] {
         let apart = input.pairs.filter { $0.kind == .apart }
         guard !apart.isEmpty, let first = members.first, !first.subject.isBigGroup, !isWholeClass(first.lessonID),
               members.count <= max(1, input.settings.largestGroup) else { return members }
         var kept: [Candidate] = []
         for member in members {
-            let clash = kept.contains { other in
-                apart.contains { $0.key == UpNextPair(.apart, member.child, other.child).key }
+            let clash = !missing.contains(member.child) && kept.contains { other in
+                !missing.contains(other.child) && apart.contains { $0.key == UpNextPair(.apart, member.child, other.child).key }
             }
             if !clash { kept.append(member) }
         }

@@ -371,7 +371,8 @@ extension MCPNotebookTools {
             name: "keep_together",
             title: "Keep Children Together or Apart",
             description: "Danny's keep together / keep apart pairs, read by Up next when it forms groups: two "
-                + "kept apart are never in one group, two kept together go in the same group when a lesson is "
+                + "kept apart are never in one small group (whole-class lessons and Biology, Geography and "
+                + "History take everyone), two kept together go in the same group when a lesson is "
                 + "split. Give two students and how (together, apart, or clear to remove the pair). With no "
                 + "students, lists the pairs and the changes Danny made by hand to Up next's groups lately.",
             inputSchema: [
@@ -418,7 +419,9 @@ extension MCPNotebookTools {
         guard students.count == 2, let one = students[0].id, let other = students[1].id, one != other else {
             throw MCPToolError("Give exactly two different children.")
         }
-        let how = arguments["how"]?.stringValue ?? "apart"
+        guard let how = arguments["how"]?.stringValue else {
+            throw MCPToolError("Say how: together, apart or clear.")
+        }
         let pair = UpNextPair(how == "together" ? .together : .apart, one.uuidString, other.uuidString)
         guard ["together", "apart", "clear"].contains(how) else {
             throw MCPToolError("how is together, apart or clear.")
@@ -431,7 +434,7 @@ extension MCPNotebookTools {
         switch how {
         case "clear": return "\(both) are no longer kept together or apart."
         case "together": return "\(both) are kept together: in the same group when a lesson is split."
-        default: return "\(both) are kept apart: never in one group."
+        default: return "\(both) are kept apart: never in one small group."
         }
     }
 }

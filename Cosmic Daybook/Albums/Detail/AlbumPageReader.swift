@@ -181,7 +181,7 @@ struct AlbumPageReader<Leading: View>: View {
                 ProgressView("Opening the albums…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .needsFolder:
-                unavailable("No Albums Here Yet", "Choose your albums folder in Settings › Albums to read this page.")
+                unavailable("No Albums Here Yet", "Choose your albums folder in Settings › Connections › Albums to read this page.")
             case .ready, .failed:
                 unavailable(
                     "Album Not Found",
