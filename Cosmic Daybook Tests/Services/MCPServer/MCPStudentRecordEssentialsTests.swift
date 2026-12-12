@@ -61,9 +61,10 @@ struct MCPStudentRecordEssentialsTests {
     func upNextSection() async throws {
         let (record, context) = try makeTools()
         let dina = CoreDataTestHelpers.seedStudent(
-            in: context, firstName: "Dina", lastName: "Older", level: .adolescent
+            in: context, firstName: "Dina", lastName: "Older", level: .lower
         )
-        CoreDataTestHelpers.seedStudent(in: context, firstName: "Ezra", lastName: "Bloom", level: .adolescent)
+        // Lower elementary: outside the line (adolescents joined it 2026-12-11).
+        CoreDataTestHelpers.seedStudent(in: context, firstName: "Ezra", lastName: "Bloom", level: .lower)
         let lesson = CoreDataTestHelpers.seedLesson(
             in: context, name: "Golden Beads", area: "Math", sequence: "Decimal"
         )

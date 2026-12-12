@@ -302,7 +302,9 @@ nonisolated struct UpNextPlanner {
 
         let inOrder = mode(members[0].subject) == .inOrder
         if !gone.isEmpty {
-            let key = UpNextEngine.groupKey(lessonID: lessonID, children: members.map(\.child))
+            // Keyed by who is away, so a group that changes shape day to day
+            // still counts its waits together.
+            let key = UpNextEngine.groupKey(lessonID: lessonID, children: gone.map(\.child))
             let bigShare = members.count >= 2 && gone.count * 2 >= members.count
             if bigShare, (postponed[key] ?? []).filter({ $0 < date }).count < input.settings.postpones {
                 if !(postponed[key] ?? []).contains(date) { postponed[key, default: []].append(date) }

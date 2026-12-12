@@ -60,7 +60,7 @@ struct StudentUpNextTests {
     }
 
     /// Three upper elementary children who had Fractions 1, so the line picks
-    /// Fractions 2 on Monday 2026-11-30; an adolescent outside the line.
+    /// Fractions 2 on Monday 2026-11-30; a child outside the line.
     private func seed() throws -> Fixture {
         let context = try CoreDataTestHelpers.makeContext()
         let fractions = (1...3).map { number in
@@ -74,8 +74,9 @@ struct StudentUpNextTests {
         let children = ["Ava", "Bea", "Cai"].map {
             CoreDataTestHelpers.seedStudent(in: context, firstName: $0, lastName: "Upper", level: .upper)
         }
+        // Lower elementary: outside the line (adolescents joined it 2026-12-11).
         let adolescent = CoreDataTestHelpers.seedStudent(
-            in: context, firstName: "Dina", lastName: "Older", level: .adolescent
+            in: context, firstName: "Dina", lastName: "Older", level: .lower
         )
         _ = PresentationFactory.makePresented(
             lesson: fractions[0], students: children + [adolescent],

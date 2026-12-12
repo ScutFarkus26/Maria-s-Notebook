@@ -45,6 +45,29 @@ struct UpNextChildFirstTests {
         #expect(children(result.today.picks.first) == ["Ava", "Bea", "Cai"])
     }
 
+    @Test("Five ready for one lesson stay one group rather than three in another")
+    func readyFiveStayWhole() {
+        let names = ["Ava", "Bea", "Cai", "Dov", "Eli"]
+        var fixture = UpNextFixture(children: names)
+        fixture.settings.modes[.language] = .whenReady
+        fixture.strand("Math", "Fractions", count: 3)
+        fixture.strand("Language", "Writing", count: 3)
+        for child in names { fixture.ready(child, "Writing-2") }
+        for child in ["Ava", "Bea", "Cai"] {
+            fixture.current(child, .math, "Fractions")
+            fixture.give(child, "Fractions-1", on: -5)
+            fixture.give(child, "Writing-1", on: -6)
+        }
+        fixture.give("Dov", "Writing-1", on: -1)
+        fixture.give("Eli", "Writing-1", on: -1)
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        let first = result.today.picks.first { !$0.isSecond }
+        #expect(first?.lessonID == "Writing-2")
+        #expect(children(first) == Set(names))
+    }
+
     @Test("Six on one lesson make two groups of three; seven make four and three")
     func evenGroups() {
         for (count, sizes) in [(6, [3, 3]), (7, [4, 3]), (10, [5, 5])] {

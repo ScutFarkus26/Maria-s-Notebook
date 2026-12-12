@@ -147,7 +147,8 @@ nonisolated extension UpNextPlanner {
     static func groupScore(_ size: Int) -> Int {
         switch size {
         case 1: 0
-        case 2, 5: 2
+        case 2: 2
+        // Three, four, or five ready together (Danny, 2026-12-11: keep a ready five whole).
         default: 3
         }
     }

@@ -185,6 +185,20 @@ extension MCPNotebookTools {
     ) throws -> String {
         let ledger = UpNextLedger.synced.withRecords(in: modelContext)
         var done: [String] = []
+        let list = runningList(in: modelContext)
+        let tokens = list.rows.map(\.token)
+        let pinnedBefore = ledger.pins
+        var pinned: [UpNextToken] = []
+        for (key, isOn) in [("pin", true), ("unpin", false)] {
+            for reference in stringArrayArgument(arguments, key) {
+                let token = try row(reference, in: tokens, list: list, context: modelContext)
+                ledger.setPinned(isOn, token)
+                if isOn && !pinnedBefore.contains(token) { pinned.append(token) }
+                done.append("\(isOn ? "Pinned" : "Unpinned") \(name(of: token, in: list))")
+            }
+        }
+        try confirmPins(pinned, ledger: ledger, arguments: arguments, in: modelContext)
+        // Lengths after the pins' check, so a refused pin leaves them as they were.
         for entry in arguments["lengths"]?.arrayValue ?? [] {
             guard let object = entry.objectValue, let reference = object["lesson"]?.stringValue,
                   let minutes = object["minutes"]?.intValue else { continue }
@@ -194,18 +208,6 @@ extension MCPNotebookTools {
             done.append(minutes > 0 ? "\(lesson.name) takes \(UpNextLedger.clampLength(minutes)) minutes"
                 : "\(lesson.name) takes the usual time")
         }
-        let list = runningList(in: modelContext)
-        let tokens = list.rows.map(\.token)
-        var pinned: [UpNextToken] = []
-        for (key, isOn) in [("pin", true), ("unpin", false)] {
-            for reference in stringArrayArgument(arguments, key) {
-                let token = try row(reference, in: tokens, list: list, context: modelContext)
-                ledger.setPinned(isOn, token)
-                if isOn { pinned.append(token) }
-                done.append("\(isOn ? "Pinned" : "Unpinned") \(name(of: token, in: list))")
-            }
-        }
-        try confirmPins(pinned, arguments: arguments, in: modelContext)
         let order = stringArrayArgument(arguments, "order")
         if !order.isEmpty {
             let requested = try order.map { try row($0, in: tokens, list: list, context: modelContext) }
@@ -221,12 +223,16 @@ extension MCPNotebookTools {
     /// Danny's yes: without `confirm`, nothing is saved and the question
     /// goes back for Claude to ask him.
     private static func confirmPins(
-        _ pinned: [UpNextToken], arguments: [String: JSONValue], in modelContext: NSManagedObjectContext
+        _ pinned: [UpNextToken], ledger: UpNextLedger, arguments: [String: JSONValue],
+        in modelContext: NSManagedObjectContext
     ) throws {
         guard !pinned.isEmpty, arguments["confirm"]?.boolValue != true else { return }
         let after = runningList(in: modelContext)
         let questions = pinned.compactMap { UpNextHalfDayCheck.question(for: $0, in: after) }
         guard !questions.isEmpty else { return }
+        // The pins went to synced storage too: take them back through the
+        // ledger, not just the context.
+        for token in pinned { ledger.setPinned(false, token) }
         modelContext.rollback()
         throw MCPToolError(
             questions.joined(separator: " ") + " Nothing was changed. Ask Danny; if he says yes, "

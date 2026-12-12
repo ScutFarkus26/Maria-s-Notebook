@@ -233,7 +233,15 @@ extension MCPNotebookTools {
         request.predicate = NSPredicate(
             format: "scheduledFor >= %@ AND scheduledFor < %@", day as NSDate, next as NSDate
         )
-        let plans = try modelContext.fetch(request).filter { !$0.isPresented && $0.lessonID != lesson.id?.uuidString }
+        // Danny's own plans only, as the Plan a Lesson sheet counts them:
+        // today's lessons Up next wrote itself don't ask.
+        let today = AppCalendar.shared.startOfDay(for: Date())
+        let written = AppCalendar.shared.startOfDay(for: day) == today
+            ? UpNextLedger.synced.withRecords(in: modelContext).written(on: today) ?? [] : []
+        let plans = try modelContext.fetch(request).filter { plan in
+            !plan.isPresented && plan.lessonID != lesson.id?.uuidString
+                && !written.contains(plan.id?.uuidString ?? "")
+        }
         let thatDay = plans.map { plan in
             (lessonName: plan.lesson?.name ?? "another lesson", children: Set(AwayDay.keys(plan.resolvedStudentIDs)))
         }

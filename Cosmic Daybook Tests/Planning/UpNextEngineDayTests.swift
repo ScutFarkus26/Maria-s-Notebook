@@ -18,7 +18,7 @@ struct UpNextEngineDayTests {
         fixture.input.absent[UpNextFixture.day(0)] = ["Bea"]
 
         let moved = UpNextEngine.plan(fixture.input)
-        let key = UpNextEngine.groupKey(lessonID: "Fractions-1", children: ["Ava", "Bea"])
+        let key = UpNextEngine.groupKey(lessonID: "Fractions-1", children: ["Bea"])
         #expect(moved.today.postponed == [key])
         #expect(moved.today.picks.isEmpty)
 

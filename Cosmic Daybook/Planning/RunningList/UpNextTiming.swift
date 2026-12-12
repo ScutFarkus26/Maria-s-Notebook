@@ -355,13 +355,18 @@ nonisolated enum UpNextTiming {
         dayIndex: Int, from: Int, until: Int, why: UpNextTimedItem.Why, into results: inout [UpNextTimedItem]
     ) -> Int {
         var cursor = from
+        // The lesson waiting for the gap starts at `until`: one moved up
+        // mustn't give its children a second lesson in that half.
+        let waitingChildren = list[waiting[position]].children
         while cursor < until {
             var best: (place: Int, start: Int)?
             for place in waiting.indices.dropFirst(position + 1) {
                 let item = list[waiting[place]]
                 guard !item.isPinned, offDay(item, day: day) == nil,
                       let (start, _) = fit(item, day: day, from: cursor), start + item.length <= until,
-                      doubled(item, start: start, dayIndex: dayIndex, list: list, results: results).isEmpty
+                      doubled(item, start: start, dayIndex: dayIndex, list: list, results: results).isEmpty,
+                      item.children.isDisjoint(with: waitingChildren)
+                          || ScheduleDayHalf(minute: start) != ScheduleDayHalf(minute: until)
                 else { continue }
                 if start < (best?.start ?? .max) { best = (place, start) }
                 if start == cursor { break }
