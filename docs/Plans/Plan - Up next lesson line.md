@@ -24,7 +24,7 @@ Nothing is removed during the trial (Danny, 2026-11-28: "give me a week or two b
 - **Pick lessons, not children**: choose the day's lessons that cover the most children due in that subject, so groups hold.
 - Groups up to 5; more ready -> split across days; per-lesson **Big group OK** (early Geography/Biology) -> everyone ready together. Danny's groups are social: keep a group together across a strand; only SUGGEST splits/regroupings/time changes as a line on the card, never regroup by itself.
 - Lone child with others 1-2 school days behind on that lesson -> hold her, max 2 school days.
-- Daily limit (setting, default 6), counting Danny's adolescent lessons that day; longest wait first; rest roll to tomorrow, first in line.
+- ~~Daily limit (setting, default 6), counting Danny's adolescent lessons that day~~ Removed 2026-12-11 (Danny: "remove the limit. time should be the only limit."): the day holds what fits between its start and clean-up on the running list; the morning write adds only those, longest wait first, and the rest come up the next school day.
 - Times: morning/afternoon half (DayHalfPlanner), avoiding co-teacher blocks (Schedules) and never one child twice in a half.
 - **Targets**: a lesson with a target date ("aim for") goes first that day, counts toward the children's subject; the rest of the week re-plans around it. During the trial any future-dated planned presentation counts as a target, so dragging still works.
 - Only TODAY's picks are written to the calendar, as ordinary planned presentations (`PresentationPlanner`), so the record, Assistant and 3:45 check keep working. The rest of the week is a computed preview, never stored.

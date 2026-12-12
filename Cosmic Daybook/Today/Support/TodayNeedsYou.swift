@@ -76,10 +76,10 @@ enum TodayNeedsYou {
                 button: "Answer", action: .sweep
             ))
         }
-        let limit = input.dayCheckLines.filter(UpNextDayCheck.isLimitLine)
-        let clashes = input.dayCheckLines.filter { !UpNextDayCheck.isLimitLine($0) }
-        for line in limit {
-            rows.append(Row(id: "limit", title: line, button: "Trim", action: .weekGrid))
+        let time = input.dayCheckLines.filter(UpNextDayCheck.isTimeLine)
+        let clashes = input.dayCheckLines.filter { !UpNextDayCheck.isTimeLine($0) }
+        for line in time {
+            rows.append(Row(id: "time", title: line, button: "Trim", action: .weekGrid))
         }
         if !clashes.isEmpty {
             rows.append(Row(

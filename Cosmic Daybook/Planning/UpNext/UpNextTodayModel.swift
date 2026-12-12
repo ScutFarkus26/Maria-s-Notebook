@@ -55,6 +55,9 @@ final class UpNextTodayModel {
     /// children, lessons that clash with Schedules. Set only by
     /// `updateDayCheck` (UpNextDayCheck.swift), from Today's reload.
     var dayCheckLines: [String] = []
+    /// Lessons on today's calendar that the running list pushes past clean-up
+    /// (`countNotFitting`), for the day check.
+    var notFittingToday = 0
     /// Children Danny marked Not today, to undo.
     private(set) var notTodayChildren: [UpNextChild] = []
     /// Whether there is anything to show (a school day with an upper
@@ -139,10 +142,14 @@ final class UpNextTodayModel {
         waitingOnMac = !writesPicks && ledger.written(on: loaded.input.today) == nil ? Self.waitingOnMacLine : nil
         if !writesPicks { loaded.input.todayWritten = true }
         var result = UpNextEngine.plan(loaded.input)
-        if writer.needsWrite(loaded), writer.writeToday(result, loaded: loaded) != nil {
-            loaded = loader.load(today: now)
-            result = UpNextEngine.plan(loaded.input)
+        if writer.needsWrite(loaded) {
+            let fitting = fittingToday(result, loaded: loaded, context: context, now: now)
+            if writer.writeToday(result, loaded: loaded, fits: { fitting.contains(Self.token($0)) }) != nil {
+                loaded = loader.load(today: now)
+                result = UpNextEngine.plan(loaded.input)
+            }
         }
+        notFittingToday = countNotFitting(result, loaded: loaded, context: context, now: now)
         self.loaded = loaded
         self.result = result
         names = Dictionary(loaded.input.children.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
@@ -160,9 +167,8 @@ final class UpNextTodayModel {
         )
         let covered = Set(result.today.picks.flatMap(\.children)).count
         let lessons = result.today.picks.count + (input.otherLessons[input.today] ?? 0)
-        let atLimit = lessons >= input.settings.dailyLimit ? " (your limit)" : ""
         summary = "\(covered) of \(input.children.count) children have a lesson · "
-            + "\(UpNextWords.count(lessons, "lesson"))\(atLimit)"
+            + UpNextWords.count(lessons, "lesson")
         noStrandLines = UpNextSubject.allCases.compactMap { subject in
             guard let children = result.noStrand[subject], !children.isEmpty else { return nil }
             return "\(subject.title) has no strand for \(UpNextWords.count(children.count, "child", "children")). "

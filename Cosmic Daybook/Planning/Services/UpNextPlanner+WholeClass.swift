@@ -7,7 +7,7 @@
 //  as one card for every child who hasn't had it, whatever her own strand in
 //  the subject, before any other lesson that day (`UpNextPlanner.Rank`, so
 //  another lesson doesn't take the subject from some of its children first).
-//  The card counts once toward the day's limit and fills the
+//  The card is one lesson on the day and fills the
 //  subject for its children (`record`), but takes no child's day, so she can
 //  still have a lesson in another subject. A child who is away is left off
 //  and has it another day; a child resting in the subject, off today's line

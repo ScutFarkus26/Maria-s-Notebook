@@ -49,7 +49,6 @@ struct UpNextEngineTests {
     @Test("Lessons, not children: the lesson covering the most children goes first")
     func lessonsNotChildren() {
         var fixture = UpNextFixture(children: ["Ava", "Bea", "Cai", "Dov"])
-        fixture.settings.dailyLimit = 1
         fixture.strand("Math", "Fractions", count: 3)
         fixture.strand("Geometry", "Lines", count: 3)
         for child in ["Ava", "Bea", "Cai"] { fixture.current(child, .math, "Fractions") }
@@ -57,16 +56,15 @@ struct UpNextEngineTests {
 
         let result = UpNextEngine.plan(fixture.input)
 
-        #expect(result.today.picks.count == 1)
-        #expect(result.today.picks.first?.lessonID == "Fractions-1")
+        // No count limit: Dov has his lesson too, after the bigger group.
+        #expect(result.today.picks.map(\.lessonID) == ["Fractions-1", "Lines-1"])
         #expect(result.today.picks.first?.children == ["Ava", "Bea", "Cai"])
-        #expect(result.today.firstInLineNext == ["Dov"])
+        #expect(result.today.firstInLineNext.isEmpty)
     }
 
     @Test("A child who waited yesterday goes before a bigger group the next day")
     func waitersGoFirst() {
         var fixture = UpNextFixture(children: ["Ava", "Bea", "Cai", "Dov"])
-        fixture.settings.dailyLimit = 1
         fixture.strand("Math", "Fractions", count: 3)
         fixture.strand("Geometry", "Lines", count: 3)
         for child in ["Ava", "Bea", "Cai"] { fixture.current(child, .math, "Fractions") }
@@ -146,10 +144,10 @@ struct UpNextEngineTests {
         #expect(pick?.notes.first?.contains("Cai is one step behind in Angles") == true)
     }
 
-    // MARK: - The limit
+    // MARK: - No count limit
 
-    @Test("The limit counts Danny's other lessons that day")
-    func dailyLimit() {
+    @Test("No count limit: every due child gets a lesson, whatever Danny's other lessons that day")
+    func noCountLimit() {
         let names = ["Ava", "Bea", "Cai", "Dov", "Eli", "Fay", "Gil", "Hal"]
         var fixture = UpNextFixture(children: names)
         for (offset, child) in names.enumerated() {
@@ -160,8 +158,8 @@ struct UpNextEngineTests {
 
         let result = UpNextEngine.plan(fixture.input)
 
-        #expect(result.today.picks.count == 4)
-        #expect(result.today.firstInLineNext.count == 4)
+        #expect(result.today.picks.count == 8)
+        #expect(result.today.firstInLineNext.isEmpty)
     }
 
     // MARK: - Targets

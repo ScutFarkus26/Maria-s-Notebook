@@ -22,7 +22,6 @@ struct UpNextModesTests {
     func wholeClassNotCounted() {
         var fixture = UpNextFixture(children: ["Ava", "Bea"])
         fixture.settings.modes[.biology] = .wholeClass
-        fixture.settings.dailyLimit = 1
         fixture.strand("Biology", "Plants", count: 3)
         fixture.strand("Math", "Fractions", count: 3)
         fixture.current("Ava", .math, "Fractions")

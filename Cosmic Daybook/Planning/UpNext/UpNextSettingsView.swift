@@ -14,7 +14,6 @@ import CoreData
 import SwiftUI
 
 struct UpNextSettingsView: View {
-    @SyncedAppStorage(UpNextSettingsStore.dailyLimitKey) private var dailyLimit = UpNextSettings.standard.dailyLimit
     @SyncedAppStorage(UpNextSettingsStore.largestGroupKey)
     private var largestGroup = UpNextSettings.standard.largestGroup
     @SyncedAppStorage(UpNextSettingsStore.waitForGroupKey)
@@ -30,8 +29,8 @@ struct UpNextSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Stepper("Lessons a day: \(dailyLimit)", value: $dailyLimit, in: 1...12)
-            Text("Counts your adolescent lessons that day too.").font(.caption2).foregroundStyle(.secondary)
+            Text("Up next fills each day until clean-up; whatever doesn't fit comes first the next school day.")
+                .font(.caption2).foregroundStyle(.secondary)
             Stepper("Largest group: \(largestGroup)", value: $largestGroup, in: 1...12)
             Stepper(
                 "Wait for a group: \(UpNextWords.count(waitForGroup, "school day"))",

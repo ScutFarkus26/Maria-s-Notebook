@@ -206,16 +206,27 @@ extension UpNextRunningListBuilder {
         calendar: Calendar = AppCalendar.shared
     ) -> UpNextRunningList {
         guard let result = model.result, let loaded = model.loaded else { return .empty }
-        let ledger = model.ledger.withRecords(in: context)
+        return build(reading: (result, loaded), ledger: model.ledger, context: context, now: now, calendar: calendar)
+    }
+
+    /// The same from a reading the model hasn't taken yet: the morning write
+    /// asks it which of today's picks fit before clean-up.
+    @MainActor
+    static func build(
+        reading: (result: UpNextResult, loaded: UpNextLoader.Loaded), ledger: UpNextLedger,
+        context: NSManagedObjectContext, now: Date, calendar: Calendar
+    ) -> UpNextRunningList {
+        let (result, loaded) = reading
+        let ledger = ledger.withRecords(in: context)
         let names = Dictionary(
-            model.names.map { ($0.key.uppercased(), $0.value) }, uniquingKeysWith: { first, _ in first }
+            loaded.input.children.map { ($0.id.uppercased(), $0.name) }, uniquingKeysWith: { first, _ in first }
         )
         let picks = (result.today.picks + result.preview.flatMap(\.picks)).map { pick in
             let plan = pick.planID.flatMap { loaded.plansByID[$0] ?? loaded.plansByID[$0.uppercased()] }
                 .flatMap { context.existing(CDLessonAssignment.self, $0) }
             return Pick(
                 lessonID: pick.lessonID,
-                lessonName: model.lessonNames[pick.lessonID] ?? "A lesson",
+                lessonName: loaded.input.lessons[pick.lessonID]?.name ?? "A lesson",
                 children: pick.children,
                 childNames: pick.children.map { names[$0.uppercased()] ?? "A child" }.joined(separator: ", "),
                 planID: pick.planID,

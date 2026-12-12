@@ -19,11 +19,14 @@
 //     moves a day, at most `postpones` times; a group is at most
 //     `largestGroup`. A strand switched to Whole class for now gives its
 //     next lesson as one card to every child who hasn't had it, picked
-//     before any other lesson: it counts once toward the limit and fills
-//     the subject for them, takes no child's day, and a child who is away
-//     has it another day.
-//  4. Until the day holds `dailyLimit` lessons, counting Danny's other lessons
-//     that day. Whoever is left is first in line the next school day.
+//     before any other lesson: it is one lesson on the day and fills the
+//     subject for them, takes no child's day, and a child who is away has it
+//     another day.
+//  4. Until no due child is left (each child has one lesson a day). There is
+//     no count limit (Danny, 2026-12-11: "time should be the only limit"):
+//     the running list's timing decides what fits before clean-up, the
+//     morning write adds only those (`UpNextTodayModel+Time`), and the rest
+//     come up again the next school day.
 //  Each day's picks then count as given for the days after it, so the
 //  preview follows on from today. Nothing here writes; it is all values.
 //
@@ -185,7 +188,7 @@ nonisolated struct UpNextPlanner {
     func mode(_ subject: UpNextSubject) -> UpNextMode { input.settings.mode(subject) }
 
     /// Whether a pick in the subject takes a place in the day: everything but
-    /// "Whole class", which neither counts toward the limit nor takes her day.
+    /// "Whole class", which takes no child's day.
     func countsTowardDay(_ subject: UpNextSubject) -> Bool { mode(subject) != .wholeClass }
 
     /// The subject a lesson marked ready counts as: its area's, or
@@ -261,12 +264,11 @@ nonisolated struct UpNextPlanner {
         // Absent children count as missing from their group; Not today only
         // takes her out of today's line (candidateGroups).
         let missing = input.absent[date] ?? []
-        var used = day.picks.filter { countsTowardDay($0.subject) }.count + (input.otherLessons[date] ?? 0)
         if isToday, input.todayWritten { return day }
         var settled = Set(day.picks.map(\.lessonID))
         let previousDay = index > 0 ? days[index - 1] : .distantPast
 
-        while used < input.settings.dailyLimit {
+        while true {
             let groups = candidateGroups(at: index, busy: busy, settled: settled)
             let ranked = groups.map { group in
                 (lessonID: group.key, members: group.value, rank: rank(group.value, previousDay: previousDay))
@@ -286,7 +288,6 @@ nonisolated struct UpNextPlanner {
             day.picks.append(pick)
             // A whole-class card fills the subject (`record`), not her day.
             if !pick.isWholeClass { busy.formUnion(pick.children) }
-            used += 1
             record(children: pick.children, lessonID: lessonID, subject: pick.subject, on: date)
         }
 

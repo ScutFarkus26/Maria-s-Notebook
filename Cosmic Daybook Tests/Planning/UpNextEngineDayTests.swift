@@ -58,10 +58,9 @@ struct UpNextEngineDayTests {
 
     // MARK: - After the morning
 
-    @Test("A lesson given today keeps her slot: nothing else is added for her and the limit counts it")
+    @Test("A lesson given today keeps her slot: nothing else is added for her")
     func givenToday() {
         var fixture = UpNextFixture(children: ["Ava", "Bea"])
-        fixture.settings.dailyLimit = 1
         fixture.strand("Math", "Fractions", count: 3)
         fixture.strand("Geometry", "Lines", count: 3)
         fixture.current("Ava", .math, "Fractions")
@@ -71,9 +70,10 @@ struct UpNextEngineDayTests {
 
         let result = UpNextEngine.plan(fixture.input)
 
-        #expect(result.today.picks.count == 1)
-        #expect(result.today.picks.first?.isGiven == true)
-        #expect(result.today.picks.first?.children == ["Ava"])
+        let hers = result.today.picks.filter { $0.children.contains("Ava") }
+        #expect(hers.count == 1)
+        #expect(hers.first?.isGiven == true)
+        #expect(hers.first?.children == ["Ava"])
         #expect(result.grid["Ava"]?[.math] == .given(UpNextFixture.day(0)))
     }
 
@@ -95,7 +95,6 @@ struct UpNextEngineDayTests {
     @Test("Not ready today takes her off the lesson; marked before, she is first in line for it")
     func notReady() {
         var fixture = UpNextFixture(children: ["Ava", "Bea", "Cai", "Dov"])
-        fixture.settings.dailyLimit = 1
         fixture.strand("Math", "Fractions", count: 3)
         fixture.strand("Geometry", "Lines", count: 3)
         fixture.current("Ava", .math, "Fractions")

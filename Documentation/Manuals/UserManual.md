@@ -127,7 +127,7 @@ On the Mac, a quick row of student indicators sits at the top showing who's pres
 
 ### Needs You
 
-One card with everything that's waiting on you, one row each with a count and a button that takes you to the fix: lessons not answered yet (**Answer**), a day over its lesson limit (**Trim**), clashes (**Fix**), children with no strand in a subject (**Pick**), picks not on the calendar (**Week grid**), Up next's questions about a child, and anyone you set to **Not today** (put her back from here). The card hides when nothing needs you. **Week Grid…**, **Plan a Lesson…** and **Mark Ready…** are in the **+** menu (on the Mac, the **Up Next** toolbar menu).
+One card with everything that's waiting on you, one row each with a count and a button that takes you to the fix: lessons not answered yet (**Answer**), lessons on today's calendar that don't fit before clean-up (**Trim**), clashes (**Fix**), children with no strand in a subject (**Pick**), picks not on the calendar (**Week grid**), Up next's questions about a child, and anyone you set to **Not today** (put her back from here). The card hides when nothing needs you. **Week Grid…**, **Plan a Lesson…** and **Mark Ready…** are in the **+** menu (on the Mac, the **Up Next** toolbar menu).
 
 ### Morning and Afternoon
 

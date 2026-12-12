@@ -96,7 +96,7 @@ nonisolated enum UpNextMode: String, Sendable, Codable, Hashable, CaseIterable {
     /// Each child's current strand, the next lesson in it (Math, Geometry).
     case inOrder
     /// Given to the class or big groups and just recorded: not planned per
-    /// child, not in the rotation, not counted toward the daily limit
+    /// child, not in the rotation, taking no child's day
     /// (Biology, Geography and the History that fills them).
     case wholeClass
     /// No fixed order: a lesson joins her rotation once it is marked ready
@@ -115,7 +115,7 @@ nonisolated enum UpNextMode: String, Sendable, Codable, Hashable, CaseIterable {
     var explanation: String {
         switch self {
         case .inOrder: "Each child follows her strand; Up next gives the next lesson in it."
-        case .wholeClass: "Given to the class or big groups. Up next doesn't plan it, and it doesn't count toward the limit."
+        case .wholeClass: "Given to the class or big groups. Up next doesn't plan it."
         case .whenReady: "Mark a lesson ready for a child; it then takes its turn with her other subjects."
         }
     }
@@ -131,8 +131,6 @@ nonisolated enum UpNextMode: String, Sendable, Codable, Hashable, CaseIterable {
 
 /// The settings Danny can change (Settings › Up next).
 nonisolated struct UpNextSettings: Sendable, Equatable, Codable {
-    /// Lessons a day, counting his adolescent lessons that day.
-    var dailyLimit = 6
     /// The largest group, unless the lesson is marked Big group OK.
     var largestGroup = 5
     /// How many school days a lone child is held for others to catch up.
@@ -233,7 +231,8 @@ nonisolated struct UpNextInput: Sendable {
     /// Today's picks are already on the calendar (the morning write ran): today
     /// is what the calendar holds, and nothing is added to it.
     var todayWritten = false
-    /// Lessons Danny has on the calendar outside the line (adolescents), by day.
+    /// Lessons Danny has on the calendar outside the line (adolescents), by
+    /// day: counted in Today's summary only.
     var otherLessons: [Date: Int] = [:]
     /// child → lessons marked ready for her: open plans of them with no date
     /// (the Inbox). Only "When ready" subjects read it.
@@ -287,7 +286,7 @@ nonisolated struct UpNextFlag: Sendable, Hashable, Identifiable {
 nonisolated struct UpNextDay: Sendable, Hashable {
     let day: Date
     var picks: [UpNextPick] = []
-    /// Children due today who were cut by the limit or the group size: first
+    /// Children due today who were cut by the group size or a hold: first
     /// in line on the next school day.
     var firstInLineNext: [String] = []
     /// Lone children held for a group to catch up: "child|lesson" keys.

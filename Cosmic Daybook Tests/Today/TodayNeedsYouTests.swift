@@ -26,16 +26,16 @@ struct TodayNeedsYouTests {
         #expect(row.action == .sweep)
     }
 
-    @Test("The over-limit line gets Trim; the clash lines fold into one counted row with Fix")
-    func limitAndClashesAreSeparate() {
+    @Test("The doesn't-fit line gets Trim; the clash lines fold into one counted row with Fix")
+    func timeAndClashesAreSeparate() {
         var input = TodayNeedsYou.Input()
         input.dayCheckLines = [
-            "10 lessons today, your limit is 6.",
+            "2 of today's lessons don't fit before clean-up.",
             "Maya S has two lessons in the morning: Fractions 2 and Style.",
             "Noa A is at Hebrew during Webbing."
         ]
         let rows = TodayNeedsYou.rows(input)
-        #expect(rows.map(\.id) == ["limit", "clashes"])
+        #expect(rows.map(\.id) == ["time", "clashes"])
         #expect(rows[0].button == "Trim")
         #expect(rows[0].action == .weekGrid)
         #expect(rows[1].title == "2 clashes")
@@ -43,14 +43,14 @@ struct TodayNeedsYouTests {
         #expect(rows[1].action == .weekGrid)
     }
 
-    @Test("The day check's own limit line is the one Needs you recognizes")
-    func limitLineMatchesTheDayCheck() {
-        let lines = UpNextDayCheck.lines(lessons: [], limit: 0, away: .empty, name: { $0 })
+    @Test("The day check's own doesn't-fit line is the one Needs you recognizes")
+    func timeLineMatchesTheDayCheck() {
+        let lines = UpNextDayCheck.lines(lessons: [], notFitting: 0, away: .empty, name: { $0 })
         #expect(lines.isEmpty)
         let lesson = UpNextDayCheck.Lesson(name: "Webbing", children: ["A"], start: nil, half: nil)
-        let over = UpNextDayCheck.lines(lessons: [lesson, lesson], limit: 1, away: .empty, name: { $0 })
-        #expect(over.first.map(UpNextDayCheck.isLimitLine) == true)
-        #expect(UpNextDayCheck.isLimitLine("Maya S has two lessons in the morning: A and B.") == false)
+        let over = UpNextDayCheck.lines(lessons: [lesson, lesson], notFitting: 1, away: .empty, name: { $0 })
+        #expect(over.first.map(UpNextDayCheck.isTimeLine) == true)
+        #expect(UpNextDayCheck.isTimeLine("Maya S has two lessons in the morning: A and B.") == false)
     }
 
     @Test("Children with no strand are counted once across subjects")

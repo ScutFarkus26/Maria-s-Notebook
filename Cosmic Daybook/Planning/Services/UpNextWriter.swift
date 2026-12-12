@@ -52,14 +52,20 @@ struct UpNextWriter {
 
     /// Writes today's new picks and marks the day written. Returns the plans
     /// it made or moved; nil when the save failed (nothing is marked then).
+    /// `fits` says which picks fit before clean-up (the running list's timing,
+    /// `UpNextTodayModel.fittingToday`): time is the day's only limit (Danny,
+    /// 2026-12-11), so a pick that doesn't fit isn't written, and it comes up
+    /// again on the next school day.
     @discardableResult
-    func writeToday(_ result: UpNextResult, loaded: UpNextLoader.Loaded) -> [String]? {
+    func writeToday(
+        _ result: UpNextResult, loaded: UpNextLoader.Loaded, fits: (UpNextPick) -> Bool = { _ in true }
+    ) -> [String]? {
         guard needsWrite(loaded) else { return [] }
         let today = loaded.input.today
         let returned = ledger.returnedPlans
         var written: [String] = []
         var touched: [CDLessonAssignment] = []
-        for pick in result.today.picks where pick.planID == nil && !pick.isGiven {
+        for pick in result.today.picks where pick.planID == nil && !pick.isGiven && fits(pick) {
             guard let lessonUUID = UUID(uuidString: pick.lessonID) else { continue }
             let students = pick.children.compactMap(UUID.init(uuidString:))
             guard students.count == pick.children.count, !students.isEmpty else { continue }

@@ -10,7 +10,8 @@
 import Foundation
 
 enum UpNextSettingsStore {
-    static let dailyLimitKey = UpNextLedger.keyPrefix + "dailyLimit"
+    // "UpNext.dailyLimit" is no longer read (time is the only limit since
+    // 2026-12-11); its synced value stays for older builds.
     static let largestGroupKey = UpNextLedger.keyPrefix + "largestGroup"
     static let waitForGroupKey = UpNextLedger.keyPrefix + "waitForGroupDays"
     static let postponesKey = UpNextLedger.keyPrefix + "postpones"
@@ -25,7 +26,6 @@ enum UpNextSettingsStore {
         }
         let standard = UpNextSettings.standard
         var settings = standard
-        settings.dailyLimit = value(dailyLimitKey, standard.dailyLimit, 1...12)
         settings.largestGroup = value(largestGroupKey, standard.largestGroup, 1...12)
         settings.waitForGroupDays = value(waitForGroupKey, standard.waitForGroupDays, 0...5)
         settings.postpones = value(postponesKey, standard.postpones, 0...3)

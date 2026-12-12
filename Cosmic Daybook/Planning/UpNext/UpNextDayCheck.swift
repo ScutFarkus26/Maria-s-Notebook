@@ -4,14 +4,15 @@
 //
 //  The day check on the Up next strip (plan "One lesson list on Today";
 //  Danny, 2026-12-02: "it should account for conflicts"). One notice when
-//  the day holds more lessons than the daily limit, and one per conflict:
+//  lessons on today's calendar don't fit before clean-up (time is the only
+//  limit since 2026-12-11), and one per conflict:
 //  a child in two lessons in the same half of the day, or a lesson at a time
 //  she is with a co-teacher or has gone home (Schedules, `AwayDay`). It names
 //  the child and what clashes, and moves nothing.
 //
-//  The limit only stops Up next from adding lessons; lessons Danny planned
-//  himself and lessons carried over from an earlier day always stay, so the
-//  count here is every lesson on Today's list.
+//  Up next only adds what fits; lessons Danny planned himself and lessons
+//  carried over from an earlier day always stay, so those are what can run
+//  past clean-up (`UpNextTodayModel.countNotFitting`).
 //
 //  Plain values in, plain lines out; `UpNextTodayModel.updateDayCheck` reads
 //  the store.
@@ -36,13 +37,16 @@ enum UpNextDayCheck {
         var isGiven = false
     }
 
-    /// The day check's lines, the limit first; empty when nothing is off.
+    /// The day check's lines, the time line first; empty when nothing is off.
+    /// `notFitting` counts today's lessons that don't fit before clean-up.
     static func lines(
-        lessons: [Lesson], limit: Int, away: AwayDay, name: (String) -> String
+        lessons: [Lesson], notFitting: Int, away: AwayDay, name: (String) -> String
     ) -> [String] {
         var lines: [String] = []
-        if limit > 0, lessons.count > limit {
-            lines.append("\(UpNextWords.count(lessons.count, "lesson")) today\(limitMarker)\(limit).")
+        if notFitting > 0 {
+            lines.append(notFitting == 1
+                ? "1 of today's lessons doesn't fit\(timeMarker)"
+                : "\(notFitting) of today's lessons don't fit\(timeMarker)")
         }
         // An absent child is not given anything today, so she clashes with nothing.
         let absent = Set(away.blocks.filter { $0.reason == .absent }.flatMap(\.studentIDs))
@@ -56,12 +60,12 @@ enum UpNextDayCheck {
         return lines
     }
 
-    /// What sets the limit line apart from the clash lines (`isLimitLine`).
-    private static let limitMarker = ", your limit is "
+    /// What sets the time line apart from the clash lines (`isTimeLine`).
+    private static let timeMarker = " before clean-up."
 
-    /// Whether `line` is the over-the-limit line rather than a clash (Today's
+    /// Whether `line` is the doesn't-fit line rather than a clash (Today's
     /// Needs you card gives them different buttons).
-    static func isLimitLine(_ line: String) -> Bool { line.contains(limitMarker) }
+    static func isTimeLine(_ line: String) -> Bool { line.hasSuffix(timeMarker) }
 
     /// "Maya S has two lessons in the morning: Fractions 2 and Style."
     private static func doubleBooked(_ lessons: [Lesson], name: (String) -> String) -> [String] {
@@ -147,7 +151,7 @@ extension UpNextTodayModel {
             )
         }
         let lines = UpNextDayCheck.lines(
-            lessons: checked, limit: loaded.input.settings.dailyLimit, away: loaded.awayToday,
+            lessons: checked, notFitting: notFittingToday, away: loaded.awayToday,
             name: { id in name(id) ?? names[id] ?? names[id.lowercased()] ?? "A child" }
         )
         if lines != dayCheckLines { dayCheckLines = lines }

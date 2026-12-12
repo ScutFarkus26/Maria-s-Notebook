@@ -8,23 +8,6 @@ import Testing
 /// lessons. ("Given or not?" became the end-of-day sweep, `LessonSweepTests`.)
 extension UpNextTodayModelTests {
 
-    @Test("The day check counts every lesson on Today's list against the limit")
-    func dayCheckOverLimit() throws {
-        let fixture = try seed()
-        fixture.model.refresh(context: fixture.context, now: fixture.today)
-        let lessons = (0..<7).map { _ in
-            let plan = PresentationFactory.makeDraft(
-                lesson: fixture.fractions[2], students: [fixture.children[2]], context: fixture.context
-            )
-            plan.schedule(onDay: fixture.today)
-            return plan
-        }
-
-        fixture.model.updateDayCheck(lessons: lessons, lessonName: { _ in "Fractions 3" }, name: { _ in "Cai U" })
-
-        #expect(fixture.model.dayCheckLines.first == "7 lessons today, your limit is 6.")
-    }
-
     @Test("The day check is empty while Up next is off")
     func dayCheckOff() {
         let model = UpNextTodayModel()

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CosmicDaybook
 
-/// The day check on the Up next strip: over the daily limit, a child in two
+/// The day check on the Up next strip: lessons that don't fit before clean-up, a child in two
 /// lessons in the same half, and a lesson while she is with a co-teacher or
 /// gone home. It names the child and what clashes, and says nothing else.
 @Suite("Up next day check")
@@ -36,16 +36,19 @@ struct UpNextDayCheckTests {
     func quietDay() {
         let lines = UpNextDayCheck.lines(
             lessons: [lesson("Style", [Self.maya], start: 600), lesson("Addition", [Self.ora], half: .afternoon)],
-            limit: 6, away: .empty, name: name
+            notFitting: 0, away: .empty, name: name
         )
         #expect(lines.isEmpty)
     }
 
-    @Test("Over the limit: one line with the count and the limit, given lessons counted")
-    func overLimit() {
-        let lessons = (1...7).map { lesson("Lesson \($0)", [], given: $0 == 1) }
-        let lines = UpNextDayCheck.lines(lessons: lessons, limit: 6, away: .empty, name: name)
-        #expect(lines == ["7 lessons today, your limit is 6."])
+    @Test("Lessons that don't fit before clean-up: one line in time words, whatever the count of lessons")
+    func notFitting() {
+        let lessons = (1...12).map { lesson("Lesson \($0)", []) }
+        #expect(UpNextDayCheck.lines(lessons: lessons, notFitting: 0, away: .empty, name: name).isEmpty)
+        #expect(UpNextDayCheck.lines(lessons: lessons, notFitting: 1, away: .empty, name: name)
+            == ["1 of today's lessons doesn't fit before clean-up."])
+        #expect(UpNextDayCheck.lines(lessons: lessons, notFitting: 3, away: .empty, name: name)
+            == ["3 of today's lessons don't fit before clean-up."])
     }
 
     @Test("A child in two lessons in the same half is named with both lessons")
@@ -56,7 +59,7 @@ struct UpNextDayCheckTests {
                 lesson("Style", [Self.maya], half: .morning),
                 lesson("Addition", [Self.maya], half: .afternoon)
             ],
-            limit: 6, away: .empty, name: name
+            notFitting: 0, away: .empty, name: name
         )
         #expect(lines == ["Maya S has two lessons in the morning: Fractions 2 and Style."])
     }
@@ -69,7 +72,7 @@ struct UpNextDayCheckTests {
                 lesson("Style", [Self.maya], half: .morning),
                 lesson("Planned, no time", [Self.maya])
             ],
-            limit: 6, away: .empty, name: name
+            notFitting: 0, away: .empty, name: name
         )
         #expect(lines.isEmpty)
     }
@@ -82,7 +85,7 @@ struct UpNextDayCheckTests {
                 lesson("The Nomenclature of Lines", [Self.maya, Self.ora], start: 9 * 60 + 15),
                 lesson("Style", [Self.ora], start: 14 * 60)
             ],
-            limit: 6, away: away, name: name
+            notFitting: 0, away: away, name: name
         )
         #expect(lines == ["Ora K is with Morah Devora (Kodesh) during The Nomenclature of Lines."])
     }
@@ -92,7 +95,7 @@ struct UpNextDayCheckTests {
         let away = AwayDay(blocks: [kodesh([Self.ora, Self.maya], from: 13 * 60, to: 14 * 60)])
         let lines = UpNextDayCheck.lines(
             lessons: [lesson("Addition", [Self.maya, Self.ora], half: .afternoon)],
-            limit: 6, away: away, name: name
+            notFitting: 0, away: away, name: name
         )
         #expect(lines == ["Maya S and Ora K are with Morah Devora (Kodesh) during Addition."])
     }
@@ -109,7 +112,7 @@ struct UpNextDayCheckTests {
                 lesson("Addition", [Self.maya, Self.noah], start: 14 * 60),
                 lesson("Style", [Self.noah], half: .afternoon)
             ],
-            limit: 6, away: away, name: name
+            notFitting: 0, away: away, name: name
         )
         #expect(lines == ["Maya S leaves early, before Addition."])
     }

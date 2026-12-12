@@ -29,7 +29,6 @@ struct UpNextWholeClassTests {
     @Test("One card for every child, counted once, and the day still has room for others")
     func oneCardCountedOnce() throws {
         var fixture = fixture()
-        fixture.settings.dailyLimit = 2
 
         let result = UpNextEngine.plan(fixture.input)
         let picks = result.today.picks
@@ -95,7 +94,6 @@ struct UpNextWholeClassTests {
     @Test("A whole-class plan already on today's calendar takes no child's day")
     func plannedCardKeepsDaysFree() throws {
         var fixture = fixture()
-        fixture.settings.dailyLimit = 2
         fixture.input.plans = [UpNextPlan(id: "plan", lessonID: "Intro-1", day: UpNextFixture.day(0), children: names)]
 
         let result = UpNextEngine.plan(fixture.input)
