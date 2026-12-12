@@ -7,8 +7,6 @@ import Foundation
 
 extension RootView {
     /// Sidebar / More-list groups in display order. The raw value is the
-    /// suffix of the group's persisted expansion key.
-    /// Sidebar / More-list groups in display order. The raw value is the
     /// suffix of the group's old persisted expansion key.
     nonisolated enum NavigationGroupID: String, CaseIterable {
         case today, children, system
@@ -16,10 +14,26 @@ extension RootView {
 
     nonisolated struct NavigationGroup: Identifiable, Hashable {
         let id: NavigationGroupID
-        /// The iPhone More list's section title; the sidebars show the groups
-        /// as gaps, untitled.
+        /// The iPhone More list's section title.
         let title: String
         let items: [NavigationItem]
+
+        /// The small heading the sidebars show above the group (sidebar style
+        /// B, 2026-12-12): Daily, Classroom. The system group has none: its one
+        /// row, Settings, is pinned to the bottom of the sidebar.
+        var sidebarHeading: String? {
+            switch id {
+            case .today: "Daily"
+            case .children: "Classroom"
+            case .system: nil
+            }
+        }
+
+        /// The groups the sidebars list from the top, under their headings.
+        static var sidebarGroups: [NavigationGroup] { all.filter { $0.id != .system } }
+
+        /// The rows pinned to the bottom of the sidebars, under the school year.
+        static var pinnedItems: [NavigationItem] { all.first { $0.id == .system }?.items ?? [] }
 
         /// Slim sidebar (2026-12-12): three groups, six rows. Today, Up next,
         /// Work; Students (Whole class inside), Lessons; Settings. The rows

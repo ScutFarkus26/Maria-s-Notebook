@@ -7,6 +7,12 @@ import SwiftUI
 
 /// Compact menu for choosing the viewing lens: this year / this cycle / a specific year / all.
 struct SchoolYearPicker: View {
+    /// Where the picker sits: a toolbar's compact calendar button, or the
+    /// line of small text at the foot of the sidebar ("School year 2026–27 ⌄").
+    enum Style { case toolbar, sidebar }
+
+    var style: Style = .toolbar
+
     @Environment(\.dependencies) private var dependencies
 
     private var store: SchoolYearStore { dependencies.schoolYearStore }
@@ -34,17 +40,39 @@ struct SchoolYearPicker: View {
                 menuLabel("All years", selected: store.isAllTimeSelected)
             }
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "calendar")
-                    .font(.footnote.weight(.medium))
-                Text(store.menuButtonLabel)
-                    .font(.footnote.weight(.medium))
+            switch style {
+            case .toolbar:
+                HStack(spacing: 4) {
+                    Image(systemName: "calendar")
+                        .font(.footnote.weight(.medium))
+                    Text(store.menuButtonLabel)
+                        .font(.footnote.weight(.medium))
+                }
+                .foregroundStyle(store.isCurrentYearSelected ? .secondary : .primary)
+            case .sidebar:
+                HStack(spacing: 4) {
+                    Text(sidebarText)
+                    Image(systemName: "chevron.down")
+                        .imageScale(.small)
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .contentShape(Rectangle())
             }
-            .foregroundStyle(store.isCurrentYearSelected ? .secondary : .primary)
         }
+        .modifier(SidebarMenuLook(isOn: style == .sidebar))
         .fixedSize()
         .accessibilityLabel("Viewing school year")
         .accessibilityValue(store.menuButtonLabel)
+    }
+
+    /// "School year 2026–27", "This cycle" or "All years".
+    private var sidebarText: String {
+        switch store.selection {
+        case .year(let year): "School year \(year.label)"
+        case .cycle: "This cycle"
+        case .allTime: "All years"
+        }
     }
 
     @ViewBuilder
@@ -53,6 +81,21 @@ struct SchoolYearPicker: View {
             Label(title, systemImage: "checkmark")
         } else {
             Text(title)
+        }
+    }
+}
+
+/// The sidebar's year line is plain text with its own chevron, not a button.
+struct SidebarMenuLook: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+        } else {
+            content
         }
     }
 }

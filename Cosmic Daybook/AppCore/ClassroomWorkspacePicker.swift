@@ -6,6 +6,8 @@ struct ClassroomWorkspacePicker: View {
     /// Switches to the chosen classroom, asking first while something is open
     /// that the switch would lose (`RootView.requestClassroomSwitch`).
     let choose: (ClassroomWorkspace) -> Void
+    /// At the foot of the sidebar it's a line of small text, "Class: My Class ⌄".
+    var inSidebar = false
 
     var body: some View {
         Menu {
@@ -21,11 +23,23 @@ struct ClassroomWorkspacePicker: View {
                 }
             }
         } label: {
-            Label(
-                workspaceStore.selection.displayName,
-                systemImage: workspaceStore.selection.systemImage
-            )
+            if inSidebar {
+                HStack(spacing: 4) {
+                    Text("Class: \(workspaceStore.selection.displayName)")
+                    Image(systemName: "chevron.down")
+                        .imageScale(.small)
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .contentShape(Rectangle())
+            } else {
+                Label(
+                    workspaceStore.selection.displayName,
+                    systemImage: workspaceStore.selection.systemImage
+                )
+            }
         }
+        .modifier(SidebarMenuLook(isOn: inSidebar))
         .disabled(workspaceStore.isPreparingSample)
         .help("Switch between My Class and the isolated Sample Class")
         .accessibilityLabel("Classroom")
