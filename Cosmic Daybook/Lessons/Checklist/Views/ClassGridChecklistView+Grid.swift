@@ -102,8 +102,8 @@ extension ClassGridChecklistView {
         let grouped = viewModel.lessonsSequenced(sequence: sequence)
         let isCollapsed = viewModel.isCollapsed(sequence)
         sequenceRow(
-            name: sequence, lessonCount: grouped.lessonCount, isCollapsed: isCollapsed,
-            studentCount: students.count, metrics: metrics
+            name: sequence, lessons: grouped.lessons, isCollapsed: isCollapsed,
+            students: students, metrics: metrics
         )
         .id(Self.bandAnchor(for: sequence))
 

@@ -17,6 +17,7 @@ struct WholeClassView: View {
 
     @Environment(\.dependencies) private var dependencies
     @AppStorage(UserDefaultsKeys.wholeClassTab) private var tabRaw = WholeClassTab.notes.rawValue
+    @State private var isAddingNote = false
 
     private var tab: WholeClassTab { WholeClassTab(rawValue: tabRaw) ?? .notes }
 
@@ -60,6 +61,17 @@ struct WholeClassView: View {
                 .labelsHidden()
                 .fixedSize()
             }
+            if tab == .notes {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { isAddingNote = true } label: {
+                        Label("Add a note", systemImage: "square.and.pencil")
+                    }
+                    .help("Write a note about the class or a group")
+                }
+            }
+        }
+        .sheet(isPresented: $isAddingNote) {
+            QuickNoteSheet()
         }
     }
 }

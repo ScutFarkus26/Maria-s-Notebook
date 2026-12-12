@@ -5,7 +5,7 @@
 //
 // Both views show one area. The Checklist remembers its own (`checklistArea`,
 // under the key the Checklist has always used); picking an area from the menu
-// sets `area` and that, and By Strand shows the same one.
+// sets `area` and that.
 
 import CoreData
 import Foundation
@@ -19,14 +19,13 @@ final class ClassGridScope {
     private(set) var checklistArea: String
     /// Every area with a lesson, in the Lessons screen's saved order.
     private(set) var areas: [String] = []
-    /// Lessons on the Checklist, children on By Strand.
+    /// The lesson search.
     var searchText = ""
-    /// What `searchText` looks through: the target of the last view that showed
-    /// a field.
-    private(set) var searchTarget: ClassGridSearchTarget?
     /// The Checklist's lens, kept while another view shows; the grid opens on
     /// All marks.
     var checklistLens: ChecklistLens = .allMarks
+    /// The Ready lens's count, for its picker in the title row.
+    var readyCount = 0
     /// Empty shows every child.
     var childFilterIDs: Set<UUID> = []
     /// The enrolled children the filter offers.
@@ -77,28 +76,10 @@ final class ClassGridScope {
 
     // MARK: - Search
 
-    /// The search field's prompt in `view`.
-    func searchPrompt(for view: ClassGridViewKind) -> String {
-        switch view {
-        case .checklist:
-            let shown = checklistAreaToShow
-            return shown.isEmpty ? "Search lessons" : "Search \(shown)"
-        case .byStrand: return "Search children"
-        }
-    }
-
-    /// The grid now shows `view`. A view with no field leaves the search alone;
-    /// a field that looks through something else than the search was typed for
-    /// starts empty, so a child's name never becomes a lesson search.
-    func viewDidChange(to view: ClassGridViewKind, isRegular: Bool) {
-        guard let target = view.searchTarget(isRegular: isRegular) else { return }
-        if let searchTarget, searchTarget != target, !searchText.isEmpty { searchText = "" }
-        searchTarget = target
-    }
-
-    /// The search `view` applies: none where it shows no field to see or clear it.
-    func query(for view: ClassGridViewKind, isRegular: Bool) -> String {
-        view.searchTarget(isRegular: isRegular) == nil ? "" : searchText
+    /// The search field's prompt: the area the grid shows.
+    var searchPrompt: String {
+        let shown = checklistAreaToShow
+        return shown.isEmpty ? "Search lessons" : "Search \(shown)"
     }
 
     // MARK: - Loading

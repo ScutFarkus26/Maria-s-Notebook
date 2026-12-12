@@ -144,7 +144,7 @@ final class AppRouter {
     var checklistFilterSequence: String?
 
     /// One-shot request to reveal a single lesson's row in the Checklist grid,
-    /// consumed by `ClassAreaChecklistView`.
+    /// consumed by the Whole class page's Record tab.
     var checklistLessonRequest: ChecklistLessonRequest?
 
     /// Refresh trigger for planning inbox

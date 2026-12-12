@@ -289,4 +289,6 @@ nonisolated enum UserDefaultsKeys {
     /// guide's bookmarks, notes, highlights, and ink across to the new name.
     static let albumsFingerprints = "Albums.fingerprints"
     static let checklistCollapsedSequences = "Checklist.collapsedSequences"
+    /// The areas whose strands the Record tab has folded once, on first showing.
+    static let checklistFoldedAreas = "Checklist.foldedAreas"
 }

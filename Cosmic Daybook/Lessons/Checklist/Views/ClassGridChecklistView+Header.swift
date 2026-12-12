@@ -76,26 +76,41 @@ extension ClassGridChecklistView {
                     Text(lessonCount)
                 }
                 .foregroundStyle(.secondary)
-                if !viewModel.isSearchingLessons {
-                    Text(" · ").foregroundStyle(.secondary)
-                    Button(allCollapsed ? "Expand all" : "Collapse all") {
-                        withAnimation(.snappy(duration: 0.2)) {
-                            viewModel.setAllSequencesCollapsed(!allCollapsed)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.tint)
-                    .help(allCollapsed ? "Show every sequence's lessons" : "Fold every sequence to its band")
-                }
             }
             .font(.caption)
             .lineLimit(1)
+            if !viewModel.isSearchingLessons {
+                foldButtons(allCollapsed: allCollapsed)
+            }
         }
         .padding(.leading, 20)
         .padding(.trailing, 16)
         .padding(.bottom, 12)
         .frame(width: metrics.lessonColumnWidth, height: metrics.headerHeight, alignment: .bottomLeading)
         .background(gridSurface)
+    }
+
+    /// "Unfold all · Fold all", small and grey, each dimmed when it would do nothing.
+    func foldButtons(allCollapsed: Bool) -> some View {
+        let noneCollapsed = viewModel.visibleSequences.allSatisfy { !viewModel.isCollapsed($0) }
+        return HStack(spacing: 4) {
+            Button("Unfold all") {
+                withAnimation(.snappy(duration: 0.2)) { viewModel.setAllSequencesCollapsed(false) }
+            }
+            .disabled(noneCollapsed)
+            .opacity(noneCollapsed ? 0.4 : 1)
+            .help("Show every strand's lessons")
+            Text("·")
+            Button("Fold all") {
+                withAnimation(.snappy(duration: 0.2)) { viewModel.setAllSequencesCollapsed(true) }
+            }
+            .disabled(allCollapsed)
+            .opacity(allCollapsed ? 0.4 : 1)
+            .help("Fold every strand to its summary row")
+        }
+        .buttonStyle(.plain)
+        .font(.caption)
+        .foregroundStyle(.secondary)
     }
 
     /// One labeled block per level over its columns: "UPPER ELEMENTARY · 16".
@@ -161,6 +176,9 @@ extension ClassGridChecklistView {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(viewModel.columns.blocks) { block in
                 Text("\(block.level.shortTitle) · \(block.count)")
+            }
+            if !viewModel.isSearchingLessons {
+                foldButtons(allCollapsed: viewModel.areAllSequencesCollapsed)
             }
         }
         .font(.caption)
