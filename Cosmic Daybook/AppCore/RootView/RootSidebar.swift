@@ -40,6 +40,9 @@ extension RootSidebar {
             }
         }
         .listStyle(.sidebar)
+        // The Garden look's sidebar paper.
+        .scrollContentBackground(.hidden)
+        .background(Garden.sidebar)
     }
 
     @ViewBuilder

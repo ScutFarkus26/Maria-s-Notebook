@@ -29,7 +29,7 @@ struct CardContainer<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .surface(
             cornerRadius,
-            fill: Color.primary.opacity(UIConstants.OpacityConstants.hint),
+            fill: Garden.card,
             stroke: Color.primary.opacity(UIConstants.OpacityConstants.subtle),
             style: .continuous
         )

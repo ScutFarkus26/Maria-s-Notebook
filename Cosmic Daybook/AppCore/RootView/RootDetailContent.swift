@@ -46,6 +46,7 @@ struct RootDetailContent: View {
                 EmptyView()
             }
         }
+        .gardenPage()
     }
 
     // Today is rebuilt on every pass of this body; `TodayRootView` makes its

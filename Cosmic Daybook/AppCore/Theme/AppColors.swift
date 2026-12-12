@@ -11,6 +11,8 @@ struct AppColors {
 
     // swiftlint:disable:next cyclomatic_complexity
     static func color(forArea area: String) -> Color {
+        // The Garden look's subject tints come first (GardenTheme.swift).
+        if let tint = Garden.Subject.tint(forArea: area) { return tint }
         let key = area.normalizedForComparison()
 
         // Common explicit mappings for clarity and cross-view consistency

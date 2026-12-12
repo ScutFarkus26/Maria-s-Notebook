@@ -44,62 +44,62 @@ enum AppTheme {
         /// Callout (16pt base) - scales with .callout
         /// Uses .default design + .medium weight (#5, #11)
         nonisolated static var callout: Font {
-            .system(.callout, design: .default, weight: .medium)
+            .system(.callout, design: .rounded, weight: .medium)
         }
 
         /// Body text (14pt base) - scales with .subheadline
         /// Uses .default (SF Pro) design for reading comfort (#5)
         nonisolated static var body: Font {
-            .system(.subheadline, design: .default)
+            .system(.subheadline, design: .rounded)
         }
 
         /// Body text with semibold weight
         nonisolated static var bodySemibold: Font {
-            .system(.subheadline, design: .default, weight: .semibold)
+            .system(.subheadline, design: .rounded, weight: .semibold)
         }
 
         /// Caption (13pt base) - scales with .footnote
         /// Uses .default design + .light weight for clear separation from body (#5, #8)
         nonisolated static var caption: Font {
-            .system(.footnote, design: .default, weight: .light)
+            .system(.footnote, design: .rounded, weight: .light)
         }
 
         /// Small caption (11pt base) - scales with .caption2
         /// Uses .default design + .light weight (#5, #8)
         nonisolated static var captionSmall: Font {
-            .system(.caption2, design: .default, weight: .light)
+            .system(.caption2, design: .rounded, weight: .light)
         }
 
         /// Small caption with semibold weight
         nonisolated static var captionSmallSemibold: Font {
-            .system(.caption2, design: .default, weight: .semibold)
+            .system(.caption2, design: .rounded, weight: .semibold)
         }
 
         /// Caption with semibold weight
         nonisolated static var captionSemibold: Font {
-            .system(.footnote, design: .default, weight: .semibold)
+            .system(.footnote, design: .rounded, weight: .semibold)
         }
 
         /// Callout with semibold weight
         nonisolated static var calloutSemibold: Font {
-            .system(.callout, design: .default, weight: .semibold)
+            .system(.callout, design: .rounded, weight: .semibold)
         }
 
         /// Callout with bold weight
         nonisolated static var calloutBold: Font {
-            .system(.callout, design: .default, weight: .bold)
+            .system(.callout, design: .rounded, weight: .bold)
         }
 
         /// Body text with bold weight
         nonisolated static var bodyBold: Font {
-            .system(.subheadline, design: .default, weight: .bold)
+            .system(.subheadline, design: .rounded, weight: .bold)
         }
 
         // MARK: - Expanded Weight Palette (#1-4)
 
         /// Small caption with light weight - for the most receded text
         nonisolated static var captionSmallLight: Font {
-            .system(.caption2, design: .default, weight: .light)
+            .system(.caption2, design: .rounded, weight: .light)
         }
 
     }
@@ -129,7 +129,7 @@ enum AppTheme {
     enum SemanticFont {
         /// Timestamps, "3 days ago", "last updated", relative dates
         nonisolated static var metadata: Font {
-            .system(.caption2, design: .default, weight: .light)
+            .system(.caption2, design: .rounded, weight: .light)
         }
 
     }

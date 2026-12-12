@@ -130,7 +130,7 @@ Cosmic Daybook/
 ├── ObservationMode/  # Developmental traits and observation quick tags
 │
 ├── Albums/           # Teaching-album PDFs: Library/, Search/ (index and search Claude uses), Detail/ (the Original album reader), LessonLinks/
-├── ClassGrid/        # The Class Grid: Checklist and By Strand views over one engine (Engine/)
+├── ClassGrid/        # The Class Grid (Students › Whole class › Record): strand rows that unfold to the Checklist's lessons, over one engine (Engine/)
 ├── CurriculumMap/    # The loader/store/types the Class Grid and the child's Learning tab read (the per-child Three-Year View was replaced by Learning, 2026-12-04)
 ├── Logs/             # Attendance and meetings log views (Attendance's List, Meetings' History)
 ├── Orders/           # Kept entity only (CDOrderItem): Restock was taken out 2026-12-10
@@ -156,7 +156,7 @@ Documentation/        # manuals (Manuals/) and their PDFs (Generated/) only
 docs/                 # everything else; start at docs/Start here.md (plans and status); old doc paths in code comments: docs/Old names.md
 ```
 
-Sidebar/tab grouping lives in `RootView.NavigationGroup` (`AppCore/RootView/RootView+NavigationGroup.swift`); `NavigationGroupTests` pins it, and pins every `NavigationItem` raw value (they are persisted — never rename one; alias a retired case via `NavigationItem.aliases`; `landing` / `ScreenLanding` opens it on the right view of its replacement). Six groups, 13 rows (2026-12-10, Restock taken out; the rows of features taken out are aliases to Today, Students, Lessons or the Class Grid (Restock's and Orders' open Today), and This Week's Parsha and the Parsha Calendar land on Today's This week sheet).
+Sidebar/tab grouping lives in `RootView.NavigationGroup` (`AppCore/RootView/RootView+NavigationGroup.swift`); `NavigationGroupTests` pins it, and pins every `NavigationItem` raw value (they are persisted — never rename one; alias a retired case via `NavigationItem.aliases`; `landing` / `ScreenLanding` opens it on the right view of its replacement). Three groups, six rows (slim sidebar, 2026-12-12: Today, Up next, Work · Students, Lessons · Settings); every other row is an alias with a landing: Meetings, Notes and the Class Grid open Students (Whole class › Notes or Record), Calendar and Schedules open their Settings pages, the rows of features taken out open Today, Students or Lessons, and This Week's Parsha and the Parsha Calendar land on Today's This week sheet. Plan: `docs/Plans/Plan - Slim sidebar and Garden.md`.
 
 ## Architecture
 

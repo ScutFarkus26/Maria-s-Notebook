@@ -10,7 +10,7 @@ import UIKit
 enum CardStyle {
     /// Standard card background color (platform-adaptive)
     static var cardBackgroundColor: Color {
-        Color.controlBackgroundColor()
+        Garden.card
     }
     
     /// Standard card corner radius
