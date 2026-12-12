@@ -22,7 +22,7 @@ extension RootView {
         /// a few times a term, not daily.
         let isExpandedByDefault: Bool
 
-        /// Six groups, 15 rows (Work joined Plan 2026-12-11, after Up next; Up next joined Plan 2026-12-10, in Lessons & Work's
+        /// Six groups, 14 rows (Groups was cut 2026-12-11) (Work joined Plan 2026-12-11, after Up next; Up next joined Plan 2026-12-10, in Lessons & Work's
         /// tab slot; Lessons & Work stays reachable for the trial) (Simplify the app, Phase 11; Cut unused
         /// features, 2026-11-21 and 22; This Week's Parsha moved into Today 2026-12-04;
         /// Restock taken out 2026-12-10). The retired rows are aliases
@@ -35,7 +35,7 @@ extension RootView {
                   items: [.students, .meetings, .notes],
                   isExpandedByDefault: true),
             .init(id: .planning, title: "Plan",
-                  items: [.upNext, .work, .planningAgenda, .smallSequencePlanner, .planningChecklist, .planningCalendar],
+                  items: [.upNext, .work, .planningAgenda, .planningChecklist, .planningCalendar],
                   isExpandedByDefault: true),
             .init(id: .classroom, title: "Classroom",
                   items: [.schedules],

@@ -190,25 +190,6 @@ struct LessonLoopScreenTests {
         #expect(TodayViewModel.checkFirstLines(for: [pending], lessons: nil, in: kids.context).isEmpty)
     }
 
-    // MARK: - Groups
-
-    @Test("The Class Grid's Groups button names a ladder the Groups page can draw")
-    func groupsRouteFindsTheLadder() throws {
-        let kids = try makeClass()
-        // As the checklist holds them: the lessons' own area and sequence.
-        let route = SequenceLadderRoute(area: kids.first.area, sequence: kids.first.sequence)
-        let order = LessonSequenceOrder(lessons: [kids.first, kids.second])
-        let ids = [try #require(kids.first.id?.uuidString), try #require(kids.second.id?.uuidString)]
-        #expect(order.lessonIDs(area: route.area, sequence: route.sequence) == ids)
-        #expect(order.lessonIDs(area: " math", sequence: "ADDITION ") == ids)
-
-        let router = AppRouter()
-        router.navigateToGroups(area: route.area, sequence: route.sequence)
-        #expect(router.selectedNavItem == .smallSequencePlanner)
-        #expect(router.consumePendingSequenceLadder() == route)
-        #expect(router.pendingSequenceLadder == nil)
-    }
-
     // MARK: - The picker
 
     @Test("A child held at check first stays in the Ready run with the reason, and practice shows on every row")

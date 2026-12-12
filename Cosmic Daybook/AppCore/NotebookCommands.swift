@@ -127,10 +127,6 @@ struct NotebookCommands: Commands {
             Button("Notes") { quickCapture?.go(to: .notes) }
                 .keyboardShortcut("6", modifiers: .command)
                 .disabled(quickCapture == nil)
-
-            Button("Groups") { quickCapture?.go(to: .smallSequencePlanner) }
-                .keyboardShortcut("7", modifiers: .command)
-                .disabled(quickCapture == nil)
         }
 
         // 5. HELP & TROUBLESHOOTING (Help Menu)

@@ -33,7 +33,7 @@ struct RootDetailContent: View {
             case .students, .meetings:
                 studentsContent
             case .lessons, .teachingAlbums, .planningChecklist, .planningAgenda,
-                 .smallSequencePlanner, .upNext, .work:
+                 .upNext, .work:
                 curriculumContent
             case .planningCalendar:
                 PlanningCalendarView()
@@ -45,7 +45,7 @@ struct RootDetailContent: View {
             case .note, .more, .perpetualCalendar, .orders, .supplies, .logs, .curriculumMap,
                  .progressDashboard, .lessonRecall, .parshaCalendar, .stories, .procedures,
                  .resourceLibrary, .goingOut, .bookClub, .askAI, .parentReports, .planningProjects,
-                 .community, .todos, .thisWeeksParsha:
+                 .community, .todos, .thisWeeksParsha, .smallSequencePlanner:
                 EmptyView()
             }
         }
@@ -79,7 +79,6 @@ struct RootDetailContent: View {
         case .planningAgenda: WorksAgendaView()
         case .upNext: UpNextRunningListView()
         case .work: WorksAgendaView(pinnedKind: .work)
-        case .smallSequencePlanner: GroupsView()
         default: EmptyView()
         }
     }

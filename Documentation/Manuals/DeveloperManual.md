@@ -46,7 +46,7 @@ RootView (main shell)
             +-- LessonsListView / LessonDetailView
             +-- WorkListView / WorkDetailView
             +-- AttendanceView
-            +-- PlanningViews (agenda, Groups) + ClassGridView (Checklist, By Strand)
+            +-- PlanningViews (agenda) + ClassGridView (Checklist, By Strand)
             +-- InboxView
             +-- SettingsView
             +-- ... (40+ feature views)
@@ -196,7 +196,7 @@ A view presents sheets by setting `appRouter.navigationDestination`.
 enum NavigationItem: String, Hashable, Identifiable, CaseIterable {
     case today, attendance
     case students, meetings, notes
-    case planningAgenda, smallSequencePlanner, planningChecklist, planningCalendar, thisWeeksParsha
+    case planningAgenda, smallSequencePlanner (alias of upNext since the Groups page was cut), planningChecklist, planningCalendar, thisWeeksParsha
     case supplies, schedules
     case lessons, teachingAlbums
     case settings
@@ -214,7 +214,7 @@ Navigation happens by setting `appRouter.selectedNavItem = .students`.
 
 ### Navigation groups
 
-`RootView.NavigationGroup` (`AppCore/RootView/RootView+NavigationGroup.swift`) is the single table that decides where every destination sits. The macOS sidebar (`RootSidebar`), the iPad sidebar and the iPhone tab bar plus its More list (`RootAdaptiveTabs`) all iterate it; nothing lists items by hand. Six groups, 15 rows, in order: Today (Today, Attendance), Children (Students, Meetings, Notes), Plan (Lessons & Work, Groups, Class Grid, Calendar, This Week's Parsha; its raw value is still `planning`, so an old collapsed state carries over), Classroom (Restock, Schedules; collapsed by default), Library (Lessons, Albums), System (Settings). No row hides any more (`NavigationRowVisibility.rowEntities` is empty; the mechanism stays for a future hideable row). `NavigationGroup.primaryTabs` is the iPhone bar — Today, Students, Attendance, Lessons & Work — and `secondaryGroups` is what "More" shows. `NavigationGroupTests` pins that every destination is in exactly one group, that the TabView lists each once, the group order, and every alias with the view it lands on.
+`RootView.NavigationGroup` (`AppCore/RootView/RootView+NavigationGroup.swift`) is the single table that decides where every destination sits. The macOS sidebar (`RootSidebar`), the iPad sidebar and the iPhone tab bar plus its More list (`RootAdaptiveTabs`) all iterate it; nothing lists items by hand. Six groups, 14 rows, in order: Today (Today, Attendance), Children (Students, Meetings, Notes), Plan (Lessons & Work, Class Grid, Calendar, This Week's Parsha; its raw value is still `planning`, so an old collapsed state carries over), Classroom (Restock, Schedules; collapsed by default), Library (Lessons, Albums), System (Settings). No row hides any more (`NavigationRowVisibility.rowEntities` is empty; the mechanism stays for a future hideable row). `NavigationGroup.primaryTabs` is the iPhone bar — Today, Students, Attendance, Lessons & Work — and `secondaryGroups` is what "More" shows. `NavigationGroupTests` pins that every destination is in exactly one group, that the TabView lists each once, the group order, and every alias with the view it lands on.
 
 The macOS sidebar persists each group's collapsed state under `UserDefaultsKeys.sidebarGroupExpanded(groupID)` and auto-expands the group holding a selection that arrives from outside the sidebar (a Go-menu shortcut, an album deep link, a restored selection), so nothing lands invisibly inside a collapsed Classroom.
 
@@ -1126,15 +1126,11 @@ A quick note is an ordinary `CDNote` saved at the lesson, tagged `to fill in`. N
 
 Warnings come from `WorkToShowFirst` (`Presentations/Planning/`). When two lessons tie on `orderInSequence`, it falls back to sub-area order (sortIndex, then name), so sequences left at order 0 still warn. `WorkToShowFirst+Lines.swift` has `practicingLine` and `stillPracticingLine`. Pickers: `StudentPickerRow` gains `checkFirstReason`, `practicing` and `isCheckFirst`; **`isReady` now means ready with nothing to check first** (placement `.ready` holds both). `Query` gains `checkFirst` and `practicing`. `ReadyGroups.readiness(for:among:lessons:in:)` returns the ready children and the check-first reasons (`readyStudentIDs` wraps it), and `StudentPickerModel.practicing(for:among:lessons:in:)` feeds the **Practicing …** badge in `SchedulePresentationSheet` rows. Chat prints the same warning as a line (see `docs/Technical notes/MCP_SERVER.md`).
 
-### Ways into Groups
-
-`AppRouter.navigateToGroups(area:sequence:)` sets `pendingSequenceLadder`; `GroupsView` takes it once with `consumePendingSequenceLadder()` and opens that sequence's ladder (`.navigationDestination(item:)`). `ChecklistGroupsButton` (in `Lessons/Checklist/Views/ChecklistLensControls.swift`) sits beside the Class Grid lens on the Mac, iPad and iPhone (one sequence is a button, several are a menu), and Lessons & Work has **Groups** on Presentations ▸ Upcoming (through the per-window `quickCapture.go`). ⌘7 opens Groups (`NotebookCommands`, `KeyboardShortcutsHelpView`).
-
 ## To-do Module
 
 **Across:** `Todos/Models/TodoItemEntity.swift`, `Todos/Views/`, `Todos/Support/`, `Todos/Services/`
 
-There is no To-dos screen (taken out 2026-11-22; ⌘7 is Groups now). What stays: `EditTodoForm` (with a confirmed **Delete To-do**, via its `onDelete:` closure; the only delete path in the app), `NewTodoForm`, `TodoCompletionService`, `TodoRepeatRule`, Tide sharing, Today's to-do section, meetings' For Me to Do, and the Claude to-do tools. `TodoListFilter` is a caseless enum (`isOnToday`, `isDueOrPlanned`, `isDue`); The `todoTagOrder` and `todoHideCompleted` keys stay on the backed-up preferences list.
+There is no To-dos screen (taken out 2026-11-22). What stays: `EditTodoForm` (with a confirmed **Delete To-do**, via its `onDelete:` closure; the only delete path in the app), `NewTodoForm`, `TodoCompletionService`, `TodoRepeatRule`, Tide sharing, Today's to-do section, meetings' For Me to Do, and the Claude to-do tools. `TodoListFilter` is a caseless enum (`isOnToday`, `isDueOrPlanned`, `isDue`); The `todoTagOrder` and `todoHideCompleted` keys stay on the backed-up preferences list.
 
 Teacher task management with:
 
@@ -1597,7 +1593,6 @@ Cosmic Daybook/
 |   +-- Engine/                           ClassGridEngine (one ladder, one mark)
 |   +-- ThreeYears/, Children/             The other two views
 +-- CurriculumMap/                       Per-child Three-Year View on the student page, and its loader/store/types
-+-- Groups/                              Groups page: cards, sequence ladder
 +-- Logs/                                Attendance and Meetings log views (Attendance's List, Meetings' History)
 +-- Planning/                            Scheduling and curriculum
 |   +-- AIPlanning/LessonPlanning/        AI planning service and state

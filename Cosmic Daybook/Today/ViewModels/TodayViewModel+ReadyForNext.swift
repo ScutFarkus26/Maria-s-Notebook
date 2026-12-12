@@ -1,7 +1,7 @@
 // TodayViewModel+ReadyForNext.swift
 // The ready queue Today shows. The rebuild itself — the change gate, the
 // record read off the main thread, the numbered rebuilds — is
-// `ReadyQueueLoader`, which the Groups page also owns one of; Today keeps the
+// `ReadyQueueLoader`, which other screens also own one of; Today keeps the
 // surface it always had and hands every call to its loader.
 
 import CoreData

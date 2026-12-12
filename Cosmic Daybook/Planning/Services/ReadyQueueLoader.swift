@@ -4,7 +4,7 @@
 //
 //  The ready queue, kept between reloads and rebuilt only when one of the
 //  entities it reads changes (see `ManagedObjectChangeFlag`). Today and the
-//  Groups page each own one.
+//  other screens that need it each own one.
 //
 //  The rebuild's biggest part, the whole-record `PresentationRecordIndex`, is
 //  read and folded off the main thread (`readInBackground`) whenever the view
@@ -14,8 +14,8 @@
 //  can never overwrite a newer queue.
 //
 //  It publishes the queue itself (`items`, what Today and `students_ready`
-//  have always shown) and the snapshot `ReadyGroups` and `SequenceLadder`
-//  build from: the same queue with the record, lesson order and roster it
+//  have always shown) and the snapshot `ReadyGroups`
+//  builds from: the same queue with the record, lesson order and roster it
 //  came from.
 //
 

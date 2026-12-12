@@ -55,15 +55,21 @@ struct NavigationGroupTests {
 
     // MARK: - Group shape
 
-    @Test("Six groups in order, 15 rows, and only Classroom starts collapsed")
+    @Test("Six groups in order, 14 rows, and only Classroom starts collapsed")
     func groupOrderAndDefaults() {
         #expect(NavigationGroup.all.map(\.id) == [.today, .children, .planning, .classroom, .library, .system])
         #expect(NavigationGroup.all.map(\.title) == ["Today", "Children", "Plan", "Classroom", "Library", "System"])
         #expect(NavigationGroup.all.filter { !$0.isExpandedByDefault }.map(\.id) == [.classroom])
-        #expect(NavigationGroup.all.flatMap(\.items).count == 15)
+        #expect(NavigationGroup.all.flatMap(\.items).count == 14)
         #expect(NavigationGroup.primaryTabs == [.today, .students, .attendance, .upNext])
         // The Plan group keeps the old Planning group's expansion key.
         #expect(RootView.NavigationGroupID.planning.rawValue == "planning")
+    }
+
+    @Test("The cut Groups row still opens Up next")
+    func cutGroupsRowOpensUpNext() {
+        #expect(NavigationItem.smallSequencePlanner.canonical == .upNext)
+        #expect(NavigationGroup.containing(.smallSequencePlanner)?.id == .planning)
     }
 
     @Test("Each group lists the rows the Simplify plan settled on, in order")
@@ -71,7 +77,7 @@ struct NavigationGroupTests {
         let rows = Dictionary(uniqueKeysWithValues: NavigationGroup.all.map { ($0.id, $0.items) })
         #expect(rows[.today] == [.today, .attendance])
         #expect(rows[.children] == [.students, .meetings, .notes])
-        #expect(rows[.planning] == [.upNext, .work, .planningAgenda, .smallSequencePlanner,
+        #expect(rows[.planning] == [.upNext, .work, .planningAgenda,
                                     .planningChecklist, .planningCalendar])
         #expect(rows[.classroom] == [.schedules])
         #expect(rows[.library] == [.lessons, .teachingAlbums])
