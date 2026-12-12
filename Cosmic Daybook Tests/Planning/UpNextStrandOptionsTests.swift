@@ -98,7 +98,7 @@ struct UpNextStrandOptionsTests {
         #expect(options.map(\.strand.sequence) == ["Numeration", "Fractions", "Decimals", "Algebra", "Bead Frame"])
     }
 
-    @Test("The subject's own area comes before History, each in album order, and waiting strands stay last")
+    @Test("History is its own subject: Geography's options are its own strands, in album order, waiting last")
     func albumOrderAcrossAreas() {
         var fixture = UpNextFixture(children: ["Ava"])
         fixture.strand("History", "Clock of Eras", count: 1)
@@ -115,8 +115,9 @@ struct UpNextStrandOptionsTests {
 
         let options = fixture.input.strandOptions(child: "Ava", subject: .geography)
 
-        #expect(options.map(\.strand.sequence)
-            == ["Sun and Earth", "Timeline of Life", "Clock of Eras", "Work of Water"])
+        #expect(options.map(\.strand.sequence) == ["Sun and Earth", "Work of Water"])
+        let history = fixture.input.strandOptions(child: "Ava", subject: .history)
+        #expect(history.map(\.strand.sequence) == ["Timeline of Life", "Clock of Eras"])
         #expect(options.last?.isAvailable == false)
     }
 }

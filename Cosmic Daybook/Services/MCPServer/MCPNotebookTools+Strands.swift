@@ -39,7 +39,7 @@ extension MCPNotebookTools {
                     ],
                     "counts_as": [
                         "type": "string", "enum": ["geography", "biology"],
-                        "description": "For a History strand picked for students: the subject it counts as"
+                        "description": "No longer used: History is its own subject. Accepted and ignored."
                     ],
                     "whole_class_for_now": [
                         "type": "boolean",
@@ -133,12 +133,10 @@ extension MCPNotebookTools {
         _ strand: CDStrand, for students: [CDStudent], arguments: [String: JSONValue],
         in modelContext: NSManagedObjectContext
     ) throws -> String {
-        let isHistory = UpNextSubject.isHistory(strand.area)
-        let countsAs = arguments["counts_as"]?.stringValue.flatMap(UpNextSubject.init(rawValue:))
-        guard let subject = isHistory ? (countsAs ?? .geography) : UpNextSubject.subject(forArea: strand.area)
-        else {
+        // `counts_as` is still accepted and no longer read: History is its own subject (2026-12-11).
+        guard let subject = UpNextSubject.subject(forArea: strand.area) else {
             let planned = UpNextSubject.allCases.map(\.title).joined(separator: ", ")
-            throw MCPToolError("Up next plans \(planned) (and History); \(strand.area) isn't one of them.")
+            throw MCPToolError("Up next plans \(planned); \(strand.area) isn't one of them.")
         }
         let ledger = UpNextLedger.synced.withPickRecords(in: modelContext)
         let picked = [UpNextStrand(area: strand.area, sequence: strand.name)]

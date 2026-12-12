@@ -4,9 +4,8 @@ import Testing
 
 /// Whole class for now (plan "Library essentials", decision 2): a strand
 /// switched to it has its next lesson planned as one card for every child who
-/// hasn't had it, which counts once toward the day's limit, fills the subject
-/// for its children without taking their day, and leaves an absent child to
-/// have it another day.
+/// hasn't had it: one big group, each child's lesson for its half day
+/// (2026-12-11), leaving an absent child to have it another day.
 @Suite("Up next: whole class for now")
 struct UpNextWholeClassTests {
 
@@ -38,8 +37,8 @@ struct UpNextWholeClassTests {
         #expect(Set(card.children) == Set(names))
         // The card, and Lines-1 for the seven in two even groups.
         #expect(picks.count == 3)
-        // Math is filled for everyone, so the other lesson is Geometry, for
-        // children the card took: it took no one's day.
+        // Math is filled for everyone, so the other lesson is Geometry, in
+        // the other half: each child's second.
         let other = try #require(picks.first { !$0.isWholeClass })
         #expect(other.subject == .geometry)
         #expect(!picks.contains { $0.lessonID.hasPrefix("Fractions") })
@@ -82,17 +81,25 @@ struct UpNextWholeClassTests {
         #expect(result.today.picks.contains { $0.isWholeClass })
     }
 
-    @Test("In a subject set to Whole class (recorded, not planned), the switch plans nothing")
-    func notPlannedInAWholeClassSubject() {
+    @Test("A saved Whole class subject mode reads as In order: the card is still planned")
+    func savedWholeClassModeStillPlans() {
         var fixture = fixture()
         fixture.settings.modes[.math] = .wholeClass
 
         let result = UpNextEngine.plan(fixture.input)
 
-        #expect(!result.today.picks.contains { $0.subject == .math })
+        #expect(result.today.picks.contains { $0.isWholeClass && $0.subject == .math })
     }
 
-    @Test("A whole-class plan already on today's calendar takes no child's day")
+    @Test("The card is each child's lesson for its half: none of its children has another there")
+    func cardIsTheirLesson() throws {
+        let result = UpNextEngine.plan(fixture().input)
+        let card = try #require(result.today.picks.first { $0.isWholeClass })
+        let sameHalf = result.today.picks.filter { !$0.isWholeClass && $0.half == card.half }
+        #expect(sameHalf.allSatisfy { Set($0.children).isDisjoint(with: card.children) })
+    }
+
+    @Test("A whole-class plan already on today's calendar is their lesson; Geometry follows as a second")
     func plannedCardKeepsDaysFree() throws {
         var fixture = fixture()
         fixture.input.plans = [UpNextPlan(id: "plan", lessonID: "Intro-1", day: UpNextFixture.day(0), children: names)]

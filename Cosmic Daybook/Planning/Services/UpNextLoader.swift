@@ -4,15 +4,15 @@
 //
 //  Reads the notebook into an `UpNextInput` for the Up next trial: the upper
 //  elementary roster and the adolescents (Math and Geometry, on the days of
-//  the guide's turn in the adolescent room), the five subjects' strands in library order (less the
+//  the guide's turn in the adolescent room), the six subjects' strands in library order (less the
 //  lessons marked Not a lesson), the record, the plans on the calendar, who
 //  is absent or with a co-teacher, the school calendar, and the trial's own
 //  marks from `UpNextLedger`. It writes nothing.
 //
 //  A child's current strand in a subject is Danny's pick when he has made
 //  one; otherwise the strand of her latest lesson in it this school year, if
-//  that strand still has lessons left. History is never inferred: it is a
-//  Biology or Geography strand only when he picks it.
+//  that strand still has lessons left. History is a subject of its own
+//  since 2026-12-11.
 //
 
 import CoreData
@@ -200,7 +200,7 @@ struct UpNextLoader {
         var strandOrder: [UpNextStrand: Int] = [:]
     }
 
-    /// The lessons in the five subjects' areas and History, in sequence order.
+    /// The lessons in the six subjects' areas, in sequence order.
     func lineLibrary() -> Library {
         let all = SharedRecordReads.lessons(in: context)
         // Notes for the guide (`isTeacherNote`) never reach `order`; the
@@ -252,7 +252,7 @@ struct UpNextLoader {
                     result[child, default: [:]][subject] = picked
                     continue
                 }
-                // Her latest lesson in the subject this year, History aside.
+                // Her latest lesson in the subject this year.
                 let latest = (given[child] ?? [:]).compactMap { lessonID, days -> (UpNextStrand, Date)? in
                     guard let lesson = library.lessons[lessonID], lesson.subject == subject,
                           let day = days.max(), day >= yearStart else { return nil }

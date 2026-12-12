@@ -169,7 +169,7 @@ extension MCPNotebookTools {
                     "date": ["type": "string", "description": "The day to aim for, YYYY-MM-DD"],
                     "counts_as": [
                         "type": "string", "enum": ["geography", "biology"],
-                        "description": "For a History lesson: the subject it counts as"
+                        "description": "No longer used: History is its own subject. Accepted and ignored."
                     ],
                     "confirm": [
                         "type": "boolean",
@@ -198,10 +198,7 @@ extension MCPNotebookTools {
         guard SchoolDayChecker.isSchoolDay(start, using: modelContext) else {
             throw MCPToolError("\(dayString(start)) is not a school day. Pick a day school is open.")
         }
-        let isHistory = UpNextSubject.isHistory(lesson.area)
-        let countsAs = isHistory
-            ? (arguments["counts_as"]?.stringValue.flatMap(UpNextSubject.init(rawValue:)) ?? .geography)
-            : nil
+        // `counts_as` is still accepted and no longer read: History is its own subject (2026-12-11).
         if arguments["confirm"]?.boolValue != true,
            let question = try halfDayQuestion(lesson: lesson, students: students, day: start, in: modelContext) {
             throw MCPToolError(
@@ -211,12 +208,11 @@ extension MCPNotebookTools {
         do {
             let plan = try UpNextTargetWriter.add(
                 lessonID: lessonID, children: students.compactMap(\.id), day: start,
-                countsAs: countsAs, context: modelContext
+                countsAs: nil, context: modelContext
             )
             let names = students.map(\.shortName).joined(separator: ", ")
-            let counts = countsAs.map { " It counts as their \($0.title)." } ?? ""
             return "Planned \(lesson.name) for \(names) on \(dayString(start)) "
-                + "[presentation id=\(plan.id?.uuidString ?? "")].\(counts)"
+                + "[presentation id=\(plan.id?.uuidString ?? "")]."
         } catch {
             throw MCPToolError((error as? LocalizedError)?.errorDescription ?? "Couldn't save the plan.")
         }

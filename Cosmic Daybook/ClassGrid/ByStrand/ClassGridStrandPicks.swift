@@ -24,11 +24,9 @@ enum ClassGridStrandPicks {
         var elsewhere: Set<UUID> = []
     }
 
-    /// The subjects a strand filed under `area` can fill: its own, or
-    /// Biology and Geography for History. Empty when Up next doesn't plan it.
+    /// The subject a strand filed under `area` fills. Empty when Up next doesn't plan it.
     static func subjects(forArea area: String) -> [UpNextSubject] {
-        if let subject = UpNextSubject.subject(forArea: area) { return [subject] }
-        return UpNextSubject.isHistory(area) ? [.geography, .biology] : []
+        UpNextSubject.subject(forArea: area).map { [$0] } ?? []
     }
 
     /// The children's current strands in `area`, read as Up next reads them.

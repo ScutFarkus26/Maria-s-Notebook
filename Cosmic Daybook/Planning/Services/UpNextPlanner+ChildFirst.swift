@@ -43,7 +43,9 @@ nonisolated extension UpNextPlanner {
             .filter({ $0.value.contains { !busy.contains($0.child) } })
             .min(by: { $0.key < $1.key }) {
             settled.insert(lessonID)
-            guard let chosen = decide(lessonID: lessonID, members: members, missing: missing, at: index, day: &day)
+            // One big group: it is each child's lesson, so a child who already has one sits it out.
+            let free = members.filter { !busy.contains($0.child) }
+            guard let chosen = decide(lessonID: lessonID, members: free, missing: missing, at: index, day: &day)
             else { continue }
             add(chosen, lessonID: lessonID, second: second, busy: &busy, day: &day)
         }
@@ -92,8 +94,8 @@ nonisolated extension UpNextPlanner {
         pick.isSecond = second
         pick.notes = suggestions(for: pick, lesson: input.lessons[lessonID], busy: busy)
         day.picks.append(pick)
-        // A whole-class card fills the subject (`record`), not her day.
-        if !pick.isWholeClass { busy.formUnion(pick.children) }
+        // Every lesson is the child's lesson, a whole-class card included (2026-12-11).
+        busy.formUnion(pick.children)
         record(children: pick.children, lessonID: lessonID, subject: pick.subject, on: day.day)
     }
 
@@ -153,12 +155,14 @@ nonisolated extension UpNextPlanner {
         }
     }
 
-    /// The group split evenly when it's more than the largest group:
+    /// The group split evenly when it's more than the largest group (never
+    /// in Biology, Geography or History, given as one big group):
     /// 6 is 3 and 3, 7 is 4 and 3, 10 is 5 and 5. In order, so the
     /// longest-waiting are together in the first.
     func evenGroups(_ members: [Candidate]) -> [[Candidate]] {
         let largest = max(1, input.settings.largestGroup)
-        guard members.count > largest, !isWholeClass(members[0].lessonID) else { return [members] }
+        guard members.count > largest, !isWholeClass(members[0].lessonID), !members[0].subject.isBigGroup
+        else { return [members] }
         let count = (members.count + largest - 1) / largest
         var groups: [[Candidate]] = []
         var start = 0

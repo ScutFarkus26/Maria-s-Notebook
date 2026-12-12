@@ -63,7 +63,7 @@ nonisolated extension UpNextPlanner {
                 lessonID: lessonID, subject: subject, children: sorted, half: plan?.half ?? .morning,
                 isTarget: plan?.isTarget ?? false, isGiven: true, isWholeClass: wholeClass
             ))
-            if countsTowardDay(subject), !wholeClass { busy.formUnion(sorted) }
+            if countsTowardDay(subject) { busy.formUnion(sorted) }
         }
     }
 
@@ -73,7 +73,8 @@ nonisolated extension UpNextPlanner {
     }
 
     func suggestions(for pick: UpNextPick, lesson: UpNextLesson?, busy: Set<String>) -> [String] {
-        guard let lesson, !pick.isWholeClass, pick.children.count < input.settings.largestGroup else { return [] }
+        guard let lesson, !pick.isWholeClass, !pick.subject.isBigGroup,
+              pick.children.count < input.settings.largestGroup else { return [] }
         let behind = childrenBehind(lessonID: pick.lessonID, besides: Set(pick.children), within: 1...1)
         guard let first = behind.first else { return [] }
         let name = names[first] ?? "One child"

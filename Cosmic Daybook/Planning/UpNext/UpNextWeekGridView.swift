@@ -2,7 +2,7 @@
 //  UpNextWeekGridView.swift
 //  Cosmic Daybook
 //
-//  The week grid: each upper elementary child against the five subjects
+//  The week grid: each upper elementary child against the six subjects
 //  over the last five school days, showing when she was given one, today,
 //  the preview day she is due, a plan nobody recorded, or Pick strand. Tap a
 //  cell to pick her strand in an "In order" subject (one, two or three; the app
@@ -77,7 +77,7 @@ struct UpNextWeekGridView: View {
         #endif
     }
 
-    /// Each child against the five subjects.
+    /// Each child against the six subjects.
     private var grid: some View {
         Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 6) {
             GridRow {
@@ -257,9 +257,6 @@ struct UpNextStrandPicker: View {
                             HStack {
                                 VStack(alignment: .leading) {
                                     Text(option.strand.sequence)
-                                    if UpNextSubject.isHistory(option.strand.area) {
-                                        Text("History").font(.caption).foregroundStyle(.secondary)
-                                    }
                                     if let needs = option.needsLine {
                                         Text(needs).font(.caption).foregroundStyle(.secondary)
                                     }

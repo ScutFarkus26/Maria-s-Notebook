@@ -163,19 +163,15 @@ nonisolated struct UpNextPlanner {
 
     // MARK: Subjects
 
-    /// The subject a given lesson counted as for her: its area's, or for a
-    /// History lesson Biology when History is her Biology strand, else Geography.
+    /// The subject a given lesson counted as for her: its area's.
     func subjectOfGiven(lessonID: String, child: String) -> UpNextSubject? {
-        guard let lesson = input.lessons[lessonID] else { return nil }
-        if let subject = lesson.subject { return subject }
-        guard UpNextSubject.isHistory(lesson.strand.area) else { return nil }
-        return strands(child: child, subject: .biology).contains(lesson.strand) ? .biology : .geography
+        input.lessons[lessonID]?.subject
     }
 
+    /// A plan covers its lesson's own subject (an old History plan's
+    /// `countsAs` is no longer read).
     func subject(of plan: UpNextPlan) -> UpNextSubject? {
-        if let countsAs = plan.countsAs { return countsAs }
-        guard let lesson = input.lessons[plan.lessonID] else { return nil }
-        return lesson.subject ?? (UpNextSubject.isHistory(lesson.strand.area) ? .geography : nil)
+        input.lessons[plan.lessonID]?.subject
     }
 
     func lastDay(_ dates: [Date]?, before day: Date) -> Date {
@@ -186,16 +182,12 @@ nonisolated struct UpNextPlanner {
 
     func mode(_ subject: UpNextSubject) -> UpNextMode { input.settings.mode(subject) }
 
-    /// Whether a pick in the subject takes a place in the day: everything but
-    /// "Whole class", which takes no child's day.
+    /// Whether a pick in the subject takes a place in the day: every
+    /// subject since "Whole class" became one big group (2026-12-11).
     func countsTowardDay(_ subject: UpNextSubject) -> Bool { mode(subject) != .wholeClass }
 
-    /// The subject a lesson marked ready counts as: its area's, or
-    /// Geography for a History lesson.
-    func readySubject(_ lessonID: String) -> UpNextSubject? {
-        guard let lesson = input.lessons[lessonID] else { return nil }
-        return lesson.subject ?? (UpNextSubject.isHistory(lesson.strand.area) ? .geography : nil)
-    }
+    /// The subject a lesson marked ready counts as: its area's.
+    func readySubject(_ lessonID: String) -> UpNextSubject? { input.lessons[lessonID]?.subject }
 
     // MARK: Strands
 
@@ -256,7 +248,7 @@ nonisolated struct UpNextPlanner {
                 lessonID: plan.lessonID, subject: subject, children: plan.children, half: plan.half ?? .morning,
                 isTarget: plan.isTarget, isWholeClass: wholeClass, planID: plan.id
             ))
-            if countsTowardDay(subject), !wholeClass { busy.formUnion(plan.children) }
+            if countsTowardDay(subject) { busy.formUnion(plan.children) }
             record(children: plan.children, lessonID: plan.lessonID, subject: subject, on: date)
         }
 
@@ -270,7 +262,7 @@ nonisolated struct UpNextPlanner {
         // of the day; the timing rule places it only if there's time).
         pickRound(at: index, busy: &busy, settled: &settled, day: &day)
         var count: [String: Int] = [:]
-        for pick in day.picks where !pick.isWholeClass && countsTowardDay(pick.subject) {
+        for pick in day.picks where countsTowardDay(pick.subject) {
             for child in pick.children { count[child, default: 0] += 1 }
         }
         // An adolescent has only her lesson in the turn.

@@ -18,7 +18,6 @@ struct UpNextPlanLessonSheet: View {
     @State private var lessonID: String?
     @State private var children: Set<String> = []
     @State private var day: Date?
-    @State private var countsAs: UpNextSubject = .geography
     @State private var search = ""
     @State private var failure: String?
     /// Asked first when the plan gives a child two lessons in one half day.
@@ -30,16 +29,6 @@ struct UpNextPlanLessonSheet: View {
                 lessonSection
                 childrenSection
                 daySection
-                if let lessonID, model.isHistory(lessonID) {
-                    Section("Counts as their") {
-                        Picker("Counts as", selection: $countsAs) {
-                            Text("Geography lesson").tag(UpNextSubject.geography)
-                            Text("Biology lesson").tag(UpNextSubject.biology)
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                    }
-                }
                 changesSection
                 if let failure {
                     Text(failure).foregroundStyle(.red).font(.caption)
@@ -127,7 +116,7 @@ struct UpNextPlanLessonSheet: View {
         if let lessonID, let day, !children.isEmpty {
             let lines = model.whatChanges(
                 lessonID: lessonID, children: Array(children), day: day,
-                countsAs: model.isHistory(lessonID) ? countsAs : nil
+                countsAs: nil
             )
             Section("What changes") {
                 ForEach(lines, id: \.self) { Text($0).font(.callout) }
@@ -145,7 +134,7 @@ struct UpNextPlanLessonSheet: View {
         do {
             try model.addTarget(
                 lessonID: lessonID, children: Array(children), day: day,
-                countsAs: model.isHistory(lessonID) ? countsAs : nil, context: viewContext
+                countsAs: nil, context: viewContext
             )
             onClose()
         } catch {

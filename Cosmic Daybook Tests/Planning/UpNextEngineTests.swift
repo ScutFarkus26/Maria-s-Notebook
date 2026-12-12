@@ -227,14 +227,14 @@ struct UpNextEngineTests {
 
         let target = result.today.picks.first { $0.planID == "p1" }
         #expect(target?.isTarget == true)
-        #expect(target?.subject == .geography)
+        #expect(target?.subject == .history)
         // Bea's own strand isn't held up by her History target in two days.
         #expect(result.today.picks.contains { $0.children.contains("Bea") && $0.lessonID == "Chapter 2-1" })
-        #expect(result.grid["Ava"]?[.geography] == .today)
+        #expect(result.grid["Ava"]?[.history] == .today)
     }
 
-    @Test("A History target can count as Biology")
-    func historyCountsAsBiology() {
+    @Test("History is its own subject: an old Counts as Biology is no longer read")
+    func historyIsItsOwnSubject() {
         var fixture = UpNextFixture(children: ["Ava"])
         fixture.strand("History", "Group 1", count: 3)
         fixture.strand("Biology", "Botany", count: 3)
@@ -245,8 +245,8 @@ struct UpNextEngineTests {
 
         let result = UpNextEngine.plan(fixture.input)
 
-        #expect(result.today.picks.map(\.subject) == [.biology])
-        // No wait: her own Botany strand goes on tomorrow.
-        #expect(result.preview.first?.picks.contains { $0.lessonID == "Botany-1" } == true)
+        #expect(result.today.picks.first { $0.planID == "p1" }?.subject == .history)
+        // Her Botany is a lesson of its own today, in the other half.
+        #expect(result.today.picks.contains { $0.lessonID == "Botany-1" })
     }
 }

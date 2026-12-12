@@ -99,6 +99,16 @@ struct UpNextLedger {
                 }
             }
         }
+        // A History strand picked before History was its own subject sits
+        // under Biology or Geography: read it as her History pick (nothing
+        // stored is rewritten).
+        for subject in [UpNextSubject.biology, .geography] {
+            let history = (result[subject] ?? []).filter { UpNextSubject.isHistory($0.area) }
+            guard !history.isEmpty else { continue }
+            result[subject]?.removeAll { UpNextSubject.isHistory($0.area) }
+            if result[subject]?.isEmpty == true { result[subject] = nil }
+            if result[.history] == nil { result[.history] = history }
+        }
         return result
     }
 

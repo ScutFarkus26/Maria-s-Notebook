@@ -5,7 +5,7 @@
 //  Settings › School year › Up next (trial): how many lessons a day, how big
 //  a group, how long a lone child waits for one, how often a group moves for
 //  a missing child, when not ready asks a question, how each subject is
-//  planned (In order, Whole class, When ready), each strand's Small groups or
+//  planned (In order, When ready), each strand's Small groups or
 //  Whole class for now (schema 26), and, per lesson, Not a lesson (a note for
 //  the guide, which nothing gives, plans or counts).
 //
@@ -178,7 +178,7 @@ private struct UpNextStrandSwitches: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Strands").font(.subheadline.weight(.semibold))
             Text("Whole class for now gives a strand's next lesson to every child who hasn't had it, as one "
-                + "card. Small groups is the usual way.")
+                + "big group that is each child's lesson for that half day. Small groups is the usual way.")
                 .font(.caption2).foregroundStyle(.secondary)
             ForEach(UpNextSubject.allCases, id: \.self) { subject in
                 if let strands = rows[subject], !strands.isEmpty {
@@ -254,7 +254,7 @@ private struct UpNextStrandSwitches: View {
     }
 }
 
-/// How each subject is planned: In order, Whole class or When ready.
+/// How each subject is planned: In order or When ready.
 private struct UpNextModesSettings: View {
     @State private var modes: [UpNextSubject: UpNextMode] = [:]
 
@@ -262,7 +262,8 @@ private struct UpNextModesSettings: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Subjects").font(.subheadline.weight(.semibold))
             ForEach(UpNextSubject.allCases, id: \.self) { subject in
-                let mode = modes[subject] ?? .standard(for: subject)
+                let saved = modes[subject] ?? .standard(for: subject)
+                let mode = saved == .wholeClass ? UpNextMode.inOrder : saved
                 VStack(alignment: .leading, spacing: 2) {
                     Picker(subject.title, selection: Binding(
                         get: { mode },
@@ -271,12 +272,13 @@ private struct UpNextModesSettings: View {
                             UpNextSettingsStore.setMode(new, for: subject)
                         }
                     )) {
-                        ForEach(UpNextMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                        ForEach(UpNextMode.choices, id: \.self) { Text($0.title).tag($0) }
                     }
                     Text(mode.explanation).font(.caption2).foregroundStyle(.secondary)
                 }
             }
-            Text("History lessons follow Biology or Geography.").font(.caption2).foregroundStyle(.secondary)
+            Text("A lesson for the whole class is one big group: Biology, Geography and History groups aren't split.")
+                .font(.caption2).foregroundStyle(.secondary)
         }
         .onAppear { modes = UpNextSettingsStore.current.modes }
     }

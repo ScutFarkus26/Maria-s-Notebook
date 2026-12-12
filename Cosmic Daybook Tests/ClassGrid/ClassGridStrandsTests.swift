@@ -202,9 +202,9 @@ struct ClassGridStrandsTests {
         #expect(UpNextLedger.sampleClass.topUpRequested(on: today))
     }
 
-    @Test("History fills Geography or Biology; an area Up next doesn't plan has no subject")
+    @Test("History is its own subject; an area Up next doesn't plan has no subject")
     func historySubject() throws {
-        #expect(ClassGridStrandPicks.subjects(forArea: "History") == [.geography, .biology])
+        #expect(ClassGridStrandPicks.subjects(forArea: "History") == [.history])
         #expect(ClassGridStrandPicks.subjects(forArea: "Geometry") == [.geometry])
         #expect(ClassGridStrandPicks.subjects(forArea: "Art").isEmpty)
     }

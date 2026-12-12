@@ -3,52 +3,40 @@ import Testing
 @testable import CosmicDaybook
 
 /// How each subject is planned (docs/Plans/Plan - Up next lesson line.md ›
-/// Subject modes): "In order" from strands, "Whole class" left out of the
-/// rotation and the limit, "When ready" from lessons marked ready.
+/// Subject modes): "In order" from strands, "When ready" from lessons
+/// marked ready. "Whole class" was folded into In order on 2026-12-11.
 @Suite("Up next subject modes")
 struct UpNextModesTests {
 
-    @Test("By default Math and Geometry are in order, Language when ready, Biology and Geography whole class")
+    @Test("By default every subject is in order except Language, when ready")
     func defaults() {
         let settings = UpNextSettings.standard
-        #expect(settings.mode(.math) == .inOrder)
-        #expect(settings.mode(.geometry) == .inOrder)
+        for subject in [UpNextSubject.math, .geometry, .biology, .geography, .history] {
+            #expect(settings.mode(subject) == .inOrder)
+        }
         #expect(settings.mode(.language) == .whenReady)
-        #expect(settings.mode(.biology) == .wholeClass)
-        #expect(settings.mode(.geography) == .wholeClass)
     }
 
-    @Test("A whole-class lesson on the calendar takes no place in the day and no child's turn")
-    func wholeClassNotCounted() {
-        var fixture = UpNextFixture(children: ["Ava", "Bea"])
-        fixture.settings.modes[.biology] = .wholeClass
+    @Test("A saved Whole class mode reads as In order: the class is one big group")
+    func savedWholeClassReadsInOrder() {
+        var settings = UpNextSettings.standard
+        settings.modes[.biology] = .wholeClass
+        #expect(settings.mode(.biology) == .inOrder)
+        #expect(!UpNextMode.choices.contains(.wholeClass))
+    }
+
+    @Test("A Biology lesson for the whole class is one big group: not split, and each child's lesson")
+    func bigGroupNotSplit() {
+        let names = (1...9).map { "C\($0)" }
+        var fixture = UpNextFixture(children: names)
         fixture.strand("Biology", "Plants", count: 3)
-        fixture.strand("Math", "Fractions", count: 3)
-        fixture.current("Ava", .math, "Fractions")
-        fixture.current("Bea", .math, "Fractions")
-        fixture.input.plans = [UpNextPlan(
-            id: "bio", lessonID: "Plants-1", day: UpNextFixture.day(0), children: ["Ava", "Bea"]
-        )]
+        for child in names { fixture.current(child, .biology, "Plants") }
 
         let result = UpNextEngine.plan(fixture.input)
 
-        #expect(Set(result.today.picks.map(\.lessonID)) == ["Plants-1", "Fractions-1"])
-        let math = result.today.picks.first { $0.lessonID == "Fractions-1" }
-        #expect(math?.children.sorted() == ["Ava", "Bea"])
-        #expect(result.noStrand[.biology] == nil)
-        #expect(result.grid["Ava"]?[.biology] == .wholeClass)
-    }
-
-    @Test("Up next never picks a whole-class lesson itself")
-    func wholeClassNeverPicked() {
-        var fixture = UpNextFixture(children: ["Ava"])
-        fixture.settings.modes[.geography] = .wholeClass
-        fixture.strand("Geography", "Maps", count: 3)
-        fixture.current("Ava", .geography, "Maps")
-
-        let result = UpNextEngine.plan(fixture.input)
-
-        #expect(([result.today] + result.preview).allSatisfy { $0.picks.isEmpty })
+        let plants = result.today.picks.filter { $0.lessonID == "Plants-1" }
+        #expect(plants.count == 1)
+        #expect(plants.first?.children.count == 9)
     }
 
     @Test("When ready: children ready for the same lesson are grouped; nothing ready, nothing asked")

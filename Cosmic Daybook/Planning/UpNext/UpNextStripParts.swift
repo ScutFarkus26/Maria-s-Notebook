@@ -49,6 +49,7 @@ extension UpNextSubject {
         case .language: .orange
         case .biology: .green
         case .geography: .brown
+        case .history: .red
         }
     }
 }

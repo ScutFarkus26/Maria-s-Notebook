@@ -16,9 +16,11 @@
 
 import Foundation
 
-/// The five subjects every child rotates through.
+/// The six subjects every child rotates through. History became its own
+/// subject on 2026-12-11 (Danny); before, its lessons filled a Biology or
+/// Geography turn.
 nonisolated enum UpNextSubject: String, CaseIterable, Sendable, Codable, Hashable, Comparable {
-    case math, geometry, language, biology, geography
+    case math, geometry, language, biology, geography, history
 
     /// "Math", "Geometry", … : also the library area the subject's lessons are filed under.
     var title: String {
@@ -28,18 +30,17 @@ nonisolated enum UpNextSubject: String, CaseIterable, Sendable, Codable, Hashabl
         case .language: "Language"
         case .biology: "Biology"
         case .geography: "Geography"
+        case .history: "History"
         }
     }
 
-    /// The library areas a strand in this subject may come from. History
-    /// fills a Geography or Biology slot (Danny, 2026-11-28).
-    var areas: [String] {
-        switch self {
-        case .biology: ["Biology", UpNextSubject.historyArea]
-        case .geography: ["Geography", UpNextSubject.historyArea]
-        default: [title]
-        }
-    }
+    /// The library areas a strand in this subject may come from.
+    var areas: [String] { [title] }
+
+    /// Given to the class or a big group (Danny, 2026-12-11: "the app should
+    /// only see this as one large group"): no largest group and no even
+    /// split, unless he splits a group by hand.
+    var isBigGroup: Bool { [.biology, .geography, .history].contains(self) }
 
     static let historyArea = "History"
 
@@ -47,8 +48,7 @@ nonisolated enum UpNextSubject: String, CaseIterable, Sendable, Codable, Hashabl
     /// "Math and Geometry for now").
     static let adolescentSubjects: Set<UpNextSubject> = [.math, .geometry]
 
-    /// The subject a lesson filed under `area` counts as. History counts as
-    /// either Geography or Biology, so it has no single subject: nil.
+    /// The subject a lesson filed under `area` counts as.
     static func subject(forArea area: String) -> UpNextSubject? {
         let trimmed = area.trimmingCharacters(in: .whitespacesAndNewlines)
         return allCases.first { $0.title.caseInsensitiveCompare(trimmed) == .orderedSame }
@@ -58,11 +58,8 @@ nonisolated enum UpNextSubject: String, CaseIterable, Sendable, Codable, Hashabl
         area.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(historyArea) == .orderedSame
     }
 
-    /// The subject a strand filed under `area` fills when it is whole class
-    /// for now: its area's, or Geography for History.
-    static func strandSubject(forArea area: String) -> UpNextSubject? {
-        subject(forArea: area) ?? (isHistory(area) ? .geography : nil)
-    }
+    /// The subject a strand filed under `area` fills.
+    static func strandSubject(forArea area: String) -> UpNextSubject? { subject(forArea: area) }
 
     private var order: Int { Self.allCases.firstIndex(of: self) ?? 0 }
 
@@ -99,9 +96,8 @@ nonisolated struct UpNextStrand: Sendable, Hashable, Codable, Comparable {
 nonisolated enum UpNextMode: String, Sendable, Codable, Hashable, CaseIterable {
     /// Each child's current strand, the next lesson in it (Math, Geometry).
     case inOrder
-    /// Given to the class or big groups and just recorded: not planned per
-    /// child, not in the rotation, taking no child's day
-    /// (Biology, Geography and the History that fills them).
+    /// No longer offered (2026-12-11): read as `inOrder`, where a lesson for
+    /// the whole class is one big group. Kept so a saved value still reads.
     case wholeClass
     /// No fixed order: a lesson joins her rotation once it is marked ready
     /// for her (Language). Nothing ready, nothing asked.
@@ -125,12 +121,11 @@ nonisolated enum UpNextMode: String, Sendable, Codable, Hashable, CaseIterable {
     }
 
     static func standard(for subject: UpNextSubject) -> UpNextMode {
-        switch subject {
-        case .math, .geometry: .inOrder
-        case .language: .whenReady
-        case .biology, .geography: .wholeClass
-        }
+        subject == .language ? .whenReady : .inOrder
     }
+
+    /// The modes Settings offers.
+    static let choices: [UpNextMode] = [.inOrder, .whenReady]
 }
 
 /// The settings Danny can change (Settings › Up next).
@@ -146,7 +141,10 @@ nonisolated struct UpNextSettings: Sendable, Equatable, Codable {
     /// How each subject is planned; a subject missing here uses its standard mode.
     var modes: [UpNextSubject: UpNextMode] = [:]
 
-    func mode(_ subject: UpNextSubject) -> UpNextMode { modes[subject] ?? .standard(for: subject) }
+    func mode(_ subject: UpNextSubject) -> UpNextMode {
+        let mode = modes[subject] ?? .standard(for: subject)
+        return mode == .wholeClass ? .inOrder : mode
+    }
 
     static let standard = UpNextSettings()
 }
@@ -157,8 +155,7 @@ nonisolated struct UpNextLesson: Sendable, Hashable {
     let name: String
     let strand: UpNextStrand
 
-    /// The subject it counts as: its area's, or nil for a History lesson
-    /// (which counts as Geography or Biology, see `UpNextPlan.countsAs`).
+    /// The subject it counts as: its area's.
     var subject: UpNextSubject? { UpNextSubject.subject(forArea: strand.area) }
 }
 
@@ -174,8 +171,9 @@ nonisolated struct UpNextPlan: Sendable, Hashable {
     /// Danny's own plan (an "aim for" lesson). False for one Up next wrote
     /// itself this morning.
     var isTarget = true
-    /// The subject it covers for its children. Nil means the lesson's own
-    /// subject; a History lesson with none set covers Geography.
+    /// Before History was its own subject, the slot a History plan filled.
+    /// Still read from the ledger, no longer used: a plan covers its lesson's
+    /// own subject.
     var countsAs: UpNextSubject?
 }
 

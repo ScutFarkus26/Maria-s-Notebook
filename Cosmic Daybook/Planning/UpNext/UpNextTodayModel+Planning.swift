@@ -83,7 +83,7 @@ extension UpNextTodayModel {
     /// (History with Geography).
     func readyCandidates(_ subject: UpNextSubject) -> [UpNextLesson] {
         plannableLessons.filter { lesson in
-            (lesson.subject ?? (UpNextSubject.isHistory(lesson.strand.area) ? .geography : nil)) == subject
+            lesson.subject == subject
         }
     }
 
@@ -92,7 +92,7 @@ extension UpNextTodayModel {
         guard let input = loaded?.input else { return [] }
         return (input.ready[child] ?? []).compactMap { id -> String? in
             guard let lesson = input.lessons[id],
-                  (lesson.subject ?? (UpNextSubject.isHistory(lesson.strand.area) ? .geography : nil)) == subject
+                  lesson.subject == subject
             else { return nil }
             return lesson.name
         }.sorted()
@@ -155,7 +155,7 @@ extension UpNextTodayModel {
             let list = PresentationSessionSummary.list(freed.compactMap { names[$0] }.sorted())
             lines.append("\(list) had nothing else planned \(UpNextWords.weekday(day)).")
         }
-        let subject = countsAs ?? input.lessons[lessonID]?.subject ?? .geography
+        let subject = input.lessons[lessonID]?.subject ?? .geography
         lines.append("Their \(subject.title) for this week is covered.")
         return lines
     }
@@ -178,16 +178,11 @@ extension UpNextTodayModel {
         guard let lessonUUID = UUID(uuidString: lessonID) else { throw UpNextTargetWriter.TargetError.noLesson }
         try UpNextTargetWriter.add(
             lessonID: lessonUUID, children: children.compactMap(UUID.init(uuidString:)), day: day,
-            countsAs: isHistory(lessonID) ? (countsAs ?? .geography) : nil,
+            countsAs: nil,
             context: context, ledger: ledger, calendar: calendar
         )
         message = "\(lessonNames[lessonID] ?? "The lesson") is planned for \(UpNextWords.weekday(day))."
         refresh(context: context)
-    }
-
-    /// Whether a lesson is a History lesson (it counts as Geography or Biology).
-    func isHistory(_ lessonID: String) -> Bool {
-        loaded?.input.lessons[lessonID]?.strand.area.caseInsensitiveCompare(UpNextSubject.historyArea) == .orderedSame
     }
 
     // MARK: - Not ready twice
@@ -223,8 +218,7 @@ extension UpNextTodayModel {
 
     /// Rest the subject a week: no lesson in it for her for five school days.
     func restSubject(_ item: UpNextFlagItem, context: NSManagedObjectContext) {
-        guard let input = loaded?.input, let subject = input.lessons[item.flag.lessonID]?.subject
-            ?? (isHistory(item.flag.lessonID) ? .geography : nil) else { return }
+        guard let input = loaded?.input, let subject = input.lessons[item.flag.lessonID]?.subject else { return }
         let last = YearPlanPacing.advance(from: input.today, bySchoolDays: 5, in: context)
         ledger.rest(childID: item.flag.childID, subject: subject, through: last)
         ledger.withRecords(in: context).clearNotReady(childID: item.flag.childID, lessonID: item.flag.lessonID)
