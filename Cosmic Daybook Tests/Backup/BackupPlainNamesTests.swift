@@ -127,7 +127,7 @@ struct BackupPlainNamesTests {
             #expect(BackupWarningText.plain(raw) == plain)
         }
         let album = "This backup includes bookmarks, notes, highlights, or drawings for 2 albums. "
-            + "Open Albums and add your album folder to reattach them."
+            + "In Settings › Albums, add your album folder to reattach them."
         #expect(BackupWarningText.plain(album) == album)
         #expect(BackupWarningText.plain("Something new went sideways: 0xDEAD") == BackupWarningText.fallback)
     }
@@ -135,7 +135,7 @@ struct BackupPlainNamesTests {
     @Test("Details holds only the lines that read differently on screen")
     func detailsSkipsPlainLines() {
         let album = "This backup includes bookmarks, notes, highlights, or drawings for 1 album. "
-            + "Open Albums and add your album folder to reattach it."
+            + "In Settings › Albums, add your album folder to reattach it."
         let photos = "2 note photo(s) could not be restored."
         #expect(BackupWarningText.details([album]).isEmpty)
         #expect(BackupWarningText.details([album, photos]) == photos)
