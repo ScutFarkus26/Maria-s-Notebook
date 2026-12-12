@@ -2,12 +2,12 @@
 //  ReadyQueueSnapshot.swift
 //  Cosmic Daybook
 //
-//  What the Groups page and the sequence ladder build from, read once.
+//  What the ready groups build from, read once.
 //
 //  The ready queue (`ReadyForNextEngine.items`), the record it came from
 //  (`PresentationRecordIndex`), where each lesson sits in its sub-area
-//  (`LessonSequenceOrder`) and the roster, as plain values. `ReadyGroups` and
-//  `SequenceLadder` are pure functions of this, so a level change rebuilds
+//  (`LessonSequenceOrder`) and the roster, as plain values. `ReadyGroups` is a
+//  pure function of this, so a level change rebuilds
 //  them from the same snapshot (`filtered(levels:)`) without reading the store.
 //
 
@@ -70,7 +70,7 @@ nonisolated struct ReadyRoster: Sendable, Equatable {
     }
 }
 
-/// The inputs `ReadyGroups.build` and `SequenceLadder.build` read.
+/// The inputs `ReadyGroups.build` reads.
 nonisolated struct ReadyQueueSnapshot: Sendable {
     /// The ready queue, exactly as `ReadyForNextEngine.items` returned it.
     let items: [ReadyForNextItem]

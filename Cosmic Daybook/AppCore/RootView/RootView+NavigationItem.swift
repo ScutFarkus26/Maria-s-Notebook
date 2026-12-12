@@ -97,7 +97,9 @@ extension RootView {
             .stories: .lessons,
             .procedures: .lessons,
             .goingOut: .today,
-            .todos: .today
+            .todos: .today,
+            // Groups was cut (2026-12-11): an old saved row or link opens Up next.
+            .smallSequencePlanner: .upNext
         ]
 
         /// The destination this item actually shows.
@@ -142,7 +144,7 @@ extension RootView {
             case .curriculumMap:       return ("Three-Year View", "square.grid.3x3.square")
             case .lessonRecall:        return ("Lesson Recall", "arrow.clockwise.circle")
             case .goingOut:            return ("Going Out", "figure.walk")
-            case .smallSequencePlanner:   return ("Groups", "person.3.sequence")
+            case .smallSequencePlanner:   return ("Up next", "list.number")
             case .perpetualCalendar:   return ("Calendar", "calendar.day.timeline.leading")
             case .community:           return ("Community", "bubble.left.and.bubble.right")
             case .schedules:           return ("Schedules", "rectangle.split.3x1")
@@ -188,7 +190,7 @@ extension RootView {
             case .curriculumMap:       return "The curriculum against the whole class, one glyph per child and lesson"
             case .lessonRecall:        return "Re-check mastered lessons after a break"
             case .goingOut:            return "Plan and track student going-out excursions"
-            case .smallSequencePlanner:   return "See which children are ready for the same next lesson, and plan it"
+            case .smallSequencePlanner:   return "The lessons to give next, in order"
             case .community:           return "View community meetings and topics"
             case .schedules:           return "Our class, the adolescent room and who is where, by day or week"
             case .resourceLibrary:     return "Stories, files and procedures"

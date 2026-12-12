@@ -4,11 +4,10 @@
 // The queue itself is `ReadyForNextEngine`, built by Today's
 // `ReadyQueueLoader`: every child confirmed or mastered on a lesson whose
 // successor in the same sub-area is neither on her record nor planned for
-// her. `ReadyGroups` folds it onto the lessons it proposes, in the Groups
-// page's order (ready count, longest wait, name), because forming that group
+// her. `ReadyGroups` folds it onto the lessons it proposes, in the ready
+// queue's order (ready count, longest wait, name), because forming that group
 // is what the guide is about to do — so each row plans it, with the ready
-// children already selected. The top five show here; "See all in Groups"
-// opens the rest, with no number that could disagree with the page.
+// children already selected. The top five show here.
 //
 // The queue has two levels (`ReadyForNextEngine.readiness(of:)`): Ready, and
 // Ready, check first. Check-first children are shown dimmed with what to check
@@ -44,12 +43,11 @@ struct ReadyForNextSectionView: View {
     /// Moves exactly when `snapshot` is replaced (`ReadyQueueLoader.publishCount`).
     let version: Int
 
-    /// How many lesson groups Today shows before it points at the Groups page.
+    /// How many lesson groups Today shows before it stops.
     private static let groupLimit = 5
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dependencies) private var dependencies
-    @Environment(\.appRouter) private var appRouter
 
     @State private var lessonToPlan: ReadyLessonPlan?
 
@@ -61,7 +59,6 @@ struct ReadyForNextSectionView: View {
                     ForEach(lessons.prefix(Self.groupLimit)) { group in
                         groupRow(group)
                     }
-                    seeAllLink
                 }
                 .padding(.vertical, 4)
                 .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
@@ -111,24 +108,6 @@ struct ReadyForNextSectionView: View {
     static func checkFirstLine(_ member: LessonGroup.Member) -> String {
         guard let reason = member.reason, !reason.isEmpty else { return member.child.name }
         return "\(member.child.name), check first: \(reason)"
-    }
-
-    private var seeAllLink: some View {
-        Button {
-            appRouter.navigateTo(.smallSequencePlanner)
-        } label: {
-            HStack(spacing: 4) {
-                Text("See all in Groups")
-                Image(systemName: "chevron.right")
-                    .imageScale(.small)
-            }
-            .font(.subheadline)
-            #if os(iOS)
-            .frame(minHeight: 44)
-            #endif
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.borderless)
     }
 
     private func plan(_ group: LessonGroup) {

@@ -6,7 +6,7 @@ import Testing
 /// Pictures of the lesson loop's screens, drawn from the real views with
 /// `ImageRenderer` (`LessonTimePictures`): Today's Next card with "Given —
 /// Quick Note" (now the open row's Given and "Check first" lines), the present-a-lesson picker's
-/// rows and the Class Grid's Groups button. Saved when the run asks
+/// rows. Saved when the run asks
 /// (`TEST_RUNNER_LESSON_TIME_SHOT_DIR`); the plan keeps them in
 /// `docs/Pictures/Lesson loop/`.
 ///
@@ -22,13 +22,12 @@ extension LessonLoopScreenTests {
         let width: CGFloat
     }
 
-    @Test("Pictures: the Next card, the quick note, the picker rows and the Groups button")
+    @Test("Pictures: the Next card, the quick note, the picker rows")
     func pictures() throws {
         let shots = [
             Shot(name: "today-next-card-ipad", view: AnyView(nextCard), width: 620),
             Shot(name: "today-next-card-iphone", view: AnyView(nextCard), width: 375),
-            Shot(name: "picker-rows", view: AnyView(pickerRows), width: 340),
-            Shot(name: "class-grid-groups-button", view: AnyView(groupsButton), width: 200)
+            Shot(name: "picker-rows", view: AnyView(pickerRows), width: 340)
         ]
         #expect((LessonTimePictures.png(quickNote, scheme: .light, width: 440)?.count ?? 0) > 1_000)
         for scheme in [ColorScheme.dark, .light] {
@@ -90,11 +89,5 @@ extension LessonLoopScreenTests {
             }
         }
         .padding(12)
-    }
-
-    private var groupsButton: some View {
-        ChecklistGroupsButton(area: "Math", sequences: ["Addition"])
-            .buttonStyle(.bordered)
-            .padding()
     }
 }

@@ -35,7 +35,7 @@ The groups under **More** (and in the sidebar) are:
 |-------|---------------|
 | Today | Today, Attendance |
 | Children | Students, Meetings, Notes (your observations) |
-| Plan | Lessons & Work, Groups, Class Grid, Calendar, This Week’s Parsha |
+| Plan | Lessons & Work, Class Grid, Calendar, This Week’s Parsha |
 | Classroom | Schedules |
 | Library | Lessons (your full lesson library), Albums |
 | System | Settings |
@@ -660,7 +660,7 @@ Cells for lessons not yet given show whether the child is ready for them:
 
 The cell card also has a **Previous lesson** box: the lesson's name and the date it was given, any open work, the last check-in, and whether it was mastered. Confirming a lesson is not the same as mastery; only a mastery mark turns a cell green.
 
-Groups and Today use the same two readiness levels, so they always agree with the grid.
+Up next, Today and the grid use the same two readiness levels, so they always agree.
 
 ### Narrowing the grid
 
@@ -672,18 +672,6 @@ The filter bar above the grid narrows what you see without changing any records:
 Both filters can be on at once, and **Clear** drops them both. Cells you had selected for a batch action drop out of the selection when a filter hides them, so the batch buttons only ever act on what you can see.
 
 The grid reports the presence and absence of records. It never judges whether a child is ahead or behind. A child's own **Three-Year View**, on the student's page, stays where it was.
-
-## Groups
-
-Which children can you put together for the same next lesson? **Groups** answers it for the whole class. It reads the same record as Today's **Ready for a next lesson** (who you confirmed or marked mastered on a lesson, and isn't planned for the next one yet), so the two never disagree; Today shows the top five and **See all in Groups ›** opens this page. Groups, Today, and the Class Grid use the same two readiness levels, **Ready** and **Ready, check first**.
-
-- **A card is a group:** a lesson with two or more children ready for it, showing how long each has waited in school days (colored once it passes your Lesson Age setting). Cards are sorted by how many children are ready, then the longest wait.
-- Children held by open practice (in a sub-area that requires it) are listed in orange with the reason. Children one lesson behind, ready for the lesson before this one, appear dashed as "could join after …". A child who had the previous lesson but isn't confirmed yet shows a **Confirm** button; one tap moves her to Ready.
-- **Plan** opens the scheduling sheet with the ready children already chosen. A card also says when the lesson is already planned for some of them.
-- Lessons with only one child ready are folded into one row at the bottom; tap it to open them.
-- Narrow by level from the toolbar, or by area with the chips. Tap a card's area and sequence to open its **sequence ladder**: every lesson in the sequence, with each child standing on the next one they need, and ‹ › to step through the area's other sequences.
-
-You can also reach Groups from the **Groups** button beside the Class Grid's lens control (it opens the ladder for the sequence you are looking at; with several sequences showing it is a menu to pick one), from **Groups** in the toolbar of **Lessons & Work ▸ Upcoming**, and with ⌘7 on the Mac.
 
 ---
 
@@ -918,7 +906,7 @@ Create a manual backup at least once a week, or enable auto-backup in Settings. 
 
 | Shortcut | What it does |
 |----------|-------------|
-| Cmd+1 … Cmd+7 | Go to Today, Attendance, Students, Lessons & Work, Lessons, Notes, Groups |
+| Cmd+1 … Cmd+6 | Go to Today, Attendance, Students, Lessons & Work, Lessons, Notes |
 | Ctrl+Cmd+J | Quick Note on the Lesson (a floating note window for the lesson you just gave) |
 | Cmd+N | New item (context-dependent) |
 | Cmd+S | Save |
