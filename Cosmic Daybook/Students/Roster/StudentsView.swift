@@ -46,19 +46,17 @@ struct StudentsView: View {
     /// Former students in place of the class (Mac), or opened at the foot of the list.
     @State var isShowingFormerStudents = false
     @State var rosterSheet: RosterSheet?
-    /// The sheet `rosterSheet` held, for its `onDismiss` (which runs after it is cleared).
-    @State private var lastRosterSheet: RosterSheet?
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     /// A quick action started from a roster row.
     enum RosterSheet: Identifiable {
         case observe(UUID)
-        case lessonDraft(UUID)
+        case giveLesson(CDStudent)
 
         var id: String {
             switch self {
             case .observe(let id): return "observe-\(id)"
-            case .lessonDraft(let id): return "lesson-\(id)"
+            case .giveLesson(let student): return "lesson-\(student.objectID)"
             }
         }
     }
@@ -94,13 +92,12 @@ struct StudentsView: View {
                 .frame(minWidth: 640, minHeight: 560)
                 #endif
         }
-        .sheet(item: $rosterSheet, onDismiss: discardEmptyLessonDraft) { sheet in
+        .sheet(item: $rosterSheet) { sheet in
             switch sheet {
             case .observe(let studentID):
                 QuickNoteSheet(initialStudentID: studentID)
-            case .lessonDraft(let draftID):
-                PresentationDraftSheet(id: draftID) { rosterSheet = nil }
-                    .largeSheetSizing()
+            case .giveLesson(let student):
+                GiveLessonSheet(student: student) { rosterSheet = nil }
             }
         }
         .onChange(of: appRouter.navigationDestination) { _, destination in
@@ -231,29 +228,9 @@ struct StudentsView: View {
         rosterSheet = .observe(id)
     }
 
-    /// Opens a new presentation with this child already on it, the lesson
-    /// picker focused — the same draft the toolbar's New Presentation makes.
+    /// Give a lesson: her next lessons first, or a search (`GiveLessonSheet`).
     func giveLesson(to student: CDStudent) {
-        guard let studentID = student.id else { return }
-        let draft = PresentationFactory.makeDraft(lessonID: UUID(), studentIDs: [studentID], context: viewContext)
-        dependencies.saveCoordinator.save(viewContext, reason: "Create presentation draft")
-        if let draftID = draft.id {
-            rosterSheet = .lessonDraft(draftID)
-            lastRosterSheet = rosterSheet
-        }
-    }
-
-    /// The draft closed before a lesson was picked is removed. The draft
-    /// sheet only removes one with no children, and this one starts with a child.
-    private func discardEmptyLessonDraft() {
-        guard case .lessonDraft(let draftID)? = lastRosterSheet else { return }
-        lastRosterSheet = nil
-        let request = CDFetchRequest(CDLessonAssignment.self)
-        request.predicate = NSPredicate(format: "id == %@", draftID as CVarArg)
-        guard let draft = viewContext.safeFetch(request).first,
-              draft.state == .draft, draft.lesson == nil else { return }
-        viewContext.delete(draft)
-        dependencies.saveCoordinator.save(viewContext, reason: "Discard empty presentation draft")
+        rosterSheet = .giveLesson(student)
     }
 
     // MARK: - Manual Order

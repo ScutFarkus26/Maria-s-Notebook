@@ -1,7 +1,6 @@
 // TodayViewToolbarPlusMenu.swift
-// Toolbar `+` menu for the Today view — the five create actions, in
-// thumb-reach at the top of the screen. On iOS, and whenever the
-// floating quick-capture button is hidden, this is the way to the five actions.
+// Today's Add menu: Lesson, Meeting, Event, Note, with To-do, Work and
+// Practice under More, and Up next's sheets.
 // The sheets RootView owns open through this window's `QuickCaptureActions`,
 // not the router's shared flags, which every main window obeyed.
 
@@ -9,34 +8,48 @@ import SwiftUI
 
 extension TodayView {
 
+    /// Add: Lesson, Meeting, Event, Note (slim sidebar, 2026-12-12), then
+    /// the rest under More. The same menu on the Mac's toolbar and the iPad's
+    /// and iPhone's.
     @ViewBuilder
     var toolbarPlusMenu: some View {
         Menu {
-            ForEach(PieMenuAction.allCases, id: \.self) { action in
-                switch action {
-                case .newNote:
-                    Button {
-                        activeSheet = .quickNote(studentIDs: nil)
-                    } label: {
-                        Label(action.label, systemImage: action.icon)
-                    }
-                case .newTodo:
-                    Button {
-                        activeSheet = .newTodo(defaultDate: todoDay.newTodoDate)
-                    } label: {
-                        Label(action.label, systemImage: action.icon)
-                    }
-                case .newWorkItem, .recordPractice, .newPresentation:
-                    TodayQuickCaptureButton(title: action.label, systemImage: action.icon) {
-                        $0?.perform(action)
-                    }
+            TodayQuickCaptureButton(title: "Lesson", systemImage: "book") {
+                $0?.perform(.newPresentation)
+            }
+            Button {
+                activeSheet = .addMeeting(day: viewModel.date)
+            } label: {
+                Label("Meeting", systemImage: "person.2")
+            }
+            Button {
+                activeSheet = .addEvent(day: viewModel.date)
+            } label: {
+                Label("Event", systemImage: "star")
+            }
+            Button {
+                activeSheet = .quickNote(studentIDs: nil)
+            } label: {
+                Label("Note", systemImage: "square.and.pencil")
+            }
+            Menu("More") {
+                Button {
+                    activeSheet = .newTodo(defaultDate: todoDay.newTodoDate)
+                } label: {
+                    Label("To-do", systemImage: PieMenuAction.newTodo.icon)
+                }
+                TodayQuickCaptureButton(title: "Work", systemImage: PieMenuAction.newWorkItem.icon) {
+                    $0?.perform(.newWorkItem)
+                }
+                TodayQuickCaptureButton(title: "Practice", systemImage: PieMenuAction.recordPractice.icon) {
+                    $0?.perform(.recordPractice)
                 }
             }
             upNextMenuItems
         } label: {
-            Image(systemName: "plus")
-                .accessibilityLabel("Quick capture")
+            Label("Add", systemImage: "plus")
         }
+        .help("Add a lesson, meeting, event or note")
     }
 
     /// Up next's Week grid, Plan a lesson and Mark ready (when a subject

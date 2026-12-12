@@ -82,6 +82,9 @@ struct StudentPageHeader: View {
                     Label("Give a lesson", systemImage: "book")
                 }
             }
+            if student.isEnrolled {
+                StudentMeetingButton(student: student)
+            }
             Button(action: onEdit) {
                 Label("Edit", systemImage: "pencil")
             }

@@ -37,6 +37,10 @@ extension TodayView {
         case upNextGrid
         case upNextPlanLesson
         case upNextMarkReady
+        /// Add › Event: a line on the school calendar for the day Today shows.
+        case addEvent(day: Date)
+        /// Add › Meeting: a child and a day.
+        case addMeeting(day: Date)
 
         var id: String {
             switch self {
@@ -51,6 +55,8 @@ extension TodayView {
             case .upNextGrid: return "upNextGrid"
             case .upNextPlanLesson: return "upNextPlanLesson"
             case .upNextMarkReady: return "upNextMarkReady"
+            case .addEvent: return "addEvent"
+            case .addMeeting: return "addMeeting"
             }
         }
     }
@@ -152,6 +158,13 @@ struct TodayViewSheets: ViewModifier {
             ThisWeekSheet(startingDate: date, opensYearMap: opensYearMap)
         case .upNextGrid, .upNextPlanLesson, .upNextMarkReady:
             upNextSheetContent(for: sheet)
+        case .addEvent(let day):
+            AddEventSheet(startDay: day) { onReload() }
+        case .addMeeting(let day):
+            AddMeetingSheet(startDay: day) {
+                activeSheet = nil
+                onReload()
+            }
         }
     }
 
