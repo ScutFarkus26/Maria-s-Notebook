@@ -1,6 +1,6 @@
 # Up next pass 2
 
-> **Working on it.** (started 2026-12-11 on branch `up-next-pass-2`, off main 230095459)
+> **Done 2026-12-12** (84af51f45).
 > In short: Biology, Geography and History as one big group, the group waits for a not-ready child, practice and Present again checks before a lesson, keep together / apart, Groups cut, and two speed fixes.
 
 Asked for by Danny on 2026-12-11 (over Remote Control, through the project's coordinator), after pass 1 ([Plan - Up next children first](<Plan - Up next children first.md>)). No schema change: everything new is an Up next mark (`CDUpNextMark`) or key-value entry. No merge or TestFlight until Danny's go.
@@ -26,7 +26,7 @@ Asked for by Danny on 2026-12-11 (over Remote Control, through the project's coo
 - [x] 4, 5 Present again; keep together / apart (6f8d29787)
 - [x] 8 Mac attendance panel (503b5281c)
 - [x] Projection rerun; a Biology, Geography or History lesson 3+ children are due for now goes first as one group (50e0b9fdd); full suite 5491 tests (one old expectation updated), iOS and Mac builds
-- [ ] Danny's go, then the shared pass with efficiency-fixes, lessons-albums-fold and apple-27-guidelines
+- [x] Danny's go (2026-12-12): merged with efficiency-fixes, lessons-albums-fold and apple-27-guidelines on main 84af51f45; TestFlight 300000000063 iOS+Mac and Assistant 041, no group
 
 ## Not verified on a device
 
