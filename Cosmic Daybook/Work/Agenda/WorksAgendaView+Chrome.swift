@@ -11,14 +11,17 @@ extension WorksAgendaView {
     #if os(macOS)
     @ToolbarContentBuilder
     var lessonsAndWorkToolbarContent: some ToolbarContent {
+        // A pinned half (the sidebar's Work row) has no other half to pick.
         ToolbarItem(placement: .principal) {
-            Picker("View", selection: workspaceKindBinding) {
-                ForEach(WorkspaceKind.allCases) { kind in
-                    Text(kind.title).tag(kind)
+            if pinnedKind == nil {
+                Picker("View", selection: workspaceKindBinding) {
+                    ForEach(WorkspaceKind.allCases) { kind in
+                        Text(kind.title).tag(kind)
+                    }
                 }
+                .pickerStyle(.segmented)
+                .frame(minWidth: 240, idealWidth: 300)
             }
-            .pickerStyle(.segmented)
-            .frame(minWidth: 240, idealWidth: 300)
         }
 
         // The half's live list or its History, beside the half it belongs to.
@@ -49,22 +52,24 @@ extension WorksAgendaView {
 
     var mobileHeader: some View {
         VStack(spacing: 0) {
-            ViewHeader(title: "Lessons & Work") {
+            ViewHeader(title: screenTitle) {
                 HStack(spacing: 12) {
-                    Menu {
-                        ForEach(WorkspaceKind.allCases) { kind in
-                            Button {
-                                workspaceKindBinding.wrappedValue = kind
-                            } label: {
-                                if kind == workspaceKind {
-                                    Label(kind.title, systemImage: "checkmark")
-                                } else {
-                                    Label(kind.title, systemImage: kind.systemImage)
+                    if pinnedKind == nil {
+                        Menu {
+                            ForEach(WorkspaceKind.allCases) { kind in
+                                Button {
+                                    workspaceKindBinding.wrappedValue = kind
+                                } label: {
+                                    if kind == workspaceKind {
+                                        Label(kind.title, systemImage: "checkmark")
+                                    } else {
+                                        Label(kind.title, systemImage: kind.systemImage)
+                                    }
                                 }
                             }
+                        } label: {
+                            Label(workspaceKind.title, systemImage: workspaceKind.systemImage)
                         }
-                    } label: {
-                        Label(workspaceKind.title, systemImage: workspaceKind.systemImage)
                     }
 
                     if showsGroupsLink {

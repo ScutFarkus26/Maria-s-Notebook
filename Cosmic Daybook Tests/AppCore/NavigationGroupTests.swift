@@ -55,12 +55,12 @@ struct NavigationGroupTests {
 
     // MARK: - Group shape
 
-    @Test("Six groups in order, 14 rows, and only Classroom starts collapsed")
+    @Test("Six groups in order, 15 rows, and only Classroom starts collapsed")
     func groupOrderAndDefaults() {
         #expect(NavigationGroup.all.map(\.id) == [.today, .children, .planning, .classroom, .library, .system])
         #expect(NavigationGroup.all.map(\.title) == ["Today", "Children", "Plan", "Classroom", "Library", "System"])
         #expect(NavigationGroup.all.filter { !$0.isExpandedByDefault }.map(\.id) == [.classroom])
-        #expect(NavigationGroup.all.flatMap(\.items).count == 14)
+        #expect(NavigationGroup.all.flatMap(\.items).count == 15)
         #expect(NavigationGroup.primaryTabs == [.today, .students, .attendance, .upNext])
         // The Plan group keeps the old Planning group's expansion key.
         #expect(RootView.NavigationGroupID.planning.rawValue == "planning")
@@ -71,11 +71,25 @@ struct NavigationGroupTests {
         let rows = Dictionary(uniqueKeysWithValues: NavigationGroup.all.map { ($0.id, $0.items) })
         #expect(rows[.today] == [.today, .attendance])
         #expect(rows[.children] == [.students, .meetings, .notes])
-        #expect(rows[.planning] == [.upNext, .planningAgenda, .smallSequencePlanner, .planningChecklist,
-                                    .planningCalendar])
+        #expect(rows[.planning] == [.upNext, .work, .planningAgenda, .smallSequencePlanner,
+                                    .planningChecklist, .planningCalendar])
         #expect(rows[.classroom] == [.schedules])
         #expect(rows[.library] == [.lessons, .teachingAlbums])
         #expect(rows[.system] == [.settings])
+    }
+
+    @Test("Work has its own row, behind More on iPhone, and the router opens it")
+    func workRow() {
+        #expect(NavigationItem.work.displayName == "Work")
+        #expect(NavigationItem.work.canonical == .work)
+        #expect(NavigationGroup.primaryTabs.contains(.work) == false)
+        #expect(NavigationGroup.containing(.work)?.secondaryItems.contains(.work) == true)
+        #expect(Restorer.resolve(navItemRaw: "work", legacyTabRaw: nil, planningModeRaw: nil) == .init(item: .work))
+        let router = AppRouter()
+        router.navigateTo(.work)
+        #expect(router.selectedNavItem == .work)
+        // Lessons & Work stays for the trial.
+        #expect(NavigationGroup.containing(.planningAgenda)?.id == .planning)
     }
 
     @Test("The merged screens carry their new names")
@@ -93,9 +107,10 @@ struct NavigationGroupTests {
 
     @Test("Every raw value is byte-identical to what saved scenes hold")
     func rawValuesArePinned() {
-        #expect(NavigationItem.allCases.count == 35)
+        #expect(NavigationItem.allCases.count == 36)
         #expect(NavigationItem.today.rawValue == "today")
         #expect(NavigationItem.upNext.rawValue == "upNext")
+        #expect(NavigationItem.work.rawValue == "work")
         #expect(NavigationItem.attendance.rawValue == "attendance")
         #expect(NavigationItem.note.rawValue == "note")
         #expect(NavigationItem.students.rawValue == "students")

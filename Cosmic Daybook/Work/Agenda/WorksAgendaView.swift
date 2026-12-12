@@ -18,6 +18,18 @@ import PDFKit
 struct WorksAgendaView: View {
     static let logger = Logger.work
 
+    /// Set when the workspace is shown as one half on its own — the sidebar's
+    /// Work row (2026-12-11) opens the Work half with no picker, under its
+    /// own title, and leaves Lessons & Work's routes to Lessons & Work.
+    let pinnedKind: WorkspaceKind?
+
+    init(pinnedKind: WorkspaceKind? = nil) {
+        self.pinnedKind = pinnedKind
+    }
+
+    /// The screen's title: the pinned half's name, else the workspace's.
+    var screenTitle: String { pinnedKind?.title ?? "Lessons & Work" }
+
     @Environment(\.managedObjectContext) var viewContext
     @Environment(\.calendar) var calendar
     @Environment(\.appRouter) var appRouter
@@ -147,7 +159,7 @@ struct WorksAgendaView: View {
     var studentsByID: [UUID: CDStudent] { studentsByIDCache }
 
     var workspaceKind: WorkspaceKind {
-        WorkspaceKind.resolved(rawValue: workspaceKindRaw)
+        pinnedKind ?? WorkspaceKind.resolved(rawValue: workspaceKindRaw)
     }
 
     var workspaceKindBinding: Binding<WorkspaceKind> {
@@ -192,7 +204,7 @@ struct WorksAgendaView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 workspaceContent
-                .navigationTitle("Lessons & Work")
+                .navigationTitle(screenTitle)
                 #if os(macOS)
                 .searchable(text: $searchText, placement: .toolbar, prompt: searchPrompt)
                 .toolbar { lessonsAndWorkToolbarContent }
