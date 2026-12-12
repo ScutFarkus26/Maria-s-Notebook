@@ -54,7 +54,7 @@ enum LessonQuickNote {
               !presentation.isDeleted else { return false }
         if flag != .none {
             // Written with the note's save: the flag's record rides along.
-            let ledger = ledger.withRecords(in: context)
+            let ledger = ledger.forClass(of: context).withRecords(in: context)
             let day = AppCalendar.startOfDay(now)
             for child in presentation.resolvedStudentIDs {
                 ledger.setPresentAgain(

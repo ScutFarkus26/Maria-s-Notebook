@@ -53,11 +53,10 @@ nonisolated extension UpNextPlanner {
             add(chosen, lessonID: lessonID, second: second, busy: &busy, day: &day)
         }
         // Biology, Geography and History are one big group (2026-12-11): a
-        // lesson three or more children are due for goes next, for all of them
-        // at once, so the class isn't split over days by who was free first.
-        while let (lessonID, members) = candidateGroups(at: index, busy: busy, settled: settled)
-            .filter({ $0.value.first?.subject.isBigGroup == true && !isWholeClass($0.key) })
-            .map({ ($0.key, $0.value.filter { !busy.contains($0.child) }) })
+        // lesson three or more children are due for, when its turn has come in
+        // the rotation for most of them, goes next for all of them at once, so
+        // the class isn't split over days by who was free first.
+        while let (lessonID, members) = bigGroupsDue(at: index, busy: busy, settled: settled)
             .filter({ $0.1.count >= Self.bigGroupLeast })
             .max(by: { $0.1.count == $1.1.count ? $0.0 > $1.0 : $0.1.count < $1.1.count }) {
             settled.insert(lessonID)
@@ -192,6 +191,24 @@ nonisolated extension UpNextPlanner {
             start += size
         }
         return honoringPairs(groups)
+    }
+
+    /// Biology, Geography and History lessons whose turn has come: for at
+    /// least half their children, the subject has waited about as long as
+    /// anything else she could have today (`aboutAsLong`).
+    func bigGroupsDue(at index: Int, busy: Set<String>, settled: Set<String>) -> [(String, [Candidate])] {
+        let date = days[index]
+        let groups = candidateGroups(at: index, busy: busy, settled: settled)
+        var longest: [String: TimeInterval] = [:]
+        for members in groups.values {
+            for member in members { longest[member.child] = max(longest[member.child] ?? 0, wait(member, on: date)) }
+        }
+        return groups.compactMap { lessonID, members in
+            guard members.first?.subject.isBigGroup == true, !isWholeClass(lessonID) else { return nil }
+            let free = members.filter { !busy.contains($0.child) }
+            let due = free.filter { wait($0, on: date) >= (longest[$0.child] ?? 0) - Self.aboutAsLong }
+            return due.count * 2 >= free.count ? (lessonID, free) : nil
+        }
     }
 
     // MARK: Keep together, keep apart

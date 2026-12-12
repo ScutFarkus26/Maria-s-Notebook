@@ -252,7 +252,7 @@ nonisolated struct UpNextPlanner {
                 let wasNotReady = notReady(child: child, lessonID: pick.lessonID, today: false, on: day.day)
                 let practiceStale = before.map { input.stalePractice[child]?.contains($0) == true } ?? false
                 if let flag = input.presentAgain[child]?[pick.lessonID],
-                   !(input.given[child]?[pick.lessonID] ?? []).contains(where: { $0 >= flag.since }) {
+                   !(input.given[child]?[pick.lessonID] ?? []).contains(where: { $0 > flag.since }) {
                     let line = "\(names[child] ?? "She") gets it again"
                         + (flag.struggling ? ": she was struggling with it." : ".")
                     if !day.picks[index].notes.contains(line) { day.picks[index].notes.append(line) }
@@ -409,7 +409,11 @@ nonisolated struct UpNextPlanner {
     /// already planned ("When ready").
     func offered(child: String, subject: UpNextSubject) -> [String] {
         let again = presentAgain(child: child, subject: subject)
-        return again + ownOffered(child: child, subject: subject).filter { !again.contains($0) }
+        // While a flag stands in a strand, she doesn't move on in it.
+        let held = Set(again.compactMap { input.lessons[$0]?.strand })
+        return again + ownOffered(child: child, subject: subject).filter { lessonID in
+            !again.contains(lessonID) && !(input.lessons[lessonID].map { held.contains($0.strand) } ?? false)
+        }
     }
 
     /// Lessons flagged Present again (or Struggling) for her in the subject,
@@ -427,7 +431,8 @@ nonisolated struct UpNextPlanner {
     func isPresentAgain(child: String, lessonID: String) -> Bool {
         guard let flag = input.presentAgain[child]?[lessonID],
               !presentedAgain.contains(UpNextEngine.holdKey(childID: child, lessonID: lessonID)) else { return false }
-        return !(input.given[child]?[lessonID] ?? []).contains { $0 >= flag.since }
+        // Given again after the day it was flagged (a note on the lesson just given flags that same day).
+        return !(input.given[child]?[lessonID] ?? []).contains { $0 > flag.since }
     }
 
     func ownOffered(child: String, subject: UpNextSubject) -> [String] {

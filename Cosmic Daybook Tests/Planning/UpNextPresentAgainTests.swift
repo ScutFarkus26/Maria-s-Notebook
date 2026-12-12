@@ -43,6 +43,31 @@ struct UpNextPresentAgainTests {
         #expect(result.today.picks.first?.lessonID == "Fractions-2")
     }
 
+    @Test("A note on the lesson just given flags it the same day: it still comes back")
+    func flaggedTheDayItWasGiven() throws {
+        var fixture = fixture()
+        fixture.give("Ava", "Fractions-1", on: -1)
+        fixture.input.presentAgain["Ava"] = [
+            "Fractions-1": UpNextPresentAgain(since: UpNextFixture.day(-1), struggling: true)
+        ]
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        #expect(result.today.picks.contains { $0.lessonID == "Fractions-1" && $0.children.contains("Ava") })
+    }
+
+    @Test("While a flag stands in a strand she doesn't move on in it")
+    func flagHoldsTheStrand() {
+        var fixture = fixture()
+        fixture.input.presentAgain["Ava"] = [
+            "Fractions-1": UpNextPresentAgain(since: UpNextFixture.day(-1), struggling: true)
+        ]
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        #expect(!result.today.picks.contains { $0.lessonID == "Fractions-2" && $0.children.contains("Ava") })
+    }
+
     @Test("The ledger keeps one flag per child and lesson, and clears it")
     func ledgerRoundTrip() {
         let ledger = UpNextLedger.inMemory()

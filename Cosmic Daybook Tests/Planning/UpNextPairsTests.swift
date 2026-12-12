@@ -83,4 +83,23 @@ struct UpNextBigGroupFirstTests {
         #expect(maps.count == 1)
         #expect(Set(maps.first?.children ?? []) == Set(names))
     }
+
+    @Test("Geography given yesterday doesn't jump ahead of Math that has waited longer")
+    func notEveryDay() {
+        let names = ["Ava", "Bea", "Cai", "Dov"]
+        var fixture = UpNextFixture(children: names)
+        fixture.strand("Math", "Fractions", count: 4)
+        fixture.strand("Geography", "Maps", count: 4)
+        for child in names {
+            fixture.current(child, .math, "Fractions")
+            fixture.current(child, .geography, "Maps")
+            fixture.give(child, "Fractions-1", on: -10)
+            fixture.give(child, "Maps-1", on: -1)
+        }
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        #expect(result.today.picks.first?.lessonID == "Fractions-2")
+        #expect(!result.today.picks.contains { $0.lessonID == "Maps-2" && !$0.isSecond })
+    }
 }
