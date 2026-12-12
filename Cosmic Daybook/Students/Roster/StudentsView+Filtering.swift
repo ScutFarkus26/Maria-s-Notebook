@@ -8,7 +8,7 @@ import CoreData
 struct RosterSnapshot {
     /// Enrolled, visible children in the selected school year, in the active sort.
     let enrolled: [CDStudent]
-    /// `enrolled` narrowed by the level filter and the search.
+    /// `enrolled` narrowed by the search.
     let shown: [CDStudent]
     /// Former students (withdrawn or transferred) matching the search.
     let former: [CDStudent]
@@ -20,41 +20,20 @@ struct RosterSnapshot {
 
 extension StudentsView {
 
-    var sortOrder: SortOrder {
-        switch studentsSortOrderRaw {
-        case "manual": return .manual
-        case "age": return .age
-        case "birthday": return .birthday
-        default: return .alphabetical
-        }
-    }
-
-    /// The level filter. Values the roster no longer offers ("lower",
-    /// "presentNow", "dueForLesson", "withdrawn") read as All.
-    var selectedFilter: StudentsFilter {
-        StudentsFilter(storageValue: studentsFilterRaw)
-    }
-
-    /// The level filter as a binding, for the segmented control.
-    var levelFilter: Binding<StudentsFilter> {
-        Binding(
-            get: { selectedFilter },
-            set: { filter in adaptiveWithAnimation { studentsFilterRaw = filter.storageValue } }
-        )
-    }
-
+    /// The class in name order, every level: the pills page has no filter or
+    /// sort of its own (students pills, 2026-12-12), only the search.
     func makeSnapshot() -> RosterSnapshot {
         let all = uniqueStudents
 
         // School-year lens: scope the roster to students active in the selected
         // year (no-op when the lens is "All years"). Former students are unaffected.
-        var enrolled = StudentsViewModel.filteredStudents(all, filter: .all, sortOrder: sortOrder)
+        var enrolled = StudentsViewModel.filteredStudents(all, filter: .all, sortOrder: .alphabetical)
         if let range = dependencies.schoolYearStore.activeRange {
             enrolled = enrolled.filter { $0.isActive(in: range) }
         }
 
         let shown = StudentsViewModel.filteredStudents(
-            enrolled, filter: selectedFilter, sortOrder: sortOrder, searchString: searchText
+            enrolled, filter: .all, sortOrder: .alphabetical, searchString: searchText
         )
         let former = StudentsViewModel.filteredStudents(
             all, filter: .all, sortOrder: .alphabetical, searchString: searchText, former: true

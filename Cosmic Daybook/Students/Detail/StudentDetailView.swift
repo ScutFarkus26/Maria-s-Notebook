@@ -16,6 +16,8 @@ struct StudentDetailView: View {
     /// (no sheet sizing; a delete clears the selection via onDone).
     var isInline: Bool = false
     var onDone: (() -> Void)?
+    /// The header's ✕, where the page slides out beside the Students pills.
+    var onClose: (() -> Void)?
 
     // MARK: - Environment
     @Environment(\.dismiss) private var dismiss
@@ -191,9 +193,11 @@ struct StudentDetailView: View {
             todayStatus: summary.todayStatus,
             onLogObservation: { activeSheet = .quickNote },
             onGiveLesson: giveLessonAction,
+            onPlanLesson: { activeSheet = .planLesson },
             onEdit: { activeSheet = .edit },
             onStartMeeting: startMeeting,
-            onOpenDocuments: openDocuments
+            onOpenDocuments: openDocuments,
+            onClose: onClose
         )
     }
 
@@ -305,10 +309,13 @@ struct StudentDetailView: View {
         }
     }
 
-    init(student: CDStudent, isInline: Bool = false, onDone: (() -> Void)? = nil) {
+    init(
+        student: CDStudent, isInline: Bool = false, onDone: (() -> Void)? = nil, onClose: (() -> Void)? = nil
+    ) {
         self.student = student
         self.isInline = isInline
         self.onDone = onDone
+        self.onClose = onClose
         vm = StudentDetailViewModel(student: student)
     }
 }

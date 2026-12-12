@@ -55,7 +55,8 @@ struct SchoolYearPicker: View {
                     Image(systemName: "chevron.down")
                         .imageScale(.small)
                 }
-                .font(.footnote)
+                // The toolbar menus' size on the Mac (mac-text-sizes).
+                .font(.scaled(.footnote, mac: 13))
                 .foregroundStyle(.secondary)
                 .contentShape(Rectangle())
             }

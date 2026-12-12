@@ -158,7 +158,8 @@ struct StudentPagePictureTests {
         VStack(alignment: .leading, spacing: 0) {
             StudentPageHeader(
                 student: seeded.ada, todayStatus: seeded.summary.todayStatus,
-                onLogObservation: {}, onGiveLesson: {}, onEdit: {}, onStartMeeting: {}, onOpenDocuments: {}
+                onLogObservation: {}, onGiveLesson: {}, onPlanLesson: {}, onEdit: {}, onStartMeeting: {},
+                onOpenDocuments: {}
             )
             StudentOverviewTab(
                 student: seeded.ada,

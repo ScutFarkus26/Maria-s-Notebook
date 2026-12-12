@@ -45,102 +45,51 @@ struct StudentsRosterRedesignTests {
         #expect(signals.isOverdue(now: now, calendar: calendar))
     }
 
-    @Test("An overdue value is said as well as shown")
-    func overdueWording() throws {
-        let now = try day(12, 4)
-        let given = try day(11, 24)
-        let lesson = StudentSignals.LastLesson(name: "Clauses", area: "Language", date: given, schoolDays: 7)
-        #expect(RosterSignalText.lastLessonTitle(lesson) == "Clauses")
-        #expect(RosterSignalText.lastLessonDetail(lesson, now: now, calendar: calendar) == "Language · 7 days ago")
-        #expect(RosterSignalText.lastLessonSpoken(lesson, overdue: true, now: now, calendar: calendar)
-            == "Last lesson Clauses, Language, 7 school days ago, overdue")
+    @Test("The pill's one tag: out today, then a meeting this week, then a birthday")
+    func pillTag() throws {
+        let now = try day(12, 4) // a Friday
+        let tuesday = try #require(calendar.date(byAdding: .day, value: 4, to: now))
+        var signals = StudentSignals(presence: .here)
+        func tag() -> RosterPillTag? {
+            RosterSignalText.pillTag(signals, birthdays: ["Birthday Wed"], now: now, calendar: calendar)
+        }
+        #expect(tag() == .init(text: "Birthday Wed", kind: .birthday))
+        signals.meetingDay = tuesday
+        #expect(tag() == .init(text: "Meeting Tue", kind: .meeting))
+        signals.meetingDay = now
+        #expect(tag() == .init(text: "Meeting today", kind: .meeting))
+        // Further out than the coming six days: no meeting tag.
+        signals.meetingDay = calendar.date(byAdding: .day, value: 7, to: now)
+        #expect(tag() == .init(text: "Birthday Wed", kind: .birthday))
+        signals.presence = .absent
+        #expect(tag() == .init(text: "Out today", kind: .out))
+        signals.presence = .leftEarly(at: nil)
+        #expect(tag() == .init(text: "Out today", kind: .out))
+        #expect(RosterSignalText.pillTag(
+            StudentSignals(presence: .unmarked), birthdays: [], now: now, calendar: calendar
+        ) == nil)
 
-        let today = StudentSignals.LastLesson(name: "Clauses", area: "Language", date: now, schoolDays: 0)
-        #expect(RosterSignalText.lastLessonDetail(today, now: now, calendar: calendar) == "Language · today")
-        // A lesson from the weekend is not "today" on Monday.
-        let saturday = StudentSignals.LastLesson(
-            name: "Clauses", area: "Language", date: try day(11, 28), schoolDays: 0
-        )
-        #expect(RosterSignalText.lastLessonDetail(saturday, now: try day(11, 30), calendar: calendar)
-            == "Language · 1 day ago")
-        #expect(RosterSignalText.lastLessonTitle(nil) == "No lessons this year")
-
-        let observed = try #require(calendar.date(byAdding: .day, value: -6, to: now))
-        #expect(RosterSignalText.observed(observed, now: now, calendar: calendar) == "6 days ago")
-        #expect(RosterSignalText.observed(nil, now: now, calendar: calendar) == "Never")
-        let month = try #require(calendar.date(byAdding: .day, value: -28, to: now))
-        #expect(RosterSignalText.observed(month, now: now, calendar: calendar) == "4 weeks ago")
-        #expect(RosterSignalText.observedSpoken(month, overdue: true, now: now, calendar: calendar)
-            == "Observed 4 weeks ago, overdue")
-        #expect(RosterSignalText.work(0) == "—")
-        #expect(RosterSignalText.work(2) == "2 open")
         #expect(RosterSignalText.overdueLegend
             == "means overdue: no lesson in 5+ school days, no observation in 3+ weeks, "
             + "or a meeting past her rhythm.")
     }
 
-    @Test("Up next says when: today, tomorrow, a weekday this week, a date further out, or a missed plan")
-    func upNextWhen() throws {
-        let now = try day(12, 4) // a Friday
-        func when(_ offset: Int) -> String? {
-            RosterSignalText.when(calendar.date(byAdding: .day, value: offset, to: now), now: now, calendar: calendar)
-        }
-        #expect(when(0) == "today")
-        #expect(when(1) == "tomorrow")
-        #expect(when(6) == "Thu")
-        #expect(when(10) == "Dec 14")
-        #expect(when(-3) == "planned Dec 1")
-        #expect(RosterSignalText.when(nil, now: now, calendar: calendar) == nil)
-
-        let next = StudentUpNext.NextLesson(
-            studentID: UUID(), lessonID: UUID(), lessonName: "Bead chains", subject: "Math",
-            scheduledFor: nil, upNextDay: calendar.date(byAdding: .day, value: 6, to: now)
-        )
-        #expect(RosterSignalText.upNextDetail(next, now: now, calendar: calendar) == "Math · Thu")
-        #expect(RosterSignalText.upNextSpoken(next, now: now, calendar: calendar)
-            == "Up next Bead chains, Math, Thursday")
-        #expect(RosterSignalText.upNextDetail(nil, now: now, calendar: calendar) == nil)
-        #expect(RosterSignalText.upNextSpoken(nil, now: now, calendar: calendar) == "Nothing up next")
-    }
-
-    @Test("The compact row's line: today, then the next lesson, or the overdue last lesson and observation")
-    func compactLine() throws {
+    @Test("A meeting past her rhythm makes her overdue")
+    func meetingDueIsOverdue() throws {
         let now = try day(12, 4)
-        let next = StudentUpNext.NextLesson(
-            studentID: UUID(), lessonID: UUID(), lessonName: "Bead chains", subject: "Math",
-            scheduledFor: nil, upNextDay: now
-        )
-        let recent = StudentSignals.LastLesson(name: "Clauses", area: "Language", date: now, schoolDays: 1)
-        let fresh = StudentSignals(presence: .here, lastLesson: recent, lastObserved: now, nextLesson: next)
-        let freshParts = RosterSignalText.compactParts(fresh, now: now, calendar: calendar)
-        #expect(freshParts.today == "Here")
-        #expect(freshParts.lesson == "Next: Bead chains today")
-        #expect(!freshParts.lessonOverdue)
-        #expect(freshParts.observation == nil)
-
         let nineDaysAgo = try #require(calendar.date(byAdding: .day, value: -9, to: now))
-        let stale = StudentSignals.LastLesson(name: "Clauses", area: "Language", date: nineDaysAgo, schoolDays: 7)
-        let overdue = StudentSignals(presence: .unmarked, lastLesson: stale, lastObserved: nil, nextLesson: next)
-        let overdueParts = RosterSignalText.compactParts(overdue, now: now, calendar: calendar)
-        #expect(overdueParts.today == nil)
-        #expect(overdueParts.lesson == "Last lesson 7 days ago")
-        #expect(overdueParts.lessonOverdue)
-        #expect(overdueParts.observation == "Never observed")
-        #expect(overdueParts.meeting == nil)
-
-        // A meeting past her rhythm joins the line and marks the row overdue.
-        var due = fresh
+        let recent = StudentSignals.LastLesson(name: "Clauses", area: "Language", date: now, schoolDays: 1)
+        var due = StudentSignals(presence: .here, lastLesson: recent, lastObserved: now)
+        #expect(!due.isOverdue(now: now, calendar: calendar))
         due.meeting = MeetingRhythm.status(
             lastHeld: nineDaysAgo, schoolDaysSince: 12, choice: .standard, isNew: false, epoch: nil
         )
         #expect(due.isMeetingDue)
         #expect(due.isOverdue(now: now, calendar: calendar))
-        #expect(RosterSignalText.compactParts(due, now: now, calendar: calendar).meeting == "Met 12 school days ago")
         due.meeting = MeetingRhythm.status(
             lastHeld: nineDaysAgo, schoolDaysSince: 3, choice: .standard, isNew: false, epoch: nil
         )
         #expect(!due.isOverdue(now: now, calendar: calendar))
-        #expect(RosterSignalText.compactParts(due, now: now, calendar: calendar).meeting == nil)
     }
 
     // MARK: - Today
@@ -169,25 +118,6 @@ struct StudentsRosterRedesignTests {
         #expect(presence[ids[4]] == .unmarked)
     }
 
-    @Test("Today's words: always a word beside the color, with the time when there is one")
-    func todayWording() throws {
-        let arrived = try day(12, 4, hour: 9, minute: 20)
-        let left = try day(12, 4, hour: 13, minute: 15)
-        let clock = AttendanceClock.string(arrived)
-        #expect(RosterSignalText.today(.here) == "Here")
-        #expect(RosterSignalText.today(.late(arrived: arrived)) == "Late \(clock)")
-        #expect(RosterSignalText.today(.late(arrived: nil)) == "Late")
-        #expect(RosterSignalText.today(.absent) == "Absent")
-        #expect(RosterSignalText.today(.leftEarly(at: left)) == "Left early \(AttendanceClock.string(left))")
-        #expect(RosterSignalText.today(.unmarked) == "—")
-        #expect(RosterSignalText.tone(.here) == .here)
-        #expect(RosterSignalText.tone(.late(arrived: nil)) == .late)
-        #expect(RosterSignalText.tone(.absent) == .absent)
-        #expect(RosterSignalText.todaySpoken(.late(arrived: arrived)) == "Late today, arrived \(clock)")
-        #expect(StudentSignals.Presence.late(arrived: nil).isHere)
-        #expect(!StudentSignals.Presence.leftEarly(at: nil).isHere)
-    }
-
     // MARK: - Counts
 
     @Test("Counts: the class, who's here (late counts, left early doesn't), and each level; Lower only under All")
@@ -213,13 +143,6 @@ struct StudentsRosterRedesignTests {
         #expect(counts.count(for: .upper) == 3)
         #expect(counts.count(for: .adolescent) == 1)
         #expect(StudentsFilter.allCases == [.all, .upper, .adolescent])
-        #expect(RosterSignalText.subtitle(counts) == "5 in class · 2 here today")
-
-        var notTaken = counts
-        notTaken.attendanceTaken = false
-        #expect(RosterSignalText.subtitle(notTaken) == "5 in class · attendance not taken yet")
-        notTaken.isSchoolDay = false
-        #expect(RosterSignalText.subtitle(notTaken) == "5 in class")
 
         // Filters the roster no longer offers read as All.
         for stored in ["lower", "presentNow", "presentToday", "dueForLesson", "withdrawn", "all", ""] {
@@ -264,69 +187,43 @@ struct StudentsRosterRedesignTests {
 
     // MARK: - Batch reads
 
-    @Test("Last lesson, up next and open work are read for the whole class, with names and areas")
+    @Test("Last lessons and booked meetings are read for the whole class")
     func batchReads() throws {
         let context = try CoreDataTestHelpers.makeContext()
         let ada = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ada", level: .upper)
         let ben = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ben", level: .upper)
+        let cy = CoreDataTestHelpers.seedStudent(in: context, firstName: "Cy", level: .upper)
         let adaID = try #require(ada.id)
         let benID = try #require(ben.id)
+        let cyID = try #require(cy.id)
         let clauses = CoreDataTestHelpers.seedLesson(in: context, name: "Clauses", area: "Language")
-        let chains = CoreDataTestHelpers.seedLesson(in: context, name: "Bead chains", area: "Math")
         let given = PresentationFactory.makeDraft(lesson: clauses, students: [ada], context: context)
         given.state = .presented
         given.presentedAt = Date()
-        _ = PresentationFactory.makeScheduled(
-            lesson: chains, students: [ada, ben], scheduledFor: AppCalendar.addingDays(1, to: Date()), context: context
+        let today = calendar.startOfDay(for: Date())
+        let inTwo = AppCalendar.addingDays(2, to: today)
+        // Ada's own meeting in two days, a group booking with Ada and Ben
+        // tomorrow, and one for Cy too far out to show.
+        MeetingScheduler.scheduleMeeting(studentID: adaID, date: inTwo, context: context)
+        MeetingScheduler.scheduleGroupMeeting(
+            participantIDs: [adaID, benID], date: AppCalendar.addingDays(1, to: today), context: context
         )
-        let second = try seedWork(in: context, ada: adaID, ben: benID, lesson: clauses)
+        MeetingScheduler.scheduleMeeting(studentID: cyID, date: AppCalendar.addingDays(9, to: today), context: context)
         #expect(CoreDataTestHelpers.save(context))
 
         let viewModel = StudentsViewModel()
-        viewModel.readsUpNext = false
-        viewModel.loadDataOnDemand(viewContext: context, calendar: calendar, students: [ada, ben])
+        viewModel.loadDataOnDemand(viewContext: context, calendar: calendar, students: [ada, ben, cy])
 
         let adaSignals = viewModel.signals(for: adaID)
         #expect(adaSignals.lastLesson?.name == "Clauses")
         #expect(adaSignals.lastLesson?.area == "Language")
         #expect(adaSignals.schoolDaysSinceLesson == 0)
-        #expect(adaSignals.nextLesson?.lessonName == "Bead chains")
-        #expect(adaSignals.nextLesson?.subject == "Math")
-        #expect(adaSignals.openWorkCount == 2)
+        #expect(adaSignals.meetingDay == AppCalendar.addingDays(1, to: today))
 
         let benSignals = viewModel.signals(for: benID)
         #expect(benSignals.lastLesson == nil)
         #expect(benSignals.isLessonOverdue)
-        #expect(benSignals.nextLesson?.lessonName == "Bead chains")
-        #expect(benSignals.openWorkCount == 0)
-
-        // A check-in or a status change recounts the work alone.
-        let builds = viewModel.tableCacheBuildCount
-        let workLoads = viewModel.workLoadCount
-        second.statusRaw = WorkStatus.done.rawValue
-        #expect(CoreDataTestHelpers.save(context))
-        viewModel.refreshIfNeeded(viewContext: context, calendar: calendar, students: [ada, ben])
-        #expect(viewModel.tableCacheBuildCount == builds)
-        #expect(viewModel.workLoadCount == workLoads + 1)
-        #expect(viewModel.signals(for: adaID).openWorkCount == 1)
-    }
-}
-
-private extension StudentsRosterRedesignTests {
-    /// Two open pieces of work for Ada (the second is returned) and a finished one for Ben.
-    func seedWork(
-        in context: NSManagedObjectContext, ada: UUID, ben: UUID, lesson: CDLesson
-    ) throws -> CDWorkModel {
-        let lessonID = try #require(lesson.id)
-        func work(_ title: String, _ student: UUID, _ status: WorkStatus) -> CDWorkModel {
-            let work = CoreDataTestHelpers.seedWorkModel(
-                in: context, title: title, studentID: student, lessonID: lessonID
-            )
-            work.statusRaw = status.rawValue
-            return work
-        }
-        _ = work("Clause cards", ada, .active)
-        _ = work("Old", ben, .done)
-        return work("Sentences", ada, .review)
+        #expect(benSignals.meetingDay == AppCalendar.addingDays(1, to: today))
+        #expect(viewModel.signals(for: cyID).meetingDay == nil)
     }
 }

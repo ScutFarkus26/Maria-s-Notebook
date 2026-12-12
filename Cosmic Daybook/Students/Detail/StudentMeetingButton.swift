@@ -1,8 +1,9 @@
 // StudentMeetingButton.swift
-// The meeting button in a child's page header (slim sidebar, 2026-12-12):
-// "Meeting Thu ▾" when one is booked this week or later, "Meeting ▾" when
-// not. It opens a small picker of the school week, Monday to Friday, with
-// Skip this week and Save. A meeting is booked for a day, not a time
+// The meeting menu in a child's page header (slim sidebar, 2026-12-12;
+// a menu since the pills page): "Meeting Thu ▾" when one is booked this week
+// or later, "Meeting ▾" when not. Start a meeting now opens the meeting
+// itself; Schedule a meeting… opens a small picker of the school week,
+// Monday to Friday, with Skip this week and Save. A meeting is booked for a day, not a time
 // (`MeetingScheduler`), so the picker offers days only.
 
 import CoreData
@@ -11,6 +12,8 @@ import SwiftUI
 
 struct StudentMeetingButton: View {
     let student: CDStudent
+    /// Opens the meeting now (the page's own meeting window or sheet).
+    let onStartNow: () -> Void
 
     @Environment(\.managedObjectContext) private var viewContext
     @State private var booking: CDScheduledMeeting?
@@ -27,15 +30,15 @@ struct StudentMeetingButton: View {
     }
 
     var body: some View {
-        Button { isPicking = true } label: {
-            HStack(spacing: 4) {
-                Label(label, systemImage: "person.2")
-                Image(systemName: "chevron.down")
-                    .font(.caption2.weight(.semibold))
-                    .accessibilityHidden(true)
-            }
+        Menu {
+            Button("Start a meeting now", systemImage: "play.circle", action: onStartNow)
+            Button("Schedule a meeting…", systemImage: "calendar") { isPicking = true }
+        } label: {
+            Label(label, systemImage: "person.2")
         }
-        .help("Book or move her meeting this week")
+        .menuIndicator(.visible)
+        .fixedSize()
+        .help("Start her meeting now, or book or move it this week")
         .popover(isPresented: $isPicking) {
             StudentMeetingWeekPicker(
                 studentName: student.firstName,

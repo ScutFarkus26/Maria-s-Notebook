@@ -1,12 +1,10 @@
-import CoreData
 import SwiftUI
 import Testing
 @testable import CosmicDaybook
 
 /// Pictures of the meeting rhythm (plan "Meeting rhythm and work chart"):
-/// the roster's Met column and row line, the rhythm choices with her
-/// standing, and Today's "Due for a meeting" line, drawn from the real views
-/// with `ImageRenderer`, light and dark. With `RHYTHM_PICTURES` set (pass
+/// the rhythm choices with her standing, and Today's "Due for a meeting"
+/// line, drawn from the real views with `ImageRenderer`, light and dark. With `RHYTHM_PICTURES` set (pass
 /// `TEST_RUNNER_RHYTHM_PICTURES=<folder>`) each is saved there.
 @Suite("Meeting rhythm pictures")
 @MainActor
@@ -28,86 +26,7 @@ struct MeetingRhythmPictureTests {
         )
     }
 
-    private struct Child {
-        let student: CDStudent
-        let signals: StudentSignals
-    }
-
-    private func seed(in context: NSManagedObjectContext) -> [Child] {
-        func lesson(_ name: String, _ area: String, _ days: Int) -> StudentSignals.LastLesson {
-            StudentSignals.LastLesson(
-                name: name, area: area, date: AppCalendar.addingDays(-days, to: now), schoolDays: days
-            )
-        }
-        let rows: [(name: String, signals: StudentSignals)] = [
-            ("Maya Stern", StudentSignals(
-                presence: .here, lastLesson: lesson("Clauses", "Language", 2), lastObserved: now,
-                meeting: status(4)
-            )),
-            ("Noa Levi", StudentSignals(
-                presence: .here, lastLesson: lesson("Ratios", "Math", 1), lastObserved: now,
-                meeting: status(13)
-            )),
-            ("Talia Cohen", StudentSignals(
-                presence: .here, lastLesson: lesson("Timeline of Life", "History", 3), lastObserved: now,
-                meeting: status(nil)
-            )),
-            ("Eliana Rosen", StudentSignals(
-                presence: .here, lastLesson: lesson("Bead frame", "Math", 2), lastObserved: now,
-                meeting: status(6, choice: .weeks(1))
-            )),
-            ("Shira Katz", StudentSignals(
-                presence: .here, lastLesson: lesson("Leaf parts", "Biology", 1), lastObserved: now,
-                meeting: status(nil, choice: .off)
-            ))
-        ]
-        return rows.map { row in
-            let parts = row.name.split(separator: " ").map(String.init)
-            return Child(
-                student: CoreDataTestHelpers.seedStudent(
-                    in: context, firstName: parts[0], lastName: parts[1], level: .upper
-                ),
-                signals: row.signals
-            )
-        }
-    }
-
     // MARK: - Views
-
-    /// The Mac table's Child and Met columns, as the table lays them out.
-    private func metColumn(_ children: [Child]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 0) {
-                Text("Child").frame(width: 220, alignment: .leading)
-                Text("Met").frame(width: 200, alignment: .leading)
-            }
-            .font(AppTheme.ScaledFont.captionSemibold)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 6)
-            Divider()
-            ForEach(Array(children.enumerated()), id: \.offset) { index, child in
-                HStack(spacing: 0) {
-                    RosterChildCell(student: child.student).frame(width: 220, alignment: .leading)
-                    RosterMetCell(status: child.signals.meeting).frame(width: 200, alignment: .leading)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 6)
-                .background(index.isMultiple(of: 2) ? Color.clear : Color.secondary.opacity(0.06))
-            }
-        }
-    }
-
-    private func compactRows(_ children: [Child]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(children.enumerated()), id: \.offset) { _, child in
-                StudentListRow(student: child.student, sortOrder: .alphabetical, signals: child.signals, now: now)
-                    .padding(.vertical, 4)
-                Divider()
-            }
-        }
-        .padding(.horizontal, 8)
-    }
 
     /// The picker's menu, drawn by hand (a `Picker` doesn't draw in
     /// `ImageRenderer`), with her standing under it as the Meetings page shows it.
@@ -144,20 +63,12 @@ struct MeetingRhythmPictureTests {
             .padding(.vertical, 12)
     }
 
-    @Test("The roster's Met column and rows, the rhythm choices, and Today's due line draw, light and dark")
+    @Test("The rhythm choices and Today's due line draw, light and dark")
     func picturesDraw() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let children = seed(in: context)
         for scheme in [ColorScheme.light, .dark] {
             let name = scheme == .light ? "light" : "dark"
             let background: Color = scheme == .light ? .white : .black
             let pictures: [(String, Data?)] = [
-                ("Meeting rhythm - roster Met column", LessonTimePictures.png(
-                    metColumn(children), scheme: scheme, width: 450, background: background
-                )),
-                ("Meeting rhythm - iPhone roster rows", LessonTimePictures.png(
-                    compactRows(children), scheme: scheme, width: 402, background: background
-                )),
                 ("Meeting rhythm - picker", LessonTimePictures.png(
                     rhythmChoices(selected: .standard, standing: status(13)),
                     scheme: scheme, width: 380, background: background

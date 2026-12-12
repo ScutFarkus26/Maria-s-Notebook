@@ -4,18 +4,19 @@ import OSLog
 import SwiftUI
 import UniformTypeIdentifiers
 
-// Top-level view for managing and browsing students.
+// Top-level view for managing and browsing students (students pills, 2026-12-12).
 //
-// - iPhone and iPad: a NavigationSplitView. The sidebar is the roster (search,
-//   the level filter with counts, compact rows grouped by level, and at the
-//   foot the warning legend and the one way to former students); the detail
-//   is the selected child's record.
-// - Mac: a resizable two-pane workspace — the roster table (child, today, last
-//   lesson, up next, observed, work) under the level filter, and beside it the
-//   open record.
+// One page on every platform: the slim Whole class row, then the children as
+// pills in a section per level, and a footer with the overdue key and the way
+// to former students (`StudentsView+Pills`).
 //
-// Every row shows the same signals in every sort (`RosterSignals`), with one
-// overdue rule; the sort only orders.
+// - Mac and a full-size iPad: picking a child narrows the pills to a column
+//   about 400 pt wide and slides her page in beside it. Her pill again, the
+//   page's ✕ or Esc closes it.
+// - iPhone and iPad mini (compact width): the same pills, a little larger;
+//   a tap pushes her page, and Back returns.
+//
+// Every pill reads the same signals (`RosterSignals`), with one overdue rule.
 struct StudentsView: View {
     @Environment(\.managedObjectContext) var viewContext
     @Environment(\.appRouter) private var appRouter
@@ -23,6 +24,9 @@ struct StudentsView: View {
     @Environment(\.windowCreateRequests) private var windowCreateRequests
     @Environment(\.calendar) var calendar
     @Environment(\.dependencies) var dependencies
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Hebrew birthdays on the pills, with the Jewish school add-on's switch.
+    @Environment(\.judaicAddOn) var addOn
     #if os(iOS)
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     #endif
@@ -30,25 +34,21 @@ struct StudentsView: View {
     /// Every student once, from the workspace's live roster (`RosterStore`
     /// already drops CloudKit duplicate-ID artifacts).
     var uniqueStudents: [CDStudent] { dependencies.roster.all }
-    var uniqueStudentIDs: [UUID] { uniqueStudents.compactMap(\.id) }
 
     @State var viewModel = StudentsViewModel()
-
-    // MARK: - Persisted Display Options
-    @AppStorage(UserDefaultsKeys.studentsViewSortOrder) var studentsSortOrderRaw: String = "alphabetical"
-    @AppStorage(UserDefaultsKeys.studentsViewSelectedFilter) var studentsFilterRaw: String = "all"
 
     // MARK: - State
     @State var searchText: String = ""
     @State var showingAddStudent = false
     @State var showingRollover = false
     @State var selectedStudentID: UUID?
-    /// Former students in place of the class (Mac), or opened at the foot of the list.
+    /// Former students in place of the class.
     @State var isShowingFormerStudents = false
     @State var rosterSheet: RosterSheet?
-    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    /// The pills take the arrow keys while a child is open beside them.
+    @FocusState var pillsFocused: Bool
 
-    /// A quick action started from a roster row.
+    /// A quick action started from a pill's menu.
     enum RosterSheet: Identifiable {
         case observe(UUID)
         case giveLesson(CDStudent)
@@ -66,122 +66,172 @@ struct StudentsView: View {
     var body: some View {
         // Derived once per render; every pane reads this one snapshot.
         let snapshot = makeSnapshot()
-        Group {
-            #if os(macOS)
-            if isWholeClassOpen {
-                WholeClassView(onBack: { selectedStudentID = nil })
-            } else {
-                macWorkspace(snapshot)
+        content(snapshot)
+            .sheet(isPresented: $showingAddStudent) {
+                AddStudentView()
+                    .presentationSizingFitted()
             }
-            #else
-            NavigationSplitView(columnVisibility: $columnVisibility) {
-                sidebarColumn(snapshot)
-            } detail: {
-                detailColumn
+            .sheet(isPresented: $showingRollover) {
+                SchoolYearRolloverView()
+                    #if os(macOS)
+                    .frame(minWidth: 640, minHeight: 560)
+                    #endif
             }
-            .navigationSplitViewStyle(.balanced)
-            #endif
-        }
-        .sheet(isPresented: $showingAddStudent) {
-            AddStudentView()
-                .presentationSizingFitted()
-        }
-        .sheet(isPresented: $showingRollover) {
-            SchoolYearRolloverView()
-                #if os(macOS)
-                .frame(minWidth: 640, minHeight: 560)
-                #endif
-        }
-        .sheet(item: $rosterSheet) { sheet in
-            switch sheet {
-            case .observe(let studentID):
-                QuickNoteSheet(initialStudentID: studentID)
-            case .giveLesson(let student):
-                GiveLessonSheet(student: student) { rosterSheet = nil }
+            .sheet(item: $rosterSheet) { sheet in
+                switch sheet {
+                case .observe(let studentID):
+                    QuickNoteSheet(initialStudentID: studentID)
+                case .giveLesson(let student):
+                    GiveLessonSheet(student: student) { rosterSheet = nil }
+                }
             }
-        }
-        .onChange(of: appRouter.navigationDestination) { _, destination in
-            handleNavigationDestinationChange(destination)
-        }
-        .onChange(of: windowCreateRequests?.pending) { handleWindowCreateRequest() }
-        // Whole class asked for from elsewhere: the Go menu, an old Notes or
-        // Class Grid row, Show in Checklist.
-        .onChange(of: appRouter.screenLanding, initial: true) { _, _ in takeWholeClassLanding() }
-        #if os(iOS)
-        .onChange(of: selectedStudentID) { _, _ in wholeClassSelectionChanged() }
-        #endif
-        .onAppear {
-            repairManualOrder()
-            refreshSignals()
-            // A request made before this tab first appeared (a Handoff from
-            // another device switches to it and asks in one step).
-            handleNavigationDestinationChange(appRouter.navigationDestination)
-            handleWindowCreateRequest()
-        }
-        // Saves arrive in bursts (bulk edits, CloudKit merge batches), so the
-        // view model waits 300 ms after the last one. Saves touching nothing
-        // a signal is read from (work, todos, sync bookkeeping) are dropped
-        // first. The view model then reloads only what moved: an attendance
-        // tap reloads attendance alone.
-        // Only while on screen: a TabView keeps this tab alive behind the
-        // others, and `onAppear` catches up on return.
-        .onReceiveWhenVisible(Self.signalChanges(), catchUpOnAppear: false) {
-            requestSignalsRefresh()
-        }
-        // Left open overnight (a Mac), today's marks, birthdays and counts
-        // move to the new day; the view model's day stamp makes this a rebuild.
-        .onCalendarDayChange { refreshSignals() }
-        .onChange(of: uniqueStudentIDs) { _, _ in repairManualOrder() }
+            .onChange(of: appRouter.navigationDestination) { _, destination in
+                handleNavigationDestinationChange(destination)
+            }
+            .onChange(of: windowCreateRequests?.pending) { handleWindowCreateRequest() }
+            // Whole class asked for from elsewhere: the Go menu, an old Notes or
+            // Class Grid row, Show in Checklist.
+            .onChange(of: appRouter.screenLanding, initial: true) { _, _ in takeWholeClassLanding() }
+            .onAppear {
+                refreshSignals()
+                // A request made before this tab first appeared (a Handoff from
+                // another device switches to it and asks in one step).
+                handleNavigationDestinationChange(appRouter.navigationDestination)
+                handleWindowCreateRequest()
+            }
+            // Saves arrive in bursts (bulk edits, CloudKit merge batches), so the
+            // view model waits 300 ms after the last one. Saves touching nothing
+            // a signal is read from (work, todos, sync bookkeeping) are dropped
+            // first. The view model then reloads only what moved: an attendance
+            // tap reloads attendance alone.
+            // Only while on screen: a TabView keeps this tab alive behind the
+            // others, and `onAppear` catches up on return.
+            .onReceiveWhenVisible(Self.signalChanges(), catchUpOnAppear: false) {
+                requestSignalsRefresh()
+            }
+            // Left open overnight (a Mac), today's marks, birthdays and counts
+            // move to the new day; the view model's day stamp makes this a rebuild.
+            .onCalendarDayChange { refreshSignals() }
     }
-
-    // MARK: - Detail Column (iPhone, iPad)
-
-    var selectedStudent: CDStudent? {
-        guard let id = selectedStudentID else { return nil }
-        return dependencies.roster.student(id: id)
-    }
-
-    /// True while the Whole class page is open in place of a child.
-    var isWholeClassOpen: Bool { selectedStudentID == WholeClassView.selectionID }
 
     @ViewBuilder
-    private var detailColumn: some View {
+    private func content(_ snapshot: RosterSnapshot) -> some View {
+        #if os(macOS)
+        // The app's own split view supplies the navigation; a second container
+        // here would inset the page by the sidebar again.
         if isWholeClassOpen {
-            #if os(iOS)
-            // The iPad gives the page the whole width, with its own way back.
-            let back: (() -> Void)? = horizontalSizeClass == .regular ? { selectedStudentID = nil } : nil
-            WholeClassView(onBack: back)
-            #else
+            WholeClassView(onBack: closeChild)
+        } else {
+            workspace(snapshot)
+        }
+        #else
+        NavigationStack {
+            if horizontalSizeClass == .compact {
+                compactPage(snapshot)
+            } else if isWholeClassOpen {
+                WholeClassView(onBack: closeChild)
+            } else {
+                workspace(snapshot)
+            }
+        }
+        #endif
+    }
+
+    // MARK: - Mac and full-size iPad
+
+    /// The pills, and the open child's page sliding in beside them.
+    private func workspace(_ snapshot: RosterSnapshot) -> some View {
+        let open = selectedStudent
+        return HStack(spacing: 0) {
+            pillsPage(snapshot, isLarge: false, isNarrow: open != nil)
+                .frame(maxWidth: open == nil ? .infinity : Self.pillColumnWidth, maxHeight: .infinity)
+            if let student = open {
+                Divider()
+                // Her page keeps one container while a different child is
+                // picked, so only opening and closing slide.
+                ZStack {
+                    StudentDetailView(
+                        student: student, isInline: true, onDone: closeChild, onClose: closeChild
+                    )
+                    // The object, not the UUID: when a student leaves the classroom share her
+                    // row is replaced by a copy with the same id (`ClassroomShareRelease`), and a
+                    // view kept for the old object would read a deleted row.
+                    .id(student.objectID)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(.move(edge: .trailing))
+            }
+        }
+        .animation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0), value: open != nil)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            // Esc closes her page.
+            if open != nil {
+                Button("", action: closeChild)
+                    .keyboardShortcut(.cancelAction)
+                    .hidden()
+            }
+        }
+        .pageChrome(self, snapshot)
+    }
+
+    static let pillColumnWidth: CGFloat = 400
+
+    // MARK: - iPhone and iPad mini
+
+    /// The pills, a little larger; a tap pushes her page.
+    private func compactPage(_ snapshot: RosterSnapshot) -> some View {
+        pillsPage(snapshot, isLarge: true, isNarrow: false)
+            .pageChrome(self, snapshot)
+            .navigationDestination(item: $selectedStudentID) { id in
+                pushedPage(id)
+            }
+    }
+
+    @ViewBuilder
+    private func pushedPage(_ id: UUID) -> some View {
+        if id == WholeClassView.selectionID {
             WholeClassView()
-            #endif
-        } else if let student = selectedStudent {
-            studentRecord(student)
+        } else if let student = dependencies.roster.student(id: id) {
+            StudentDetailView(student: student, isInline: true, onDone: closeChild)
+                .id(student.objectID)
                 .navigationTitle(student.fullName)
                 .inlineNavigationTitle()
         } else {
-            noChildOpen
+            ContentUnavailableView("Student Not Found", systemImage: "person.slash")
         }
     }
 
-    /// The detail pane with no child open (iPad, Mac).
-    var noChildOpen: some View {
-        ContentUnavailableView {
-            Label("No Child Open", systemImage: "person.crop.circle")
-        } description: {
-            #if os(macOS)
-            Text("Click a child to open their page.")
-            #else
-            Text("Tap a child to open their page.")
-            #endif
-        }
+    // MARK: - Selection
+
+    var selectedStudent: CDStudent? {
+        guard let id = selectedStudentID, id != WholeClassView.selectionID else { return nil }
+        return dependencies.roster.student(id: id)
     }
 
-    func studentRecord(_ student: CDStudent) -> some View {
-        StudentDetailView(student: student, isInline: true, onDone: { selectedStudentID = nil })
-            // The object, not the UUID: when a student leaves the classroom share her
-            // row is replaced by a copy with the same id (`ClassroomShareRelease`), and a
-            // view kept for the old object would read a deleted row.
-            .id(student.objectID)
+    /// True while the Whole class page is open in place of the pills.
+    var isWholeClassOpen: Bool { selectedStudentID == WholeClassView.selectionID }
+
+    func closeChild() {
+        selectedStudentID = nil
+    }
+
+    /// Her pill: opens her page, or closes it when it is already open.
+    func pick(_ student: CDStudent) {
+        guard let id = student.id else { return }
+        selectedStudentID = selectedStudentID == id ? nil : id
+        pillsFocused = true
+    }
+
+    /// ←/↑ and →/↓ step through the pills in the order they are shown.
+    func step(_ offset: Int, in ids: [UUID]) -> KeyPress.Result {
+        guard !ids.isEmpty else { return .ignored }
+        guard let current = selectedStudentID, let index = ids.firstIndex(of: current) else {
+            selectedStudentID = offset > 0 ? ids.first : ids.last
+            return .handled
+        }
+        selectedStudentID = ids[min(max(index + offset, 0), ids.count - 1)]
+        return .handled
     }
 
     // MARK: - Signals
@@ -209,19 +259,17 @@ struct StudentsView: View {
     }
 
     func refreshSignals() {
-        viewModel.readsUpNext = !dependencies.isSampleClassroom
         viewModel.refreshIfNeeded(viewContext: viewContext, calendar: calendar, students: uniqueStudents)
     }
 
     /// `refreshSignals()` once a burst of saves has settled, with the roster
     /// as it is by then.
     private func requestSignalsRefresh() {
-        viewModel.readsUpNext = !dependencies.isSampleClassroom
         let roster = dependencies.roster
         viewModel.requestRefresh(viewContext: viewContext, calendar: calendar) { roster.all }
     }
 
-    // MARK: - Row Actions
+    // MARK: - Pill Actions
 
     func addObservation(for student: CDStudent) {
         guard let id = student.id else { return }
@@ -233,23 +281,38 @@ struct StudentsView: View {
         rosterSheet = .giveLesson(student)
     }
 
-    // MARK: - Manual Order
-
-    /// The view model numbers and separates the places; the view only asks.
-    private func repairManualOrder() {
-        viewModel.repairManualOrderIfNeeded(uniqueStudents, saver: rosterSaver)
-    }
-
-    /// Moves a child within `subset`, the rows of one level section.
-    func handleManualReorder(from source: IndexSet, to destination: Int, in subset: [CDStudent]) {
-        guard sortOrder == .manual else { return }
-        viewModel.moveInManualOrder(
-            from: source, to: destination, in: subset, allStudents: uniqueStudents, saver: rosterSaver
+    var addStudentMenu: some View {
+        AddStudentMenu(
+            onAddStudent: { showingAddStudent = true },
+            onRollover: { showingRollover = true }
         )
     }
+}
 
-    private var rosterSaver: RosterSaver {
-        RosterSaver(context: viewContext, coordinator: dependencies.saveCoordinator)
+// MARK: - Title, search and toolbar
+
+private extension View {
+    /// The page's title, count, search field and add menu, on both layouts.
+    func pageChrome(_ page: StudentsView, _ snapshot: RosterSnapshot) -> some View {
+        self
+            .navigationTitle(page.isShowingFormerStudents ? "Former Students" : "Students")
+            .navigationSubtitle(
+                page.isShowingFormerStudents
+                    ? "\(snapshot.former.count) former"
+                    : "\(snapshot.counts.inClass) in class"
+            )
+            #if os(macOS)
+            .searchable(text: page.$searchText, placement: .toolbar, prompt: "Find a child")
+            #else
+            .searchable(text: page.$searchText, prompt: "Find a child")
+            #endif
+            .onSubmit(of: .search) {
+                let pills = page.isShowingFormerStudents ? snapshot.former : snapshot.shown
+                if let first = pills.first { page.selectedStudentID = first.id }
+            }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) { page.addStudentMenu }
+            }
     }
 }
 
@@ -275,14 +338,6 @@ extension StudentsView {
         }
         selectedStudentID = WholeClassView.selectionID
     }
-
-    #if os(iOS)
-    /// The iPad's Whole class takes the whole width while it is open.
-    func wholeClassSelectionChanged() {
-        guard horizontalSizeClass == .regular else { return }
-        columnVisibility = isWholeClassOpen ? .detailOnly : .all
-    }
-    #endif
 
     private func handleNavigationDestinationChange(_ destination: AppRouter.NavigationDestination?) {
         guard let destination else { return }

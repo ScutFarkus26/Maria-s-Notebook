@@ -102,7 +102,7 @@ struct StudentsRosterSignalsTests {
         #expect(viewModel.signals(for: adaID).presence == .late(arrived: nil))
         #expect(viewModel.attendanceTaken)
 
-        // A scheduled presentation (her next lesson) and an observation are table inputs.
+        // A scheduled presentation and an observation are table inputs.
         _ = PresentationFactory.makeScheduled(
             lesson: lesson, students: [ada], scheduledFor: AppCalendar.addingDays(2, to: Date()), context: context
         )
@@ -115,8 +115,6 @@ struct StudentsRosterSignalsTests {
 
         let fresh = StudentsViewModel()
         fresh.loadDataOnDemand(viewContext: context, calendar: calendar, students: students)
-        #expect(viewModel.cachedNextLessons == fresh.cachedNextLessons)
-        #expect(viewModel.signals(for: adaID).nextLesson?.lessonName == "Golden Beads")
         #expect(viewModel.signals(for: adaID).lastObserved != nil)
         #expect(viewModel.cachedLastObservationDates == fresh.cachedLastObservationDates)
         #expect(viewModel.cachedLastLessons == fresh.cachedLastLessons)

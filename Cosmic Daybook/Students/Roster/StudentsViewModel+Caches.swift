@@ -3,11 +3,10 @@ import Foundation
 
 // The roster's table caches, and the change flags that decide when they rebuild.
 //
-// The table caches (last lessons, next lessons, latest observation dates)
-// read lessons, presented assignments, notes and note links; an attendance
-// tap moves none of those, so it reloads attendance alone unless one of
-// them changed too. Open work has its own flag, so a check-in recounts the
-// work alone. Both are watched with
+// The table caches (last lessons, latest observation dates, meetings) read
+// lessons, presented assignments, notes and note links, and meetings; an
+// attendance tap moves none of those, so it reloads attendance alone unless
+// one of them changed too. Both are watched with
 // `ManagedObjectChangeFlag`, which sees every edit — the count tokens they
 // replaced missed edits that left a count unchanged (a scheduled lesson
 // marked presented, a renamed lesson).
@@ -26,21 +25,19 @@ extension StudentsViewModel {
     }
 
     /// What `buildTableCaches` reads:
-    /// the students, lessons, presented and scheduled assignments, the
-    /// per-child records the Up next line counts as given, notes and their
-    /// links, and the school calendar the day count uses. (The line's own
-    /// marks live in iCloud key-value storage; the day's turn and the
-    /// morning write's new plans bring them in.)
+    /// the students, lessons, presented and scheduled assignments, notes and
+    /// their links, the school calendar the day count uses, and meetings held
+    /// and booked.
     nonisolated static let tableCacheInputEntities: Set<String> = [
         "Student", "Lesson", "LessonAssignment", "LessonPresentation", "Note", "NoteStudentLink",
         "NonSchoolDay", "SchoolDayOverride",
-        // Her last held meeting (`MeetingRhythm`).
-        "StudentMeeting"
+        // Her last held meeting (`MeetingRhythm`), and her next booked one.
+        "StudentMeeting", "ScheduledMeeting"
     ]
 
-    /// Everything a roster signal is read from: the table-cache inputs, attendance and work.
+    /// Everything a roster signal is read from: the table-cache inputs and attendance.
     nonisolated static let signalInputEntities: Set<String> = tableCacheInputEntities
-        .union(["AttendanceRecord"]).union(workInputEntities)
+        .union(["AttendanceRecord"])
 
     // MARK: - Change flags
 
@@ -181,32 +178,26 @@ extension StudentsViewModel {
 extension StudentsViewModel {
 
     /// What the open-work counts read: work rows and the children on them.
-    nonisolated static let workInputEntities: Set<String> = ["WorkModel", "WorkParticipantEntity"]
-
-    func workFlag(for context: NSManagedObjectContext) -> ManagedObjectChangeFlag {
-        if let existing = workInputs, existing.watches(context) { return existing }
-        let flag = ManagedObjectChangeFlag(entityNames: Self.workInputEntities, context: context)
-        workInputs = flag
-        return flag
-    }
-
-    /// Each child's open work (active or for review), by the one ownership
-    /// rule (`WorkOwnership`): her own rows, and a shared row she is on. One
-    /// fetch of the open rows, and one of the other rows on their lessons
-    /// when a row names more than one child. Children with none are left out.
-    static func openWorkCounts(for studentIDs: Set<UUID>, in context: NSManagedObjectContext) -> [UUID: Int] {
-        let request = CDFetchRequest(CDWorkModel.self)
-        request.predicate = WorkStatus.openPredicate
-        request.relationshipKeyPathsForPrefetching = ["participants"]
-        let open = context.safeFetch(request).filter { !$0.isDeleted }
-        guard !open.isEmpty else { return [:] }
-        let reader = WorkOwnership.Reader(covering: open, in: context)
-        var counts: [UUID: Int] = [:]
-        for work in open {
-            for studentID in reader.students(of: work) where studentIDs.contains(studentID) {
-                counts[studentID, default: 0] += 1
+    /// Each child's earliest booked meeting from today through
+    /// `RosterSignalRules.soonDays` days on, group bookings included: one
+    /// fetch for the class.
+    static func bookedMeetingDays(
+        for studentIDs: Set<UUID>, in context: NSManagedObjectContext, calendar: Calendar, today: Date = Date()
+    ) -> [UUID: Date] {
+        let start = calendar.startOfDay(for: today)
+        guard let end = calendar.date(byAdding: .day, value: RosterSignalRules.soonDays + 1, to: start) else {
+            return [:]
+        }
+        let request = CDFetchRequest(CDScheduledMeeting.self)
+        request.predicate = NSPredicate(format: "date >= %@ AND date < %@", start as CVarArg, end as CVarArg)
+        var days: [UUID: Date] = [:]
+        for meeting in context.safeFetch(request) {
+            guard let day = meeting.date else { continue }
+            for id in meeting.allStudentIDs.compactMap(UUID.init(uuidString:)) where studentIDs.contains(id) {
+                if let known = days[id], known <= day { continue }
+                days[id] = day
             }
         }
-        return counts
+        return days
     }
 }
