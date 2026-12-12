@@ -21,7 +21,7 @@ struct GivenEveryoneRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Text("Everyone").font(.subheadline.weight(.semibold))
+                Text("Everyone").font(.scaled(.subheadline, mac: 14, weight: .semibold))
                 Spacer(minLength: 8)
                 ForEach([LessonOutcome.hadIt, .notReady]) { outcome in
                     Button(outcome.title) { answers.setEveryone(outcome, children) }
@@ -55,7 +55,7 @@ struct GivenChildRow: View {
     var body: some View {
         let outcome = answers.outcome(of: child)
         VStack(alignment: .leading, spacing: 8) {
-            Text(child.name).font(.subheadline.weight(.semibold))
+            Text(child.name).font(.scaled(.subheadline, mac: 14, weight: .semibold))
             Picker(child.name, selection: Binding(
                 get: { answers.outcome(of: child) },
                 set: { answers.outcomes[child.id] = $0 }
@@ -93,7 +93,7 @@ struct GivenChildRow: View {
                 Text(outcome == .absent
                      ? "Absent: stays planned, first in line for it."
                      : "Not ready: stays planned, undated.")
-                    .font(.caption)
+                    .font(.scaled(.caption, mac: 12))
                     .foregroundStyle(.secondary)
             }
             ForEach(child.earlierPractice) { practice in
@@ -106,7 +106,7 @@ struct GivenChildRow: View {
     private func earlierPracticeRow(_ practice: UpNextEarlierPractice) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Earlier practice: \(practice.title)")
-                .font(.caption)
+                .font(.scaled(.caption, mac: 12))
                 .foregroundStyle(.orange)
             Picker(practice.title, selection: Binding(
                 get: { answers.earlierPractice[practice.id] },
@@ -147,7 +147,7 @@ struct GivenChip: View {
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         Button(action: action) {
             Label(title, systemImage: isOn ? "checkmark.circle.fill" : "circle")
-                .font(.caption.weight(isOn ? .semibold : .regular))
+                .font(.scaled(.caption, mac: 12, weight: isOn ? .semibold : .regular))
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .padding(.horizontal, 6)

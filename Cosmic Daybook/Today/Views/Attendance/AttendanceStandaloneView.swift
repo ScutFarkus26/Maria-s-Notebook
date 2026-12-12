@@ -121,7 +121,7 @@ struct AttendanceStandaloneView: View {
             .overlay(alignment: .bottom) {
                 if let dayLabel {
                     Text(dayLabel)
-                        .font(.caption2)
+                        .font(.scaled(.caption2, mac: 12))
                         .foregroundStyle(.secondary)
                         .fixedSize()
                         .offset(y: 16)

@@ -140,7 +140,7 @@ struct SampleWorkEditorSheet: View {
         .padding(.vertical, AppTheme.Spacing.small)
         .background(workKind == kind ? Color.accentColor.opacity(UIConstants.OpacityConstants.light) : Color.clear)
         .foregroundStyle(workKind == kind ? Color.accentColor : .primary)
-        .font(.subheadline)
+        .font(.scaled(.subheadline, mac: 14))
     }
 
     // MARK: - Step Row

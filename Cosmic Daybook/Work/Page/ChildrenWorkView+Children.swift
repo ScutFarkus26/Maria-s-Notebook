@@ -40,11 +40,11 @@ extension ChildrenWorkView {
                 .frame(maxWidth: .infinity, alignment: .leading)
             if child.oldCount > 0 {
                 Text("\(child.oldCount) old")
-                    .font(.caption)
+                    .font(.scaled(.caption, mac: 12))
                     .foregroundStyle(.orange)
             }
             Text("\(child.openCount)")
-                .font(.caption.monospacedDigit())
+                .font(.scaled(.caption, mac: 12).monospacedDigit())
                 .padding(.horizontal, 8)
                 .padding(.vertical, 2)
                 .background(Capsule().fill(Color.primary.opacity(0.08)))

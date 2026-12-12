@@ -138,12 +138,12 @@ extension WorksAgendaView {
                     .foregroundStyle(.secondary)
                     .rotationEffect(.degrees(isCalendarExpanded ? 90 : 0))
                 Label("Scheduled", systemImage: TriageBucket.scheduled.systemImage)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.scaled(.subheadline, mac: 14, weight: .semibold))
                     .labelStyle(.titleAndIcon)
                 Spacer()
                 if !isCalendarExpanded {
                     Text("Show the week to drag onto it")
-                        .font(.caption)
+                        .font(.scaled(.caption, mac: 12))
                         .foregroundStyle(.tertiary)
                 }
             }

@@ -72,7 +72,7 @@ struct GivenSheet: View {
                     Text(footerLine)
                 }
                 if let failure {
-                    Text(failure).foregroundStyle(.red).font(.caption)
+                    Text(failure).foregroundStyle(.red).font(.scaled(.caption, mac: 12))
                 }
             }
             .formStyle(.grouped)
@@ -100,7 +100,7 @@ struct GivenSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(given.lessonName).font(.headline)
                 if let line = given.strandLine {
-                    Text(line).font(.caption).foregroundStyle(.secondary)
+                    Text(line).font(.scaled(.caption, mac: 12)).foregroundStyle(.secondary)
                 }
             }
             if let otherDay = given.otherDay {
@@ -135,7 +135,7 @@ struct GivenSheet: View {
         let exceptions = given.children.filter { answers.outcome(of: $0) != .hadIt || answers.isMarked($0) }
         return Section {
             Text(answers.bigGroupLine(given.children))
-                .font(.subheadline.weight(.semibold))
+                .font(.scaled(.subheadline, mac: 14, weight: .semibold))
             ForEach(exceptions) { child in GivenChildRow(child: child, answers: $answers) }
             Button("Show all \(given.children.count) children") { showAll = true }
                 .frame(minHeight: 44)

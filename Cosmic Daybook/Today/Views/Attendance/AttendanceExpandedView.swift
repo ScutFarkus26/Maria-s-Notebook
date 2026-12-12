@@ -116,7 +116,7 @@ struct AttendanceExpandedView: View {
         HStack(spacing: AppTheme.Spacing.sm) {
             Image(systemName: SFSymbol.Status.exclamationmarkTriangleFill).foregroundStyle(.yellow)
             Text("Non-school day. Attendance optional.")
-                .font(.caption)
+                .font(.scaled(.caption, mac: 12))
                 .foregroundStyle(.secondary)
         }
         .padding(.bottom, AppTheme.Spacing.sm)

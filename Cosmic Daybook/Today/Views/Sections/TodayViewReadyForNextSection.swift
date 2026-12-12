@@ -83,15 +83,15 @@ struct ReadyForNextSectionView: View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(group.lessonName)
-                    .font(.subheadline.weight(.medium))
+                    .font(.scaled(.subheadline, mac: 14, weight: .medium))
                 if !group.ready.isEmpty {
                     Text(group.ready.map(\.child.name).joined(separator: ", "))
-                        .font(.caption)
+                        .font(.scaled(.caption, mac: 12))
                         .foregroundStyle(.secondary)
                 }
                 ForEach(group.almost) { member in
                     Text(Self.checkFirstLine(member))
-                        .font(.caption)
+                        .font(.scaled(.caption, mac: 12))
                         .foregroundStyle(.tertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

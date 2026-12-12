@@ -88,7 +88,7 @@ struct LessonsAndWorkReportsView: View {
                     Text(title(of: report))
                         .foregroundStyle(Color.primary)
                     Text(detail(of: report))
-                        .font(.caption)
+                        .font(.scaled(.caption, mac: 12))
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -117,7 +117,7 @@ struct LessonsAndWorkReportsView: View {
             }
         } label: {
             Text(report.stageName)
-                .font(.subheadline)
+                .font(.scaled(.subheadline, mac: 14))
         }
         .menuStyle(.button)
         .buttonStyle(.bordered)

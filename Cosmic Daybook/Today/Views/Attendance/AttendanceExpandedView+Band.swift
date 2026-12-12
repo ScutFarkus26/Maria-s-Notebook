@@ -23,7 +23,7 @@ extension AttendanceExpandedView {
                 if !isEditing { lockedBanner }
                 if isNonSchoolDay {
                     Label("Not a school day. Attendance is optional.", systemImage: "calendar.badge.minus")
-                        .font(.caption)
+                        .font(.scaled(.caption, mac: 12))
                         .foregroundStyle(.secondary)
                 }
                 HStack(alignment: .bottom, spacing: AppTheme.Spacing.medium) {
@@ -67,7 +67,7 @@ extension AttendanceExpandedView {
                     Text(detail)
                 }
             }
-            .font(.caption)
+            .font(.scaled(.caption, mac: 12))
             .foregroundStyle(.secondary)
         }
         .monospacedDigit()
@@ -221,7 +221,7 @@ extension AttendanceExpandedView {
                 .help("The front desk has this day's attendance")
             }
         }
-        .font(.caption.weight(.medium))
+        .font(.scaled(.caption, mac: 12, weight: .medium))
     }
 
     /// Counts down the last half hour to the due time, a minute at a time.
@@ -269,7 +269,7 @@ extension AttendanceExpandedView {
     private var notInYetRow: some View {
         HStack(spacing: AppTheme.Spacing.small) {
             Text("Not in yet")
-                .font(.caption)
+                .font(.scaled(.caption, mac: 12))
                 .foregroundStyle(.secondary)
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
@@ -331,7 +331,7 @@ extension AttendanceExpandedView {
                 #endif
                 Spacer(minLength: 0)
             }
-            .font(.caption2)
+            .font(.scaled(.caption2, mac: 12))
             .foregroundStyle(.secondary)
             .lineLimit(1)
             .padding(.vertical, 6)

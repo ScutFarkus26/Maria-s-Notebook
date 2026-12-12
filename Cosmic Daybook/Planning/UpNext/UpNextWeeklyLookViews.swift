@@ -18,7 +18,7 @@ struct UpNextDaysSinceCell: View {
 
     var body: some View {
         Text(text)
-            .font(.caption2.weight(.semibold))
+            .font(.scaled(.caption2, mac: 12, weight: .semibold))
             .monospacedDigit()
             .padding(.vertical, 6)
             .frame(minWidth: 104)

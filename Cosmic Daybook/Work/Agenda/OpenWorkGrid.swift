@@ -201,7 +201,7 @@ struct OpenWorkGrid: View {
                 .font(.headline.weight(.semibold))
             Spacer()
             Text("\(count)")
-                .font(.caption.weight(.semibold))
+                .font(.scaled(.caption, mac: 12, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)

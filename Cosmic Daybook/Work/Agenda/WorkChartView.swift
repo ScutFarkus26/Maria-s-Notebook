@@ -216,12 +216,12 @@ struct WorkChartGrid: View {
             ForEach(rows) { row in
                 GridRow {
                     Text(row.name)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.scaled(.subheadline, mac: 14, weight: .semibold))
                         .lineLimit(2)
                         .frame(width: Self.nameWidth, alignment: .leading)
                     if row.isEmpty {
                         Text("Nothing open")
-                            .font(.caption)
+                            .font(.scaled(.caption, mac: 12))
                             .foregroundStyle(.secondary)
                             .gridCellColumns(WorkChart.Area.allCases.count)
                     } else {
@@ -230,7 +230,7 @@ struct WorkChartGrid: View {
                         }
                     }
                     Text(row.oldestDays.map(WorkChart.ageLine) ?? "—")
-                        .font(.caption.monospacedDigit())
+                        .font(.scaled(.caption, mac: 12).monospacedDigit())
                         .foregroundStyle(row.oldestDays == nil ? HierarchicalShapeStyle.tertiary : .secondary)
                         .frame(width: Self.oldestWidth, alignment: .trailing)
                 }
@@ -241,7 +241,7 @@ struct WorkChartGrid: View {
 
     private func header(_ title: String) -> some View {
         Text(title)
-            .font(.caption.weight(.semibold))
+            .font(.scaled(.caption, mac: 12, weight: .semibold))
             .foregroundStyle(.secondary)
     }
 
@@ -273,10 +273,10 @@ struct WorkChartChip: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Label(item.kind.title, systemImage: item.kind.systemImage)
-                .font(.caption2.weight(.semibold))
+                .font(.scaled(.caption2, mac: 12, weight: .semibold))
                 .foregroundStyle(Self.tint(item.kind))
             Text(item.title)
-                .font(.caption)
+                .font(.scaled(.caption, mac: 12))
                 .foregroundStyle(.primary)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
@@ -301,7 +301,7 @@ struct WorkChartKey: View {
             ForEach([WorkChart.Kind.practice, .followUp], id: \.self) { kind in
                 Label(kind.title, systemImage: kind.systemImage)
                     .labelStyle(.titleAndIcon)
-                    .font(.caption.weight(.semibold))
+                    .font(.scaled(.caption, mac: 12, weight: .semibold))
                     .foregroundStyle(WorkChartChip.tint(kind))
             }
         }

@@ -86,9 +86,9 @@ struct LessonSweepSheet: View {
 
     private func label(_ row: LessonSweep.Row) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(row.lessonName).font(.subheadline.weight(.semibold))
+            Text(row.lessonName).font(.scaled(.subheadline, mac: 14, weight: .semibold))
             Text("\(row.childNames) · \(row.attendanceLine)")
-                .font(.caption)
+                .font(.scaled(.caption, mac: 12))
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
         }

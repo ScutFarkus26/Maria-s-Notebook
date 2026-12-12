@@ -30,22 +30,22 @@ struct UpNextSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Up next fills each day until clean-up; whatever doesn't fit comes first the next school day.")
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
             Stepper("Largest group: \(largestGroup)", value: $largestGroup, in: 1...12)
             Text("More children than this on one lesson are split into even groups (6 is 3 and 3).")
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
             Stepper(
                 "Wait for a group: \(UpNextWords.count(waitForGroup, "school day"))",
                 value: $waitForGroup, in: 0...5
             )
             Text("A child on her own waits this long when others are a step or two behind.")
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
             Stepper(
                 "Wait for absent children: \(UpNextWords.count(postpones, "school day"))",
                 value: $postpones, in: 0...3
             )
             Text("When half a group or more is out, the lesson waits this long for them to come back.")
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
             Stepper("Ask after not ready: \(UpNextWords.count(notReadyFlag, "time"))", value: $notReadyFlag, in: 1...5)
             Divider()
             UpNextModesSettings()
@@ -63,10 +63,10 @@ struct UpNextSettingsView: View {
 
     private var lessonMarks: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Lessons").font(.subheadline.weight(.semibold))
+            Text("Lessons").font(.scaled(.subheadline, mac: 14, weight: .semibold))
             Text("Not a lesson marks a note for you, such as an introduction: it stays to read, and nothing "
                 + "gives, plans or counts it.")
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
             TextField("Find a lesson", text: $search)
                 .textFieldStyle(.bordered)
                 .textInputBorderShape(.roundedRectangle)
@@ -77,7 +77,7 @@ struct UpNextSettingsView: View {
                 HStack {
                     VStack(alignment: .leading) {
                         Text(lesson.name).font(.callout)
-                        Text(lesson.place).font(.caption2).foregroundStyle(.secondary)
+                        Text(lesson.place).font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
                     }
                     Spacer()
                     Toggle("Not a lesson", isOn: marks.binding(lesson.id))
@@ -179,10 +179,10 @@ private struct UpNextStrandSwitches: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Strands").font(.subheadline.weight(.semibold))
+            Text("Strands").font(.scaled(.subheadline, mac: 14, weight: .semibold))
             Text("Whole class for now gives a strand's next lesson to every child who hasn't had it, as one "
                 + "big group that is each child's lesson for that half day. Small groups is the usual way.")
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
             ForEach(UpNextSubject.allCases, id: \.self) { subject in
                 if let strands = rows[subject], !strands.isEmpty {
                     DisclosureGroup {
@@ -194,7 +194,7 @@ private struct UpNextStrandSwitches: View {
                                 VStack(alignment: .leading) {
                                     Text(row.name).font(.callout)
                                     if row.area.caseInsensitiveCompare(subject.title) != .orderedSame {
-                                        Text(row.area).font(.caption2).foregroundStyle(.secondary)
+                                        Text(row.area).font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
                                     }
                                 }
                             }
@@ -202,7 +202,7 @@ private struct UpNextStrandSwitches: View {
                     } label: {
                         HStack {
                             Text(subject.title)
-                            Text(summary(strands)).font(.caption).foregroundStyle(.secondary)
+                            Text(summary(strands)).font(.scaled(.caption, mac: 12)).foregroundStyle(.secondary)
                             Spacer()
                             Menu("Set all strands") {
                                 Button("Small groups") { set(false, strands.map(\.id)) }
@@ -263,7 +263,7 @@ private struct UpNextModesSettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Subjects").font(.subheadline.weight(.semibold))
+            Text("Subjects").font(.scaled(.subheadline, mac: 14, weight: .semibold))
             ForEach(UpNextSubject.allCases, id: \.self) { subject in
                 let saved = modes[subject] ?? .standard(for: subject)
                 let mode = saved == .wholeClass ? UpNextMode.inOrder : saved
@@ -277,11 +277,11 @@ private struct UpNextModesSettings: View {
                     )) {
                         ForEach(UpNextMode.choices, id: \.self) { Text($0.title).tag($0) }
                     }
-                    Text(mode.explanation).font(.caption2).foregroundStyle(.secondary)
+                    Text(mode.explanation).font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
                 }
             }
             Text("A lesson for the whole class is one big group: Biology, Geography and History groups aren't split.")
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
         }
         .onAppear { modes = UpNextSettingsStore.current.modes }
     }
