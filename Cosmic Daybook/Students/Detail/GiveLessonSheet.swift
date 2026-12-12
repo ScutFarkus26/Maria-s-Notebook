@@ -3,7 +3,8 @@
 // on top, then her next lessons, one per strand she is on in Up next's running
 // list. A lesson unfolds to With / When / Notes; the footer plans it (the
 // Inbox with no day, else that day) or records it as given on that day,
-// through `LessonRecorder` as Today's Presented does.
+// through `LessonRecorder` as Today's Presented does. Her open plan for the
+// lesson, when she has one, is the one planned or recorded: no second plan.
 
 import CoreData
 import SwiftUI
@@ -40,7 +41,8 @@ enum GiveLessonNextLessons {
                 guard let next = (library.strandLessons[strand] ?? []).first(where: { given[$0] == nil }),
                       let id = UUID(uuidString: next),
                       let lesson = library.lessons[next] else { continue }
-                result.append(GiveLessonChoice(id: id, name: lesson.name, place: "\(strand.area) · \(strand.sequence)"))
+                let place = "\(strand.area) · \(strand.sequence)"
+                result.append(GiveLessonChoice(id: id, name: lesson.name, place: place))
             }
         }
         return result
@@ -82,6 +84,11 @@ struct GiveLessonSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    TextField("Search lessons", text: $search)
+                        .textFieldStyle(.roundedBorder)
+                        .listRowBackground(Color.clear)
+                }
                 if search.trimmed().isEmpty {
                     Section("\(firstName) next lessons") {
                         if nextLessons.isEmpty {
@@ -100,7 +107,6 @@ struct GiveLessonSheet: View {
                     }
                 }
             }
-            .searchable(text: $search, prompt: "Search lessons")
             .navigationTitle("Give a lesson")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -233,15 +239,45 @@ struct GiveLessonSheet: View {
             ?? DataQueryService(context: viewContext).fetchLessons(ids: [choice.id])[choice.id]
     }
 
+    /// Her open plan for the lesson (not given yet), if any.
+    private func openPlan(for lessonID: UUID) -> CDLessonAssignment? {
+        guard let child = student.id?.uuidString else { return nil }
+        let request = CDFetchRequest(CDLessonAssignment.self)
+        request.predicate = NSPredicate(
+            format: "lessonID == %@ AND stateRaw != %@",
+            lessonID.uuidString, LessonAssignmentState.presented.rawValue
+        )
+        return viewContext.safeFetch(request)
+            .filter { !$0.isDeleted && $0.studentIDs.contains(child) }
+            .min { ($0.scheduledFor ?? .distantFuture) < ($1.scheduledFor ?? .distantFuture) }
+    }
+
+    /// Her open plan with the children picked added and the notes put in,
+    /// else a new one.
+    private func planToUse(for lesson: CDLesson, scheduledFor day: Date?) -> CDLessonAssignment {
+        let students = studentIDs.compactMap { id in dependencies.roster.enrolled.first { $0.id == id } }
+        if let lessonID = lesson.id, let existing = openPlan(for: lessonID) {
+            let have = Set(existing.studentIDs)
+            existing.studentIDs += studentIDs.map(\.uuidString).filter { !have.contains($0) }
+            if let day { existing.schedule(onDay: day) }
+            let note = notes.trimmed()
+            if !note.isEmpty {
+                existing.notes = existing.notes.isEmpty ? note : existing.notes + "\n" + note
+            }
+            return existing
+        }
+        let plan = day.map {
+            PresentationFactory.makeScheduled(
+                lesson: lesson, students: students, scheduledFor: $0, context: viewContext
+            )
+        } ?? PresentationFactory.makeDraft(lesson: lesson, students: students, context: viewContext)
+        plan.notes = notes.trimmed()
+        return plan
+    }
+
     private func plan() {
         guard let choice = chosen, let lesson = lesson(for: choice) else { return }
-        let students = studentIDs.compactMap { id in dependencies.roster.enrolled.first { $0.id == id } }
-        let plan = hasDay
-            ? PresentationFactory.makeScheduled(
-                lesson: lesson, students: students, scheduledFor: AppCalendar.startOfDay(day), context: viewContext
-            )
-            : PresentationFactory.makeDraft(lesson: lesson, students: students, context: viewContext)
-        plan.notes = notes.trimmed()
+        _ = planToUse(for: lesson, scheduledFor: hasDay ? AppCalendar.startOfDay(day) : nil)
         guard saveCoordinator.save(viewContext, reason: "Plan a lesson from the child's page") else { return }
         PresentationDetailUtilities.notifyInboxRefresh()
         ToastService.shared.showSuccess(hasDay ? "\(lesson.name) planned." : "\(lesson.name) is in the Inbox.")
@@ -250,10 +286,8 @@ struct GiveLessonSheet: View {
 
     private func recordGiven() {
         guard let choice = chosen, let lesson = lesson(for: choice) else { return }
-        let students = studentIDs.compactMap { id in dependencies.roster.enrolled.first { $0.id == id } }
-        let draft = PresentationFactory.makeScheduled(
-            lesson: lesson, students: students, scheduledFor: recordDay, context: viewContext
-        )
+        let wasNew = lesson.id.flatMap(openPlan(for:)) == nil
+        let draft = planToUse(for: lesson, scheduledFor: recordDay)
         var choices = LessonRecorder.Choices()
         choices.note = notes.trimmed()
         do {
@@ -265,7 +299,7 @@ struct GiveLessonSheet: View {
             ToastService.shared.showSuccess("\(lesson.name) recorded.")
             onClose()
         } catch {
-            viewContext.delete(draft)
+            if wasNew { viewContext.delete(draft) } else { viewContext.refresh(draft, mergeChanges: false) }
             ToastService.shared.showError("Couldn't record the lesson. Try again.")
         }
     }

@@ -53,12 +53,13 @@ enum Garden {
 }
 
 extension View {
-    /// The Garden look for a whole window: rounded type, pill buttons, ink.
+    /// The Garden look for a whole window: rounded type, pill buttons, the
+    /// accent. Ink is not forced on the window: a fixed color would keep
+    /// selected rows' text from turning white.
     func gardenLook() -> some View {
         self
             .fontDesign(.rounded)
             .buttonBorderShape(.capsule)
-            .foregroundStyle(Garden.ink)
             .tint(Garden.accent)
     }
 

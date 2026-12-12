@@ -1,7 +1,8 @@
 // WholeClassEvents.swift
-// The school calendar's events (slim sidebar, 2026-12-12): each line of a
-// day's pad (`CDDayPad`, the calendar's note for that day) is one event, a
-// special presentation or a trip. Read for Whole class › Coming up and Today's
+// The school calendar's events (slim sidebar, 2026-12-12): a line of a day's
+// pad (`CDDayPad`, the calendar's note for that day) that starts with a star
+// ("★ Field trip") is one event, a special presentation or a trip. The pad's
+// other lines stay the calendar's free notes and are not events. Read for Whole class › Coming up and Today's
 // running order; written by Add an event. No new data: the pad is the
 // calendar's own note.
 
@@ -9,6 +10,8 @@ import CoreData
 import SwiftUI
 
 enum WholeClassEvents {
+    /// What marks a pad line as an event.
+    static let marker = "★"
     struct Event: Identifiable, Hashable {
         let day: Date
         let text: String
@@ -35,8 +38,13 @@ enum WholeClassEvents {
         lines(of: TodayDataFetcher.fetchDayPad(day: day, context: context)?.body)
     }
 
+    /// The pad's starred lines, without their star.
     private static func lines(of body: String?) -> [String] {
-        (body ?? "").split(whereSeparator: \.isNewline).map { String($0).trimmed() }.filter { !$0.isEmpty }
+        (body ?? "").split(whereSeparator: \.isNewline)
+            .map { String($0).trimmed() }
+            .filter { $0.hasPrefix(marker) }
+            .map { String($0.dropFirst(marker.count)).trimmed() }
+            .filter { !$0.isEmpty }
     }
 
     /// Adds an event as a new line of the day's pad, and saves.
@@ -47,7 +55,8 @@ enum WholeClassEvents {
         let pad = TodayDataFetcher.fetchDayPad(day: day, context: context)
             ?? CDDayPad(context: context, day: AppCalendar.startOfDay(day))
         let body = (pad.body ?? "").trimmed()
-        pad.setBody(body.isEmpty ? text : body + "\n" + text)
+        let line = "\(marker) \(text)"
+        pad.setBody(body.isEmpty ? line : body + "\n" + line)
         return context.safeSave()
     }
 
