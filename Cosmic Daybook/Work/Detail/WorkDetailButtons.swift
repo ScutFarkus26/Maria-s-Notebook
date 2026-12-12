@@ -28,7 +28,7 @@ struct SaveCancelButtons: View {
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.scaled(.subheadline, mac: 14, weight: .semibold))
                     Text("Save")
                         .font(AppTheme.ScaledFont.bodySemibold)
                 }
@@ -54,7 +54,7 @@ struct IconActionButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.callout.weight(.semibold))
+                .font(.scaled(.callout, mac: 16, weight: .semibold))
                 .foregroundStyle(color)
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(backgroundColor))
@@ -75,7 +75,7 @@ struct RoundedActionButton: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.scaled(.subheadline, mac: 14, weight: .semibold))
                 Text(title)
                     .font(AppTheme.ScaledFont.bodySemibold)
             }

@@ -15,7 +15,7 @@ enum AppPill {
     }
 
     struct Metrics {
-        var font: Font = .system(.caption, design: .rounded, weight: .semibold)
+        var font: Font = .scaled(.caption, mac: 12, weight: .semibold, design: .rounded)
         var horizontalPadding: CGFloat = 12
         var verticalPadding: CGFloat = 7
         var minHeight: CGFloat = 30
@@ -37,7 +37,7 @@ enum AppPill {
         /// Body-size semibold text with 20 × 8 padding (the notes-timeline filter).
         static var roomy: Metrics {
             var metrics = Metrics()
-            metrics.font = .subheadline.weight(.semibold)
+            metrics.font = .scaled(.subheadline, mac: AppTheme.FontSize.body, weight: .semibold)
             metrics.horizontalPadding = 20
             metrics.verticalPadding = 8
             metrics.minHeight = 30

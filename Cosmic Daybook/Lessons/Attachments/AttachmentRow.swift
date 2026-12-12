@@ -99,7 +99,7 @@ struct AttachmentRow: View {
                 menuItems
             } label: {
                 Image(systemName: "ellipsis.circle")
-                    .font(.title3)
+                    .font(.scaled(.title3, mac: 20))
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -179,21 +179,21 @@ struct AttachmentRow: View {
         HStack(spacing: 8) {
             Button(action: onTogglePrimary) {
                 Image(systemName: isPrimary ? "star.slash" : "star")
-                    .font(.caption)
+                    .font(.scaled(.caption, mac: 12))
             }
             .buttonStyle(.borderless)
             .help(isPrimary ? "Clear Primary Lesson File" : "Set as Primary Lesson File")
 
             Button(action: { openAttachment() }, label: {
                 Image(systemName: "eye")
-                    .font(.caption)
+                    .font(.scaled(.caption, mac: 12))
             })
             .buttonStyle(.borderless)
             .help("View")
 
             Button(action: { shareAttachment() }, label: {
                 Image(systemName: "square.and.arrow.up")
-                    .font(.caption)
+                    .font(.scaled(.caption, mac: 12))
             })
             .buttonStyle(.borderless)
             .help("Share")
@@ -201,21 +201,21 @@ struct AttachmentRow: View {
             if !isInherited {
                 Button(action: onReplace) {
                     Image(systemName: Self.replaceSymbol)
-                        .font(.caption)
+                        .font(.scaled(.caption, mac: 12))
                 }
                 .buttonStyle(.borderless)
                 .help(Self.replaceLabel)
 
                 Button(action: onRename) {
                     Image(systemName: "pencil")
-                        .font(.caption)
+                        .font(.scaled(.caption, mac: 12))
                 }
                 .buttonStyle(.borderless)
                 .help("Rename")
 
                 Button(action: onDelete) {
                     Image(systemName: "trash")
-                        .font(.caption)
+                        .font(.scaled(.caption, mac: 12))
                         .foregroundStyle(AppColors.destructive)
                 }
                 .buttonStyle(.borderless)

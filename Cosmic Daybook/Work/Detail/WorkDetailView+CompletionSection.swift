@@ -15,7 +15,7 @@ extension WorkDetailView {
             trailing: {
                 Button { activeSheet = .addStep } label: {
                     Image(systemName: "plus.circle.fill")
-                        .font(.title3)
+                        .font(.scaled(.title3, mac: 20))
                         .foregroundStyle(.green)
                 }
                 .accessibilityLabel("Add step")
@@ -87,7 +87,7 @@ extension WorkDetailView {
                         .frame(width: 44, height: 44)
 
                     Image(systemName: status.iconName)
-                        .font(.title3.weight(.semibold))
+                        .font(.scaled(.title3, mac: 18, weight: .semibold))
                         .foregroundStyle(status.color)
                 }
 
@@ -152,7 +152,7 @@ extension WorkDetailView {
                     .frame(width: 44, height: 44)
 
                 Image(systemName: presentation.isPresented ? "calendar.badge.checkmark" : "calendar")
-                    .font(.title3.weight(.semibold))
+                    .font(.scaled(.title3, mac: 18, weight: .semibold))
                     .foregroundStyle(.indigo)
             }
 
@@ -196,7 +196,7 @@ extension WorkDetailView {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 6) {
                             Image(systemName: "list.clipboard")
-                                .font(.subheadline.weight(.medium))
+                                .font(.scaled(.subheadline, mac: 14, weight: .medium))
                             Text("Follow-up Work")
                                 .font(AppTheme.ScaledFont.captionSemibold)
                         }
@@ -223,7 +223,7 @@ extension WorkDetailView {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Image(systemName: "note.text")
-                        .font(.subheadline.weight(.medium))
+                        .font(.scaled(.subheadline, mac: 14, weight: .medium))
                     Text("Presentation Notes")
                         .font(AppTheme.ScaledFont.captionSemibold)
                 }
@@ -246,7 +246,7 @@ extension WorkDetailView {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
                     Image(systemName: "person.2.fill")
-                        .font(.subheadline.weight(.medium))
+                        .font(.scaled(.subheadline, mac: 14, weight: .medium))
                     // A draft or scheduled lesson hasn't been given to anyone yet.
                     Text(presentation.isPresented ? "Also presented to:" : "Also planned for:")
                         .font(AppTheme.ScaledFont.captionSemibold)

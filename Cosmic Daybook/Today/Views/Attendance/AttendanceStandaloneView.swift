@@ -95,7 +95,7 @@ struct AttendanceStandaloneView: View {
                     date = AppCalendar.startOfDay(prev)
                 } label: {
                     Image(systemName: "chevron.left")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.scaled(.subheadline, mac: 14, weight: .semibold))
                 }
                 .accessibilityLabel("Previous school day")
                 .help("Previous school day")
@@ -112,7 +112,7 @@ struct AttendanceStandaloneView: View {
                     date = AppCalendar.startOfDay(next)
                 } label: {
                     Image(systemName: "chevron.right")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.scaled(.subheadline, mac: 14, weight: .semibold))
                 }
                 .accessibilityLabel("Next school day")
                 .help("Next school day")

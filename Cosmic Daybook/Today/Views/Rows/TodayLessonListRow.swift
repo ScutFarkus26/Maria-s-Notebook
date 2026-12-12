@@ -463,7 +463,7 @@ struct LessonListRow: View {
 
     private var moreLabel: some View {
         Image(systemName: "ellipsis")
-            .font(.footnote.weight(.semibold))
+            .font(.scaled(.footnote, mac: 13, weight: .semibold))
             .foregroundStyle(.secondary)
             .frame(width: Self.tapSide, height: Self.tapSide)
             .contentShape(Rectangle())

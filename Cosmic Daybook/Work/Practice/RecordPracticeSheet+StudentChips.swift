@@ -37,7 +37,7 @@ extension RecordPracticeSheet {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
-                        .font(.subheadline)
+                        .font(.scaled(.subheadline, mac: 14))
                         .foregroundStyle(.secondary)
 
                     TextField("Add student\u{2026}", text: $studentSearchText)
@@ -62,7 +62,7 @@ extension RecordPracticeSheet {
                             } label: {
                                 HStack {
                                     Image(systemName: "plus.circle.fill")
-                                        .font(.callout)
+                                        .font(.scaled(.callout, mac: 16))
                                         .foregroundStyle(Color.accentColor)
                                     Text(student.shortName)
                                         .font(AppTheme.ScaledFont.body)
@@ -195,7 +195,7 @@ extension RecordPracticeSheet {
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.scaled(.subheadline, mac: 14, weight: .semibold))
                     Text("Save Session")
                         .font(AppTheme.ScaledFont.bodySemibold)
                 }

@@ -12,7 +12,7 @@ struct MetricStatBox: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
-                    .font(.subheadline.weight(.medium))
+                    .font(.scaled(.subheadline, mac: 14, weight: .medium))
                     .foregroundStyle(color)
 
                 Text(value)
@@ -51,7 +51,7 @@ struct FlagRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
-                .font(.subheadline.weight(.medium))
+                .font(.scaled(.subheadline, mac: 14, weight: .medium))
                 .foregroundStyle(color)
 
             Text(text)

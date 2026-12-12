@@ -210,7 +210,7 @@ struct SampleWorkEditorSheet: View {
             } label: {
                 Image(systemName: "minus.circle.fill")
                     .foregroundStyle(.red)
-                    .font(.callout)
+                    .font(.scaled(.callout, mac: 16))
             }
             .buttonStyle(.plain)
             .padding(.top, 6)

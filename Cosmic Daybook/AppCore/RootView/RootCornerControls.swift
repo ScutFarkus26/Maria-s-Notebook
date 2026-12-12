@@ -30,7 +30,7 @@ struct RootCornerControls: View {
     var searchButton: some View {
         Button(action: openSearch) {
             Image(systemName: "magnifyingglass")
-                .font(.subheadline.weight(.medium))
+                .font(.scaled(.subheadline, mac: 14, weight: .medium))
                 .foregroundStyle(.secondary)
         }
         .buttonStyle(.plain)

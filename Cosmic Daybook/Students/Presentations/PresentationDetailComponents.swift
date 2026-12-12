@@ -102,7 +102,7 @@ struct MoveStudentRow: View {
             HStack(spacing: 12) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(isSelected ? Color.orange : Color.secondary)
-                    .font(.title3)
+                    .font(.scaled(.title3, mac: 20))
                 
                 Text(student.shortName)
                     .font(AppTheme.ScaledFont.bodySemibold)

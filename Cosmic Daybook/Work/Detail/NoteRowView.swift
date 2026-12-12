@@ -65,7 +65,7 @@ private struct ActionIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.title3)
+                .font(.scaled(.title3, mac: 18))
                 .foregroundStyle(color)
         }
         .buttonStyle(.plain)

@@ -51,7 +51,7 @@ struct NoteTagPickerSheet: View {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.secondary)
-                        .font(.subheadline)
+                        .font(.scaled(.subheadline, mac: 14))
 
                     TextField("Search or create tags", text: $searchText)
                         .textFieldStyle(.plain)
@@ -67,7 +67,7 @@ struct NoteTagPickerSheet: View {
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(.secondary)
-                                .font(.subheadline)
+                                .font(.scaled(.subheadline, mac: 14))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Clear search")

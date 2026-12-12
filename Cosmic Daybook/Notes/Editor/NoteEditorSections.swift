@@ -82,7 +82,7 @@ extension UnifiedNoteEditor {
                 removeTag(tag)
             } label: {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.caption)
+                    .font(.scaled(.caption, mac: 12))
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
@@ -102,7 +102,7 @@ extension UnifiedNoteEditor {
         } label: {
             HStack(spacing: AppTheme.Spacing.xsmall) {
                 Image(systemName: "plus")
-                    .font(.caption.weight(.medium))
+                    .font(.scaled(.caption, mac: 12, weight: .medium))
                 Text("Add Tag")
                     .font(AppTheme.ScaledFont.caption.weight(.medium))
             }

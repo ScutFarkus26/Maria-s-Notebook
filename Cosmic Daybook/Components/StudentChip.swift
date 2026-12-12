@@ -89,7 +89,7 @@ struct StudentChip<Accessory: View>: View {
             if let onRemove {
                 Button(action: onRemove) {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.caption.weight(.semibold))
+                        .font(.scaled(.caption, mac: 12, weight: .semibold))
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(tint)

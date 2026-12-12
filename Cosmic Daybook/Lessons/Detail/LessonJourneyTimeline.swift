@@ -106,7 +106,7 @@ struct LessonJourneyTimeline: View {
             HStack(spacing: 8) {
                 Image(systemName: presentation.isPresented ? "checkmark.circle.fill" : "calendar")
                     .foregroundStyle(presentation.isPresented ? .green : .blue)
-                    .font(.title3.weight(.semibold))
+                    .font(.scaled(.title3, mac: 18, weight: .semibold))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(statusText)
@@ -160,7 +160,7 @@ struct LessonJourneyTimeline: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "folder.badge.gearshape")
-                    .font(.caption)
+                    .font(.scaled(.caption, mac: 12))
                     .foregroundStyle(.blue)
                 Text("Work (\(work.count))")
                     .font(AppTheme.ScaledFont.captionSmallSemibold)
@@ -188,7 +188,7 @@ struct LessonJourneyTimeline: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "person.2.fill")
-                    .font(.caption)
+                    .font(.scaled(.caption, mac: 12))
                     .foregroundStyle(.purple)
                 Text("Practice (\(sessions.count))")
                     .font(AppTheme.ScaledFont.captionSmallSemibold)
