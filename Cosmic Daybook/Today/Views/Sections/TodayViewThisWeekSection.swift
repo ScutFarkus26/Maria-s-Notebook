@@ -24,6 +24,12 @@ extension TodayView {
     /// (`ScreenLanding.thisWeek`): the sheet opens on its week, or on the
     /// year map. Taken even with the part off, so it doesn't linger.
     func takeThisWeekLanding() {
+        #if os(iOS)
+        if appRouter.consumeScreenLanding(where: { $0 == .attendanceSheet ? true : nil }) == true {
+            isAttendanceSheetPresented = true
+            return
+        }
+        #endif
         let opensYearMap = appRouter.consumeScreenLanding { landing -> Bool? in
             if case .thisWeek(let opensYearMap) = landing { return opensYearMap }
             return nil

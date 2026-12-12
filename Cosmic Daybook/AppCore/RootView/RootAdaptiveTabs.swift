@@ -19,6 +19,7 @@ struct RootAdaptiveTabs: View {
     /// The More tab's stack, and the destination at its bottom.
     @State private var morePath = NavigationPath()
     @State private var moreOpenItem: RootView.NavigationItem?
+    @Environment(\.appRouter) private var appRouter
 
     var body: some View {
         Group {
@@ -42,6 +43,12 @@ struct RootAdaptiveTabs: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        // A full-size iPad has no Attendance row: Today opens its sheet.
+        .onChange(of: selectedNavItem, initial: true) { _, item in
+            guard item == .attendance, !Self.usesMoreList else { return }
+            appRouter.screenLanding = .attendanceSheet
+            selectedNavItem = .today
+        }
         .environment(\.horizontalSizeClass, Self.usesBottomTabBar ? .compact : horizontalSizeClass)
     }
 

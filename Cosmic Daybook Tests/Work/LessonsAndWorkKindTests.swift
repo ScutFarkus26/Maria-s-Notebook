@@ -81,14 +81,13 @@ struct LessonsAndWorkKindTests {
         #expect(WorkspaceKind.holding(presentationID: UUID(), workID: UUID()) == .work)
     }
 
-    @Test("The follow-up route says which half it means, since it names no record")
-    func followUpRouteCarriesItsKind() throws {
+    @Test("The follow-up route is about lessons: it opens Up next (Lessons & Work cut, 2026-12-12)")
+    func followUpRouteOpensUpNext() {
         let router = AppRouter()
         router.navigateToPresentationFollowUps()
 
-        let request = try #require(router.consumeLessonsAndWorkRequest())
-        #expect(request.scope == .attention)
-        #expect(request.preferredKind == .presentations)
+        #expect(router.selectedNavItem == .upNext)
+        #expect(router.consumeLessonsAndWorkRequest() == nil)
     }
 
     // MARK: - Which presentation state can reveal a deep-linked record

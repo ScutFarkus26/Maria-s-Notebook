@@ -6,6 +6,7 @@
 // (`MeetingScheduler`), so the picker offers days only.
 
 import CoreData
+import Combine
 import SwiftUI
 
 struct StudentMeetingButton: View {
@@ -44,7 +45,9 @@ struct StudentMeetingButton: View {
             )
         }
         .task(id: student.objectID) { load() }
-        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)) { _ in load() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave).receive(on: RunLoop.main)) { _ in
+            load()
+        }
     }
 
     private func load() {
@@ -135,7 +138,8 @@ struct StudentMeetingWeekPicker: View {
                 Text(day.formatted(.dateTime.day()))
                     .font(.title3.weight(.semibold))
             }
-            .frame(width: 48, height: 50)
+            .frame(minWidth: 48, minHeight: 50)
+            .padding(.horizontal, 2)
             .background(
                 RoundedRectangle(cornerRadius: 10)
                     .fill(isPicked ? Color.accentColor : Color.secondary.opacity(0.12))

@@ -5,6 +5,7 @@
 // one child stay on her page. "Add a note" is in the page's toolbar.
 
 import CoreData
+import Combine
 import SwiftUI
 
 struct WholeClassNotesTab: View {
@@ -57,7 +58,7 @@ struct WholeClassNotesTab: View {
         .padding(.top, 12)
         .task { reload() }
         .onReceive(NotificationCenter.default.publisher(for: .noteDidSave)) { _ in reload() }
-        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)) { note in
+        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave).receive(on: RunLoop.main)) { note in
             guard WholeClassEvents.touchesDayPads(note.userInfo) else { return }
             events = WholeClassEvents.comingUp(in: viewContext)
         }

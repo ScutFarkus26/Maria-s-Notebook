@@ -16,8 +16,9 @@ enum Garden {
     static let card = Color(light: .white, dark: rgb(0x2D2823))
     /// Text: #2B2620, dark #F5EDE0.
     static let ink = Color(light: rgb(0x2B2620), dark: rgb(0xF5EDE0))
-    /// The accent: #C9562C, dark #F08A5D (also the AccentColor asset).
-    static let accent = Color(light: rgb(0xC9562C), dark: rgb(0xF08A5D))
+    /// The accent: #C9562C, dark #D9693A (also the AccentColor asset): dark
+    /// enough that white text on a prominent button stays readable.
+    static let accent = Color(light: rgb(0xC9562C), dark: rgb(0xD9693A))
 
     /// One tint per subject, light and dark.
     enum Subject {

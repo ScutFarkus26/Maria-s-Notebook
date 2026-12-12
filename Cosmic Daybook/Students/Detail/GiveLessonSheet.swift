@@ -254,13 +254,15 @@ struct GiveLessonSheet: View {
 
     /// Her open plan with the children picked added and the notes put in,
     /// else a new one.
-    private func planToUse(for lesson: CDLesson, scheduledFor day: Date?) -> CDLessonAssignment {
+    private func planToUse(
+        for lesson: CDLesson, scheduledFor day: Date?, keepsNotes: Bool = true
+    ) -> CDLessonAssignment {
         let students = studentIDs.compactMap { id in dependencies.roster.enrolled.first { $0.id == id } }
         if let lessonID = lesson.id, let existing = openPlan(for: lessonID) {
             let have = Set(existing.studentIDs)
             existing.studentIDs += studentIDs.map(\.uuidString).filter { !have.contains($0) }
             if let day { existing.schedule(onDay: day) }
-            let note = notes.trimmed()
+            let note = keepsNotes ? notes.trimmed() : ""
             if !note.isEmpty {
                 existing.notes = existing.notes.isEmpty ? note : existing.notes + "\n" + note
             }
@@ -271,25 +273,34 @@ struct GiveLessonSheet: View {
                 lesson: lesson, students: students, scheduledFor: $0, context: viewContext
             )
         } ?? PresentationFactory.makeDraft(lesson: lesson, students: students, context: viewContext)
-        plan.notes = notes.trimmed()
+        if keepsNotes { plan.notes = notes.trimmed() }
         return plan
     }
 
     private func plan() {
         guard let choice = chosen, let lesson = lesson(for: choice) else { return }
-        _ = planToUse(for: lesson, scheduledFor: hasDay ? AppCalendar.startOfDay(day) : nil)
+        let plan = planToUse(for: lesson, scheduledFor: hasDay ? AppCalendar.startOfDay(day) : nil)
         guard saveCoordinator.save(viewContext, reason: "Plan a lesson from the child's page") else { return }
         PresentationDetailUtilities.notifyInboxRefresh()
-        ToastService.shared.showSuccess(hasDay ? "\(lesson.name) planned." : "\(lesson.name) is in the Inbox.")
+        // Her plan may already have a day: say where it really is.
+        ToastService.shared.showSuccess(
+            plan.scheduledFor == nil ? "\(lesson.name) is in the Inbox." : "\(lesson.name) planned."
+        )
         onClose()
     }
 
     private func recordGiven() {
         guard let choice = chosen, let lesson = lesson(for: choice) else { return }
         let wasNew = lesson.id.flatMap(openPlan(for:)) == nil
-        let draft = planToUse(for: lesson, scheduledFor: recordDay)
+        // The note goes on the record once (as its note), not on the plan too.
+        let draft = planToUse(for: lesson, scheduledFor: recordDay, keepsNotes: false)
         var choices = LessonRecorder.Choices()
         choices.note = notes.trimmed()
+        // Others already on her open plan weren't picked: they stay planned.
+        let picked = Set(studentIDs)
+        for other in draft.studentIDs.compactMap(UUID.init(uuidString:)) where !picked.contains(other) {
+            choices.outcomes[other] = .notReady
+        }
         do {
             _ = try LessonRecorder.give(
                 draft, on: recordDay, choices: choices, lessons: [lesson],

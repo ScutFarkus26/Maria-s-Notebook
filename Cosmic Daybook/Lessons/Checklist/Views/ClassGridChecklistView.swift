@@ -11,6 +11,7 @@
 //  tells them when it moves itself (a deep link, an area's matches).
 //
 
+import Combine
 import SwiftUI
 import CoreData
 
@@ -99,7 +100,10 @@ struct ClassGridChecklistView: View {
                 if scope.readyCount != total { scope.readyCount = total }
             }
             .task(id: viewModel.selectedArea) { loadCurrentStrands() }
-            .onReceive(NotificationCenter.default.publisher(for: NSManagedObjectContext.didSaveObjectIDsNotification)) {
+            .onReceive(
+                NotificationCenter.default.publisher(for: NSManagedObjectContext.didSaveObjectIDsNotification)
+                    .receive(on: RunLoop.main)
+            ) {
                 note in
                 if Self.touchesStrandPicks(note) { loadCurrentStrands() }
             }

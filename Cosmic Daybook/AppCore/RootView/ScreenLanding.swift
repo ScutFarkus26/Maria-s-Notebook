@@ -17,6 +17,9 @@ nonisolated enum ScreenLanding: Hashable, Sendable {
     /// Settings on one category (Calendar and Schedules left the sidebar,
     /// 2026-12-12).
     case settings(SettingsLanding)
+    /// Today with its attendance sheet open: a full-size iPad has no
+    /// Attendance row, so Open Attendance and the roll's reminder land here.
+    case attendanceSheet
 }
 
 /// The Whole class page's two tabs (slim sidebar, 2026-12-12).

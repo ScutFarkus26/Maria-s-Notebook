@@ -5,6 +5,7 @@
 // Meetings; Today's running order still shows the day's meetings.
 
 import CoreData
+import Combine
 import SwiftUI
 
 struct StudentMeetingsCard: View {
@@ -46,7 +47,9 @@ struct StudentMeetingsCard: View {
             }
         }
         .task(id: student.objectID) { load() }
-        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)) { _ in load() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave).receive(on: RunLoop.main)) { _ in
+            load()
+        }
         .sheet(isPresented: $isRescheduling) {
             MeetingDatePickerSheet(studentName: student.firstName) { date in
                 guard let id = student.id else { return }
