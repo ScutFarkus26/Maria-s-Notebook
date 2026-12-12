@@ -254,6 +254,12 @@ struct UpNextRunningRowView: View {
                     }
                 }
                 Text(row.childNames).font(AppTheme.ScaledFont.caption).foregroundStyle(.secondary)
+                if !row.isGiven {
+                    ForEach(row.readyChecks, id: \.self) { check in
+                        Label(check, systemImage: "exclamationmark.circle")
+                            .font(AppTheme.ScaledFont.captionSmall).foregroundStyle(.orange)
+                    }
+                }
                 if let note = UpNextRunningWords.note(for: row.timed, names: names, dayName: dayName) {
                     Text(note).font(AppTheme.ScaledFont.captionSmall).foregroundStyle(.tertiary)
                 }

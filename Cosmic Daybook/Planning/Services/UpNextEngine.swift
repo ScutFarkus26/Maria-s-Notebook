@@ -235,18 +235,34 @@ nonisolated struct UpNextPlanner {
         return lessons
     }
 
+    /// Practice untouched this many days counts as stale.
+    nonisolated static let practiceStaleDays = 7
+
     /// "Check Naomi is ready for Long Division.": on each pick, for a child
-    /// marked Not ready on its lesson before that day.
+    /// marked Not ready on its lesson before that day, or whose practice on
+    /// the lesson before it in its strand is untouched or stale.
     func addReadyChecks(_ day: inout UpNextDay) {
         for index in day.picks.indices where !day.picks[index].isGiven {
             let pick = day.picks[index]
             let lesson = input.lessons[pick.lessonID]?.name ?? "this lesson"
-            for child in pick.children.sorted()
-            where notReady(child: child, lessonID: pick.lessonID, today: false, on: day.day) {
+            let before = lessonBefore(pick.lessonID)
+            for child in pick.children.sorted() {
+                let wasNotReady = notReady(child: child, lessonID: pick.lessonID, today: false, on: day.day)
+                let practiceStale = before.map { input.stalePractice[child]?.contains($0) == true } ?? false
+                guard wasNotReady || practiceStale else { continue }
                 let line = "Check \(names[child] ?? "she") is ready for \(lesson)."
-                if !day.picks[index].notes.contains(line) { day.picks[index].notes.append(line) }
+                guard !day.picks[index].readyChecks.contains(line) else { continue }
+                day.picks[index].readyChecks.append(line)
+                day.picks[index].notes.append(line)
             }
         }
+    }
+
+    /// The lesson just before `lessonID` in its strand.
+    func lessonBefore(_ lessonID: String) -> String? {
+        guard let strand = input.lessons[lessonID]?.strand, let lessons = input.strandLessons[strand],
+              let place = lessons.firstIndex(of: lessonID), place > 0 else { return nil }
+        return lessons[place - 1]
     }
 
     /// The next lesson in her strand she hasn't had, skipping any already on

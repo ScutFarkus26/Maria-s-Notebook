@@ -65,7 +65,8 @@ struct LessonTeachingView: View {
                     starting = nil
                     if let item { onMove(item.id, nil) }
                 },
-                onCancel: { starting = nil }
+                onCancel: { starting = nil },
+                readyChecks: upNext.readyChecks(for: given)
             )
         }
         .sheet(item: $given) { given in

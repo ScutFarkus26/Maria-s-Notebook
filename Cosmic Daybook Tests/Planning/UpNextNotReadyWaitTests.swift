@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import Testing
 @testable import CosmicDaybook
@@ -77,5 +78,39 @@ struct UpNextNotReadyWaitTests {
             who: "Naomi", count: 1, lesson: "Long Division", notReady: false, groupWaits: false,
             everyone: 3, movedTo: nil, planStays: true
         ) == "Naomi skips Long Division today. Your plan stays on the calendar.")
+    }
+
+    @Test("Stale practice on the lesson before: the next lesson's card says to check she's ready")
+    func stalePracticeCheck() throws {
+        var fixture = fixture()
+        fixture.give("Ava", "Fractions-1", on: -5)
+        fixture.give("Bea", "Fractions-1", on: -5)
+        fixture.input.stalePractice["Ava"] = ["Fractions-1"]
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        let pick = try #require(result.today.picks.first { $0.lessonID == "Fractions-2" })
+        let name = try #require(fixture.input.lessons["Fractions-2"]?.name)
+        #expect(pick.readyChecks == ["Check Ava is ready for \(name)."])
+        #expect(pick.notes.contains("Check Ava is ready for \(name)."))
+    }
+}
+
+@Suite("Up next: practice set aside")
+@MainActor
+struct UpNextPracticeSetAsideTests {
+
+    @Test("Set aside closes the practice as Incomplete, so it stops asking")
+    func setAsideCloses() throws {
+        let context = try CoreDataTestHelpers.makeContext()
+        let coordinator = SaveCoordinator()
+        coordinator.suppressAlerts = true
+        let work = CoreDataTestHelpers.seedWorkModel(in: context, title: "Bead frame", studentID: UUID())
+        try context.save()
+
+        try LessonRecorder.settle([work.objectID: .setAside], context: context, saveCoordinator: coordinator)
+
+        #expect(work.status == .incomplete)
+        #expect(PracticeAnswer.allCases.prefix(3).map(\.title) == ["Done", "Keep practicing", "Set aside"])
     }
 }

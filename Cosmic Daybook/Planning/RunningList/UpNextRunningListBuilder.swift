@@ -23,6 +23,8 @@ struct UpNextRunningRow: Identifiable, Hashable {
     /// Minutes.
     let length: Int
     let timed: UpNextTimedItem
+    /// "Check Naomi is ready for Long Division."
+    var readyChecks: [String] = []
 
     var isGiven: Bool {
         if case .given = timed.state { return true }
@@ -134,6 +136,8 @@ enum UpNextRunningListBuilder {
         var planID: String?
         /// When it was given, for a lesson given today.
         var givenAt: Date?
+        /// "Check Naomi is ready for Long Division."
+        var readyChecks: [String] = []
     }
 
     /// The list from the picks in the engine's order (today's, then each day
@@ -186,7 +190,7 @@ enum UpNextRunningListBuilder {
                 token: token, lessonID: pick.lessonID, lessonName: pick.lessonName, children: token.children,
                 childNames: pick.childNames,
                 planID: token.planID, isPinned: pins.contains { $0.sameLesson(as: token) },
-                length: items[place].length, timed: timing.items[place]
+                length: items[place].length, timed: timing.items[place], readyChecks: pick.readyChecks
             )
         }
         return UpNextRunningList(
@@ -233,7 +237,8 @@ extension UpNextRunningListBuilder {
                 children: pick.children,
                 childNames: pick.children.map { names[$0.uppercased()] ?? "A child" }.joined(separator: ", "),
                 planID: pick.planID,
-                givenAt: pick.isGiven ? plan?.presentedAt : nil
+                givenAt: pick.isGiven ? plan?.presentedAt : nil,
+                readyChecks: pick.readyChecks
             )
         }
         let days = UpNextTimingDays.days(from: now, count: 5, ledger: ledger, in: context)

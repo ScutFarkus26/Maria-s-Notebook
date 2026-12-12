@@ -376,3 +376,18 @@ extension UpNextTodayModel {
         }
     }
 }
+
+extension UpNextTodayModel {
+
+    /// "Check Naomi is ready for Long Division." for the lesson about to
+    /// start: its card's, or the line's pick for the same plan or lesson.
+    func readyChecks(for given: UpNextGiven) -> [String] {
+        if let card = given.card { return card.pick.readyChecks }
+        guard let result else { return [] }
+        let picks = result.today.picks + result.preview.flatMap(\.picks)
+        let planIDs = Set((loaded?.plansByID ?? [:]).filter { $0.value == given.planObjectID }.keys.map { $0.uppercased() })
+        return picks.first { $0.planID.map { planIDs.contains($0.uppercased()) } ?? false }?.readyChecks
+            ?? picks.first { $0.lessonID.uppercased() == given.lessonID.uppercased() }?.readyChecks
+            ?? []
+    }
+}

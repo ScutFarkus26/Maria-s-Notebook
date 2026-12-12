@@ -203,7 +203,8 @@ extension LessonRecorder {
         }
     }
 
-    /// Still going is a "seen" log, Done closes the row as Finished, Mastered
+    /// Still going is a "seen" log, Done closes the row as Finished, Set aside
+    /// closes it as Incomplete, Mastered
     /// marks the child mastered on that row's lesson (which closes it as
     /// Mastered). Saves nothing. Returns how many rows were answered.
     static func answerEarlierPractice(
@@ -219,6 +220,12 @@ extension LessonRecorder {
             case .done:
                 try WorkLogService.log(
                     [.init(work: work, status: .done)], on: day, context: context, saveImmediately: false
+                )
+            case .setAside:
+                // Put away unfinished: closed as Incomplete, so it no longer
+                // asks to be checked before her next lesson.
+                try WorkLogService.log(
+                    [.init(work: work, status: .incomplete)], on: day, context: context, saveImmediately: false
                 )
             case .mastered:
                 guard let lessonID = UUID(uuidString: work.lessonID),

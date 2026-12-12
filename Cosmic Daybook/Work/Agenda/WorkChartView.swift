@@ -161,6 +161,7 @@ struct WorkChartView: View {
             let line = switch answer {
             case .stillGoing: "\(item.title): keep practicing."
             case .done: "\(item.title): done."
+            case .setAside: "\(item.title): set aside."
             case .mastered: "\(item.title): mastered."
             }
             dependencies.toastService.showSuccess(line)

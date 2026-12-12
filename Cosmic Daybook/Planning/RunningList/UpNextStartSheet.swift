@@ -65,6 +65,8 @@ struct UpNextStartSheet: View {
     /// Not today: the lesson moves to the next school day.
     let onNotToday: () -> Void
     let onCancel: () -> Void
+    /// "Check Naomi is ready for Long Division." (Up next's card notes).
+    let readyChecks: [String]
 
     @State private var answers: UpNextStartAnswers
     @State private var message: String?
@@ -74,9 +76,11 @@ struct UpNextStartSheet: View {
         onSettle: @escaping ([NSManagedObjectID: PracticeAnswer]) -> Bool,
         onOutcome: @escaping (UpNextStartAnswers.Outcome) -> Void,
         onNotToday: @escaping () -> Void,
-        onCancel: @escaping () -> Void
+        onCancel: @escaping () -> Void,
+        readyChecks: [String] = []
     ) {
         self.given = given
+        self.readyChecks = readyChecks
         self.onSettle = onSettle
         self.onOutcome = onOutcome
         self.onNotToday = onNotToday
@@ -91,8 +95,11 @@ struct UpNextStartSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if !practiceRows.isEmpty {
+                if !practiceRows.isEmpty || !readyChecks.isEmpty {
                     Section("Check before you start") {
+                        ForEach(readyChecks, id: \.self) { check in
+                            Label(check, systemImage: "exclamationmark.circle").foregroundStyle(.orange)
+                        }
                         ForEach(practiceRows, id: \.practice.id) { row in
                             practiceRow(row.child, row.practice)
                         }
@@ -160,6 +167,7 @@ struct UpNextStartSheet: View {
             Picker("\(child.name), \(practice.title)", selection: practiceBinding(practice.id)) {
                 Text("Done").tag(PracticeAnswer?.some(.done))
                 Text("Keep practicing").tag(PracticeAnswer?.some(.stillGoing))
+                Text("Set aside").tag(PracticeAnswer?.some(.setAside))
             }
             .pickerStyle(.segmented)
             .labelsHidden()

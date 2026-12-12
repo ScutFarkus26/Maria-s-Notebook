@@ -228,6 +228,10 @@ nonisolated struct UpNextInput: Sendable {
     /// child → lesson → the days she was marked Not ready on it. Marked today,
     /// she is off it for the day; marked earlier, she is first in line for it.
     var notReady: [String: [String: [Date]]] = [:]
+    /// child → lessons whose practice is still open and untouched or stale
+    /// (`UpNextPlanner.practiceStaleDays`): checked before her next lesson
+    /// in that strand.
+    var stalePractice: [String: Set<String>] = [:]
     /// "child|lesson" → the day a lone child was first held for a group.
     var heldSince: [String: Date] = [:]
     /// "lesson|children" → the days that group was moved a day.
@@ -273,6 +277,9 @@ nonisolated struct UpNextPick: Sendable, Hashable, Identifiable {
     var planID: String?
     /// Plain lines to show on the card: suggestions, never changes.
     var notes: [String] = []
+    /// "Check Naomi is ready for Long Division.": the part of `notes` to see
+    /// before the lesson starts (not ready last time, or practice stale).
+    var readyChecks: [String] = []
 }
 
 /// A suggestion or question the line raises for Danny.

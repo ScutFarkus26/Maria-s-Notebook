@@ -58,7 +58,7 @@ nonisolated enum LessonOutcome: String, CaseIterable, Identifiable, Sendable {
 
 /// The answer to a piece of earlier practice the sheet shows.
 nonisolated enum PracticeAnswer: String, CaseIterable, Identifiable, Sendable {
-    case stillGoing, done, mastered
+    case done, stillGoing, setAside, mastered
 
     var id: String { rawValue }
 
@@ -66,6 +66,7 @@ nonisolated enum PracticeAnswer: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .stillGoing: "Keep practicing"
         case .done: "Done"
+        case .setAside: "Set aside"
         case .mastered: "Mastered"
         }
     }

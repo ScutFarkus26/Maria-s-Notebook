@@ -281,6 +281,7 @@ extension TodayView {
             switch answer {
             case .stillGoing: toast("\(practice.title): keep practicing")
             case .done: toast("\(practice.title): done")
+            case .setAside: toast("\(practice.title): set aside")
             case .mastered: toast("\(practice.title): mastered")
             }
         } catch {

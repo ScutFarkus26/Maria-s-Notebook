@@ -56,7 +56,8 @@ struct UpNextLessonSheet: View {
                     starting = nil
                     moveWholeLesson()
                 },
-                onCancel: { starting = nil }
+                onCancel: { starting = nil },
+                readyChecks: model.readyChecks(for: given)
             )
         }
         .sheet(item: $given) { given in

@@ -91,12 +91,39 @@ struct UpNextLoader {
         input.wholeClassStrands = wholeClassStrands(library: library)
         input.otherLessons = calendarPlans.otherLessons
         applyMarks(to: &input, children: childIDs)
+        input.stalePractice = stalePractice(children: Set(childIDs), library: library, today: today)
         input.settings = settings
         let away = fillAway(&input, from: today, through: last)
         return Loaded(
             input: input, previewDays: previewDays, isSchoolDay: isSchoolDay, plansByID: calendarPlans.objectIDs,
             awayToday: away[calendar.startOfDay(for: today)] ?? .empty
         )
+    }
+
+    /// child → lessons on the line with practice still open that nobody has
+    /// checked since it was given, or not in `practiceStaleDays` days.
+    private func stalePractice(children: Set<String>, library: Library, today: Date) -> [String: Set<String>] {
+        guard !children.isEmpty else { return [:] }
+        let lessonIDs = Dictionary(
+            library.lessons.keys.map { ($0.uppercased(), $0) }, uniquingKeysWith: { first, _ in first }
+        )
+        let request = CDFetchRequest(CDWorkModel.self)
+        request.predicate = WorkStatus.openPredicate
+        request.relationshipKeyPathsForPrefetching = ["participants"]
+        let staleBefore = calendar.date(byAdding: .day, value: -UpNextPlanner.practiceStaleDays, to: today) ?? today
+        let wanted = Dictionary(children.map { ($0.uppercased(), $0) }, uniquingKeysWith: { first, _ in first })
+        var result: [String: Set<String>] = [:]
+        for work in context.safeFetch(request) where !work.isDeleted && work.status.isOpen {
+            guard let lessonID = lessonIDs[work.lessonID.uppercased()] else { continue }
+            let made = work.createdAt ?? work.assignedAt ?? .distantPast
+            let touched = work.lastTouchedAt.flatMap { $0 > made.addingTimeInterval(60) ? $0 : nil }
+            guard touched.map({ $0 < staleBefore }) ?? true else { continue }
+            for child in WorkGrouping.studentIDs(of: work) {
+                guard let id = wanted[child.uuidString.uppercased()] else { continue }
+                result[id, default: []].insert(lessonID)
+            }
+        }
+        return result
     }
 
     /// The trial's own marks from the ledger.
