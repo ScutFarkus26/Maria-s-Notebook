@@ -51,8 +51,8 @@ extension View {
     /// covers nothing else. Every path delivers on the main queue.
     ///
     /// The filter closures are `@Sendable` because they run on the posting
-    /// thread, before `receive(on:)`: any context's save — TipKit's own
-    /// SwiftData store included — posts on its own queue. Written inside this
+    /// thread, before `receive(on:)`: any context's save posts on its own
+    /// queue. Written inside this
     /// main-actor method they would otherwise inherit main-actor isolation, and
     /// Swift's runtime isolation check stops the app when one runs off the main
     /// thread (seen at launch on the iOS 27 simulator, 2026-09-26).

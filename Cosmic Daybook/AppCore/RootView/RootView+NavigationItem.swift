@@ -208,41 +208,14 @@ extension RootView {
                 return "Request classroom orders from the office and track them until they arrive"
             }
         }
-
-        init?(fromLegacyTab tab: Tab) {
-            switch tab {
-            case .today:      self = .today
-            case .attendance: self = .attendance
-            case .students:   self = .students
-            case .albums:     self = .lessons
-            case .planning:   self = .planningAgenda
-            case .logs:       self = .notes
-            case .settings:   self = .settings
-            }
-        }
-
-    }
-
-    // MARK: - Tab (the pre-NavigationItem selection, still decoded to migrate a saved selection)
-
-    nonisolated enum Tab: String, CaseIterable, Identifiable {
-        case students  = "Students"
-        case albums    = "Lessons"
-        case planning  = "Planning"
-        case today     = "Today"
-        case logs      = "Logs"
-        case attendance = "Attendance"
-        case settings  = "Settings"
-
-        var id: String { rawValue }
     }
 
     // MARK: - Selection restore
 
     /// Turns whatever the scene last saved into a destination the root can
-    /// show today. Pure so the migrations are testable: retired raw values,
-    /// the pre-`NavigationItem` `Tab` enum, and aliased cases all land
-    /// somewhere sensible instead of falling back to Today.
+    /// show today. Pure so the migrations are testable: retired raw values
+    /// and aliased cases all land somewhere sensible instead of falling back
+    /// to Today.
     /// What `NavigationSelectionRestorer.resolve` decided.
     nonisolated struct NavigationSelectionResolution: Equatable {
         let item: NavigationItem
@@ -270,17 +243,8 @@ extension RootView {
         /// in To Schedule.
         static let retiredNeedsLessonNavItemRaw = "needsLesson"
 
-        /// - Parameters:
-        ///   - navItemRaw: `@SceneStorage("RootView.selectedNavItem")`.
-        ///   - legacyTabRaw: `@SceneStorage("RootView.selectedTab")`, from
-        ///     builds that still used the `Tab` enum.
-        ///   - planningModeRaw: the old Planning screen's mode, consulted only
-        ///     when the legacy tab was Planning.
-        static func resolve(
-            navItemRaw: String?,
-            legacyTabRaw: String?,
-            planningModeRaw: String?
-        ) -> NavigationSelectionResolution {
+        /// - Parameter navItemRaw: `@SceneStorage("RootView.selectedNavItem")`.
+        static func resolve(navItemRaw: String?) -> NavigationSelectionResolution {
             if let raw = navItemRaw {
                 if raw == retiredOpenWorkNavItemRaw {
                     return NavigationSelectionResolution(item: .planningAgenda, lessonsAndWorkScope: .attention)
@@ -291,9 +255,6 @@ extension RootView {
                 if let item = NavigationItem(rawValue: raw) {
                     return NavigationSelectionResolution(item: item.canonical, landing: item.landing)
                 }
-            }
-            if let legacyRaw = legacyTabRaw, let legacyTab = Tab(rawValue: legacyRaw) {
-                return resolveLegacyTab(legacyTab, planningModeRaw: planningModeRaw)
             }
             return NavigationSelectionResolution(item: .today)
         }
@@ -310,26 +271,6 @@ extension RootView {
                 return NavigationSelectionResolution(item: pending.canonical)
             }
             return saved()
-        }
-
-        private static func resolveLegacyTab(
-            _ legacyTab: Tab,
-            planningModeRaw: String?
-        ) -> NavigationSelectionResolution {
-            guard legacyTab == .planning else {
-                let item = NavigationItem(fromLegacyTab: legacyTab) ?? .today
-                return NavigationSelectionResolution(item: item.canonical)
-            }
-            switch planningModeRaw {
-            case nil:
-                return NavigationSelectionResolution(item: .planningAgenda)
-            case "Open Work":
-                return NavigationSelectionResolution(item: .planningAgenda, lessonsAndWorkScope: .attention)
-            case "Checklist":
-                return NavigationSelectionResolution(item: .planningChecklist)
-            default:
-                return NavigationSelectionResolution(item: .planningAgenda, lessonsAndWorkScope: .toSchedule)
-            }
         }
     }
 }

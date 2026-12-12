@@ -84,7 +84,7 @@ struct NavigationGroupTests {
         #expect(NavigationItem.work.canonical == .work)
         #expect(NavigationGroup.primaryTabs.contains(.work) == false)
         #expect(NavigationGroup.containing(.work)?.secondaryItems.contains(.work) == true)
-        #expect(Restorer.resolve(navItemRaw: "work", legacyTabRaw: nil, planningModeRaw: nil) == .init(item: .work))
+        #expect(Restorer.resolve(navItemRaw: "work") == .init(item: .work))
         let router = AppRouter()
         router.navigateTo(.work)
         #expect(router.selectedNavItem == .work)
@@ -165,7 +165,7 @@ struct NavigationGroupTests {
         ]
     )
     func savedNavItemResolves(raw: String, item: NavigationItem, scope: TriageBucket?) {
-        let resolution = Restorer.resolve(navItemRaw: raw, legacyTabRaw: nil, planningModeRaw: nil)
+        let resolution = Restorer.resolve(navItemRaw: raw)
         #expect(resolution == .init(item: item, lessonsAndWorkScope: scope))
     }
 
@@ -192,7 +192,7 @@ struct NavigationGroupTests {
         ]
     )
     func retiredRowResolves(raw: String, item: NavigationItem, landing: ScreenLanding?) {
-        let resolution = Restorer.resolve(navItemRaw: raw, legacyTabRaw: nil, planningModeRaw: nil)
+        let resolution = Restorer.resolve(navItemRaw: raw)
         #expect(resolution == .init(item: item, landing: landing))
     }
 
@@ -226,55 +226,11 @@ struct NavigationGroupTests {
         #expect(router.screenLanding == nil)
     }
 
-    @Test("A saved navigation item wins over the legacy tab; an unknown one falls through to it")
-    func savedNavItemWinsOverLegacyTab() {
-        #expect(
-            Restorer.resolve(navItemRaw: "students", legacyTabRaw: "Community", planningModeRaw: "Open Work")
-                == .init(item: .students)
-        )
-        #expect(
-            Restorer.resolve(navItemRaw: "garbage", legacyTabRaw: "Students", planningModeRaw: nil)
-                == .init(item: .students)
-        )
-    }
-
-    @Test("A scene saved by the old Tab enum still opens the matching screen")
-    func legacyTabResolves() {
-        #expect(
-            // The Community tab left with the Community screen (2026-11-21).
-            Restorer.resolve(navItemRaw: nil, legacyTabRaw: "Community", planningModeRaw: nil)
-                == .init(item: .today)
-        )
-        #expect(
-            Restorer.resolve(navItemRaw: nil, legacyTabRaw: "Planning", planningModeRaw: "Open Work")
-                == .init(item: .planningAgenda, lessonsAndWorkScope: .attention)
-        )
-        #expect(
-            Restorer.resolve(navItemRaw: nil, legacyTabRaw: "Planning", planningModeRaw: nil)
-                == .init(item: .planningAgenda)
-        )
-        #expect(
-            // The Projects planning mode left with the Projects screen (2026-11-21).
-            Restorer.resolve(navItemRaw: nil, legacyTabRaw: "Planning", planningModeRaw: "Projects")
-                == .init(item: .planningAgenda, lessonsAndWorkScope: .toSchedule)
-        )
-        #expect(
-            Restorer.resolve(navItemRaw: nil, legacyTabRaw: "Planning", planningModeRaw: "Checklist")
-                == .init(item: .planningChecklist)
-        )
-        #expect(
-            Restorer.resolve(navItemRaw: nil, legacyTabRaw: "Planning", planningModeRaw: "anything else")
-                == .init(item: .planningAgenda, lessonsAndWorkScope: .toSchedule)
-        )
-        #expect(
-            Restorer.resolve(navItemRaw: nil, legacyTabRaw: "Logs", planningModeRaw: nil)
-                == .init(item: .notes)
-        )
-        #expect(
-            Restorer.resolve(navItemRaw: nil, legacyTabRaw: "nonsense", planningModeRaw: nil)
-                == .init(item: .today)
-        )
-        #expect(Restorer.resolve(navItemRaw: nil, legacyTabRaw: nil, planningModeRaw: nil) == .init(item: .today))
+    @Test("An unknown or missing saved item opens Today")
+    func unknownSavedItemOpensToday() {
+        #expect(Restorer.resolve(navItemRaw: "students") == .init(item: .students))
+        #expect(Restorer.resolve(navItemRaw: "garbage") == .init(item: .today))
+        #expect(Restorer.resolve(navItemRaw: nil) == .init(item: .today))
     }
 
     // MARK: - Restock
@@ -296,4 +252,17 @@ struct NavigationGroupTests {
         router.navigateTo(.notes)
         #expect(router.selectedNavItem == .notes)
     }
+
+    #if os(iOS)
+    @Test("A full-size iPad's tab view always selects a tab it shows")
+    func iPadSidebarSelectionIsAlwaysATab() {
+        let visible = Set(NavigationGroup.primaryTabs)
+            .union(NavigationGroup.secondaryGroups.flatMap(\.secondaryItems))
+        for item in NavigationItem.allCases {
+            #expect(visible.contains(RootAdaptiveTabs.visibleSidebarTab(for: item)), "\(item)")
+        }
+        #expect(RootAdaptiveTabs.visibleSidebarTab(for: .more) == .today)
+        #expect(RootAdaptiveTabs.visibleSidebarTab(for: .today) == .today)
+    }
+    #endif
 }

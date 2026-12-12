@@ -8,7 +8,6 @@
 //
 
 import SwiftUI
-import TipKit
 
 extension CosmicDaybookApp {
     // MARK: - Startup
@@ -25,15 +24,6 @@ extension CosmicDaybookApp {
         if databaseErrorCoordinator.error == nil, let error = AppBootstrapping.initError {
             databaseErrorCoordinator.setError(error)
         }
-
-        #if !os(macOS)
-        // TipKit's root quick-action tip is temporarily disabled on macOS
-        // because it can trigger a SwiftUI update loop when switching views.
-        // A second window's call throws "already configured", which try? drops.
-        try? Tips.configure([
-            .displayFrequency(.weekly)
-        ])
-        #endif
 
         await startAppServicesIfNeeded(in: notebook)
     }
