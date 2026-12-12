@@ -78,4 +78,45 @@ struct UpNextStrandOptionsTests {
         #expect(math.allSatisfy { $0.isAvailable })
         #expect(geometry.allSatisfy { $0.isAvailable })
     }
+
+    @Test("Strands come in album order, the library's, not by name; one with no place goes last, by name")
+    func albumOrder() {
+        var fixture = UpNextFixture(children: ["Ava"])
+        fixture.strand("Math", "Fractions", count: 1)
+        fixture.strand("Math", "Algebra", count: 1)
+        fixture.strand("Math", "Numeration", count: 1)
+        fixture.strand("Math", "Decimals", count: 1)
+        fixture.strand("Math", "Bead Frame", count: 1)
+        fixture.input.strandOrder = [
+            UpNextStrand(area: "Math", sequence: "Numeration"): 0,
+            UpNextStrand(area: "Math", sequence: "Fractions"): 1,
+            UpNextStrand(area: "math", sequence: "decimals"): 2
+        ]
+
+        let options = fixture.input.strandOptions(child: "Ava", subject: .math)
+
+        #expect(options.map(\.strand.sequence) == ["Numeration", "Fractions", "Decimals", "Algebra", "Bead Frame"])
+    }
+
+    @Test("The subject's own area comes before History, each in album order, and waiting strands stay last")
+    func albumOrderAcrossAreas() {
+        var fixture = UpNextFixture(children: ["Ava"])
+        fixture.strand("History", "Clock of Eras", count: 1)
+        fixture.strand("History", "Timeline of Life", count: 1)
+        fixture.strand("Geography", "Work of Water", count: 2)
+        fixture.strand("Geography", "Sun and Earth", count: 2)
+        fixture.input.strandOrder = [
+            UpNextStrand(area: "Geography", sequence: "Sun and Earth"): 0,
+            UpNextStrand(area: "Geography", sequence: "Work of Water"): 1,
+            UpNextStrand(area: "History", sequence: "Timeline of Life"): 0,
+            UpNextStrand(area: "History", sequence: "Clock of Eras"): 1
+        ]
+        fixture.input.prerequisites["Work of Water-1"] = ["Sun and Earth-2"]
+
+        let options = fixture.input.strandOptions(child: "Ava", subject: .geography)
+
+        #expect(options.map(\.strand.sequence)
+            == ["Sun and Earth", "Timeline of Life", "Clock of Eras", "Work of Water"])
+        #expect(options.last?.isAvailable == false)
+    }
 }

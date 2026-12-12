@@ -200,6 +200,10 @@ nonisolated struct UpNextInput: Sendable {
     /// lesson → its prerequisite lessons that are in the line's library
     /// (`CDLesson.prerequisiteLessonIDs`). Only Pick a strand reads it.
     var prerequisites: [String: [String]] = [:]
+    /// Each strand's place among its area's strands, in album order
+    /// (`UpNextLoader+AlbumOrder`). Only Pick a strand reads it; a strand
+    /// missing here goes after the placed ones, by name.
+    var strandOrder: [UpNextStrand: Int] = [:]
     /// Each child's current strands per subject (Danny's pick, else the strand
     /// of her latest lesson in it this school year). Usually one; Danny may keep
     /// two in Math or Language. A subject with none is skipped until he picks.

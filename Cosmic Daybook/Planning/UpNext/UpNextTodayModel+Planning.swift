@@ -37,7 +37,7 @@ extension UpNextTodayModel {
         loaded?.input.strandOptions(child: child, subject: subject) ?? []
     }
 
-    /// A child's current strands in a subject (one or two).
+    /// A child's current strands in a subject (one to three).
     func currentStrands(child: String, subject: UpNextSubject) -> [UpNextStrand] {
         loaded?.input.currentStrands[child]?[subject] ?? []
     }
@@ -47,7 +47,8 @@ extension UpNextTodayModel {
         _ strands: [UpNextStrand], subject: UpNextSubject, for children: [String], context: NSManagedObjectContext
     ) {
         let ledger = ledger.withRecords(in: context)
-        for child in children { ledger.setStrands(Array(strands.prefix(2)), subject: subject, for: child) }
+        let kept = Array(strands.prefix(StrandPickStore.maxPerSubject))
+        for child in children { ledger.setStrands(kept, subject: subject, for: child) }
         if context.hasChanges { _ = context.safeSave() }
         requestTopUp()
         let who = children.count == 1 ? (names[children[0]] ?? "She") : "\(children.count) children"

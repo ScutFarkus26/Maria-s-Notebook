@@ -109,8 +109,10 @@ nonisolated enum StrandPickStore {
 
     // MARK: - One set per child and subject
 
-    /// The most strands a child follows in a subject at once.
-    static let maxPerSubject = 2
+    /// The most strands a child follows in a subject at once. Three since
+    /// 2026-12-11 (Danny: ask before a third rather than dropping the oldest);
+    /// Pick a strand asks before more than two (`UpNextStrandPicker`).
+    static let maxPerSubject = 3
 
     /// When a pick was written, to the whole millisecond as CloudKit keeps it
     /// (`DataCleanupService.millisecondKey`); a pick never stamped (the

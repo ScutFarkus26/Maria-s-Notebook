@@ -84,7 +84,7 @@ struct UpNextLoader {
             currentStrands: currentStrands(children: childIDs, library: library, given: given, today: today),
             given: given
         )
-        input.prerequisites = library.prerequisites
+        library.fillPickAStrand(&input)
         input.plans = calendarPlans.plans
         input.unrecordedPlans = calendarPlans.unrecorded
         input.ready = readyLessons(library: library, roster: Set(childIDs))
@@ -194,6 +194,9 @@ struct UpNextLoader {
         var strandsBySubject: [UpNextSubject: [UpNextStrand]] = [:]
         /// lesson → its prerequisites that are in the library too.
         var prerequisites: [String: [String]] = [:]
+        /// Each strand's place in its area, in album order, for Pick a
+        /// strand (`UpNextLoader+AlbumOrder`).
+        var strandOrder: [UpNextStrand: Int] = [:]
     }
 
     /// The lessons in the five subjects' areas and History, in sequence order.
@@ -228,6 +231,7 @@ struct UpNextLoader {
                 .filter { $0 != id && library.lessons[$0] != nil }
             if !listed.isEmpty { library.prerequisites[id] = listed }
         }
+        library.strandOrder = strandOrder(library, lessons: all)
         return library
     }
 

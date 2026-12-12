@@ -100,7 +100,7 @@ struct StrandPickReviewFixTests {
         #expect(left.map(\.strandID) == [decimalsID], "the copied pick goes")
     }
 
-    @Test("Older sets go, the newest keeps two strands at most, and another child's picks are left")
+    @Test("Older sets go, the newest keeps three strands at most, and another child's picks are left")
     func olderSetsPruned() throws {
         let context = try makeContext()
         let first = Date(timeIntervalSince1970: 1_800_000_000)
@@ -111,6 +111,7 @@ struct StrandPickReviewFixTests {
         pick("D", stamp: second, in: context)
         pick("E", place: 1, stamp: second, in: context)
         pick("F", place: 2, stamp: second, in: context)
+        pick("G", place: 3, stamp: second, in: context)
         let bea = "0B0B0B0B-0000-4000-8000-00000000000B"
         pick("A", stamp: nil, child: bea, in: context)
         #expect(CoreDataTestHelpers.save(context))
@@ -118,7 +119,7 @@ struct StrandPickReviewFixTests {
         DataCleanupService.deduplicateAllModels(
             using: context, scope: DeduplicationScope(insertedEntities: ["StrandPick"])
         )
-        #expect(StrandPickStore.picks(for: Self.ava, in: context)[.math]?.map(\.strandID) == ["D", "E"])
+        #expect(StrandPickStore.picks(for: Self.ava, in: context)[.math]?.map(\.strandID) == ["D", "E", "F"])
         #expect(StrandPickStore.picks(for: bea, in: context)[.math]?.map(\.strandID) == ["A"])
     }
 

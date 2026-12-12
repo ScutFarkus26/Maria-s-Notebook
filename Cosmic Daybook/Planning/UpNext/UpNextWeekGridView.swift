@@ -5,7 +5,7 @@
 //  The week grid: each upper elementary child against the five subjects
 //  over the last five school days, showing when she was given one, today,
 //  the preview day she is due, a plan nobody recorded, or Pick strand. Tap a
-//  cell to pick her strand in an "In order" subject (one or two; the app
+//  cell to pick her strand in an "In order" subject (one, two or three; the app
 //  never picks) or mark a lesson ready in a "When ready" one. "Whole class"
 //  subjects aren't planned per child, so their cells only show when given.
 //
@@ -32,56 +32,31 @@ struct UpNextWeekGridView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView([.vertical, .horizontal]) {
-                Picker("Show", selection: $showsDaysSince) {
-                    Text("This week").tag(false)
-                    Text("Days since").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 320)
-                .padding([.horizontal, .top])
-                Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 6) {
-                    GridRow {
-                        Text("Child").font(.caption.weight(.semibold)).frame(width: 120, alignment: .leading)
-                        ForEach(UpNextSubject.allCases, id: \.self) { subject in
-                            Text(subject.title).font(.caption.weight(.semibold)).frame(width: 104)
+            // Only the grid scrolls sideways: the whole sheet scrolling both
+            // ways left the practice rows unwrapped, so the content grew wider
+            // than the window and the grid sat centered in it, cut off (Mac).
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Picker("Show", selection: $showsDaysSince) {
+                        Text("This week").tag(false)
+                        Text("Days since").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: 320)
+                    .padding([.horizontal, .top])
+                    ScrollView(.horizontal) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            grid.padding()
+                            legend.padding(.horizontal)
                         }
                     }
-                    ForEach(model.lineChildren, id: \.id) { child in
-                        GridRow {
-                            Text(child.name).font(.caption).frame(width: 120, alignment: .leading)
-                            ForEach(UpNextSubject.allCases, id: \.self) { subject in
-                                let mode = model.mode(subject)
-                                Button {
-                                    let pick = UpNextStrandPick(child: child, subject: subject)
-                                    if mode == .whenReady { markingReady = pick } else { picking = pick }
-                                } label: {
-                                    if showsDaysSince, let input = model.loaded?.input {
-                                        UpNextDaysSinceCell(
-                                            days: UpNextWeeklyLook.daysSince(
-                                                child: child.id, subject: subject, input: input,
-                                                schoolDays: schoolDays
-                                            ),
-                                            window: schoolDays.count
-                                        )
-                                    } else {
-                                        UpNextGridCellView(cell: model.result?.grid[child.id]?[subject] ?? .pickStrand)
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .disabled(mode == .wholeClass)
-                                .accessibilityLabel("\(child.name), \(subject.title)")
-                            }
-                        }
+                    if let failure {
+                        Text(failure).font(.callout).foregroundStyle(.red).padding(.horizontal)
                     }
+                    UpNextWeeklyPracticeLists(lists: practice, onAnswer: answer)
+                        .padding([.horizontal, .bottom])
                 }
-                .padding()
-                legend.padding(.horizontal)
-                if let failure {
-                    Text(failure).font(.callout).foregroundStyle(.red).padding(.horizontal)
-                }
-                UpNextWeeklyPracticeLists(lists: practice, onAnswer: answer)
-                    .padding([.horizontal, .bottom])
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .onAppear(perform: loadPractice)
             // Up next may finish loading after the grid opens.
@@ -98,8 +73,47 @@ struct UpNextWeekGridView: View {
             }
         }
         #if os(macOS)
-        .frame(minWidth: 720, minHeight: 520)
+        .frame(minWidth: 820, minHeight: 520)
         #endif
+    }
+
+    /// Each child against the five subjects.
+    private var grid: some View {
+        Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 6) {
+            GridRow {
+                Text("Child").font(.caption.weight(.semibold)).frame(width: 120, alignment: .leading)
+                ForEach(UpNextSubject.allCases, id: \.self) { subject in
+                    Text(subject.title).font(.caption.weight(.semibold)).frame(width: 104)
+                }
+            }
+            ForEach(model.lineChildren, id: \.id) { child in
+                GridRow {
+                    Text(child.name).font(.caption).frame(width: 120, alignment: .leading)
+                    ForEach(UpNextSubject.allCases, id: \.self) { subject in
+                        let mode = model.mode(subject)
+                        Button {
+                            let pick = UpNextStrandPick(child: child, subject: subject)
+                            if mode == .whenReady { markingReady = pick } else { picking = pick }
+                        } label: {
+                            if showsDaysSince, let input = model.loaded?.input {
+                                UpNextDaysSinceCell(
+                                    days: UpNextWeeklyLook.daysSince(
+                                        child: child.id, subject: subject, input: input,
+                                        schoolDays: schoolDays
+                                    ),
+                                    window: schoolDays.count
+                                )
+                            } else {
+                                UpNextGridCellView(cell: model.result?.grid[child.id]?[subject] ?? .pickStrand)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(mode == .wholeClass)
+                        .accessibilityLabel("\(child.name), \(subject.title)")
+                    }
+                }
+            }
+        }
     }
 
     private func loadPractice() {
@@ -205,7 +219,8 @@ struct UpNextGridCellView: View {
     }
 }
 
-/// Pick a child's strand (one, or two at once) in a subject, or none.
+/// Pick a child's strand in a subject (one, or up to three at once), or none.
+/// Ticking a third asks first; nothing already ticked is dropped.
 struct UpNextStrandPicker: View {
     let model: UpNextTodayModel
     let pick: UpNextStrandPick
@@ -214,6 +229,9 @@ struct UpNextStrandPicker: View {
     @Environment(\.managedObjectContext) private var viewContext
     @State private var chosen: [UpNextStrand] = []
     @State private var everyoneWithout = false
+    /// A strand ticked past two, waiting on "Follow all three".
+    @State private var extra: UpNextStrand?
+    @State private var showsLimit = false
 
     /// Finished strands left out; ones needing a prerequisite greyed, last.
     private var options: [UpNextStrandOption] {
@@ -250,7 +268,8 @@ struct UpNextStrandPicker: View {
                 } header: {
                     Text("\(pick.child.name) · \(pick.subject.title)")
                 } footer: {
-                    Text("Keep one strand, or two at once. Her next lesson is the next one in it she hasn't had.")
+                    Text("Keep one strand, or two at once (three if you need to). "
+                         + "Her next lesson is the next one in each she hasn't had.")
                 }
                 let without = model.childrenWithoutStrand(pick.subject).filter { $0 != pick.child.id }
                 if !without.isEmpty {
@@ -268,19 +287,49 @@ struct UpNextStrandPicker: View {
         #if os(macOS)
         .frame(minWidth: 380, minHeight: 440)
         #endif
+        .alert(extraTitle, isPresented: extraBinding, presenting: extra) { strand in
+            Button("Follow all three") { chosen.append(strand) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text(extraMessage)
+        }
+        .alert("\(pick.child.name) already follows three \(pick.subject.title) strands", isPresented: $showsLimit) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Three is the most at once. Untick one of them first, then tick the new one.")
+        }
         .onAppear {
             let offered = Set(options.filter(\.isAvailable).map(\.strand))
             chosen = model.currentStrands(child: pick.child.id, subject: pick.subject).filter(offered.contains)
         }
     }
 
+    /// Ticks or unticks a strand. A third asks first and a fourth is
+    /// refused; neither drops one already ticked.
     private func toggle(_ strand: UpNextStrand) {
         if let index = chosen.firstIndex(of: strand) {
             chosen.remove(at: index)
+        } else if chosen.count >= StrandPickStore.maxPerSubject {
+            showsLimit = true
+        } else if chosen.count == 2 {
+            extra = strand
         } else {
             chosen.append(strand)
-            if chosen.count > 2 { chosen.removeFirst() }
         }
+    }
+
+    private var extraBinding: Binding<Bool> {
+        Binding(get: { extra != nil }, set: { if !$0 { extra = nil } })
+    }
+
+    private var extraTitle: String { "Follow three \(pick.subject.title) strands?" }
+
+    /// "Zahava W already follows two Math strands: Fractions and Long
+    /// Division. With a third, …"
+    private var extraMessage: String {
+        let both = chosen.map(\.sequence).joined(separator: " and ")
+        return "\(pick.child.name) already follows two \(pick.subject.title) strands: \(both). "
+            + "With a third, Up next gives her lessons from each in turn, so each strand moves more slowly."
     }
 
     private func save() {

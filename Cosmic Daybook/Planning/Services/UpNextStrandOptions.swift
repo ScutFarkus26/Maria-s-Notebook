@@ -34,20 +34,36 @@ nonisolated struct UpNextStrandOption: Sendable, Hashable, Identifiable {
 
 nonisolated extension UpNextInput {
 
-    /// The strands to offer `child` in `subject`: the ones she can take, by
-    /// area then name, then the ones waiting on a prerequisite. Finished
-    /// strands are left out.
+    /// The strands to offer `child` in `subject`: the ones she can take, then
+    /// the ones waiting on a prerequisite, each in album order (the subject's
+    /// own area before History, then `strandOrder`; one with no place last,
+    /// by name). Finished strands are left out.
     func strandOptions(child: String, subject: UpNextSubject) -> [UpNextStrandOption] {
         let had = Set((given[child] ?? [:]).keys)
         let options: [UpNextStrandOption] = strandLessons.keys
             .filter { strand in subject.areas.contains { $0.caseInsensitiveCompare(strand.area) == .orderedSame } }
-            .sorted { ($0.area, $0.sequence) < ($1.area, $1.sequence) }
+            .sorted(by: albumPrecedes(in: subject))
             .compactMap { strand in
                 let lessons = strandLessons[strand] ?? []
                 guard lessons.contains(where: { !had.contains($0) }) else { return nil }
                 return UpNextStrandOption(strand: strand, needs: needsFirst(strand, lessons: lessons, had: had))
             }
         return options.filter(\.isAvailable) + options.filter { !$0.isAvailable }
+    }
+
+    /// Album order: the subject's areas in their order, then each strand's
+    /// place in its area, then name.
+    private func albumPrecedes(in subject: UpNextSubject) -> (UpNextStrand, UpNextStrand) -> Bool {
+        let areaRank = { (strand: UpNextStrand) in
+            subject.areas.firstIndex { $0.caseInsensitiveCompare(strand.area) == .orderedSame } ?? Int.max
+        }
+        return { lhs, rhs in
+            let (leftArea, rightArea) = (areaRank(lhs), areaRank(rhs))
+            if leftArea != rightArea { return leftArea < rightArea }
+            let (left, right) = (strandOrder[lhs] ?? Int.max, strandOrder[rhs] ?? Int.max)
+            if left != right { return left < right }
+            return lhs.sequence.localizedCaseInsensitiveCompare(rhs.sequence) == .orderedAscending
+        }
     }
 
     /// The other strands holding a prerequisite of the strand's first lesson
