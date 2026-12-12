@@ -58,11 +58,10 @@ final class ClassroomSharingService {
     /// `__defaultOwner__` on every device (`ClassroomIdentity.realRecordName`).
     private(set) var currentUserParticipantID: String?
 
-    // `@ObservationIgnored nonisolated(unsafe)` so deinit (which is
-    // nonisolated by default on MainActor classes) can cancel the observer
-    // task without crossing actor isolation. Written only on the main actor
-    // (start/stop below); deinit runs after the last reference is gone.
-    @ObservationIgnored nonisolated(unsafe) private var remoteChangeTask: Task<Void, Never>?
+    // `@ObservationIgnored` so deinit (which is nonisolated by default on
+    // MainActor classes) can cancel the observer task: a stored `Task` is
+    // Sendable, so deinit may read it.
+    @ObservationIgnored private var remoteChangeTask: Task<Void, Never>?
     @ObservationIgnored private var participantRefreshTask: Task<Void, Never>?
     /// Screens currently showing the members list (see `startObservingParticipants`).
     @ObservationIgnored private var participantObserverCount = 0

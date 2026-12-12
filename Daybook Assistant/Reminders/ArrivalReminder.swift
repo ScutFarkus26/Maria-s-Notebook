@@ -200,16 +200,10 @@ final class ArrivalReminderTaps: NSObject, UNUserNotificationCenterDelegate {
         _ = center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { AssistantFrontDeskMail.catchUp.cameForward(at: Date()) }
         }
-        _ = center.addObserver(
-            forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: .main
-        ) { note in
-            guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-                    as? NSPersistentCloudKitContainer.Event,
-                  event.type == .import, event.endDate != nil, event.succeeded else { return }
-            let store = event.storeIdentifier, started = event.startDate
-            MainActor.assumeIsolated {
-                AssistantFrontDeskMail.catchUp.importFinished(into: store, startedAt: started)
-            }
+        _ = CloudKitEventStream.shared.subscribe { posted in
+            let event = posted.event
+            guard event.type == .import, event.endDate != nil, event.succeeded else { return }
+            AssistantFrontDeskMail.catchUp.importFinished(into: event.storeIdentifier, startedAt: event.startDate)
         }
     }
 

@@ -52,6 +52,7 @@ final class UnsentChangesKeepAlive {
     private let sleep: Sleep
     /// Written in `init` only; read again in `deinit`.
     private nonisolated(unsafe) var observers: [any NSObjectProtocol] = []
+    private var cloudKitEvents: CloudKitEventStream.Subscription?
     /// `waitUntilSent` callers, each with its own deadline.
     private var waiters: [UUID: CheckedContinuation<Void, Never>] = [:]
 
@@ -94,25 +95,17 @@ final class UnsentChangesKeepAlive {
             let now = Date()
             MainActor.assumeIsolated { self?.saved(at: now, stores: stores) }
         })
-        observers.append(center.addObserver(
-            forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: .main
-        ) { [weak self] note in
-            guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-                    as? NSPersistentCloudKitContainer.Event,
-                  event.type == .export, event.succeeded, event.endDate != nil else { return }
+        cloudKitEvents = CloudKitEventStream.shared.subscribe { [weak self] posted in
+            let event = posted.event
+            guard event.type == .export, event.succeeded, event.endDate != nil else { return }
             #if ASSISTANT_APP
             // Her marks go to the classroom share: the private store's export
             // says nothing about them, and counting it let Leave purge marks
             // that hadn't gone (`AssistantBootstrapper.unsentMarks`).
-            let container = note.object as? NSPersistentCloudKitContainer
-            let configuration = container?.persistentStoreCoordinator.persistentStores
-                .first { $0.identifier == event.storeIdentifier }?.configurationName
-            guard configuration == CoreDataStack.sharedConfiguration else { return }
+            guard posted.storeConfiguration == CoreDataStack.sharedConfiguration else { return }
             #endif
-            let started = event.startDate
-            let store = event.storeIdentifier
-            MainActor.assumeIsolated { self?.exported(startedAt: started, storeIdentifier: store) }
-        })
+            self?.exported(startedAt: event.startDate, storeIdentifier: event.storeIdentifier)
+        }
         #if canImport(UIKit)
         observers.append(center.addObserver(
             forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
@@ -124,6 +117,7 @@ final class UnsentChangesKeepAlive {
 
     deinit {
         observers.forEach(NotificationCenter.default.removeObserver)
+        cloudKitEvents?.cancel()
     }
 
     /// Whether leaving the foreground now would leave anything behind.

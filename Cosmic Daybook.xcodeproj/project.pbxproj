@@ -99,6 +99,7 @@
 		DB5D0A1E2C3F4B5A6978C804 /* StudentEntity+CoreData.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB5D0A1E2C3F4B5A6978C803 /* StudentEntity+CoreData.swift */; };
 		DB7E11C0AA00000000000001 /* ReminderRuns.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB7E11C0AA00000000000002 /* ReminderRuns.swift */; };
 		DB7E2A1C3F5B4D6E8A9C0B12 /* UnsentChangesKeepAlive.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB7E2A1C3F5B4D6E8A9C0B11 /* UnsentChangesKeepAlive.swift */; };
+		DB7E2A1C3F5B4D6E8A9C0C22 /* CloudKitEventStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB7E2A1C3F5B4D6E8A9C0C21 /* CloudKitEventStream.swift */; };
 		DD03529481808C8C9F50FCC2 /* AttendanceClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC03529481808C8C9F50FCC2 /* AttendanceClock.swift */; };
 		DD2935A9BAE4E4B2254F05D1 /* AttendanceDaySwipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC2935A9BAE4E4B2254F05D1 /* AttendanceDaySwipe.swift */; };
 		DD2A4DE08590216C6AD63BAF /* AttendanceTile+Effects.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC2A4DE08590216C6AD63BAF /* AttendanceTile+Effects.swift */; };
@@ -273,6 +274,7 @@
 		DB5D0A1E2C3F4B5A6978C803 /* StudentEntity+CoreData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StudentEntity+CoreData.swift"; path = "Cosmic Daybook/Siri/StudentEntity+CoreData.swift"; sourceTree = SOURCE_ROOT; };
 		DB7E11C0AA00000000000002 /* ReminderRuns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ReminderRuns.swift; path = "Cosmic Daybook/Attendance/Email/ReminderRuns.swift"; sourceTree = SOURCE_ROOT; };
 		DB7E2A1C3F5B4D6E8A9C0B11 /* UnsentChangesKeepAlive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UnsentChangesKeepAlive.swift; path = "Cosmic Daybook/Services/Sync/UnsentChangesKeepAlive.swift"; sourceTree = SOURCE_ROOT; };
+		DB7E2A1C3F5B4D6E8A9C0C21 /* CloudKitEventStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CloudKitEventStream.swift; path = "Cosmic Daybook/Services/Sync/CloudKitEventStream.swift"; sourceTree = SOURCE_ROOT; };
 		DC03529481808C8C9F50FCC2 /* AttendanceClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AttendanceClock.swift; path = "Cosmic Daybook/Attendance/Rules/AttendanceClock.swift"; sourceTree = SOURCE_ROOT; };
 		DC2935A9BAE4E4B2254F05D1 /* AttendanceDaySwipe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AttendanceDaySwipe.swift; path = "Cosmic Daybook/Attendance/Views/AttendanceDaySwipe.swift"; sourceTree = SOURCE_ROOT; };
 		DC2A4DE08590216C6AD63BAF /* AttendanceTile+Effects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AttendanceTile+Effects.swift"; path = "Cosmic Daybook/Attendance/Tile/AttendanceTile+Effects.swift"; sourceTree = SOURCE_ROOT; };
@@ -534,6 +536,7 @@
 				DAA17C1B5E40131E8B26F205 /* SiriAttendanceChange.swift */,
 				DAD261BC2C97729CE19450D0 /* SiriSyncKeepAlive.swift */,
 				DB7E2A1C3F5B4D6E8A9C0B11 /* UnsentChangesKeepAlive.swift */,
+				DB7E2A1C3F5B4D6E8A9C0C21 /* CloudKitEventStream.swift */,
 				DA9364C079370B59BC25F592 /* AttendanceIntents.swift */,
 				DA50681C41E7DF7962C2D702 /* Notification.Name+SiriAttendance.swift */,
 				DE5C0A1E2C3F4B5A6978D001 /* RestockModels.swift */,
@@ -875,6 +878,7 @@
 				DA2F3573DEFA159D6E48AA3B /* SiriAttendanceChange.swift in Sources */,
 				DA6FE4EE519E46DEDE79CF12 /* SiriSyncKeepAlive.swift in Sources */,
 				DB7E2A1C3F5B4D6E8A9C0B12 /* UnsentChangesKeepAlive.swift in Sources */,
+				DB7E2A1C3F5B4D6E8A9C0C22 /* CloudKitEventStream.swift in Sources */,
 				DA5C5CCA4E75ACBED92597FB /* AttendanceIntents.swift in Sources */,
 				DABC801FA1D6BE8CBB96B9D7 /* Notification.Name+SiriAttendance.swift in Sources */,
 				DE5C0A1E2C3F4B5A6978D002 /* RestockModels.swift in Sources */,

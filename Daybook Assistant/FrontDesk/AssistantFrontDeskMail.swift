@@ -185,10 +185,9 @@ struct AssistantFrontDeskMail: ViewModifier {
     /// or when one finished after the tap looked and before this listened.
     nonisolated static func firstImport(into storeID: String?) async {
         guard let storeID else { return }
-        let events = NotificationCenter.default
-            .notifications(named: NSPersistentCloudKitContainer.eventChangedNotification)
+        let events = await CloudKitEventStream.shared.events()
         if await MainActor.run(body: { catchUp.hasImported(into: storeID) }) { return }
-        for await event in events where RemoteImportReloader.isFinishedImport(event, storeIdentifier: storeID) {
+        for await posted in events where RemoteImportReloader.isFinishedImport(posted.event, storeIdentifier: storeID) {
             return
         }
     }

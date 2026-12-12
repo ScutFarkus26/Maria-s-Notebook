@@ -77,6 +77,7 @@ final class ScheduleBookingPublisher {
     private let wait: Duration
 
     private var tokens: [any NSObjectProtocol] = []
+    private var cloudKitEvents: CloudKitEventStream.Subscription?
     private var pending: Task<Void, Never>?
     private var importWait: Task<Void, Never>?
     private var launchedAt: Date?
@@ -129,6 +130,8 @@ final class ScheduleBookingPublisher {
     func stop() {
         for token in tokens { NotificationCenter.default.removeObserver(token) }
         tokens = []
+        cloudKitEvents?.cancel()
+        cloudKitEvents = nil
         pending?.cancel()
         importWait?.cancel()
     }
@@ -178,12 +181,11 @@ final class ScheduleBookingPublisher {
         })
         // This launch's first import into the notebook.
         if let notebookStoreID {
-            tokens.append(center.addObserver(
-                forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: nil
-            ) { [weak self] note in
-                guard let started = Self.finishedImportStart(note, storeIdentifier: notebookStoreID) else { return }
+            cloudKitEvents = CloudKitEventStream.shared.subscribe { [weak self] posted in
+                guard let started = Self.finishedImportStart(posted.event, storeIdentifier: notebookStoreID)
+                else { return }
                 Task { @MainActor in self?.importFinished(startedAt: started) }
-            })
+            }
         }
         tokens.append(center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.request() }
@@ -321,11 +323,10 @@ final class ScheduleBookingPublisher {
     }
 
     /// When an import into the notebook that finished and worked began.
-    nonisolated static func finishedImportStart(_ note: Notification, storeIdentifier: String) -> Date? {
-        guard RemoteImportReloader.isFinishedImport(note, storeIdentifier: storeIdentifier),
-              let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-                as? NSPersistentCloudKitContainer.Event
-        else { return nil }
+    nonisolated static func finishedImportStart(
+        _ event: NSPersistentCloudKitContainer.Event, storeIdentifier: String
+    ) -> Date? {
+        guard RemoteImportReloader.isFinishedImport(event, storeIdentifier: storeIdentifier) else { return nil }
         return event.startDate
     }
 

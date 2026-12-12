@@ -354,7 +354,7 @@ final class ParentLockerSystemBackgroundWork: ParentLockerBackgroundWork {
         window.id = UIApplication.shared.beginBackgroundTask(withName: "Send attendance to ParentLocker") {
             // Time's up: the system suspends the app, and the catch-up on the
             // way back sends what's still owed.
-            MainActor.assumeIsolated { window.end() }
+            window.end()
         }
     }
 

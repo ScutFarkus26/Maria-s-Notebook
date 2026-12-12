@@ -21,7 +21,8 @@ import CoreData
 /// Restock load each time, with nobody looking.
 ///
 /// The Daybook Assistant compiles this file by path and targets iOS 18, so it
-/// uses the classic `eventChangedNotification`, not the iOS 27 typed messages.
+/// uses the classic `eventChangedNotification` (`CloudKitEventStream`), not the
+/// iOS 27 typed messages.
 @MainActor
 final class RemoteImportReloader {
 
@@ -124,9 +125,8 @@ final class RemoteImportReloader {
     func observeImports(into storeIdentifier: String) async {
         observers += 1
         defer { observers -= 1 }
-        let imports = NotificationCenter.default
-            .notifications(named: NSPersistentCloudKitContainer.eventChangedNotification)
-            .compactMap { Self.isFinishedImport($0, storeIdentifier: storeIdentifier) ? true : nil }
+        let imports = CloudKitEventStream.shared.events()
+            .compactMap { Self.isFinishedImport($0.event, storeIdentifier: storeIdentifier) ? true : nil }
         for await _ in imports {
             importFinished()
         }
@@ -140,13 +140,17 @@ final class RemoteImportReloader {
         }
     }
 
-    /// Read off the notification before it reaches the main actor:
-    /// `Notification` isn't Sendable.
     nonisolated static func isFinishedImport(_ note: Notification, storeIdentifier: String) -> Bool {
         guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
                 as? NSPersistentCloudKitContainer.Event
         else { return false }
-        return isFinishedImport(
+        return isFinishedImport(event, storeIdentifier: storeIdentifier)
+    }
+
+    nonisolated static func isFinishedImport(
+        _ event: NSPersistentCloudKitContainer.Event, storeIdentifier: String
+    ) -> Bool {
+        isFinishedImport(
             type: event.type, ended: event.endDate != nil, succeeded: event.succeeded,
             eventStore: event.storeIdentifier, storeIdentifier: storeIdentifier
         )

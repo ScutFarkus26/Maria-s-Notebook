@@ -1,6 +1,7 @@
 import Foundation
 import CoreData
 import OSLog
+import Synchronization
 
 /// The app's single school-day cache. Every screen that asks "is this a
 /// school day?" — Today, Attendance, Agenda, Planning, work aging — goes
@@ -360,16 +361,13 @@ public final class SchoolCalendarService {
 ///
 /// Thread-safe and nonisolated so it can be read from any context.
 enum SchoolDayDataVersion {
-    private static let lock = NSLock()
-    nonisolated(unsafe) private static var _current = 0
+    private static let version = Mutex(0)
 
     static var current: Int {
-        lock.lock(); defer { lock.unlock() }
-        return _current
+        version.withLock { $0 }
     }
 
     static func bump() {
-        lock.lock(); defer { lock.unlock() }
-        _current += 1
+        version.withLock { $0 += 1 }
     }
 }

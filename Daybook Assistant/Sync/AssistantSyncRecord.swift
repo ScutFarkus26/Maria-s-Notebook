@@ -65,6 +65,7 @@ final class AssistantSyncRecord {
     private let defaults: UserDefaults
     /// Written in `init` only; read again in `deinit`.
     @ObservationIgnored private nonisolated(unsafe) var observers: [any NSObjectProtocol] = []
+    @ObservationIgnored private var cloudKitEvents: CloudKitEventStream.Subscription?
 
     init(viewContext: NSManagedObjectContext, defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -80,16 +81,15 @@ final class AssistantSyncRecord {
             let now = Date()
             MainActor.assumeIsolated { self?.saved(at: now) }
         })
-        observers.append(center.addObserver(
-            forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: .main
-        ) { [weak self] note in
-            guard let event = Self.finishedSharedEvent(in: note) else { return }
-            MainActor.assumeIsolated { self?.record(event) }
-        })
+        cloudKitEvents = CloudKitEventStream.shared.subscribe { [weak self] posted in
+            guard let event = Self.finishedSharedEvent(in: posted) else { return }
+            self?.record(event)
+        }
     }
 
     deinit {
         observers.forEach(NotificationCenter.default.removeObserver)
+        cloudKitEvents?.cancel()
     }
 
     /// One finished export or import of the shared store.
@@ -150,21 +150,16 @@ final class AssistantSyncRecord {
         if let live = AssistantStack.syncRecord, live.defaults === defaults { live.reload() }
     }
 
-    /// The shared store's finished export or import in `note`, if it says
-    /// one finished. Read off the notification before it reaches the main
-    /// actor: `Notification` isn't Sendable.
-    nonisolated static func finishedSharedEvent(in note: Notification) -> FinishedEvent? {
-        guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-                as? NSPersistentCloudKitContainer.Event,
-              event.type == .export || event.type == .import,
+    /// The shared store's finished export or import in `posted`, if it says
+    /// one finished.
+    nonisolated static func finishedSharedEvent(in posted: CloudKitEventStream.Event) -> FinishedEvent? {
+        let event = posted.event
+        guard event.type == .export || event.type == .import,
               let end = event.endDate
         else { return nil }
         // Her marks go to the classroom share: the private store's events
         // say nothing about them.
-        let container = note.object as? NSPersistentCloudKitContainer
-        let configuration = container?.persistentStoreCoordinator.persistentStores
-            .first { $0.identifier == event.storeIdentifier }?.configurationName
-        guard configuration == CoreDataStack.sharedConfiguration else { return nil }
+        guard posted.storeConfiguration == CoreDataStack.sharedConfiguration else { return nil }
         let noConnection = event.error.map { ClassroomShareAttach.indicatesNoConnection($0 as NSError) } ?? false
         return FinishedEvent(
             isExport: event.type == .export, start: event.startDate, end: end, succeeded: event.succeeded,

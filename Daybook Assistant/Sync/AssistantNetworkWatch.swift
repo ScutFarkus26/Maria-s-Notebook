@@ -316,6 +316,7 @@ final class AssistantNetworkWatch {
     private static func systemPaths() -> AsyncStream<PathState> {
         AsyncStream { continuation in
             let monitor = NWPathMonitor()
+            // Detached, so the paths are read off the main actor for as long as the stream lasts.
             let task = Task.detached {
                 for await path in monitor { continuation.yield(PathState(path)) }
                 continuation.finish()
@@ -332,6 +333,7 @@ final class AssistantNetworkWatch {
     private static func systemPowerModes() -> AsyncStream<Bool> {
         AsyncStream { continuation in
             let center = NotificationCenter.default
+            // The token is only handed back to the center that made it.
             nonisolated(unsafe) let observer = center.addObserver(
                 forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: nil
             ) { _ in continuation.yield(ProcessInfo.processInfo.isLowPowerModeEnabled) }

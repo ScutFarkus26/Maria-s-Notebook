@@ -32,6 +32,7 @@ final class ParentLockerWatcher {
 
     /// Written once in `init`, read once in `deinit`.
     nonisolated(unsafe) private let tokens: [any NSObjectProtocol]
+    private let cloudKitEvents: CloudKitEventStream.Subscription
     private let center: NotificationCenter
     /// Whether the sync is signed in, as the save observer reads it on the
     /// posting thread: signed out, the sync notes no change, so a save
@@ -61,14 +62,12 @@ final class ParentLockerWatcher {
                     if let saved { sync.recordsSaved(saved.records, imported: saved.imported) }
                     if dayRecords { sync.dayRecordsChanged() }
                 }
-            },
-            center.addObserver(
-                forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: nil
-            ) { [weak sync] note in
-                guard let sync, Self.isFinishedImport(note, storeIDs: storeIDs) else { return }
-                Task { @MainActor in sync.importFinished() }
             }
         ]
+        cloudKitEvents = CloudKitEventStream.shared.subscribe { [weak sync] posted in
+            guard let sync, Self.isFinishedImport(posted.event, storeIDs: storeIDs) else { return }
+            Task { @MainActor in sync.importFinished() }
+        }
         tokens.append(center.addObserver(forName: Self.becameActive, object: nil, queue: .main) { [weak sync] _ in
             MainActor.assumeIsolated { sync?.appBecameActive() }
         })
@@ -87,6 +86,7 @@ final class ParentLockerWatcher {
 
     deinit {
         for token in tokens { center.removeObserver(token) }
+        cloudKitEvents.cancel()
     }
 
     /// A flag read on any thread.
@@ -177,10 +177,10 @@ final class ParentLockerWatcher {
 
     /// Whether a CloudKit event is an import into one of `storeIDs` that
     /// finished and worked.
-    nonisolated static func isFinishedImport(_ note: Notification, storeIDs: Set<String>) -> Bool {
-        guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-                as? NSPersistentCloudKitContainer.Event else { return false }
-        return event.type == .import && event.endDate != nil && event.succeeded
+    nonisolated static func isFinishedImport(
+        _ event: NSPersistentCloudKitContainer.Event, storeIDs: Set<String>
+    ) -> Bool {
+        event.type == .import && event.endDate != nil && event.succeeded
             && (storeIDs.isEmpty || storeIDs.contains(event.storeIdentifier))
     }
 }

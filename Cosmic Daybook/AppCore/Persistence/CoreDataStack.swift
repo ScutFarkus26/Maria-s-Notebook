@@ -48,10 +48,9 @@ final class CoreDataStack {
     private(set) var historyProcessor: PersistentHistoryProcessor?
 
     /// The task that forwards remote-change notifications to the handler.
-    /// `nonisolated(unsafe)` so the (nonisolated) `deinit` can cancel it — it is
-    /// written once during init and read once at deinit, with no concurrent
-    /// access, so the unchecked annotation is safe here.
-    nonisolated(unsafe) private var remoteChangeTask: Task<Void, Never>?
+    /// The (nonisolated) `deinit` cancels it: a `Task` is Sendable, so deinit
+    /// may read it.
+    private var remoteChangeTask: Task<Void, Never>?
 
     /// The pending history pass for the current burst of remote-change
     /// notifications (see `handleRemoteChangeNotification`). Not `private`:
@@ -149,6 +148,7 @@ final class CoreDataStack {
         enableCloudKit: Bool,
         preserveSplitStoreLayout: Bool = false
     ) -> Task<OpenedStores, Error> {
+        // A detached task, not `@concurrent`: the launch keeps the handle and awaits it later.
         Task.detached(priority: .userInitiated) {
             try openStores(
                 enableCloudKit: enableCloudKit,

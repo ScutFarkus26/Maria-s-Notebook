@@ -97,8 +97,8 @@ public final class SyncedPreferencesStore {
         JudaicAddOnFlags.keyPrefix
     ]
     
-    @ObservationIgnored nonisolated(unsafe) private var changeTask: Task<Void, Never>?
-    @ObservationIgnored nonisolated(unsafe) private var lifecycleTask: Task<Void, Never>?
+    @ObservationIgnored private var changeTask: Task<Void, Never>?
+    @ObservationIgnored private var lifecycleTask: Task<Void, Never>?
     
     // ENERGY OPTIMIZATION: Batch sync operations to reduce network activity
     // Instead of syncing immediately on every set(), we debounce and batch multiple changes

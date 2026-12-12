@@ -146,26 +146,8 @@ nonisolated extension ClassroomShareRelease.Environment {
         let exports = ClassroomShareExportActivity(storeIdentifier: privateStoreID)
         return Self(
             // Both read the mirroring metadata, which can wait on an export: off the main actor.
-            shareZones: { ids in
-                try await Task.detached {
-                    var zones: [NSManagedObjectID: String] = [:]
-                    for start in stride(from: 0, to: ids.count, by: 500) {
-                        let chunk = Array(ids[start..<min(start + 500, ids.count)])
-                        let shares = try container.fetchShares(matching: chunk)
-                        for (id, share) in shares { zones[id] = share.recordID.zoneID.zoneName }
-                    }
-                    return zones
-                }.value
-            },
-            recordIDs: { ids in
-                await Task.detached {
-                    var records: [NSManagedObjectID: CKRecord.ID] = [:]
-                    for id in ids {
-                        if let record = container.recordID(for: id) { records[id] = record }
-                    }
-                    return records
-                }.value
-            },
+            shareZones: { ids in try await fetchShareZones(of: ids, in: container) },
+            recordIDs: { ids in await fetchRecordIDs(of: ids, in: container) },
             serverRecords: { ids in
                 let database = CloudKitConfigurationService.container.privateCloudDatabase
                 return try await CloudKitServerCheck.existing(ids, in: database)
@@ -190,6 +172,30 @@ nonisolated extension ClassroomShareRelease.Environment {
             setAwaitingGone: { saveAwaitingGone($0) },
             heldHere: { await heldHere($0, container: container, privateStoreID: privateStoreID) }
         )
+    }
+
+    @concurrent
+    private static func fetchShareZones(
+        of ids: [NSManagedObjectID], in container: NSPersistentCloudKitContainer
+    ) async throws -> [NSManagedObjectID: String] {
+        var zones: [NSManagedObjectID: String] = [:]
+        for start in stride(from: 0, to: ids.count, by: 500) {
+            let chunk = Array(ids[start..<min(start + 500, ids.count)])
+            let shares = try container.fetchShares(matching: chunk)
+            for (id, share) in shares { zones[id] = share.recordID.zoneID.zoneName }
+        }
+        return zones
+    }
+
+    @concurrent
+    private static func fetchRecordIDs(
+        of ids: [NSManagedObjectID], in container: NSPersistentCloudKitContainer
+    ) async -> [NSManagedObjectID: CKRecord.ID] {
+        var records: [NSManagedObjectID: CKRecord.ID] = [:]
+        for id in ids {
+            if let record = container.recordID(for: id) { records[id] = record }
+        }
+        return records
     }
 
     /// Of `records`, those of a student or mark in the private store. Nothing looks up an

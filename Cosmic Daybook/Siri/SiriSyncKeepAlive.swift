@@ -60,7 +60,7 @@ enum SiriSyncKeepAlive {
 /// with nothing in between.
 @MainActor
 final class SiriExportWatch {
-    private var observer: (any NSObjectProtocol)?
+    private var cloudKitEvents: CloudKitEventStream.Subscription?
     private var saveObserver: (any NSObjectProtocol)?
     private var finished = false
     private var continuation: CheckedContinuation<Void, Never>?
@@ -78,27 +78,17 @@ final class SiriExportWatch {
             })
             MainActor.assumeIsolated { self?.noteSave(stores) }
         }
-        observer = NotificationCenter.default.addObserver(
-            forName: NSPersistentCloudKitContainer.eventChangedNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] note in
-            let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-                as? NSPersistentCloudKitContainer.Event
-            guard let event else { return }
-            let container = note.object as? NSPersistentCloudKitContainer
-            let configuration = container?.persistentStoreCoordinator.persistentStores
-                .first { $0.identifier == event.storeIdentifier }?.configurationName
+        cloudKitEvents = CloudKitEventStream.shared.subscribe { [weak self] posted in
+            let event = posted.event
+            let configuration = posted.storeConfiguration
             let type = event.type, ended = event.endDate != nil, succeeded = event.succeeded
             let startedSinceWatching = event.startDate >= created, store = event.storeIdentifier
-            MainActor.assumeIsolated {
-                guard let self, Self.ends(
-                    type: type, ended: ended, succeeded: succeeded,
-                    startedSinceWatching: startedSinceWatching, storeConfiguration: configuration,
-                    storeIdentifier: store, savedStores: self.savedStores
-                ) else { return }
-                self.stop()
-            }
+            guard let self, Self.ends(
+                type: type, ended: ended, succeeded: succeeded,
+                startedSinceWatching: startedSinceWatching, storeConfiguration: configuration,
+                storeIdentifier: store, savedStores: self.savedStores
+            ) else { return }
+            self.stop()
         }
     }
 
@@ -151,10 +141,9 @@ final class SiriExportWatch {
     /// Ends the wait (or stops watching before one starts).
     func stop() {
         finished = true
-        for token in [observer, saveObserver].compactMap({ $0 }) {
-            NotificationCenter.default.removeObserver(token)
-        }
-        observer = nil
+        cloudKitEvents?.cancel()
+        if let saveObserver { NotificationCenter.default.removeObserver(saveObserver) }
+        cloudKitEvents = nil
         saveObserver = nil
         continuation?.resume()
         continuation = nil

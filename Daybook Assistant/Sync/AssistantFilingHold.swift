@@ -75,8 +75,8 @@ final class AssistantFilingHold {
     /// a sync a dead delegate never makes: every pass stopped at it, and
     /// nothing rebuilt the stack or said so until she quit (#5).
     @ObservationIgnored var onMirroringDied: (@MainActor () -> Void)?
-    /// Written in `listen` only; read again in `deinit`.
-    @ObservationIgnored private nonisolated(unsafe) var observer: (any NSObjectProtocol)?
+    /// Written in `listen` only; ended in `deinit`.
+    @ObservationIgnored private var cloudKitEvents: CloudKitEventStream.Subscription?
 
     /// Why filing waits now, or nil.
     var stopReason: String? { isHeld ? Self.reason : nil }
@@ -96,17 +96,15 @@ final class AssistantFilingHold {
     private var isHeld: Bool { !heldSince.isEmpty || setupFailedForAccount || mirroringDied }
 
     deinit {
-        if let observer { NotificationCenter.default.removeObserver(observer) }
+        cloudKitEvents?.cancel()
     }
 
     /// Follows CloudKit's events from now on.
     func listen() {
-        guard observer == nil else { return }
-        observer = NotificationCenter.default.addObserver(
-            forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: .main
-        ) { [weak self] note in
-            guard let event = Self.sharedStoreEvent(in: note) else { return }
-            MainActor.assumeIsolated { self?.follow(event) }
+        guard cloudKitEvents == nil else { return }
+        cloudKitEvents = CloudKitEventStream.shared.subscribe { [weak self] posted in
+            guard let event = Self.sharedStoreEvent(in: posted) else { return }
+            self?.follow(event)
         }
     }
 
@@ -136,19 +134,13 @@ final class AssistantFilingHold {
         }
     }
 
-    /// The classroom share store's finished event in `note`, if it says one
-    /// finished. Read off the notification before it reaches the main actor:
-    /// `Notification` isn't Sendable.
-    nonisolated static func sharedStoreEvent(in note: Notification) -> Event? {
-        guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-                as? NSPersistentCloudKitContainer.Event,
-              event.endDate != nil
-        else { return nil }
+    /// The classroom share store's finished event in `posted`, if it says one
+    /// finished.
+    nonisolated static func sharedStoreEvent(in posted: CloudKitEventStream.Event) -> Event? {
+        let event = posted.event
+        guard event.endDate != nil else { return nil }
         let storeID = event.storeIdentifier
-        let container = note.object as? NSPersistentCloudKitContainer
-        let configuration = container?.persistentStoreCoordinator.persistentStores
-            .first { $0.identifier == storeID }?.configurationName
-        guard configuration == CoreDataStack.sharedConfiguration else { return nil }
+        guard posted.storeConfiguration == CoreDataStack.sharedConfiguration else { return nil }
         let killed = (event.error as NSError?).map(ClassroomShareAttach.indicatesDeadMirroringDelegate) ?? false
         return Event(
             type: event.type, succeeded: event.succeeded, killedDelegate: killed,
