@@ -147,7 +147,7 @@ extension RootView {
             case .today:               return ("Today", "sun.max")
             case .attendance:          return ("Attendance", "checklist")
             case .note:                return ("Note", "square.and.pencil")
-            case .students:            return ("Students", "person.3")
+            case .students:            return ("Students", "person.2")
             case .parentReports:       return ("Parent Reports", "envelope.badge.person.crop")
             case .supplies:            return ("Restock", "shippingbox")
             case .procedures:          return ("Procedures", "doc.text")

@@ -297,7 +297,11 @@ struct RootView: View {
     @ViewBuilder
     private var mainContent: some View {
         #if os(iOS)
-        RootAdaptiveTabs(selectedNavItem: $selectedNavItem)
+        RootAdaptiveTabs(
+            selectedNavItem: $selectedNavItem,
+            workspaceStore: classroomWorkspace,
+            switchClassroom: { requestClassroomSwitch(to: $0) }
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         #else
         // No .frame wrapper: every layer between the window root and the split
@@ -308,7 +312,11 @@ struct RootView: View {
 
     private var splitViewContent: some View {
         NavigationSplitView {
-            RootSidebar(selection: $selectedNavItem)
+            RootSidebar(
+                selection: $selectedNavItem,
+                workspaceStore: classroomWorkspace,
+                switchClassroom: { requestClassroomSwitch(to: $0) }
+            )
             .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
         } detail: {
             #if os(macOS)
@@ -334,18 +342,8 @@ struct RootView: View {
     #if os(macOS)
     @ToolbarContentBuilder
     private var rootToolbar: some ToolbarContent {
-        ToolbarItem(id: "classroom", placement: .primaryAction) {
-            ClassroomWorkspacePicker(workspaceStore: classroomWorkspace) { requestClassroomSwitch(to: $0) }
-        }
-
-        // Hidden on Today, never removed: an `if` here would change the item
-        // list, which AppKit replays across toolbars sharing the identifier
-        // (the album window's family-desync crash). See SyncStatusToolbarItem.
-        ToolbarItem(id: "schoolYear", placement: .primaryAction) {
-            SchoolYearPicker()
-        }
-        .hidden(selectedNavItem == .today)
-
+        // The class and school-year menus live at the foot of the sidebar
+        // (sidebar style B, 2026-12-12).
         ToolbarItem(id: "search", placement: .primaryAction) {
             Button {
                 activeSheet = .search

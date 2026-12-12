@@ -15,6 +15,9 @@ import SwiftUI
 /// the bar is at the bottom, "More" is the app's own tab (`RootMoreTab`).
 struct RootAdaptiveTabs: View {
     @Binding var selectedNavItem: RootView.NavigationItem
+    /// The class menu at the foot of the full-size iPad's sidebar.
+    let workspaceStore: ClassroomWorkspaceStore
+    let switchClassroom: (ClassroomWorkspace) -> Void
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// The More tab's stack, and the destination at its bottom.
     @State private var morePath = NavigationPath()
@@ -39,6 +42,22 @@ struct RootAdaptiveTabs: View {
             } else {
                 TabView(selection: sidebarSelection) {
                     sidebarTabs
+                }
+                // Sidebar style B: the class and school year at the sidebar's
+                // foot. The corner controls keep them too, for when the
+                // sidebar is hidden.
+                .tabViewSidebarBottomBar {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ClassroomWorkspacePicker(
+                            workspaceStore: workspaceStore,
+                            choose: switchClassroom,
+                            inSidebar: true
+                        )
+                        SchoolYearPicker(style: .sidebar)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
                 }
             }
         }
@@ -139,17 +158,24 @@ struct RootAdaptiveTabs: View {
         }
     }
 
-    /// The full-size iPad's sidebar: the groups in order, untitled, so they
-    /// read as the Mac's gaps (slim sidebar, 2026-12-12). Every row once.
+    /// The full-size iPad's sidebar: the groups in order under the Mac's
+    /// headings, Daily and Class (sidebar style B, 2026-12-12), then Settings
+    /// last. Every row once; Settings stays a tab, since a selection that
+    /// names no tab can crash the `TabView`.
     @TabContentBuilder<RootView.NavigationItem>
     private var sidebarTabs: some TabContent<RootView.NavigationItem> {
-        ForEach(RootView.NavigationGroup.all) { group in
-            TabSection {
+        ForEach(RootView.NavigationGroup.sidebarGroups) { group in
+            TabSection(group.sidebarHeading ?? group.title) {
                 ForEach(group.items) { item in
                     Tab(item.displayName, systemImage: item.icon, value: item) {
                         phonePage(item)
                     }
                 }
+            }
+        }
+        ForEach(RootView.NavigationGroup.pinnedItems) { item in
+            Tab(item.displayName, systemImage: item.icon, value: item) {
+                phonePage(item)
             }
         }
     }
