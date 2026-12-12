@@ -438,6 +438,9 @@ extension CoreDataStack {
         defaults.removeObject(forKey: UserDefaultsKeys.pagesSlotMoveDone)
         // And the Up next marks pass of schema 27.
         defaults.removeObject(forKey: UserDefaultsKeys.upNextMarkRecordsDone)
+        // And the attendance note move and completion outcome merge of 2026-12-11.
+        defaults.removeObject(forKey: UserDefaultsKeys.attendanceNoteMoveDone)
+        defaults.removeObject(forKey: UserDefaultsKeys.workOutcomeMergeDone)
         #endif
         clearLocalCacheResetRequest(in: defaults)
     }

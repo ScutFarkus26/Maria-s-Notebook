@@ -258,10 +258,11 @@ enum MigrationRunner {
         // one on a presentation is narrowed to its roster in this same pass.
         if noteScopeRepairDue { DataMigrations.repairMissingNoteScopeIndex(using: context) }
         DataMigrations.repairPresentationNoteScopes(using: context)
-        // Attendance notes kept as private Notes join their shared record.
-        AttendanceNoteMove.run(using: context)
-        // Rows still carrying the retired completion outcome (see +WorkStatusMerge).
-        DataMigrations.mergeWorkCompletionOutcomes(using: context)
+        // Attendance notes kept as private Notes join their shared record, and rows
+        // still carrying the retired completion outcome are folded (see +WorkStatusMerge):
+        // once per device and after each restore (see +Schedule, legacyPassesDue).
+        let legacyPasses = legacyPassesDue()
+        runLegacyPasses(legacyPasses, using: context)
         // Notes that hung on a track enrollment join its child (schema 23);
         // the list was read before the store migrated (`EnrollmentNoteOwners`).
         let enrollmentNotesDue = EnrollmentNoteOwners.isPending()
@@ -271,6 +272,7 @@ enum MigrationRunner {
             DataMigrations.markCheckInLinkRepairRun(firstDownloadPending: firstDownloadArmed)
             if noteScopeRepairDue { DataMigrations.markNoteScopeIndexRepairDone() }
             if enrollmentNotesDue { EnrollmentNoteOwners.forget() }
+            markLegacyPassesDone(legacyPasses, firstDownloadPending: firstDownloadArmed)
         }
         // Multi-child notes get the student links their scope names, once per
         // device after the first download; it saves on its own (see +NoteScopeIndex).

@@ -126,6 +126,9 @@ extension BackupService {
     ///   the slot back.
     /// - the Up next marks pass (`UpNextMarkRecordsPass.runIfDue`): a backup
     ///   from before format 49 has no mark records.
+    /// - the attendance note move and the completion outcome merge
+    ///   (`MigrationRunner.legacyPassesDue`): a backup carries a note's
+    ///   `attendanceRecordID`, and an older backup's outcome restores as it is.
     ///
     /// The other one-time repairs aren't here: the importer itself files each
     /// session under its project, `Reminder` rows aren't restored, and a note
@@ -134,7 +137,8 @@ extension BackupService {
         [
             UserDefaultsKeys.projectWorkContextTypeDone, UserDefaultsKeys.remadePagesStarsDone,
             UserDefaultsKeys.strandRecordsDone, UserDefaultsKeys.pagesSlotMoveDone,
-            UserDefaultsKeys.upNextMarkRecordsDone
+            UserDefaultsKeys.upNextMarkRecordsDone, UserDefaultsKeys.attendanceNoteMoveDone,
+            UserDefaultsKeys.workOutcomeMergeDone
         ]
     }
 

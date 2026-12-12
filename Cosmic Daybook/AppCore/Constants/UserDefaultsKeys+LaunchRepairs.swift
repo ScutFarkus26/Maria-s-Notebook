@@ -90,6 +90,24 @@ nonisolated extension UserDefaultsKeys {
         CloudKitEnvironment.scoped("DataMigrations.upNextMarkRecordsDone")
     }
 
+    /// Set once the launch pass has carried attendance notes kept as private Notes onto
+    /// their records (`AttendanceNoteMove`) and saved on this device outside the first
+    /// download (`MigrationRunner.legacyPassesDue`, 2026-12-11: nothing writes such a note
+    /// since schema 8). Per store environment; every restore clears it (a backup carries a
+    /// note's `attendanceRecordID`), and so does Reset Local Cache.
+    static var attendanceNoteMoveDone: String {
+        CloudKitEnvironment.scoped("DataMigrations.attendanceNoteMoveDone")
+    }
+
+    /// Set once the launch pass has folded the retired completion outcome into work rows'
+    /// status (`DataMigrations.mergeWorkCompletionOutcomes`) and saved on this device
+    /// outside the first download (`MigrationRunner.legacyPassesDue`, 2026-12-11: nothing
+    /// writes an outcome since 2026-10-05). Per store environment; every restore clears it
+    /// (an older backup's outcome restores as it is), and so does Reset Local Cache.
+    static var workOutcomeMergeDone: String {
+        CloudKitEnvironment.scoped("DataMigrations.workOutcomeMergeDone")
+    }
+
     /// When the launch pass's integrity repairs (orphaned students on lessons, a pass
     /// over the whole table) last finished on this device; they run again once it is
     /// seven days old (`MigrationRunner.integrityRepairsDue`). Per store environment;

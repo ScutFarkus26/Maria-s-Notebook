@@ -91,4 +91,54 @@ extension MigrationRunner {
         defaults.set(true, forKey: flag)
         return cleared
     }
+
+    // MARK: - Legacy Passes Before the Sweep's Save
+
+    /// Which of the launch sweep's legacy passes this launch runs. Both run
+    /// before the sweep's one save, never save on their own, and are marked
+    /// done only once that save has gone through (`markLegacyPassesDone`).
+    nonisolated struct LegacyPasses: Equatable, Sendable {
+        /// Attendance notes kept as private Notes join their record (`AttendanceNoteMove`).
+        var attendanceNoteMove: Bool
+        /// Rows still carrying the retired completion outcome are folded
+        /// (`DataMigrations.mergeWorkCompletionOutcomes`).
+        var workOutcomeMerge: Bool
+    }
+
+    /// The legacy passes not yet done on this device.
+    ///
+    /// Once per device, and again after each restore and Re-download, not
+    /// every launch (2026-12-11): no build since schema 8 writes a Note linked
+    /// by `attendanceRecordID`, and none since 2026-10-05 leaves a completion
+    /// outcome on a work row (undo and restore fold it as they write). A
+    /// device that updates clears what is there in its first pass; an older
+    /// backup can bring such rows back, so every restore clears both flags
+    /// (`BackupService.launchRepairFlagsClearedByRestore`). Until then both
+    /// fetched every launch and almost always found nothing.
+    ///
+    /// They still run while the first download is under way, as before (they
+    /// judge a row by itself, or leave one whose record isn't here), but
+    /// aren't counted done until a pass outside it.
+    nonisolated static func legacyPassesDue(defaults: UserDefaults = .standard) -> LegacyPasses {
+        LegacyPasses(
+            attendanceNoteMove: !defaults.bool(forKey: UserDefaultsKeys.attendanceNoteMoveDone),
+            workOutcomeMerge: !defaults.bool(forKey: UserDefaultsKeys.workOutcomeMergeDone)
+        )
+    }
+
+    /// Runs the passes `due` names. Never saves.
+    nonisolated static func runLegacyPasses(_ due: LegacyPasses, using context: NSManagedObjectContext) {
+        if due.attendanceNoteMove { AttendanceNoteMove.run(using: context) }
+        if due.workOutcomeMerge { DataMigrations.mergeWorkCompletionOutcomes(using: context) }
+    }
+
+    /// Counts the passes `due` names as done, once the sweep's save has gone
+    /// through, unless the first download is under way.
+    nonisolated static func markLegacyPassesDone(
+        _ due: LegacyPasses, firstDownloadPending: Bool, defaults: UserDefaults = .standard
+    ) {
+        guard !firstDownloadPending else { return }
+        if due.attendanceNoteMove { defaults.set(true, forKey: UserDefaultsKeys.attendanceNoteMoveDone) }
+        if due.workOutcomeMerge { defaults.set(true, forKey: UserDefaultsKeys.workOutcomeMergeDone) }
+    }
 }
