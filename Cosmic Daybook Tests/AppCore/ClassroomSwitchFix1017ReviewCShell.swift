@@ -340,7 +340,7 @@ struct HandoffFix1017ReviewCShellTests {
         #expect(router.pendingLessonID == lessonID)
 
         router.continueHandoff(to: .albumPage(albumID: "Biology Album.pdf", pageIndex: 3)) { selected.append($0) }
-        #expect(selected == [.lessons, .teachingAlbums])
+        #expect(selected == [.lessons, .lessons])
         #expect(router.selectedNavItem == nil)
         #expect(router.albumPageRequest?.albumID == "Biology Album.pdf")
         #expect(router.albumPageRequest?.pageIndex == 3)
@@ -348,7 +348,7 @@ struct HandoffFix1017ReviewCShellTests {
         #if !os(macOS)
         let studentID = UUID()
         router.continueHandoff(to: .student(studentID)) { selected.append($0) }
-        #expect(selected == [.lessons, .teachingAlbums, .students])
+        #expect(selected == [.lessons, .lessons, .students])
         #expect(router.selectedNavItem == nil)
         #expect(router.navigationDestination == .openStudentDetail(studentID))
         #endif

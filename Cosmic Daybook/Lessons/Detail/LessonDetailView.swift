@@ -32,6 +32,9 @@ struct LessonDetailView: View {
     var onOpen: ((CDLesson) -> Void)?
     /// Give: the library's give flow for the children it is next for.
     var onGive: ((CDLesson) -> Void)?
+    /// Opens the pages on the Original album tab at this page (Show in
+    /// Album, an album search result).
+    var albumStart: AlbumPanelPage?
 
     @Environment(\.dismiss) var dismiss
     @Environment(\.managedObjectContext) var viewContext
@@ -106,19 +109,24 @@ struct LessonDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.Spacing.medium) {
                 if isEditing {
-                    Text(lesson.name.isEmpty ? "Untitled Lesson" : lesson.name)
-                        .font(AppTheme.ScaledFont.titleLarge)
-                    editForm
+                    Group {
+                        Text(lesson.name.isEmpty ? "Untitled Lesson" : lesson.name)
+                            .font(AppTheme.ScaledFont.titleLarge)
+                        editForm
+                    }
+                    .padding(.horizontal, AppTheme.Spacing.xlarge)
                 } else {
                     LessonPageHeader(
                         lesson: lesson, standing: standing, onOpen: onOpen, onGive: onGive
                     )
-                    LessonPagesView(lesson: lesson)
-                        .containerRelativeFrame(.vertical) { height, _ in max(420, height * 0.72) }
+                    .padding(.horizontal, AppTheme.Spacing.xlarge)
+                    // Edge to edge: the pages fill the pane's width, no frame.
+                    LessonPagesView(lesson: lesson, albumStart: albumStart)
+                        .containerRelativeFrame(.vertical) { height, _ in max(420, height * 0.8) }
                     folds
+                        .padding(.horizontal, AppTheme.Spacing.xlarge)
                 }
             }
-            .padding(.horizontal, AppTheme.Spacing.xlarge)
             .padding(.vertical, AppTheme.Spacing.large)
         }
         .frame(minWidth: 420, minHeight: 480)
@@ -156,6 +164,14 @@ struct LessonDetailView: View {
     @ToolbarContentBuilder
     private var lessonToolbar: some ToolbarContent {
         if !isEditing {
+            if let standing, onOpen != nil, !lesson.isTeacherNote {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    stepButton("Previous Lesson", "chevron.left", to: standing.previous)
+                        .keyboardShortcut("[", modifiers: .command)
+                    stepButton("Next Lesson", "chevron.right", to: standing.next)
+                        .keyboardShortcut("]", modifiers: .command)
+                }
+            }
             ToolbarItemGroup(placement: .primaryAction) {
                 Button("Edit", systemImage: "pencil") {
                     seedDrafts()
@@ -171,6 +187,19 @@ struct LessonDetailView: View {
                     Button("Open in New Window", systemImage: "uiwindow.split.2x1") {
                         if let id = lesson.id { openLessonInNewWindow(id) }
                     }
+                    if let link = lesson.albumLink {
+                        // The album itself, in Preview (the old album reader's item).
+                        Button("Open Album in Preview", systemImage: "arrow.up.forward.app") {
+                            if let url = AlbumLibrary.shared.album(id: link.albumID)?.url {
+                                NSWorkspace.shared.open(url)
+                            } else {
+                                ToastService.shared.show(
+                                    "The album isn't open yet. Show Original album first, then try again.",
+                                    type: .info, duration: 4
+                                )
+                            }
+                        }
+                    }
                     #endif
                     Divider()
                     Button("Delete Lesson…", systemImage: "trash", role: .destructive) { confirmDelete() }
@@ -178,6 +207,16 @@ struct LessonDetailView: View {
                 .help("More for this lesson")
             }
         }
+    }
+
+    /// ‹ or › through the strand, in the toolbar (the path line above the
+    /// name went with plan "Lessons view A + Albums fold").
+    private func stepButton(_ title: String, _ systemImage: String, to target: CDLesson?) -> some View {
+        Button(title, systemImage: systemImage) {
+            if let target { onOpen?(target) }
+        }
+        .disabled(target == nil)
+        .help(target.map { "\(title): \(LibraryLessonRow.name($0))" } ?? title)
     }
 
     /// Cancel and Save while the form is open.

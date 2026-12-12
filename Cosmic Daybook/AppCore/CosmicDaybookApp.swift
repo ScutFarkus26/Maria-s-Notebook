@@ -167,13 +167,6 @@ struct CosmicDaybookApp: App {
             countsAsEditor: false
         ) { StudentDetailWindowHost(studentID: $0) }
 
-        // One album open on its own, e.g. dragged to a second display.
-        DetailWindowScene(
-            id: "AlbumWindow", for: String.self, dependencies: detailWindowDependencies,
-            defaultSize: CGSize(width: 900, height: 900), placeholder: .text("No album selected"),
-            countsAsEditor: false
-        ) { AlbumWindowHost(albumID: $0).environment(AlbumLibrary.shared) }
-
         // Keyboard Shortcuts Help Window
         WindowGroup("Keyboard Shortcuts", id: "KeyboardShortcutsWindow") {
             KeyboardShortcutsHelpView()

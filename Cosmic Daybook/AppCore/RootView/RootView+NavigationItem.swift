@@ -97,7 +97,10 @@ extension RootView {
             .stories: .lessons,
             .procedures: .lessons,
             .goingOut: .today,
-            .todos: .today
+            .todos: .today,
+            // Albums folded into Lessons (plan "Lessons view A + Albums
+            // fold", 2026-12-11): each album page is a lesson's Original album tab.
+            .teachingAlbums: .lessons
         ]
 
         /// The destination this item actually shows.

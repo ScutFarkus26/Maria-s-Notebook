@@ -7,7 +7,7 @@ extension AppRouter {
     /// Opens what another device handed off (see `Handoff`), the way the app's
     /// own jumps open it: a student in its own window on the Mac and in the
     /// Students tab elsewhere, a lesson in the Lessons section, an album page
-    /// in the reader.
+    /// on its lesson's Original album tab.
     func continueHandoff(to destination: Handoff.Destination) {
         switch destination {
         case .student(let id):
@@ -38,7 +38,7 @@ extension AppRouter {
             select(.lessons)
         case .albumPage(let albumID, let pageIndex):
             albumPageRequest = AlbumPageRequest(albumID: albumID, pageIndex: pageIndex)
-            select(.teachingAlbums)
+            select(.lessons)
         }
     }
 }

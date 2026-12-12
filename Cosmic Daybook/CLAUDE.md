@@ -130,7 +130,7 @@ Cosmic Daybook/
 ├── Notes/            # Observation browsing, editing, quick capture, and the lesson's quick note (QuickNote, LessonQuickNote*)
 ├── ObservationMode/  # Developmental traits and observation quick tags
 │
-├── Albums/           # Teaching-album PDFs: Library/, Search/, Detail/, LessonLinks/
+├── Albums/           # Teaching-album PDFs: Library/, Search/ (index and search Claude uses), Detail/ (the Original album reader), LessonLinks/
 ├── ClassGrid/        # The Class Grid: Checklist and By Strand views over one engine (Engine/)
 ├── CurriculumMap/    # The loader/store/types the Class Grid and the child's Learning tab read (the per-child Three-Year View was replaced by Learning, 2026-12-04)
 ├── Logs/             # Attendance and meetings log views (Attendance's List, Meetings' History)
@@ -223,7 +223,7 @@ Rules: `docs/Technical notes/CloudKit/CLOUDKIT_GUIDE.md`. Never `CKContainer.def
 
 ## Albums (teaching-album PDFs)
 
-Rules: `docs/Technical notes/ALBUMS.md`. The PDFs stay where they live; never copy them into the container.
+Rules: `docs/Technical notes/ALBUMS.md`. The PDFs stay where they live; never copy them into the container. Since 2026-12-11 there is no Albums section: an album is read in a lesson's Original album tab (`AlbumPageReader`), searched from the Lessons search field, and its folders are in Settings › Intelligence › Albums; the album index and search stay for Claude's album tools.
 
 ## MCP Server (Claude Desktop)
 

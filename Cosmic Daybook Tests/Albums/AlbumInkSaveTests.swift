@@ -111,14 +111,14 @@ struct AlbumInkSaveTests {
 
     // MARK: Through the reader's ink controller to the store
 
-    /// An ink controller wired as `AlbumDetailView.loadInk()` wires it.
+    /// An ink controller wired as `AlbumPageReader.loadInk()` wires it.
     private static func readerInk(albumID: String,
                                   saves: AlbumSaveDebouncer<Int, ManualTestClock>,
                                   context: NSManagedObjectContext) -> InkController {
         let ink = InkController()
         ink.onSave = { pageIndex, drawing in
             saves.schedule(pageIndex) {
-                AlbumDetailView.saveInk(drawing, albumID: albumID, pageIndex: pageIndex, in: context)
+                AlbumReaderSaves.saveInk(drawing, albumID: albumID, pageIndex: pageIndex, in: context)
             }
         }
         return ink

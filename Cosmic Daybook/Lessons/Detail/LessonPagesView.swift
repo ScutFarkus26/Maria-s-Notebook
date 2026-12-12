@@ -1,14 +1,16 @@
 // LessonPagesView.swift
-// A lesson's pages, first on its page (plan "Library essentials", Step 5;
-// mockup board 1): a Remade pages / Album page switch over the pages
-// themselves. Remade pages are the lesson's pages by the one rule
-// (`LessonPlanDocument`), drawn in place when they are a PDF; the album page
-// is the album link's page, in the same view the side panel uses
-// (`AlbumPagePanel`). Print sends the remade pages to the system's print UI
-// (`PDFPrinting`).
+// A lesson's pages, first on its page (plan "Lessons view A + Albums fold"):
+// a Remade pages | Original album switch with the page count and Print on
+// the same row, over the pages themselves, edge to edge. Remade pages are
+// the lesson's pages by the one rule (`LessonPlanDocument`), drawn in place
+// when they are a PDF; Original album is the album the lesson is linked to,
+// opened at its page in `AlbumPageReader`, where the guide can keep reading
+// past the lesson. Print sends the remade pages to the system's print UI
+// (`PDFPrinting`). A lesson with no remade pages but an album link opens on
+// Original album.
 //
-// The album library is opened only when the album page is shown: it loads
-// every album PDF the first time.
+// The album library is opened only when the album is shown: it loads every
+// album PDF the first time.
 
 import CoreData
 import PDFKit
@@ -20,7 +22,7 @@ struct LessonPagesView: View {
     enum Kind: String, CaseIterable, Identifiable {
         case remade, album
         var id: String { rawValue }
-        var title: String { self == .remade ? "Remade pages" : "Album page" }
+        var title: String { self == .remade ? "Remade pages" : "Original album" }
     }
 
     /// What the remade pages are, once looked up.
@@ -40,10 +42,16 @@ struct LessonPagesView: View {
     @State private var pageIndex = 0
     @State private var printMessage: String?
 
+    /// Where Show in Album or a search result asked the album to open; the
+    /// pages start on Original album there.
+    let albumStart: AlbumPanelPage?
+
     /// `remade` starts the look-up somewhere other than loading (a picture of the page).
-    init(lesson: CDLesson, remade: Remade = .loading) {
+    init(lesson: CDLesson, remade: Remade = .loading, albumStart: AlbumPanelPage? = nil) {
         self.lesson = lesson
+        self.albumStart = albumStart
         _remade = State(initialValue: remade)
+        _kind = State(initialValue: albumStart != nil ? .album : nil)
     }
 
     private var shownKind: Kind {
@@ -52,17 +60,27 @@ struct LessonPagesView: View {
         return .remade
     }
 
+    /// The album page Original album opens at.
+    private var albumPage: AlbumPanelPage? {
+        albumStart ?? AlbumPanelPage(lesson: lesson)
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            bar
-            Divider()
-            pages
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.primary.opacity(UIConstants.OpacityConstants.veryFaint))
+        Group {
+            if shownKind == .album, let albumPage {
+                AlbumPageReader(start: albumPage) { kindPicker }
+                    .id(albumPage.id)
+            } else {
+                VStack(spacing: 0) {
+                    remadeBar
+                    Divider()
+                    pages
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.12)))
         .task(id: lesson.objectID) { await loadRemade() }
+        .onChange(of: albumStart) { _, start in if start != nil { kind = .album } }
         .alert("Couldn't Print", isPresented: Binding(
             get: { printMessage != nil }, set: { if !$0 { printMessage = nil } }
         )) {
@@ -72,43 +90,50 @@ struct LessonPagesView: View {
         }
     }
 
-    private var bar: some View {
+    private var kindPicker: some View {
+        Picker("Which pages", selection: Binding(get: { shownKind }, set: { kind = $0 })) {
+            ForEach(Kind.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+    }
+
+    private var remadeBar: some View {
         HStack(spacing: 8) {
-            Picker("Which pages", selection: Binding(get: { shownKind }, set: { kind = $0 })) {
-                ForEach(Kind.allCases) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
+            kindPicker
             Spacer(minLength: 8)
-            if case .none = remade, shownKind == .remade || lesson.albumLink == nil {
+            switch remade {
+            case .none:
                 Text("No remade pages yet")
                     .font(AppTheme.ScaledFont.caption)
                     .fontWeight(.medium)
                     .foregroundStyle(.orange)
-            }
-            if case .document(let document) = remade {
+            case .document(let document):
+                Text(document.pageCount == 1 ? "1 page" : "\(document.pageCount) pages")
+                    .font(AppTheme.ScaledFont.callout)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
                 Button("Print", systemImage: "printer") { printPages(document) }
+                    .buttonStyle(.bordered)
                     .help("Print this lesson's pages")
+            default:
+                EmptyView()
             }
         }
-        .controlSize(.small)
+        .frame(minHeight: 44)
         .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.vertical, 4)
     }
 
     @ViewBuilder
     private var pages: some View {
         switch shownKind {
         case .album:
-            if let page = AlbumPanelPage(lesson: lesson) {
-                AlbumPagePanel(page: page, onClose: nil)
-            } else {
-                ContentUnavailableView(
-                    "No Album Page", systemImage: "books.vertical",
-                    description: Text("This lesson isn't linked to a page of its album. Claude can link it.")
-                )
-            }
+            ContentUnavailableView(
+                "No Album Page", systemImage: "books.vertical",
+                description: Text("This lesson isn't linked to a page of its album. Claude can link it.")
+            )
         case .remade:
             remadePages
         }
@@ -124,7 +149,7 @@ struct LessonPagesView: View {
                 "No Remade Pages Yet", systemImage: "doc.badge.ellipsis",
                 description: Text(lesson.albumLink == nil
                     ? "Attach the lesson's pages in Files below."
-                    : "Switch to Album page to read it in the album.")
+                    : "Switch to Original album to read it in the album.")
             )
         case .document(let document):
             AlbumPDFViewer(document: document, currentPageIndex: $pageIndex, jump: nil, proxy: nil)

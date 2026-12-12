@@ -41,7 +41,7 @@ extension RootView {
                   items: [.schedules],
                   isExpandedByDefault: false),
             .init(id: .library, title: "Library",
-                  items: [.lessons, .teachingAlbums],
+                  items: [.lessons],
                   isExpandedByDefault: true),
             .init(id: .system, title: "System",
                   items: [.settings],

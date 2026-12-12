@@ -104,7 +104,7 @@ final class LibraryModel {
         func bands(keeping chip: LibraryChip?) -> [Band] {
             guard let chip else { return bands }
             return bands.compactMap { band in
-                let rows = band.rows.filter { chip.keeps(hasPages: $0.hasPages, isPlanned: $0.isPlanned) }
+                let rows = band.rows.filter { chip.keeps(hasPages: $0.hasPages, hadCount: $0.hadCount) }
                 return rows.isEmpty ? nil : Band(index: band.index, name: band.name, rows: rows)
             }
         }

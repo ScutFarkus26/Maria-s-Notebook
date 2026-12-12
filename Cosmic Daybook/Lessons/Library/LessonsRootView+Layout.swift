@@ -3,8 +3,8 @@
 //
 // - Mac: three panes in an HSplitView, not a NavigationSplitView: nested in
 //   the window's split view, macOS hands an inner split view's columns a
-//   leading inset that counts the window's sidebar twice (Students and
-//   Albums do the same).
+//   leading inset that counts the window's sidebar twice (Students does the
+//   same).
 // - iPad: a three-column NavigationSplitView. In portrait the lesson fills
 //   the screen once chosen, the list sliding over it from the sidebar
 //   button; in a compact window the columns collapse to a stack.
@@ -65,6 +65,9 @@ extension LessonsRootView {
             selection: lessonSelection,
             chip: chipSelection,
             searchResults: searchResults,
+            albumHits: albumHits,
+            searchScope: $searchScope,
+            onOpenAlbumHit: { openAlbumHit($0) },
             onPreview: previewSelectedPages,
             onMove: moveLesson(_:onto:),
             rowMenu: { AnyView(rowMenu(for: $0)) }
@@ -80,10 +83,22 @@ extension LessonsRootView {
                 standing: standing?.lessonID == lesson.id ? standing : nil,
                 onDone: { selectLesson(nil) },
                 onOpen: { open($0) },
-                onGive: { give($0) }
+                onGive: { give($0) },
+                albumStart: albumOpening?.lessonID == lesson.id ? albumOpening?.page : nil
             )
             // A fresh page per lesson: the form's draft and file state belong to one lesson.
             .id(lesson.objectID)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(AppTheme.Colors.paneBackground)
+        } else if let lonePage {
+            // An album page no lesson in the library is linked to.
+            AlbumPageReader(start: lonePage, note: "Not a lesson in your library") {
+                Text(AlbumLibrary.shared.album(id: lonePage.albumID)?.title
+                     ?? Album.cleanTitle(from: URL(fileURLWithPath: lonePage.albumID)))
+                    .font(AppTheme.ScaledFont.bodySemibold)
+                    .lineLimit(1)
+            }
+            .id(lonePage.id)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(AppTheme.Colors.paneBackground)
         } else {
@@ -110,7 +125,7 @@ extension LessonsRootView {
         }
         .navigationTitle("Lessons")
         .navigationSubtitle(navigationSubtitle)
-        .searchable(text: $filterState.searchText, placement: .toolbar, prompt: "Search lessons")
+        .searchable(text: $filterState.searchText, placement: .toolbar, prompt: "Search lessons and albums")
         .toolbar { libraryToolbar }
         #else
         if enclosingPush != nil {
@@ -152,7 +167,7 @@ extension LessonsRootView {
             listColumn
                 .navigationTitle(listTitle)
                 .navigationBarTitleDisplayMode(.inline)
-                .searchable(text: $filterState.searchText, prompt: "Search lessons")
+                .searchable(text: $filterState.searchText, prompt: "Search lessons and albums")
         } detail: {
             lessonColumn
         }
@@ -167,7 +182,7 @@ extension LessonsRootView {
         }
         .navigationTitle("Lessons")
         .toolbar { libraryToolbar }
-        .searchable(text: $filterState.searchText, prompt: "Search lessons")
+        .searchable(text: $filterState.searchText, prompt: "Search lessons and albums")
         .navigationDestination(item: $pushedSource) { _ in
             listColumn
                 .navigationTitle(listTitle)

@@ -94,7 +94,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .lookAndFeel: return "Age colors, quick capture, messages"
         case .addOns: return "Jewish school"
         case .syncBackup: return "iCloud, backups, repairs"
-        case .intelligence: return "Apple Intelligence, Siri, Calendar"
+        case .intelligence: return "Apple Intelligence, Siri, Calendar, albums"
         }
     }
 

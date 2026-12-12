@@ -1,7 +1,8 @@
 // LibraryLessonRow.swift
-// One row of the library's middle column (mockup boards 1 and 7): a strand's
-// numbered lesson with a paperclip when it has pages and "had 6 · next for 3"
-// in grey, a note for you pinned above them with no number or count, and an
+// One row of the library's middle column (mockup boards 1 and 7, and plan
+// "Lessons view A + Albums fold"): a strand's numbered lesson with a small
+// mark when it has no pages yet, "next for 3" in grey and "had 6" in a grey
+// capsule, a note for you pinned above them with no number or count, and an
 // Up next lesson with its place in its strand and its day. Plain views, so
 // the list draws them and so can a picture.
 
@@ -31,11 +32,12 @@ struct LibraryLessonRow: View {
                 .foregroundStyle(row.lesson.isTeacherNote ? Color.brown : Color.primary)
                 .fontWeight(row.lesson.isTeacherNote ? .semibold : .regular)
                 .lineLimit(2)
-            if row.hasPages {
-                Image(systemName: "paperclip")
+            if !row.hasPages && !row.lesson.isTeacherNote {
+                Image(systemName: "doc.badge.ellipsis")
                     .font(AppTheme.ScaledFont.caption)
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("Has pages")
+                    .foregroundStyle(.orange)
+                    .accessibilityLabel("No pages yet")
+                    .help("No pages yet")
             }
             if addOn.lessonLinks { JewishLensMark(lesson: row.lesson) }
             Spacer(minLength: 8)
@@ -45,17 +47,25 @@ struct LibraryLessonRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
+            if !row.lesson.isTeacherNote && row.hadCount > 0 {
+                Text("had \(row.hadCount)")
+                    .font(AppTheme.ScaledFont.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Color.secondary.opacity(0.14), in: Capsule())
+            }
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
     }
 
-    /// "had 6 · next for 3", "whole class" added for a switched strand.
-    /// Nothing for a note.
+    /// "next for 3", "whole class" added for a switched strand; "had 6" is
+    /// its own grey capsule beside it. Nothing for a note.
     var meta: String? {
         guard !row.lesson.isTeacherNote else { return nil }
         var parts: [String] = []
-        if row.hadCount > 0 { parts.append("had \(row.hadCount)") }
         if !row.nextFor.isEmpty { parts.append("next for \(row.nextFor.count)") }
         if isWholeClass && !parts.isEmpty { parts.append("whole class") }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
