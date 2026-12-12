@@ -1,6 +1,6 @@
 # Slim sidebar and the Garden look
 
-> **Working on it.** Built 2026-12-12 on branch `slim-sidebar-garden`; not merged.
+> **Done 2026-12-12** (56c3c2244). Merged with review fixes; TestFlight 300000000064.
 > In short: Six sidebar rows (Today, Up next, Work · Students, Lessons · Settings), the other screens moved to where they're used, a Whole class page in Students, a simpler Add on Today and Give a lesson on a child's page, and a warm Garden look.
 
 Danny approved the redesign on 2026-12-12. Each part is its own commit so the finished parts can ship apart.
