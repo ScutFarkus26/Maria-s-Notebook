@@ -64,7 +64,7 @@ struct UpNextTodayModelTests {
         #expect(plans.count == 1)
     }
 
-    @Test("Not ready takes her off Up next's own plan and keeps a dated mark")
+    @Test("Not ready the first time: the whole plan moves a day with her, and keeps a dated mark")
     func notReadyOnOwnPlan() throws {
         let fixture = try seed()
         fixture.model.refresh(context: fixture.context, now: fixture.today)
@@ -74,9 +74,12 @@ struct UpNextTodayModelTests {
 
         try fixture.model.takeOff([ava], from: card, notReady: true, context: fixture.context)
 
-        #expect(!plan.studentIDs.contains(ava))
-        #expect(plan.studentIDs.count == 2)
+        #expect(plan.studentIDs.contains(ava))
+        #expect(plan.studentIDs.count == 3)
+        let day = try #require(plan.scheduledFor)
+        #expect(AppCalendar.shared.startOfDay(for: day) > fixture.today)
         #expect(fixture.model.ledger.notReady(for: ava)[card.pick.lessonID]?.count == 1)
+        #expect(fixture.model.message?.contains("The group waits a day with her") == true)
     }
 
     @Test("Not today on a plan Danny made keeps his plan exactly as it was")

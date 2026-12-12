@@ -272,29 +272,43 @@ extension UpNextTodayModel {
 
     // MARK: - Not ready, Not today
 
-    /// Takes children off today's lesson before it is given. Not ready keeps
-    /// a dated mark (twice on one lesson raises a question); Not today only
-    /// skips them today. `refreshes` false leaves the line as it was for a
-    /// caller that reads the child's next lesson itself (the student page),
-    /// so the line isn't run twice.
+    /// Takes children off today's lesson before it is given. Not today only
+    /// skips them today. Not ready keeps a dated mark, and on her first two
+    /// not-ready days the whole group waits with her: the lesson moves to the
+    /// next school day for everyone. After that the others go ahead without
+    /// her. `refreshes` false leaves the line as it was for a caller that
+    /// reads the child's next lesson itself (the student page), so the line
+    /// isn't run twice.
     func takeOff(
         _ children: Set<String>, from card: Card, notReady: Bool, context: NSManagedObjectContext,
         refreshes: Bool = true
     ) throws {
         guard let today, !children.isEmpty else { return }
         let ledger = ledger.withRecords(in: context)
+        let lessonID = card.pick.lessonID
         for child in children {
             if notReady {
-                ledger.markNotReady(childID: child, lessonID: card.pick.lessonID, on: today)
+                ledger.markNotReady(childID: child, lessonID: lessonID, on: today)
                 UpNextYearPlanFollow.follow(
-                    childID: child, lessonID: card.pick.lessonID, on: today, notReady: true, in: context
+                    childID: child, lessonID: lessonID, on: today, notReady: true, in: context
                 )
             } else {
                 ledger.setNotToday(true, childID: child, on: today)
             }
         }
+        let groupWaits = notReady && children.contains { child in
+            Set(ledger.notReady(for: child)[lessonID] ?? []).count <= UpNextPlanner.groupWaitsDays
+        }
+        let assignment = plan(for: card, in: context)
         var planStays = false
-        if let assignment = plan(for: card, in: context) {
+        var movedTo: Date?
+        if groupWaits {
+            if let assignment {
+                let next = nextSchoolDay(after: today, context: context)
+                assignment.schedule(onDay: next, keepingTimeUsing: AppCalendar.shared)
+                movedTo = next
+            }
+        } else if let assignment {
             if isOwnPlan(assignment) {
                 remove(children, from: assignment, in: context)
             } else {
@@ -302,12 +316,39 @@ extension UpNextTodayModel {
             }
         }
         guard !context.hasChanges || context.safeSave() else { throw ActionError.saveFailed }
-        let who = PresentationSessionSummary.list(children.compactMap { names[$0] }.sorted())
-        let what = notReady ? "isn't ready for" : "skips"
-        let plural = children.count > 1 ? (notReady ? "aren't ready for" : "skip") : what
-        message = "\(who) \(plural) \(card.lessonName) today."
-            + (planStays ? " Your plan stays on the calendar." : "")
+        message = Self.takeOffLine(
+            who: PresentationSessionSummary.list(children.compactMap { names[$0] }.sorted()),
+            count: children.count, lesson: card.lessonName, notReady: notReady, groupWaits: groupWaits,
+            everyone: card.pick.children.count, movedTo: movedTo.map { UpNextWords.weekday($0) },
+            planStays: planStays
+        )
         if refreshes { refresh(context: context) }
+    }
+
+    /// What Not ready or Not today did, in a line.
+    nonisolated static func takeOffLine(
+        who: String, count: Int, lesson: String, notReady: Bool, groupWaits: Bool, everyone: Int,
+        movedTo: String?, planStays: Bool
+    ) -> String {
+        let plural = count > 1
+        guard notReady else {
+            return "\(who) \(plural ? "skip" : "skips") \(lesson) today."
+                + (planStays ? " Your plan stays on the calendar." : "")
+        }
+        let start = "\(who) \(plural ? "aren't" : "isn't") ready for \(lesson)."
+        if groupWaits {
+            let wait = everyone > count
+                ? " The group waits a day with \(plural ? "them" : "her")" : " It waits a day"
+            return start + wait + (movedTo.map { ": moved to \($0)." } ?? ".")
+        }
+        return start + (everyone > count ? " The others go ahead without \(plural ? "them" : "her")." : "")
+            + (planStays ? " Your plan stays on the calendar." : "")
+    }
+
+    /// The next school day after `day`: the line's own when it has one.
+    private func nextSchoolDay(after day: Date, context: NSManagedObjectContext) -> Date {
+        loaded?.input.upcomingSchoolDays.first
+            ?? SchoolCalendarService.shared.nextSchoolDaySync(after: day, using: context)
     }
 
     /// Undoes a Not today mark.

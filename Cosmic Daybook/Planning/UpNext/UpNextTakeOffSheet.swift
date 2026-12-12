@@ -33,8 +33,9 @@ struct UpNextTakeOffSheet: View {
                     Text(request.card.lessonName)
                 } footer: {
                     Text(request.notReady
-                         ? "She comes off this lesson and is first in line for it next time. "
-                            + "Her practice stays open. Twice not ready on one lesson asks you what to do."
+                         ? "The lesson moves to the next school day and the group waits with her. "
+                            + "After two days not ready, the others go ahead without her. "
+                            + "Her practice stays open."
                          : "She's skipped today, deep in her work. It doesn't count as not ready.")
                 }
                 if let failure {

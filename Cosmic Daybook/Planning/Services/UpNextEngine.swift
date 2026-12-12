@@ -52,12 +52,14 @@ nonisolated enum UpNextEngine {
         let todayIndex = input.pastSchoolDays.count
         var today = planner.planDay(at: todayIndex, isToday: true)
         planner.assignHalves(&today)
+        planner.addReadyChecks(&today)
         let grid = planner.grid(today: today)
 
         var preview: [UpNextDay] = []
         for offset in input.upcomingSchoolDays.indices {
             var day = planner.planDay(at: todayIndex + 1 + offset, isToday: false)
             planner.assignHalves(&day)
+            planner.addReadyChecks(&day)
             preview.append(day)
         }
         var result = UpNextResult(
@@ -216,6 +218,37 @@ nonisolated struct UpNextPlanner {
         return today ? marks.contains(day) : marks.contains { $0 < day }
     }
 
+    /// How many days a not-ready child holds her group back: on the first two
+    /// the whole lesson waits a day with her; after that the others go ahead.
+    nonisolated static let groupWaitsDays = 2
+
+    /// Lessons that wait today for everyone: a child was marked Not ready on
+    /// one today, on no more than `groupWaitsDays` days in all.
+    var waitingToday: Set<String> {
+        var lessons = Set<String>()
+        for marks in input.notReady.values {
+            for (lessonID, days) in marks
+            where days.contains(input.today) && Set(days).count <= Self.groupWaitsDays {
+                lessons.insert(lessonID)
+            }
+        }
+        return lessons
+    }
+
+    /// "Check Naomi is ready for Long Division.": on each pick, for a child
+    /// marked Not ready on its lesson before that day.
+    func addReadyChecks(_ day: inout UpNextDay) {
+        for index in day.picks.indices where !day.picks[index].isGiven {
+            let pick = day.picks[index]
+            let lesson = input.lessons[pick.lessonID]?.name ?? "this lesson"
+            for child in pick.children.sorted()
+            where notReady(child: child, lessonID: pick.lessonID, today: false, on: day.day) {
+                let line = "Check \(names[child] ?? "she") is ready for \(lesson)."
+                if !day.picks[index].notes.contains(line) { day.picks[index].notes.append(line) }
+            }
+        }
+    }
+
     /// The next lesson in her strand she hasn't had, skipping any already on
     /// a later plan for her.
     func nextLesson(child: String, strand: UpNextStrand, asOfDayStart: Bool = false) -> String? {
@@ -319,6 +352,7 @@ nonisolated struct UpNextPlanner {
         var groups: [String: [Candidate]] = [:]
         let isToday = date == input.today
         let skipped = isToday ? input.notToday : []
+        let waiting = isToday ? waitingToday : []
         for child in input.children.map(\.id)
         where !busy.contains(child) && !skipped.contains(child) && isOnLine(child: child, on: date) {
             let lastAny = (subjectDays[child] ?? [:]).values.map { lastDay($0, before: date) }.max() ?? .distantPast
@@ -327,7 +361,7 @@ nonisolated struct UpNextPlanner {
                 && !isCovered(child: child, subject: subject, at: index)
                 && !isWaitingOnAnswer(child: child, subject: subject) {
                 for lessonID in offered(child: child, subject: subject) {
-                    guard !settled.contains(lessonID),
+                    guard !settled.contains(lessonID), !waiting.contains(lessonID),
                           !(isToday && notReady(child: child, lessonID: lessonID, today: true, on: date))
                     else { continue }
                     groups[lessonID, default: []].append(Candidate(
@@ -339,7 +373,9 @@ nonisolated struct UpNextPlanner {
                 }
             }
         }
-        for (lessonID, members) in wholeClassGroups(at: index, settled: settled) { groups[lessonID] = members }
+        for (lessonID, members) in wholeClassGroups(at: index, settled: settled) where !waiting.contains(lessonID) {
+            groups[lessonID] = members
+        }
         return groups.mapValues { $0.sorted(by: precedes) }
     }
 
