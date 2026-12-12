@@ -48,7 +48,9 @@ struct StudentMeetingButton: View {
             )
         }
         .task(id: student.objectID) { load() }
-        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave).receive(on: RunLoop.main)) { _ in
+        .onReceive(
+            NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave).receive(on: RunLoop.main)
+        ) { _ in
             load()
         }
     }

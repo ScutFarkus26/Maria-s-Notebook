@@ -78,6 +78,43 @@ struct StudentPageHeader: View {
         }
     }
 
+    /// Lesson as a split button: a click gives a lesson, the arrow plans one
+    /// for a day. On the Mac a pull-down with a primary action; iOS opens such
+    /// a menu only on a long press, so there the arrow is its own small menu.
+    @ViewBuilder
+    private func lessonButton(_ giveLesson: @escaping () -> Void) -> some View {
+        #if os(macOS)
+        Menu {
+            planMenuItem
+        } label: {
+            Label("Lesson", systemImage: "book")
+        } primaryAction: {
+            giveLesson()
+        }
+        .menuIndicator(.visible)
+        .fixedSize()
+        .help("Give her a lesson; the arrow plans one for a day")
+        #else
+        HStack(spacing: 2) {
+            Button(action: giveLesson) {
+                Label("Lesson", systemImage: "book")
+            }
+            Menu {
+                planMenuItem
+            } label: {
+                Image(systemName: "chevron.down")
+                    .imageScale(.small)
+            }
+            .menuIndicator(.hidden)
+            .accessibilityLabel("More lesson choices")
+        }
+        #endif
+    }
+
+    private var planMenuItem: some View {
+        Button("Plan a lesson for a day…", systemImage: "calendar.badge.plus", action: onPlanLesson)
+    }
+
     private var actions: some View {
         HStack(spacing: 8) {
             Button(action: onLogObservation) {
@@ -85,16 +122,7 @@ struct StudentPageHeader: View {
             }
             .help("Add a note about her")
             if let onGiveLesson {
-                Menu {
-                    Button("Plan a lesson for a day…", systemImage: "calendar.badge.plus", action: onPlanLesson)
-                } label: {
-                    Label("Lesson", systemImage: "book")
-                } primaryAction: {
-                    onGiveLesson()
-                }
-                .menuIndicator(.visible)
-                .fixedSize()
-                .help("Give her a lesson; the arrow plans one for a day")
+                lessonButton(onGiveLesson)
             }
             if student.isEnrolled {
                 StudentMeetingButton(student: student, onStartNow: onStartMeeting)

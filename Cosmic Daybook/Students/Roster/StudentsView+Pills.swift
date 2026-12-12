@@ -42,6 +42,8 @@ extension StudentsView {
                 footer(snapshot)
             }
         }
+        // Room for the phone's floating quick-capture button under the footer.
+        .quickCaptureButtonClearance()
         .focusable()
         .focusEffectDisabled()
         .focused($pillsFocused)
@@ -231,7 +233,7 @@ struct StudentPill: View {
         .overlay {
             Capsule()
                 .strokeBorder(
-                    isSelected ? Color.accentColor : Color.primary.opacity(0.12),
+                    isSelected ? Garden.accent : Color.primary.opacity(0.12),
                     lineWidth: isSelected ? 2 : 0.5
                 )
         }

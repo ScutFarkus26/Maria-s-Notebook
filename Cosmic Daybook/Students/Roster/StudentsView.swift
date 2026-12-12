@@ -27,7 +27,7 @@ struct StudentsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Hebrew birthdays on the pills, with the Jewish school add-on's switch.
     @Environment(\.judaicAddOn) var addOn
-    #if os(iOS)
+    #if !os(macOS)
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     #endif
 
@@ -126,7 +126,7 @@ struct StudentsView: View {
         }
         #else
         NavigationStack {
-            if horizontalSizeClass == .compact {
+            if usesCompactPage {
                 compactPage(snapshot)
             } else if isWholeClassOpen {
                 WholeClassView(onBack: closeChild)
@@ -178,6 +178,18 @@ struct StudentsView: View {
     static let pillColumnWidth: CGFloat = 400
 
     // MARK: - iPhone and iPad mini
+
+    #if !os(macOS)
+    /// iPhone, a narrow window, and the iPad mini, whose tabs hand each page
+    /// the iPad's regular size class (`RootAdaptiveTabs.usesBottomTabBar`).
+    private var usesCompactPage: Bool {
+        #if os(iOS)
+        horizontalSizeClass == .compact || RootAdaptiveTabs.usesBottomTabBar
+        #else
+        horizontalSizeClass == .compact
+        #endif
+    }
+    #endif
 
     /// The pills, a little larger; a tap pushes her page.
     private func compactPage(_ snapshot: RosterSnapshot) -> some View {
