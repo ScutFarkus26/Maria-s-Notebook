@@ -39,8 +39,8 @@ struct NoteRowView: View {
                 Spacer()
                 
                 HStack(spacing: 8) {
-                    ActionIconButton(icon: "pencil.circle.fill", color: .blue, action: onEdit)
-                    ActionIconButton(icon: "trash.circle.fill", color: .red, action: onDelete)
+                    ActionIconButton(icon: "pencil.circle.fill", label: "Edit note", color: .blue, action: onEdit)
+                    ActionIconButton(icon: "trash.circle.fill", label: "Delete note", color: .red, action: onDelete)
                 }
             }
         }
@@ -58,15 +58,18 @@ struct NoteRowView: View {
 
 private struct ActionIconButton: View {
     let icon: String
+    let label: String
     let color: Color
     let action: () -> Void
     
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 18))
+                .font(.title3)
                 .foregroundStyle(color)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .help(label)
     }
 }

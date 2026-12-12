@@ -158,13 +158,10 @@ struct QuickNewWorkItemSheet: View {
                 fillTitle(with: lesson.name)
             }
         }
-        .alert("Couldn't Create Work", isPresented: Binding(
-            get: { saveErrorMessage != nil },
-            set: { if !$0 { saveErrorMessage = nil } }
-        )) {
+        .alert("Couldn't Create Work", item: $saveErrorMessage) { _ in
             Button("OK") { saveErrorMessage = nil }
-        } message: {
-            Text(saveErrorMessage ?? "")
+        } message: { message in
+            Text(message)
         }
     }
 }

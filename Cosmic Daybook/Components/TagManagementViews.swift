@@ -21,7 +21,7 @@ struct TagBadge: View {
 
     var body: some View {
         Text(tagName)
-            .font(.system(size: compact ? 11 : 13, weight: .medium))
+            .font((compact ? Font.caption2 : Font.footnote).weight(.medium))
             .padding(.horizontal, compact ? 6 : 8)
             .padding(.vertical, compact ? 2 : 4)
             .background(tagColor.lightColor)
@@ -53,7 +53,7 @@ struct TagPicker: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                    .font(.system(size: 14))
+                    .font(.subheadline)
 
                 TextField("Search tags", text: $searchText)
                     .textFieldStyle(.plain)
@@ -118,9 +118,11 @@ struct TagPicker: View {
                                     selectedTags.removeAll { $0 == tag }
                                 } label: {
                                     Image(systemName: "xmark.circle.fill")
-                                        .font(.system(size: 14))
+                                        .font(.subheadline)
                                         .foregroundStyle(.secondary)
                                 }
+                                    .accessibilityLabel("Remove tag")
+                                    .help("Remove tag")
                                 .buttonStyle(.plain)
                             }
                             .contextMenu {
@@ -252,7 +254,7 @@ struct TagButton: View {
             HStack(spacing: 4) {
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 14))
+                        .font(.subheadline)
                 }
                 Text(tagName)
             }

@@ -364,6 +364,8 @@ struct TodayTodosSectionView<FollowUpRow: View>: View {
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("New to-do")
+            .help("New to-do")
         }
         .accessibilityElement(children: .combine)
     }

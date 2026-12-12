@@ -87,6 +87,8 @@ struct PresentationNotesSectionUnified: View {
                     Image(systemName: "plus.circle.fill")
                         .foregroundStyle(.accent)
                 }
+                    .accessibilityLabel("Add a note")
+                    .help("Add a note")
             }
             // Show CDNote objects
             if !allUnifiedNotes.isEmpty {

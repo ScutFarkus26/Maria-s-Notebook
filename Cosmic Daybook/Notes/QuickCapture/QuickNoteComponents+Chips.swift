@@ -47,7 +47,7 @@ struct QuickNoteLessonChip: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: SFSymbol.Education.book)
-                .font(.system(size: 12))
+                .font(.caption)
                 .foregroundStyle(.indigo)
 
             Text(lessonName)
@@ -64,10 +64,12 @@ struct QuickNoteLessonChip: View {
 
             Button(action: onRemove) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.caption2.weight(.bold))
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Remove lesson")
+            .help("Remove lesson")
         }
         .padding(.leading, 6)
         .padding(.trailing, 8)

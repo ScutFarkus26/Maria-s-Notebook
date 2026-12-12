@@ -64,11 +64,7 @@ extension SyncBackupForm {
             }
             .alert(
                 "Move backups out of this folder?",
-                isPresented: Binding(
-                    get: { migrationPrompt != nil },
-                    set: { if !$0 { migrationPrompt = nil } }
-                ),
-                presenting: migrationPrompt
+                item: $migrationPrompt
             ) { prompt in
                 Button("Move to iCloud Drive") {
                     Task {

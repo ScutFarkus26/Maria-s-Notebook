@@ -96,7 +96,7 @@ struct TodoWhenPopover: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: icon)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                 Text(title)
                     .font(AppTheme.ScaledFont.captionSmallSemibold)
             }
@@ -138,10 +138,12 @@ struct TodoWhenPopover: View {
                     }
                 } label: {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Previous month")
+                .help("Previous month")
 
                 Spacer()
 
@@ -156,10 +158,12 @@ struct TodoWhenPopover: View {
                     }
                 } label: {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Next month")
+                .help("Next month")
             }
 
             // Weekday headers
@@ -237,7 +241,7 @@ struct TodoWhenPopover: View {
                 // Show current deadline with remove button
                 HStack(spacing: AppTheme.Spacing.small) {
                     Image(systemName: "flag.fill")
-                        .font(.system(size: 12))
+                        .font(.caption)
                         .foregroundStyle(AppColors.destructive)
                     Text("Deadline: \(deadlineDateString(deadline))")
                         .font(AppTheme.ScaledFont.captionSemibold)
@@ -247,10 +251,12 @@ struct TodoWhenPopover: View {
                         dueDate = nil
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 14))
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Remove deadline")
+                    .help("Remove deadline")
                 }
                 .padding(.horizontal, AppTheme.Spacing.small)
                 .padding(.vertical, AppTheme.Spacing.verySmall)
@@ -288,7 +294,7 @@ struct TodoWhenPopover: View {
                 } label: {
                     HStack(spacing: AppTheme.Spacing.verySmall) {
                         Image(systemName: "flag")
-                            .font(.system(size: 12))
+                            .font(.caption)
                         Text("Add Deadline")
                             .font(AppTheme.ScaledFont.captionSemibold)
                     }
@@ -379,7 +385,7 @@ struct TodoSchedulePickerButton: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: displayIcon)
-                    .font(.system(size: 12))
+                    .font(.caption)
                 Text(displayText)
                     .font(AppTheme.ScaledFont.bodySemibold)
             }

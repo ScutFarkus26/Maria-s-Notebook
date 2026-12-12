@@ -201,7 +201,7 @@ private extension PlanningCalendarView {
     func olderNoteRows(_ notes: [String]) -> some View {
         ForEach(notes, id: \.self) { text in
             Text("Older note: \(CalendarDayText.padSummary(text))")
-                .font(.system(size: 9))
+                .font(.caption2)
                 .italic()
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
@@ -216,14 +216,14 @@ private extension PlanningCalendarView {
         if !events.isEmpty {
             ForEach(events.prefix(2), id: \.objectID) { event in
                 Text(event.title.isEmpty ? "Event" : event.title)
-                    .font(.system(size: 9, weight: .medium))
+                    .font(.caption2.weight(.medium))
                     .lineLimit(1)
                     .foregroundStyle(.blue)
                     .padding(.horizontal, 8)
             }
             if events.count > 2 {
                 Text("+\(events.count - 2) more")
-                    .font(.system(size: 9))
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 8)
             }
@@ -236,9 +236,9 @@ private extension PlanningCalendarView {
             ForEach(todos.prefix(2), id: \.objectID) { todo in
                 HStack(spacing: 3) {
                     Text("•")
-                        .font(.system(size: 10))
+                        .font(.caption2)
                     Text(todo.title.isEmpty ? "Untitled" : todo.title)
-                        .font(.system(size: 9))
+                        .font(.caption2)
                         .lineLimit(1)
                 }
                 .foregroundStyle(.orange)
@@ -246,7 +246,7 @@ private extension PlanningCalendarView {
             }
             if todos.count > 2 {
                 Text("+\(todos.count - 2) todos")
-                    .font(.system(size: 9))
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 8)
             }

@@ -167,6 +167,8 @@ struct AddLessonToInboxSheet: View {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.secondary)
                     }
+                        .accessibilityLabel("Clear the lesson")
+                        .help("Clear the lesson")
                     .buttonStyle(.plain)
                 }
                 .padding(12)

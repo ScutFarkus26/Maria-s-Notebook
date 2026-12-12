@@ -63,7 +63,7 @@ extension TodayView {
            let checkIn = viewModel.followUpCheckIns.first {
             HStack(spacing: 10) {
                 Image(systemName: nextUpIcon(for: next))
-                    .font(.system(size: 12))
+                    .font(.caption)
                     .foregroundStyle(nextUpColor(for: next))
                     .frame(width: 20)
                     .accessibilityHidden(true)

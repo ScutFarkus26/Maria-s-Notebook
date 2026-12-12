@@ -100,7 +100,7 @@ struct RolloverCarryOverSection: View {
         HStack(spacing: 4) {
             Text(choice.label)
             Image(systemName: "chevron.up.chevron.down")
-                .font(.system(size: 9, weight: .semibold))
+                .font(.caption2.weight(.semibold))
         }
         .font(AppTheme.ScaledFont.captionSemibold)
         .foregroundStyle(choice == .leave ? Color.secondary : Color.accentColor)

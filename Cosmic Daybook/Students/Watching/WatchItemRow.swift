@@ -24,7 +24,7 @@ struct WatchItemRow: View {
         Button(action: onOpen) {
             HStack(alignment: .top, spacing: AppTheme.Spacing.small) {
                 Image(systemName: item.kind.systemImage)
-                    .font(.system(size: 12))
+                    .font(.caption)
                     .foregroundStyle(item.kind.tint)
                     .frame(width: 16)
                     .padding(.top, 2)

@@ -17,7 +17,7 @@ extension TodayView {
                     let name = completedMeetingStudentName(for: meeting)
                     HStack(spacing: 12) {
                         Image(systemName: "person.crop.circle.badge.checkmark")
-                            .font(.system(size: 14))
+                            .font(.subheadline)
                             .foregroundStyle(.teal.opacity(0.6))
                             .frame(width: 20)
                         Text(name)

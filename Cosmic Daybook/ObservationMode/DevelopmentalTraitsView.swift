@@ -155,9 +155,9 @@ struct DevelopmentalTraitsView: View {
                 ForEach(observation.traits) { trait in
                     HStack(spacing: 3) {
                         Image(systemName: trait.icon)
-                            .font(.system(size: 8))
+                            .font(.caption2)
                         Text(trait.rawValue)
-                            .font(.system(size: 9))
+                            .font(.caption2)
                     }
                     .foregroundStyle(trait.color)
                     .padding(.horizontal, 6)

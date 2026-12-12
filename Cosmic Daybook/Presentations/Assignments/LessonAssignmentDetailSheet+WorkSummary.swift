@@ -31,7 +31,7 @@ extension LessonAssignmentDetailSheet {
                             Text("\(stats.completed)/\(stats.total)")
                                 .font(AppTheme.ScaledFont.captionSemibold)
                             Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 12))
+                                .font(.caption)
                         }
                         .foregroundStyle(stats.completed == stats.total ? .green : .secondary)
                         .padding(.horizontal, 10)
@@ -55,7 +55,7 @@ extension LessonAssignmentDetailSheet {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 6) {
                             Image(systemName: "person.2.fill")
-                                .font(.system(size: 14, weight: .medium))
+                                .font(.subheadline.weight(.medium))
                             Text("Practice Sessions (\(practiceSessions.count))")
                                 .font(AppTheme.ScaledFont.captionSemibold)
                         }

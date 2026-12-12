@@ -78,7 +78,7 @@ struct AttendanceMonthHeatmap: View {
             onSelectDate(AppCalendar.startOfDay(day))
         } label: {
             Text(dayNumber(for: day))
-                .font(.system(size: 11, weight: isToday || isSelected ? .bold : .regular, design: .rounded))
+                .font(.system(.caption2, design: .rounded, weight: isToday || isSelected ? .bold : .regular))
                 .foregroundStyle(nonSchool ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
                 .frame(maxWidth: .infinity, minHeight: 26)
                 .background(

@@ -47,6 +47,8 @@ struct AlbumPageNotesPanel: View {
                                             .font(.caption)
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityLabel("Delete note")
+                                    .help("Delete note")
                                     .foregroundStyle(.secondary)
                                 }
                             }

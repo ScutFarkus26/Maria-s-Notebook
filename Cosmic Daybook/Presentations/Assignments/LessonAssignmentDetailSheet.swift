@@ -352,6 +352,8 @@ struct LessonAssignmentDetailSheet: View, Identifiable {
                     Image(systemName: "plus.circle.fill")
                         .foregroundStyle(.accent)
                 }
+                    .accessibilityLabel("Add a note")
+                    .help("Add a note")
             }
             if unifiedNotes.isEmpty {
                 Text("No notes for this presentation")

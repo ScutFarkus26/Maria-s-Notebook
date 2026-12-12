@@ -82,10 +82,12 @@ extension UnifiedNoteEditor {
                 removeTag(tag)
             } label: {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 12))
+                    .font(.caption)
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Remove tag")
+            .help("Remove tag")
         }
     }
 
@@ -100,7 +102,7 @@ extension UnifiedNoteEditor {
         } label: {
             HStack(spacing: AppTheme.Spacing.xsmall) {
                 Image(systemName: "plus")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.caption.weight(.medium))
                 Text("Add Tag")
                     .font(AppTheme.ScaledFont.caption.weight(.medium))
             }
@@ -244,6 +246,8 @@ extension UnifiedNoteEditor {
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Remove photo")
+            .help("Remove photo")
         }
     }
 

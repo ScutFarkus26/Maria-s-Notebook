@@ -95,8 +95,10 @@ struct AttendanceStandaloneView: View {
                     date = AppCalendar.startOfDay(prev)
                 } label: {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                 }
+                .accessibilityLabel("Previous school day")
+                .help("Previous school day")
 
                 DatePicker("Date", selection: Binding(get: { date }, set: { newValue in
                     let coerced = nearestSchoolDaySync(to: newValue)
@@ -110,8 +112,10 @@ struct AttendanceStandaloneView: View {
                     date = AppCalendar.startOfDay(next)
                 } label: {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                 }
+                .accessibilityLabel("Next school day")
+                .help("Next school day")
             }
             // "Day 37" under the date, as the Daybook Assistant shows it.
             .overlay(alignment: .bottom) {

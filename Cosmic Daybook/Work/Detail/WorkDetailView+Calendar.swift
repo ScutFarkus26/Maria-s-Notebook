@@ -82,7 +82,7 @@ extension WorkDetailView {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "checkmark.circle")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.caption.weight(.medium))
                         Text(
                             viewModel.newPlanPurpose.isEmpty
                                 ? "Progress Check"
@@ -90,7 +90,7 @@ extension WorkDetailView {
                         )
                             .font(AppTheme.ScaledFont.captionSemibold)
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.caption2.weight(.semibold))
                     }
                     .foregroundStyle(.primary)
                     .padding(.horizontal, 14)
@@ -108,7 +108,7 @@ extension WorkDetailView {
                     }
                 } label: {
                     Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 24))
+                        .font(.title2)
                         .foregroundStyle(.blue)
                 }
                 .accessibilityLabel("Add check-in")

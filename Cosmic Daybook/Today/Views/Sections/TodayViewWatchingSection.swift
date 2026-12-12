@@ -151,7 +151,7 @@ struct TodayWatchingSectionView: View {
                         .font(AppTheme.ScaledFont.captionSemibold)
                         .foregroundStyle(.primary)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(.tertiary)
                 }
             }

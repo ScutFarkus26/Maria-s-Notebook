@@ -94,8 +94,7 @@ struct SchoolSessionSettingsView: View {
         .disabled(!isGuide)
         .alert(
             "Change the time zone?",
-            isPresented: Binding(get: { pendingZone != nil }, set: { if !$0 { pendingZone = nil } }),
-            presenting: pendingZone
+            item: $pendingZone
         ) { change in
             Button("Change Time Zone") { saveZone(change.zoneID) }
             Button("Cancel", role: .cancel) {}

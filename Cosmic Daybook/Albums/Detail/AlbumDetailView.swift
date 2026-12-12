@@ -256,8 +256,12 @@ struct AlbumDetailView: View {
                     .foregroundStyle(.secondary)
             }
             Button { stepFind(-1) } label: { Image(systemName: "chevron.up") }
+                .accessibilityLabel("Previous match")
+                .help("Previous match")
                 .disabled(findMatches.isEmpty)
             Button { stepFind(1) } label: { Image(systemName: "chevron.down") }
+                .accessibilityLabel("Next match")
+                .help("Next match")
                 .disabled(findMatches.isEmpty)
             Button("Done") { closeFind() }
                 .keyboardShortcut(.escape, modifiers: [])

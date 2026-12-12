@@ -51,15 +51,10 @@ struct SettingsTransferView: View {
                 resultMessage = AppErrorMessages.importMessage(for: error, fileType: "settings file")
             }
         }
-        .alert("Settings", isPresented: Binding(
-            get: { resultMessage != nil },
-            set: { if !$0 { resultMessage = nil } }
-        )) {
+        .alert("Settings", item: $resultMessage) { _ in
             Button("OK", role: .cancel) {}
-        } message: {
-            if let resultMessage {
-                Text(resultMessage)
-            }
+        } message: { message in
+            Text(message)
         }
     }
 

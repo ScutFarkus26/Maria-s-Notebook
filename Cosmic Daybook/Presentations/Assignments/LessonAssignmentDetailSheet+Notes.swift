@@ -40,9 +40,11 @@ extension LessonAssignmentDetailSheet {
                     noteBeingEdited = note
                 } label: {
                     Image(systemName: "pencil.circle")
-                        .font(.system(size: 16))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                 }
+                    .accessibilityLabel("Edit note")
+                    .help("Edit note")
                 .buttonStyle(.plain)
             }
         }

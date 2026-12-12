@@ -31,7 +31,7 @@ struct QuickNoteStudentChip: View {
             
             Button(action: onRemove) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.caption2.weight(.bold))
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
@@ -134,10 +134,12 @@ struct QuickNoteAIMenuButton: View {
         } label: {
             Image(systemName: "sparkles")
                 .symbolEffect(.pulse, options: .repeat(.periodic(2)), value: pulseTrigger)
-                .font(.system(size: 20))
+                .font(.title3)
                 .foregroundStyle(.purple)
         }
         .menuStyle(.borderlessButton)
+        .accessibilityLabel("Writing tools")
+        .help("Writing tools")
         .onAppear { pulseTrigger.toggle() }
     }
 }
@@ -160,6 +162,8 @@ struct QuickNoteAttachmentThumbnail: View {
                 Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Remove photo")
+            .help("Remove photo")
         }
     }
 }
@@ -282,6 +286,8 @@ struct QuickNoteLessonPicker: View {
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Clear search")
+                    .help("Clear search")
                 }
             }
             .padding(12)

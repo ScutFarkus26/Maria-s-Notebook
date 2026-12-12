@@ -207,7 +207,7 @@ extension WorkDetailView {
             trailing: {
                 Button { activeSheet = .addNote } label: {
                     Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 20))
+                        .font(.title3)
                         .foregroundStyle(.purple)
                 }
                 .accessibilityLabel("Add note")

@@ -100,7 +100,7 @@ struct WorkCheckInFollowUpRow: View {
             .strokeBorder(Color.orange.opacity(UIConstants.OpacityConstants.half), lineWidth: 1.5)
             .overlay {
                 Image(systemName: SFSymbol.Time.clock)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(.orange)
             }
             .frame(width: 20, height: 20)
@@ -123,7 +123,7 @@ struct WorkCheckInFollowUpRow: View {
     private var dateChip: some View {
         HStack(spacing: 3) {
             Image(systemName: SFSymbol.Time.calendar)
-                .font(.system(size: 10))
+                .font(.caption2)
             Text(dueDayText)
                 .font(AppTheme.ScaledFont.caption)
         }
@@ -133,7 +133,7 @@ struct WorkCheckInFollowUpRow: View {
     private var departedMark: some View {
         HStack(spacing: 3) {
             Image(systemName: "person.crop.circle.badge.xmark")
-                .font(.system(size: 10))
+                .font(.caption2)
             Text("left")
                 .font(AppTheme.ScaledFont.caption)
         }

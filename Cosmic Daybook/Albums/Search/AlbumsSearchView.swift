@@ -53,6 +53,8 @@ struct AlbumsSearchView: View {
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Clear search")
+                    .help("Clear search")
                 }
                 Menu {
                     Button("All Albums") { albumFilter = nil }

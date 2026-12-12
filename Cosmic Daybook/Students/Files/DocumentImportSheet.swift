@@ -49,11 +49,11 @@ struct DocumentImportSheet: View {
             .navigationTitle("Import Document")
             .alert(
                 "Couldn't Add the File",
-                isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })
-            ) {
+                item: $saveError
+            ) { _ in
                 Button("OK") { saveError = nil }
-            } message: {
-                Text(saveError ?? "")
+            } message: { message in
+                Text(message)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

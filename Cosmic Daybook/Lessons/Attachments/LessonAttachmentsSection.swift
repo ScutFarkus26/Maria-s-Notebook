@@ -56,7 +56,6 @@ struct LessonAttachmentsSection: View {
 
     @State private var showingScopeSheet = false
     @State private var selectedScope: AttachmentScope = .lesson
-    @State private var showingDeleteAlert = false
     @State private var attachmentToDelete: CDLessonAttachment?
     @State private var attachmentToRename: CDLessonAttachment?
     @State private var renameFileName = ""
@@ -113,8 +112,7 @@ struct LessonAttachmentsSection: View {
             }
             .alert(
                 "Delete Attachment?",
-                isPresented: $showingDeleteAlert,
-                presenting: attachmentToDelete
+                item: $attachmentToDelete
             ) { attachment in
                 Button("Delete", role: .destructive) {
                     deleteAttachment(attachment)
@@ -269,7 +267,6 @@ struct LessonAttachmentsSection: View {
                     },
                     onDelete: {
                         attachmentToDelete = attachment
-                        showingDeleteAlert = true
                     }
                 )
             }

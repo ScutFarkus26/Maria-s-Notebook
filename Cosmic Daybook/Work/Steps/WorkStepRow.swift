@@ -15,9 +15,11 @@ struct WorkStepRow: View {
             } label: {
                 Image(systemName: step.iconName)
                     .foregroundStyle(step.statusColor)
-                    .font(.system(size: 20))
+                    .font(.title3)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(step.isCompleted ? "Mark step not done" : "Mark step done")
+            .help(step.isCompleted ? "Mark step not done" : "Mark step done")
 
             // Step number
             Text("\(step.orderIndex + 1).")
@@ -37,7 +39,7 @@ struct WorkStepRow: View {
                     if step.isCompleted, let outcome = step.completionOutcome {
                         HStack(spacing: 3) {
                             Image(systemName: outcome.iconName)
-                                .font(.system(size: 10))
+                                .font(.caption2)
                             Text(outcome.displayName)
                                 .font(AppTheme.ScaledFont.captionSemibold)
                         }
@@ -60,7 +62,7 @@ struct WorkStepRow: View {
 
             // Edit indicator
             Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(.tertiary)
         }
         .padding(10)

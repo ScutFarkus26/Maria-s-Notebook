@@ -92,6 +92,8 @@ struct LessonAlbumLinkSection: View {
                 .foregroundStyle(.secondary)
         }
         .menuStyle(.borderlessButton)
+        .accessibilityLabel("Album link options")
+        .help("Album link options")
         .fixedSize()
     }
 }

@@ -47,6 +47,8 @@ extension StudentMeetingsTab {
                                     } label: {
                                         Image(systemName: "ellipsis.circle").foregroundStyle(.secondary)
                                     }
+                                        .accessibilityLabel("Meeting options")
+                                        .help("Meeting options")
                                 }
                                 .contentShape(Rectangle())
                                 .onTapGesture {

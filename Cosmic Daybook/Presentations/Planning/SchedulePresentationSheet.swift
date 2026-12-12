@@ -181,6 +181,8 @@ struct SchedulePresentationSheet: View {
                             Image(systemName: "xmark.circle.fill")
                                 .font(.caption2)
                         }
+                            .accessibilityLabel("Remove student")
+                            .help("Remove student")
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)

@@ -300,6 +300,8 @@ extension StudentPickerPopover {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.secondary)
                     }
+                        .accessibilityLabel("Clear search")
+                        .help("Clear search")
                     .buttonStyle(.plain)
                 }
             }

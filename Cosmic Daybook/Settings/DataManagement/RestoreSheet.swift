@@ -78,15 +78,10 @@ struct RestoreSheet: View {
                 viewModel.importError = "Couldn't open the backup file you chose. Choose it again and try once more."
             }
         }
-        .alert(viewModel.importErrorTitle, isPresented: Binding(
-            get: { viewModel.importError != nil },
-            set: { if !$0 { viewModel.importError = nil } }
-        )) {
+        .alert(viewModel.importErrorTitle, item: $viewModel.importError) { _ in
             Button("OK", role: .cancel) {}
-        } message: {
-            if let error = viewModel.importError {
-                Text(error)
-            }
+        } message: { error in
+            Text(error)
         }
         .confirmationDialog(
             "Replace your notebook?",

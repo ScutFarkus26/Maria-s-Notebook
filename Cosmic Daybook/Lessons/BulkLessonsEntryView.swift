@@ -297,6 +297,8 @@ public struct BulkLessonsEntryView: View {
                     .foregroundStyle(selectedRowIDs.contains(rowID) ? Color.accentColor : Color.secondary)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Select this row")
+            .help("Select this row")
             .frame(width: selectionColumnWidth)
 
             TextField("Lesson Name",

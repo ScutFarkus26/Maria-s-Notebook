@@ -46,7 +46,7 @@ extension TodayView {
             HStack(spacing: 6) {
                 // Category indicator
                 Image(systemName: noteCategoryIcon(note.category))
-                    .font(.system(size: 11))
+                    .font(.caption2)
                     .foregroundStyle(noteCategoryColor(note.category))
 
                 // Student names

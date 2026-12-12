@@ -157,6 +157,7 @@ struct WorkDetailView: View {
                 HStack(spacing: 12) {
                     IconActionButton(
                         icon: "trash",
+                        label: "Delete work",
                         color: .red,
                         backgroundColor: Color.red.opacity(UIConstants.OpacityConstants.light)
                     ) {
