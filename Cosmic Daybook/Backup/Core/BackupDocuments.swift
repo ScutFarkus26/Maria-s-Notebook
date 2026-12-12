@@ -20,5 +20,5 @@ final class BackupPackageDocument: WritableDocument {
         FileWrapperDocumentWriter(configuration) { url, _ in try FileWrapper(url: url, options: []) }
     }
 
-    func snapshot(contentType: UTType) async throws -> URL { fileURL }
+    @MainActor func snapshot(contentType: UTType) async throws -> sending URL { fileURL }
 }

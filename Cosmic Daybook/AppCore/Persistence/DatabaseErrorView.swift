@@ -275,6 +275,6 @@ private final class DiagnosticsDocument: WritableDocument {
         }
     }
 
-    func snapshot(contentType: UTType) async throws -> String { content }
+    @MainActor func snapshot(contentType: UTType) async throws -> sending String { content }
 }
 #endif

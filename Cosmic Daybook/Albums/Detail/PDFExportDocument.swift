@@ -17,5 +17,5 @@ final class PDFExportDocument: WritableDocument {
         FileWrapperDocumentWriter(configuration) { data, _ in FileWrapper(regularFileWithContents: data) }
     }
 
-    func snapshot(contentType: UTType) async throws -> Data { data }
+    @MainActor func snapshot(contentType: UTType) async throws -> sending Data { data }
 }
