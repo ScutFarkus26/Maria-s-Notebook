@@ -33,10 +33,12 @@ extension RootSidebar {
     #if os(macOS)
     /// Sidebar style B (2026-12-12): "Daily" over Today, Up next, Work;
     /// "Class" over Students, Lessons; Settings pinned to the bottom under the
-    /// class and school-year menus. The selected row is a white card, not the accent fill, so
-    /// the rows are buttons rather than the list's own selection.
+    /// class and school-year menus. The rows stay the list's own selection,
+    /// so ↑/↓ and VoiceOver work as in any sidebar; the selected row draws a
+    /// white card, and the list's highlight is tinted the card color to match
+    /// instead of the accent fill.
     var macOSSidebar: some View {
-        List {
+        List(selection: $selection) {
             ForEach(RootView.NavigationGroup.sidebarGroups) { group in
                 Section {
                     ForEach(group.items) { item in
@@ -52,6 +54,8 @@ extension RootSidebar {
             }
         }
         .listStyle(.sidebar)
+        // The selection highlight in the card color, under the row's own card.
+        .tint(Garden.card)
         // The Garden look's sidebar paper.
         .scrollContentBackground(.hidden)
         .background(Garden.sidebar)
@@ -66,7 +70,7 @@ extension RootSidebar {
                 SchoolYearPicker(style: .sidebar)
                     .padding(.leading, 10)
                 ForEach(RootView.NavigationGroup.pinnedItems) { item in
-                    rowButton(item)
+                    pinnedRow(item)
                 }
             }
             .padding(.horizontal, 10)
@@ -76,8 +80,8 @@ extension RootSidebar {
         }
     }
 
-    /// One row: the icon column, the name, and the card when it's selected.
-    private func rowButton(_ item: RootView.NavigationItem) -> some View {
+    /// A row pinned below the list (Settings): a button drawn like the rows.
+    private func pinnedRow(_ item: RootView.NavigationItem) -> some View {
         Button { selection = item } label: {
             SidebarRowLabel(item: item, isSelected: selection.canonical == item)
         }
@@ -88,8 +92,11 @@ extension RootSidebar {
 
     @ViewBuilder
     private func sidebarRow(_ item: RootView.NavigationItem) -> some View {
-        let row = rowButton(item)
+        let row = SidebarRowLabel(item: item, isSelected: selection.canonical == item)
+            .tag(item)
+            .accessibilityHint(item.accessibilityHint)
             .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
+            .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
 
         // Only the rows that have a menu get `.contextMenu`: an empty one
