@@ -139,6 +139,8 @@ nonisolated enum UserDefaultsKeys {
 
     // MARK: - Students
     static let studentDetailViewActiveTab = "StudentDetailView.activeTab"
+    /// Students › Whole class's open tab, Notes or Record (`WholeClassTab`).
+    static let wholeClassTab = "WholeClass.tab"
     static let meetingsWorkflowDaysSinceThreshold = "MeetingsWorkflow.daysSinceThreshold"
     static let meetingsWorkflowRequeuedStudents = "MeetingsWorkflow.requeuedStudents"
     /// The Meetings screen's view: the queue, or every meeting's history
@@ -273,13 +275,6 @@ nonisolated enum UserDefaultsKeys {
     /// (`CurriculumGranularity` raw value).
     static let curriculumMapGranularity = "CurriculumMap.granularity"
 
-    // MARK: - Sidebar
-    /// Dynamic per-group keys for the macOS sidebar's collapsed/expanded
-    /// state: "Sidebar.expanded.<NavigationGroup.ID raw value>".
-    static let sidebarGroupExpandedPrefix = "Sidebar.expanded."
-    static func sidebarGroupExpanded(_ groupID: String) -> String {
-        sidebarGroupExpandedPrefix + groupID
-    }
 
     // MARK: - Albums
     /// Security-scoped bookmarks ([Data]) for the folders holding the guide's
@@ -294,4 +289,6 @@ nonisolated enum UserDefaultsKeys {
     /// guide's bookmarks, notes, highlights, and ink across to the new name.
     static let albumsFingerprints = "Albums.fingerprints"
     static let checklistCollapsedSequences = "Checklist.collapsedSequences"
+    /// The areas whose strands the Record tab has folded once, on first showing.
+    static let checklistFoldedAreas = "Checklist.foldedAreas"
 }

@@ -20,7 +20,6 @@ extension RootView {
             newStudent: { askInThisWindow(.newStudent) },
             printTomorrowsPages: { Task { await NextDayPages.printAndTell(context: dependencies.viewContext) } },
             goTo: { goInThisWindow($0) },
-            openLessonsAndWork: { openLessonsAndWorkInThisWindow($0) },
             switchClassroom: { requestClassroomSwitch(to: $0) },
             continueHandoff: { continueHandoffInThisWindow($0) },
             openLink: { openLinkInThisWindow($0) }
@@ -81,18 +80,8 @@ extension RootView {
     /// window only.
     private func goInThisWindow(_ item: NavigationItem) {
         let route = WindowSectionRequests.route(to: item)
-        if let lens = route.lessonsAndWork {
-            openLessonsAndWorkInThisWindow(lens)
-        } else {
-            selectInThisWindow(route.section)
-        }
-    }
-
-    /// Opens this window's Lessons & Work on `request`'s lens. The workspace
-    /// takes the lens on appear or, already on screen, at once.
-    private func openLessonsAndWorkInThisWindow(_ request: AppRouter.LessonsAndWorkRequest) {
-        sectionRequests.ask(request)
-        selectInThisWindow(.planningAgenda)
+        if let landing = route.landing { appRouter.screenLanding = landing }
+        selectInThisWindow(route.section)
     }
 
     private func selectInThisWindow(_ item: NavigationItem) {

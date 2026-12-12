@@ -37,8 +37,7 @@ struct RootAdaptiveTabs: View {
                 }
             } else {
                 TabView(selection: sidebarSelection) {
-                    primaryTabs
-                    secondaryTabs
+                    sidebarTabs
                 }
             }
         }
@@ -70,10 +69,9 @@ struct RootAdaptiveTabs: View {
     }
 
     /// The tab a full-size iPad shows for `item`: the item, its canonical page,
-    /// or Today.
+    /// or Today (Attendance, a Today toolbar button there, lands on Today).
     static func visibleSidebarTab(for item: RootView.NavigationItem) -> RootView.NavigationItem {
-        let visible = Set(RootView.NavigationGroup.primaryTabs)
-            .union(RootView.NavigationGroup.secondaryGroups.flatMap(\.secondaryItems))
+        let visible = Set(RootView.NavigationGroup.all.flatMap(\.items))
         if visible.contains(item) { return item }
         if visible.contains(item.canonical) { return item.canonical }
         return .today
@@ -106,7 +104,7 @@ struct RootAdaptiveTabs: View {
     /// push into `RootMoreTab`'s instead.
     static let pagesWithOwnStack: Set<RootView.NavigationItem> = [
         .today, .students, .attendance, .lessons,
-        .settings, .meetings
+        .settings
     ]
 
     /// A tab's page on a phone-sized layout. The tab bar gives a page no
@@ -134,14 +132,13 @@ struct RootAdaptiveTabs: View {
         }
     }
 
-    /// Sections shown in the sidebar on iPad (and its bar when the window is
-    /// narrow). The primary tabs are left out of their groups: a `Tab` may
-    /// appear once.
+    /// The full-size iPad's sidebar: the groups in order, untitled, so they
+    /// read as the Mac's gaps (slim sidebar, 2026-12-12). Every row once.
     @TabContentBuilder<RootView.NavigationItem>
-    private var secondaryTabs: some TabContent<RootView.NavigationItem> {
-        ForEach(RootView.NavigationGroup.secondaryGroups) { group in
-            TabSection(group.title) {
-                ForEach(group.secondaryItems) { item in
+    private var sidebarTabs: some TabContent<RootView.NavigationItem> {
+        ForEach(RootView.NavigationGroup.all) { group in
+            TabSection {
+                ForEach(group.items) { item in
                     Tab(item.displayName, systemImage: item.icon, value: item) {
                         phonePage(item)
                     }

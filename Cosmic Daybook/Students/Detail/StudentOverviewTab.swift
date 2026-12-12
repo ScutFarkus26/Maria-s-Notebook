@@ -25,6 +25,8 @@ struct StudentOverviewTab: View {
     let onWorkChanged: () -> Void
     /// Takes her off today's Up next pick; nil where it can't (no pick today, the Sample Class).
     let onNotReady: (() -> Void)?
+    /// Meet now on the Meetings card.
+    var onMeetNow: () -> Void = {}
     /// About opens folded; the pictures open it.
     var isAboutExpanded = false
 
@@ -51,6 +53,7 @@ struct StudentOverviewTab: View {
                 DepartureBanner(status: student.enrollmentStatus, dateDeparted: student.dateDeparted)
             }
             pair(lastLessonCard, upNextCard)
+            StudentMeetingsCard(student: student, onMeetNow: onMeetNow)
             areaStrip
             pair(workingOnCard, watchingCard)
             // Shown only when a to-do shared with Tide names her.

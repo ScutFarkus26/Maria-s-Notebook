@@ -9,8 +9,8 @@ extension StudentDetailView {
     enum ActiveSheet: Identifiable {
         case quickNote
         case edit
-        /// Give a lesson: the new draft presentation with her on it.
-        case lessonDraft(UUID)
+        /// Give a lesson: her next lessons first, or a search.
+        case giveLesson
         #if os(iOS)
         case documents
         case meetingSession
@@ -20,7 +20,7 @@ extension StudentDetailView {
             switch self {
             case .quickNote: return "quickNote"
             case .edit: return "edit"
-            case .lessonDraft(let id): return "lesson-\(id)"
+            case .giveLesson: return "giveLesson"
             #if os(iOS)
             case .documents: return "documents"
             case .meetingSession: return "meetingSession"
@@ -36,9 +36,8 @@ extension StudentDetailView {
             QuickNoteSheet(initialStudentID: student.id)
         case .edit:
             StudentEditSheet(student: student, onDeleted: handleDeleted)
-        case .lessonDraft(let draftID):
-            PresentationDraftSheet(id: draftID) { activeSheet = nil }
-                .largeSheetSizing()
+        case .giveLesson:
+            GiveLessonSheet(student: student) { activeSheet = nil }
         #if os(iOS)
         case .documents:
             NavigationStack {

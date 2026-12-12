@@ -27,10 +27,12 @@ struct RootSidebar: View {
 
 extension RootSidebar {
     #if os(macOS)
+    /// Three untitled groups, read as gaps: Today, Up next, Work; Students,
+    /// Lessons; Settings (slim sidebar, 2026-12-12).
     var macOSSidebar: some View {
         List(selection: $selection) {
             ForEach(RootView.NavigationGroup.all) { group in
-                SidebarGroupSection(group: group) {
+                Section {
                     ForEach(group.items) { item in
                         sidebarRow(item)
                     }
@@ -38,25 +40,9 @@ extension RootSidebar {
             }
         }
         .listStyle(.sidebar)
-        // A selection that arrives from outside the sidebar — ⌘6 Notes, a
-        // restored Community, an album deep link — must not vanish into a
-        // collapsed group.
-        .onChange(of: selection, initial: true) { _, item in
-            Self.expandGroup(containing: item)
-        }
-    }
-
-    /// Marks the group holding `item` expanded when it is stored collapsed.
-    /// Written straight to `UserDefaults` so every `SidebarGroupSection`'s
-    /// `@AppStorage` sees it.
-    private static func expandGroup(containing item: RootView.NavigationItem) {
-        guard let group = RootView.NavigationGroup.containing(item) else { return }
-        let key = UserDefaultsKeys.sidebarGroupExpanded(group.id.rawValue)
-        let defaults = UserDefaults.standard
-        let isExpanded = defaults.object(forKey: key) as? Bool ?? group.isExpandedByDefault
-        if !isExpanded {
-            defaults.set(true, forKey: key)
-        }
+        // The Garden look's sidebar paper.
+        .scrollContentBackground(.hidden)
+        .background(Garden.sidebar)
     }
 
     @ViewBuilder
@@ -74,20 +60,6 @@ extension RootSidebar {
                     quickCapture?.newStudent()
                 } label: {
                     Label("New Student", systemImage: "person.badge.plus")
-                }
-            }
-        case .planningAgenda:
-            row.contextMenu {
-                Button {
-                    quickCapture?.newPresentation()
-                } label: {
-                    Label("New Presentation…", systemImage: "calendar.badge.plus")
-                }
-
-                Button {
-                    quickCapture?.newWork()
-                } label: {
-                    Label("New Work…", systemImage: SFSymbol.Action.plusCircle)
                 }
             }
         case .work:
@@ -116,7 +88,7 @@ extension RootSidebar {
     var visionOSSidebar: some View {
         List {
             ForEach(RootView.NavigationGroup.all) { group in
-                Section(group.title) {
+                Section {
                     ForEach(group.items) { item in
                         Button { selection = item } label: {
                             Label(item.displayName, systemImage: item.icon)
@@ -129,29 +101,3 @@ extension RootSidebar {
         }
     }
 }
-
-// MARK: - Group section
-
-#if os(macOS)
-/// One sidebar group whose collapsed/expanded state outlives the window.
-private struct SidebarGroupSection<Rows: View>: View {
-    let group: RootView.NavigationGroup
-    @ViewBuilder let rows: () -> Rows
-    @AppStorage private var isExpanded: Bool
-
-    init(group: RootView.NavigationGroup, @ViewBuilder rows: @escaping () -> Rows) {
-        self.group = group
-        self.rows = rows
-        _isExpanded = AppStorage(
-            wrappedValue: group.isExpandedByDefault,
-            UserDefaultsKeys.sidebarGroupExpanded(group.id.rawValue)
-        )
-    }
-
-    var body: some View {
-        Section(group.title, isExpanded: $isExpanded) {
-            rows()
-        }
-    }
-}
-#endif

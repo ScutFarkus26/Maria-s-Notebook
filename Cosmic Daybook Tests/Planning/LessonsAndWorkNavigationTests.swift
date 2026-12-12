@@ -5,19 +5,19 @@ import Testing
 @Suite("Lessons & Work Navigation")
 @MainActor
 struct LessonsAndWorkNavigationTests {
-    @Test("Every workspace lens can replace every other lens")
+    @Test("Lessons & Work was cut: a work route opens the Work page on its lens, every lens replacing the last")
     func everyScopeRemainsSelectable() throws {
         let router = AppRouter()
 
         for first in TriageBucket.workspaceCases {
-            router.navigateToLessonsAndWork(first)
-            #expect(router.selectedNavItem == .planningAgenda)
+            router.navigateToLessonsAndWork(first, preferredKind: .work)
+            #expect(router.selectedNavItem == .work)
             #expect(try #require(router.consumeLessonsAndWorkRequest()).scope == first)
             #expect(router.consumeLessonsAndWorkRequest() == nil)
 
             for second in TriageBucket.workspaceCases {
-                router.navigateToLessonsAndWork(second)
-                #expect(router.selectedNavItem == .planningAgenda)
+                router.navigateToLessonsAndWork(second, workID: UUID())
+                #expect(router.selectedNavItem == .work)
                 #expect(try #require(router.consumeLessonsAndWorkRequest()).scope == second)
             }
         }
@@ -42,24 +42,25 @@ struct LessonsAndWorkNavigationTests {
         #expect(router.consumeLessonsAndWorkRequest() == nil)
     }
 
-    @Test("The former presentation follow-up route opens Needs Attention")
-    func legacyFollowUpRouteUsesUnifiedWorkspace() throws {
+    @Test("A route about lessons opens Up next, and leaves no Work lens behind")
+    func lessonRoutesOpenUpNext() {
         let router = AppRouter()
 
         router.navigateToPresentationFollowUps()
+        #expect(router.selectedNavItem == .upNext)
+        #expect(router.consumeLessonsAndWorkRequest() == nil)
 
-        #expect(router.selectedNavItem == .planningAgenda)
-        #expect(try #require(router.consumeLessonsAndWorkRequest()).scope == .attention)
-        #expect(router.selectedNavItem != .lessons)
+        router.navigateToLessonsAndWork(.attention, presentationID: UUID())
+        #expect(router.selectedNavItem == .upNext)
+        #expect(router.consumeLessonsAndWorkRequest() == nil)
     }
 
-    @Test("The planning destination opens the workspace on the upcoming lens")
-    func planningDestinationChoosesUpcoming() throws {
+    @Test("The old Lessons & Work destination opens the Work page")
+    func planningDestinationOpensWork() {
         let router = AppRouter()
 
         router.navigateTo(.planningAgenda)
-        #expect(router.selectedNavItem == .planningAgenda)
-        #expect(try #require(router.consumeLessonsAndWorkRequest()).scope == .toSchedule)
+        #expect(router.takePendingNavItem() == .work)
     }
 
     @Test("An unknown saved lens falls back to Needs Attention")

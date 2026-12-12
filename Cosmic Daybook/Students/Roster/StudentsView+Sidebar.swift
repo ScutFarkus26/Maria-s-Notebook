@@ -48,6 +48,10 @@ extension StudentsView {
             emptyFilterState
         } else {
             List(selection: $selectedStudentID) {
+                Section {
+                    WholeClassRow()
+                        .tag(WholeClassView.selectionID)
+                }
                 ForEach(levelSections(of: snapshot.shown), id: \.level) { section in
                     Section {
                         ForEach(section.students, id: \.objectID) { student in

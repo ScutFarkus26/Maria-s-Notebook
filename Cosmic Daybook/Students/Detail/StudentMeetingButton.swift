@@ -1,0 +1,151 @@
+// StudentMeetingButton.swift
+// The meeting button in a child's page header (slim sidebar, 2026-12-12):
+// "Meeting Thu ▾" when one is booked this week or later, "Meeting ▾" when
+// not. It opens a small picker of the school week, Monday to Friday, with
+// Skip this week and Save. A meeting is booked for a day, not a time
+// (`MeetingScheduler`), so the picker offers days only.
+
+import CoreData
+import SwiftUI
+
+struct StudentMeetingButton: View {
+    let student: CDStudent
+
+    @Environment(\.managedObjectContext) private var viewContext
+    @State private var booking: CDScheduledMeeting?
+    @State private var isPicking = false
+
+    private var label: String {
+        guard let day = booking?.date else { return "Meeting" }
+        let calendar = AppCalendar.shared
+        if calendar.isDateInToday(day) { return "Meeting today" }
+        if let weekEnd = calendar.date(byAdding: .day, value: 6, to: Date()), day < weekEnd {
+            return "Meeting " + day.formatted(.dateTime.weekday(.abbreviated))
+        }
+        return "Meeting " + day.formatted(.dateTime.month(.abbreviated).day())
+    }
+
+    var body: some View {
+        Button { isPicking = true } label: {
+            HStack(spacing: 4) {
+                Label(label, systemImage: "person.2")
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+        }
+        .help("Book or move her meeting this week")
+        .popover(isPresented: $isPicking) {
+            StudentMeetingWeekPicker(
+                studentName: student.firstName,
+                booked: booking?.date,
+                onSave: save,
+                onSkip: skipThisWeek
+            )
+        }
+        .task(id: student.objectID) { load() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)) { _ in load() }
+    }
+
+    private func load() {
+        guard let id = student.id else { return }
+        booking = MeetingScheduler.booking(studentID: id, context: viewContext)
+    }
+
+    private func save(_ day: Date) {
+        guard let id = student.id else { return }
+        MeetingScheduler.scheduleMeeting(studentID: id, date: day, context: viewContext)
+        isPicking = false
+        load()
+    }
+
+    /// Takes off a meeting booked this week; one booked later stays.
+    private func skipThisWeek() {
+        isPicking = false
+        guard let booking, let id = booking.id, let day = booking.date,
+              StudentMeetingWeekPicker.thisWeek().contains(where: { AppCalendar.shared.isDate($0, inSameDayAs: day) })
+        else { return }
+        MeetingScheduler.clearMeeting(id: id, context: viewContext)
+        ToastService.shared.showSuccess("No meeting this week.")
+        load()
+    }
+}
+
+/// Monday to Friday of this week (next week's from Saturday on), a day to
+/// pick, and Skip this week / Save.
+struct StudentMeetingWeekPicker: View {
+    let studentName: String
+    let booked: Date?
+    let onSave: (Date) -> Void
+    let onSkip: () -> Void
+
+    @Environment(\.managedObjectContext) private var viewContext
+    @State private var picked: Date?
+
+    /// The school week's five weekdays, starting Monday.
+    static func thisWeek(from today: Date = Date(), calendar: Calendar = AppCalendar.shared) -> [Date] {
+        var start = calendar.startOfDay(for: today)
+        // Saturday and Sunday look ahead to the coming week.
+        while calendar.isDateInWeekend(start) {
+            start = calendar.date(byAdding: .day, value: 1, to: start) ?? start
+        }
+        let weekday = calendar.component(.weekday, from: start) // 2 = Monday
+        let monday = calendar.date(byAdding: .day, value: -(weekday - 2), to: start) ?? start
+        return (0..<5).compactMap { calendar.date(byAdding: .day, value: $0, to: monday) }
+    }
+
+    private var days: [Date] { Self.thisWeek() }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(studentName.isEmpty ? "Meeting this week" : "Meet with \(studentName)")
+                .font(.headline)
+            HStack(spacing: 8) {
+                ForEach(days, id: \.self) { day in
+                    dayButton(day)
+                }
+            }
+            HStack {
+                Button("Skip this week", action: onSkip)
+                Spacer()
+                Button("Save") { if let picked { onSave(picked) } }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(picked == nil)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(18)
+        .frame(minWidth: 340)
+        .onAppear {
+            picked = booked.flatMap { booked in
+                days.first { AppCalendar.shared.isDate($0, inSameDayAs: booked) }
+            }
+        }
+    }
+
+    private func dayButton(_ day: Date) -> some View {
+        let calendar = AppCalendar.shared
+        let isPicked = picked.map { calendar.isDate($0, inSameDayAs: day) } == true
+        let isPast = day < calendar.startOfDay(for: Date())
+        let isSchoolDay = SchoolDayChecker.isSchoolDay(day, using: viewContext)
+        return Button { picked = day } label: {
+            VStack(spacing: 2) {
+                Text(day.formatted(.dateTime.weekday(.abbreviated)))
+                    .font(.caption.weight(.semibold))
+                Text(day.formatted(.dateTime.day()))
+                    .font(.title3.weight(.semibold))
+            }
+            .frame(width: 48, height: 50)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(isPicked ? Color.accentColor : Color.secondary.opacity(0.12))
+            )
+            .foregroundStyle(isPicked ? Color.white : Color.primary)
+        }
+        .buttonStyle(.plain)
+        .disabled(isPast || !isSchoolDay)
+        .opacity(isPast || !isSchoolDay ? 0.4 : 1)
+        .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
+    }
+}

@@ -65,6 +65,7 @@ extension CosmicDaybookApp {
                 .environment(notebook.saveCoordinator)
                 .environment(restoreCoordinator)
                 .environment(AlbumLibrary.shared)
+                .gardenLook()
                 .syncingFromICloudOverlay()
                 .parentLockerPreviewOnLaunch(context: notebook.coreDataStack.viewContext)
         }

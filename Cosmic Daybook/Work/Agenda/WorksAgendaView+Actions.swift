@@ -129,8 +129,9 @@ extension WorksAgendaView {
     /// state it is in, so the requested scope is a fallback, not an instruction.
     /// This window's own request (the Go menu) comes first, else the router's.
     func consumeWorkspaceRequestIfNeeded() {
-        // A route names Lessons & Work; the pinned Work page leaves it for there.
-        guard pinnedKind == nil,
+        // Lessons & Work was cut (2026-12-12): the Work page takes the
+        // routes about work.
+        guard pinnedKind == nil || pinnedKind == .work,
               let request = windowSectionRequests?.consumeLessonsAndWork()
             ?? appRouter.consumeLessonsAndWorkRequest()
         else { return }
@@ -138,6 +139,7 @@ extension WorksAgendaView {
         focusedWorkID = request.workID
 
         let placement = placementFor(request)
+        if let pinnedKind, placement.kind != pinnedKind { return }
         guard placement.bucket != .scheduled || placement.kind == .work else {
             // A scheduled presentation is already on screen in the pinned pane,
             // so open it and let the calendar reveal the record rather than

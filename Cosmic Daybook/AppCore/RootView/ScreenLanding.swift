@@ -10,7 +10,32 @@ import Foundation
 /// became Today's This week sheet and its year map (2026-12-04). A saved scene or a router jump to one
 /// of them sets `AppRouter.screenLanding`, and the screen takes it once.
 nonisolated enum ScreenLanding: Hashable, Sendable {
-    case classGrid(ClassGridViewKind)
     /// Today with the This week sheet open, on the Parsha year map when asked.
     case thisWeek(opensYearMap: Bool)
+    /// Students › Whole class on a tab, or on the tab it last showed (nil).
+    case wholeClass(WholeClassTab?)
+    /// Settings on one category (Calendar and Schedules left the sidebar,
+    /// 2026-12-12).
+    case settings(SettingsLanding)
+}
+
+/// The Whole class page's two tabs (slim sidebar, 2026-12-12).
+nonisolated enum WholeClassTab: String, CaseIterable, Identifiable, Hashable, Sendable {
+    case notes
+    case record
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .notes: "Notes"
+        case .record: "Record"
+        }
+    }
+}
+
+/// The Settings categories a retired row lands on, by `SettingsCategory` raw value.
+nonisolated enum SettingsLanding: String, Hashable, Sendable {
+    case schoolCalendar
+    case schedules
 }

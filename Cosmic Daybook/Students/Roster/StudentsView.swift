@@ -46,19 +46,17 @@ struct StudentsView: View {
     /// Former students in place of the class (Mac), or opened at the foot of the list.
     @State var isShowingFormerStudents = false
     @State var rosterSheet: RosterSheet?
-    /// The sheet `rosterSheet` held, for its `onDismiss` (which runs after it is cleared).
-    @State private var lastRosterSheet: RosterSheet?
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     /// A quick action started from a roster row.
     enum RosterSheet: Identifiable {
         case observe(UUID)
-        case lessonDraft(UUID)
+        case giveLesson(CDStudent)
 
         var id: String {
             switch self {
             case .observe(let id): return "observe-\(id)"
-            case .lessonDraft(let id): return "lesson-\(id)"
+            case .giveLesson(let student): return "lesson-\(student.objectID)"
             }
         }
     }
@@ -70,7 +68,11 @@ struct StudentsView: View {
         let snapshot = makeSnapshot()
         Group {
             #if os(macOS)
-            macWorkspace(snapshot)
+            if isWholeClassOpen {
+                WholeClassView(onBack: { selectedStudentID = nil })
+            } else {
+                macWorkspace(snapshot)
+            }
             #else
             NavigationSplitView(columnVisibility: $columnVisibility) {
                 sidebarColumn(snapshot)
@@ -90,19 +92,24 @@ struct StudentsView: View {
                 .frame(minWidth: 640, minHeight: 560)
                 #endif
         }
-        .sheet(item: $rosterSheet, onDismiss: discardEmptyLessonDraft) { sheet in
+        .sheet(item: $rosterSheet) { sheet in
             switch sheet {
             case .observe(let studentID):
                 QuickNoteSheet(initialStudentID: studentID)
-            case .lessonDraft(let draftID):
-                PresentationDraftSheet(id: draftID) { rosterSheet = nil }
-                    .largeSheetSizing()
+            case .giveLesson(let student):
+                GiveLessonSheet(student: student) { rosterSheet = nil }
             }
         }
         .onChange(of: appRouter.navigationDestination) { _, destination in
             handleNavigationDestinationChange(destination)
         }
         .onChange(of: windowCreateRequests?.pending) { handleWindowCreateRequest() }
+        // Whole class asked for from elsewhere: the Go menu, an old Notes or
+        // Class Grid row, Show in Checklist.
+        .onChange(of: appRouter.screenLanding, initial: true) { _, _ in takeWholeClassLanding() }
+        #if os(iOS)
+        .onChange(of: selectedStudentID) { _, _ in wholeClassSelectionChanged() }
+        #endif
         .onAppear {
             repairManualOrder()
             refreshSignals()
@@ -134,9 +141,20 @@ struct StudentsView: View {
         return dependencies.roster.student(id: id)
     }
 
+    /// True while the Whole class page is open in place of a child.
+    var isWholeClassOpen: Bool { selectedStudentID == WholeClassView.selectionID }
+
     @ViewBuilder
     private var detailColumn: some View {
-        if let student = selectedStudent {
+        if isWholeClassOpen {
+            #if os(iOS)
+            // The iPad gives the page the whole width, with its own way back.
+            let back: (() -> Void)? = horizontalSizeClass == .regular ? { selectedStudentID = nil } : nil
+            WholeClassView(onBack: back)
+            #else
+            WholeClassView()
+            #endif
+        } else if let student = selectedStudent {
             studentRecord(student)
                 .navigationTitle(student.fullName)
                 .inlineNavigationTitle()
@@ -210,29 +228,9 @@ struct StudentsView: View {
         rosterSheet = .observe(id)
     }
 
-    /// Opens a new presentation with this child already on it, the lesson
-    /// picker focused — the same draft the toolbar's New Presentation makes.
+    /// Give a lesson: her next lessons first, or a search (`GiveLessonSheet`).
     func giveLesson(to student: CDStudent) {
-        guard let studentID = student.id else { return }
-        let draft = PresentationFactory.makeDraft(lessonID: UUID(), studentIDs: [studentID], context: viewContext)
-        dependencies.saveCoordinator.save(viewContext, reason: "Create presentation draft")
-        if let draftID = draft.id {
-            rosterSheet = .lessonDraft(draftID)
-            lastRosterSheet = rosterSheet
-        }
-    }
-
-    /// The draft closed before a lesson was picked is removed. The draft
-    /// sheet only removes one with no children, and this one starts with a child.
-    private func discardEmptyLessonDraft() {
-        guard case .lessonDraft(let draftID)? = lastRosterSheet else { return }
-        lastRosterSheet = nil
-        let request = CDFetchRequest(CDLessonAssignment.self)
-        request.predicate = NSPredicate(format: "id == %@", draftID as CVarArg)
-        guard let draft = viewContext.safeFetch(request).first,
-              draft.state == .draft, draft.lesson == nil else { return }
-        viewContext.delete(draft)
-        dependencies.saveCoordinator.save(viewContext, reason: "Discard empty presentation draft")
+        rosterSheet = .giveLesson(student)
     }
 
     // MARK: - Manual Order
@@ -265,6 +263,26 @@ extension StudentsView {
         case .newLesson, .endOfDaySweep, nil: break
         }
     }
+
+    /// Opens the Whole class page on the tab a landing names.
+    private func takeWholeClassLanding() {
+        guard let tab = appRouter.consumeScreenLanding(where: { landing -> WholeClassTab?? in
+            if case .wholeClass(let tab) = landing { return .some(tab) }
+            return nil
+        }) else { return }
+        if let tab {
+            UserDefaults.standard.set(tab.rawValue, forKey: UserDefaultsKeys.wholeClassTab)
+        }
+        selectedStudentID = WholeClassView.selectionID
+    }
+
+    #if os(iOS)
+    /// The iPad's Whole class takes the whole width while it is open.
+    func wholeClassSelectionChanged() {
+        guard horizontalSizeClass == .regular else { return }
+        columnVisibility = isWholeClassOpen ? .detailOnly : .all
+    }
+    #endif
 
     private func handleNavigationDestinationChange(_ destination: AppRouter.NavigationDestination?) {
         guard let destination else { return }

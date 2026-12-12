@@ -96,32 +96,40 @@ struct NotebookCommands: Commands {
         // window's own, like File › New: the shared router's switch was seen
         // by every window, so with two open a background one could move.
         CommandMenu("Go") {
-            // Same order as the sidebar, most-used first. Each destination
-            // in a collapsed group opens that group when chosen here.
+            // The sidebar exactly: its rows in its order, a divider for each
+            // of its gaps (slim sidebar, 2026-12-12), plus Whole class, the
+            // page at the top of Students.
             Button("Today") { quickCapture?.go(to: .today) }
                 .keyboardShortcut("1", modifiers: .command)
                 .disabled(quickCapture == nil)
 
-            Button("Attendance") { quickCapture?.go(to: .attendance) }
+            Button("Up next") { quickCapture?.go(to: .upNext) }
                 .keyboardShortcut("2", modifiers: .command)
                 .disabled(quickCapture == nil)
 
-            Button("Students") { quickCapture?.go(to: .students) }
+            Button("Work") { quickCapture?.go(to: .work) }
                 .keyboardShortcut("3", modifiers: .command)
                 .disabled(quickCapture == nil)
 
-            Button("Lessons & Work") {
-                quickCapture?.openLessonsAndWork(.init(scope: .attention, preferredKind: .work))
-            }
-            .keyboardShortcut("4", modifiers: .command)
-            .disabled(quickCapture == nil)
+            Divider()
+
+            Button("Students") { quickCapture?.go(to: .students) }
+                .keyboardShortcut("4", modifiers: .command)
+                .disabled(quickCapture == nil)
+
+            Button("Whole class") { quickCapture?.go(to: .wholeClass) }
+                .keyboardShortcut("4", modifiers: [.command, .option])
+                .disabled(quickCapture == nil)
 
             Button("Lessons") { quickCapture?.go(to: .lessons) }
                 .keyboardShortcut("5", modifiers: .command)
                 .disabled(quickCapture == nil)
 
-            Button("Notes") { quickCapture?.go(to: .notes) }
-                .keyboardShortcut("6", modifiers: .command)
+            Divider()
+
+            // No shortcut of its own: ⌘, is the app menu's Settings…, which
+            // opens the Settings window; this opens the sidebar's Settings page.
+            Button("Settings") { quickCapture?.go(to: .settings) }
                 .disabled(quickCapture == nil)
         }
 

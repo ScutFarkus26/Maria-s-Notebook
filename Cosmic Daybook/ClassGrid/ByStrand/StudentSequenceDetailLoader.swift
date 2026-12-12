@@ -1,9 +1,29 @@
 // StudentSequenceDetailLoader.swift
-// Fetches the work / presentations / notes that StudentSequenceDetailSheet displays.
-// Kept separate so the sheet view stays under SwiftLint length limits.
+// Fetches one child's work / presentations / notes in one strand. Its sheet
+// went with By Strand (slim sidebar, 2026-12-12); the loader stays for the
+// progress tests that pin its reads.
 
 import Foundation
 import CoreData
+
+/// One child in one strand.
+struct StudentSequenceDetailTarget: Identifiable {
+    let id: String  // "\(studentID)|\(area)|\(sequence)"
+    let studentID: UUID
+    let studentName: String
+    let area: String
+    let sequence: String
+    let lessonIDs: [UUID]
+
+    init(studentID: UUID, studentName: String, area: String, sequence: String, lessonIDs: [UUID]) {
+        self.id = "\(studentID)|\(area)|\(sequence)"
+        self.studentID = studentID
+        self.studentName = studentName
+        self.area = area
+        self.sequence = sequence
+        self.lessonIDs = lessonIDs
+    }
+}
 
 // MARK: - Detail row value types
 

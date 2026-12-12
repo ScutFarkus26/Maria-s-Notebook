@@ -63,12 +63,27 @@ extension RootView {
         // Work half for the trial.
         case work
 
+        // Students › Whole class (slim sidebar, 2026-12-12): the class's notes
+        // and the Class Grid's record, opened inside Students.
+        case wholeClass
+
         var id: Self { self }
 
         /// Cases kept only so a saved raw value still decodes; each renders as
         /// its target and appears in no navigation group.
         static let aliases: [Self: Self] = [
-            .perpetualCalendar: .planningCalendar,
+            // Slim sidebar (2026-12-12): Calendar and Schedules went to
+            // Settings, Notes and the Class Grid to Students › Whole class,
+            // Meetings to each child's page, and Lessons & Work to Work (Up
+            // next takes its lessons half). Each opens on its new view (`landing`).
+            .perpetualCalendar: .settings,
+            .planningCalendar: .settings,
+            .schedules: .settings,
+            .notes: .students,
+            .planningChecklist: .students,
+            .wholeClass: .students,
+            .meetings: .students,
+            .planningAgenda: .work,
             .note: .today,
             .more: .today,
             // Orders folded into Restock (2026-10-03), and Restock was taken
@@ -77,10 +92,10 @@ extension RootView {
             .supplies: .today,
             // Simplify the app, Phase 11 (2026-10-19): each retired row opens
             // the screen that took its place, on its view (`landing`).
-            .logs: .notes,
-            .curriculumMap: .planningChecklist,
-            .progressDashboard: .planningChecklist,
-            .lessonRecall: .planningChecklist,
+            .logs: .students,
+            .curriculumMap: .students,
+            .progressDashboard: .students,
+            .lessonRecall: .students,
             // The Jewish school add-on (2026-12-04): the Parsha screens became
             // Today's This week sheet and its Parsha year map.
             .thisWeeksParsha: .today,
@@ -109,12 +124,16 @@ extension RootView {
         var canonical: Self { Self.aliases[self] ?? self }
 
         /// Where a retired row opens inside the screen that replaced it: the
-        /// Class Grid on its view, Today with the This week sheet (on its year map).
-        /// Nil for every row still in the sidebar.
+        /// Whole class page on its tab, a Settings category, Today with the
+        /// This week sheet (on its year map). Nil for every row still in the sidebar.
         var landing: ScreenLanding? {
             switch self {
-            case .curriculumMap, .progressDashboard:
-                return ClassGridViewKind.opening(self).map(ScreenLanding.classGrid)
+            case .notes, .logs: return .wholeClass(.notes)
+            case .planningChecklist, .curriculumMap, .progressDashboard, .lessonRecall:
+                return .wholeClass(.record)
+            case .wholeClass: return .wholeClass(nil)
+            case .planningCalendar, .perpetualCalendar: return .settings(.schoolCalendar)
+            case .schedules: return .settings(.schedules)
             case .thisWeeksParsha: return .thisWeek(opensYearMap: false)
             case .parshaCalendar: return .thisWeek(opensYearMap: true)
             default: return nil
@@ -161,6 +180,7 @@ extension RootView {
             case .orders:              return ("Orders", "cart")
             case .upNext:              return ("Up next", "list.number")
             case .work:                return ("Work", "pencil.and.list.clipboard")
+            case .wholeClass:          return ("Whole class", "person.3.sequence")
             }
         }
 
@@ -209,6 +229,8 @@ extension RootView {
                 return "The lessons to give, in order, with the times they will probably happen"
             case .work:
                 return "Each child's open work: done, keep practicing, or set aside"
+            case .wholeClass:
+                return "The class's notes and events, and the record of lessons given"
             case .orders:
                 return "Request classroom orders from the office and track them until they arrive"
             }
@@ -251,11 +273,14 @@ extension RootView {
         /// - Parameter navItemRaw: `@SceneStorage("RootView.selectedNavItem")`.
         static func resolve(navItemRaw: String?) -> NavigationSelectionResolution {
             if let raw = navItemRaw {
+                // Both retired rows pointed at Lessons & Work, cut on
+                // 2026-12-12: the open-work one opens Work, the
+                // lessons-to-give one Up next.
                 if raw == retiredOpenWorkNavItemRaw {
-                    return NavigationSelectionResolution(item: .planningAgenda, lessonsAndWorkScope: .attention)
+                    return NavigationSelectionResolution(item: .work)
                 }
                 if raw == retiredNeedsLessonNavItemRaw {
-                    return NavigationSelectionResolution(item: .planningAgenda, lessonsAndWorkScope: .toSchedule)
+                    return NavigationSelectionResolution(item: .upNext)
                 }
                 if let item = NavigationItem(rawValue: raw) {
                     return NavigationSelectionResolution(item: item.canonical, landing: item.landing)

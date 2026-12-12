@@ -33,6 +33,7 @@ extension TodayView {
         }
         return Section {
             nextCheckInCard
+            TodayEventRows(day: viewModel.date)
             if viewModel.agendaItems.isEmpty {
                 // The agenda never hides: on macOS it is a whole column, and
                 // "nothing planned" is the answer the guide came for.

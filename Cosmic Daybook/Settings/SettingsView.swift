@@ -7,6 +7,7 @@ struct SettingsView: View {
     private let showsPageHeader: Bool
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dependencies) private var dependencies
+    @Environment(\.appRouter) private var appRouter
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     /// A card the status rows opened (wide layout); cleared once another category is picked.
     @State var requestedFocus: SettingsCopy.Group?
@@ -99,6 +100,16 @@ struct SettingsView: View {
         .onChange(of: isCompact) { _, compact in
             // The pushed panes belong to the iPhone list; the wide layout has none.
             if !compact { compactPath.removeAll() }
+        }
+        // Calendar and Schedules left the sidebar for here (2026-12-12): a
+        // jump to either opens its category.
+        .onChange(of: appRouter.screenLanding, initial: true) { _, _ in
+            if let category = appRouter.consumeScreenLanding(where: { landing -> SettingsCategory? in
+                if case .settings(let target) = landing { return SettingsCategory(rawValue: target.rawValue) }
+                return nil
+            }) {
+                openCategory(category)
+            }
         }
         .onAppear {
             if !UserDefaults.standard.bool(forKey: UserDefaultsKeys.ephemeralSessionFlag) {
@@ -207,6 +218,10 @@ struct SettingsView: View {
         } else if selectedCategory == .syncBackup {
             syncBackupWidePage(focus: paneFocus)
                 .id(selectedCategoryRaw)
+        } else if selectedCategory.isFullPage {
+            settingsPaneContent(for: selectedCategory)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .id(selectedCategoryRaw)
         } else {
             // While searching, scrolls to the open category's first matching card.
             SettingsPaneScrollView(focus: paneFocus?.anchorID) {
@@ -260,6 +275,8 @@ struct SettingsView: View {
                 if route.category == .syncBackup {
                     // Its own grouped form, which scrolls itself.
                     SyncBackupPane(focus: route.focus, opensAdvancedForFocus: true)
+                } else if route.category.isFullPage {
+                    settingsPaneContent(for: route.category)
                 } else {
                     SettingsPaneScrollView(focus: route.focus?.anchorID) {
                         settingsPaneContent(for: route.category)

@@ -19,8 +19,7 @@ struct WindowGoMenuTests {
             let actions = QuickCaptureActions()
             actions.setHandlers(QuickCaptureActions.Handlers(
                 newPresentation: {}, newWork: {}, recordPractice: {}, newTodo: {}, newNote: {},
-                goTo: { calls.names.append("\(tag).\($0.rawValue)") },
-                openLessonsAndWork: { calls.names.append("\(tag).lessonsAndWork.\($0.scope)") }
+                goTo: { calls.names.append("\(tag).\($0.rawValue)") }
             ))
             return actions
         }
@@ -29,12 +28,12 @@ struct WindowGoMenuTests {
 
         windowB.go(to: .today)
         windowA.go(to: .students)
-        windowB.openLessonsAndWork(.init(scope: .attention, preferredKind: .work))
+        windowB.go(to: .wholeClass)
 
         #expect(calls.names == [
             "B.\(RootView.NavigationItem.today.rawValue)",
             "A.\(RootView.NavigationItem.students.rawValue)",
-            "B.lessonsAndWork.\(TriageBucket.attention)"
+            "B.\(RootView.NavigationItem.wholeClass.rawValue)"
         ])
     }
 
@@ -64,16 +63,18 @@ struct WindowGoMenuTests {
         #expect(requests.consumeLessonsAndWork() == nil)
     }
 
-    @Test("Going to a section routes as the router does: plain sections as they are, Lessons & Work on To Schedule")
+    @Test("Going to a section routes as the router does: canonical section, on the view an old row names")
     func routesMatchTheRouter() {
-        for item: RootView.NavigationItem in [.today, .attendance, .students, .lessons, .notes, .smallSequencePlanner] {
+        for item: RootView.NavigationItem in [.today, .attendance, .students, .lessons, .upNext, .work,
+                                              .settings, .smallSequencePlanner] {
             let route = WindowSectionRequests.route(to: item)
             #expect(route.section == item.canonical)
-            #expect(route.lessonsAndWork == nil)
+            #expect(route.landing == nil)
         }
 
-        let agenda = WindowSectionRequests.route(to: .planningAgenda)
-        #expect(agenda.section == .planningAgenda)
-        #expect(agenda.lessonsAndWork?.scope == .toSchedule)
+        #expect(WindowSectionRequests.route(to: .wholeClass) == (.students, .wholeClass(nil)))
+        #expect(WindowSectionRequests.route(to: .notes) == (.students, .wholeClass(.notes)))
+        #expect(WindowSectionRequests.route(to: .planningChecklist) == (.students, .wholeClass(.record)))
+        #expect(WindowSectionRequests.route(to: .planningAgenda) == (.work, nil))
     }
 }

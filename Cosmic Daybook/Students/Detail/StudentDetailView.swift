@@ -45,8 +45,6 @@ struct StudentDetailView: View {
     /// The lessons her open work comes from, for the work cards' names.
     @State private var workLessons: [UUID: CDLesson] = [:]
     @State var activeSheet: ActiveSheet?
-    /// The Give a lesson draft last shown, checked when its sheet closes.
-    @State private var lastLessonDraftID: UUID?
     /// A reload waiting to run, so a burst of changes (a save touching
     /// several kinds of record, a sync) runs the Up next line once.
     @State private var pendingReload: Task<Void, Never>?
@@ -73,7 +71,8 @@ struct StudentDetailView: View {
                 selectedWorkID: $selectedWorkID,
                 lessonsByID: workLessons,
                 onWorkChanged: { refreshWorkCache() },
-                onNotReady: notReadyAction
+                onNotReady: notReadyAction,
+                onMeetNow: startMeeting
             )
         case .learning:
             StudentLearningTab(
@@ -152,19 +151,7 @@ struct StudentDetailView: View {
     }
 
     private func giveLesson() {
-        guard let studentID = student.id,
-              let draftID = StudentLessonDraft.start(
-                for: studentID, in: viewContext, saveCoordinator: saveCoordinator
-              ) else { return }
-        lastLessonDraftID = draftID
-        activeSheet = .lessonDraft(draftID)
-    }
-
-    /// The Give a lesson draft closed before a lesson was picked is removed.
-    private func sheetClosed() {
-        guard let draftID = lastLessonDraftID else { return }
-        lastLessonDraftID = nil
-        StudentLessonDraft.discardIfEmpty(draftID, in: viewContext, saveCoordinator: saveCoordinator)
+        activeSheet = .giveLesson
     }
 
     /// Not ready on the Up next card: takes her off today's pick the way
@@ -234,7 +221,7 @@ struct StudentDetailView: View {
             }
         }
 #endif
-        .sheet(item: $activeSheet, onDismiss: sheetClosed) { sheet in
+        .sheet(item: $activeSheet) { sheet in
             sheetContent(for: sheet)
         }
         .task {

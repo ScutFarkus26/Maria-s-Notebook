@@ -40,6 +40,9 @@ struct ClassGridChecklistView: View {
     /// The grid's visible height, read once per resize, to land a jumped-to band just
     /// under the pinned header rather than behind it.
     @State var gridViewportHeight: CGFloat = 0
+    /// Each child's current Up next strands in the area (filing keys), for the
+    /// strand rows' rings.
+    @State var currentStrands: [UUID: Set<String>] = [:]
 
     @Environment(ClassGridScope.self) var scope
 
@@ -76,6 +79,7 @@ struct ClassGridChecklistView: View {
                 // Single load: fetches students, lessons, and builds matrix once
                 viewModel.loadData(context: viewContext)
                 viewModel.applyVisibilityFilter(context: viewContext)
+                foldAreaFirstTime()
                 takeScopeSearch()
                 scope.checklistDidShow(area: viewModel.selectedArea)
                 didFinishInitialLoad = true
@@ -86,6 +90,18 @@ struct ClassGridChecklistView: View {
             }
             .onChange(of: viewModel.lens) { _, lens in
                 if scope.checklistLens != lens { scope.checklistLens = lens }
+            }
+            // The lens picker sits in the Record tab's title row.
+            .onChange(of: scope.checklistLens) { _, lens in
+                if viewModel.lens != lens { viewModel.lens = lens }
+            }
+            .onChange(of: viewModel.readyTotal, initial: true) { _, total in
+                if scope.readyCount != total { scope.readyCount = total }
+            }
+            .task(id: viewModel.selectedArea) { loadCurrentStrands() }
+            .onReceive(NotificationCenter.default.publisher(for: NSManagedObjectContext.didSaveObjectIDsNotification)) {
+                note in
+                if Self.touchesStrandPicks(note) { loadCurrentStrands() }
             }
             .sheet(item: $workTarget) { target in
                 QuickNewWorkItemSheet(
@@ -126,6 +142,7 @@ struct ClassGridChecklistView: View {
                 guard didFinishInitialLoad else { return }
                 viewModel.refreshMatrix(context: viewContext)
                 scope.checklistDidShow(area: newValue)
+                foldAreaFirstTime()
             }
             // The Class Grid's area menu.
             .onChange(of: scope.area) { _, area in
@@ -319,4 +336,32 @@ extension ClassGridChecklistView {
         .padding(.vertical, 8)
         .background(Color.accentColor.opacity(UIConstants.OpacityConstants.hint))
     }
+
+    // MARK: - Strand rows (Whole class › Record)
+
+    /// Strands start folded to their summary rows (2026-12-12): the first
+    /// time an area shows, every band folds; after that the guide's folds stay.
+    func foldAreaFirstTime() {
+        let key = ChecklistCollapsedSequences.key(for: viewModel.selectedArea)
+        guard !key.isEmpty else { return }
+        var seen = Set(UserDefaults.standard.stringArray(forKey: UserDefaultsKeys.checklistFoldedAreas) ?? [])
+        guard seen.insert(key).inserted else { return }
+        UserDefaults.standard.set(seen.sorted(), forKey: UserDefaultsKeys.checklistFoldedAreas)
+        viewModel.setAllSequencesCollapsed(true)
+    }
+
+    func loadCurrentStrands() {
+        let current = ClassGridStrandPicks.current(area: viewModel.selectedArea, in: viewContext)
+        currentStrands = current.strands.mapValues { Set($0.map(ChecklistCollapsedSequences.key(for:))) }
+    }
+
+    /// A strand pick was saved (Today's strand picker, Claude's `set_strand`).
+    nonisolated static func touchesStrandPicks(_ notification: Notification) -> Bool {
+        for key in [NSInsertedObjectIDsKey, NSUpdatedObjectIDsKey, NSDeletedObjectIDsKey] {
+            guard let ids = notification.userInfo?[key] as? Set<NSManagedObjectID> else { continue }
+            if ids.contains(where: { $0.entity.name == "StrandPick" }) { return true }
+        }
+        return false
+    }
+
 }

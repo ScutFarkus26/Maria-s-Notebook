@@ -21,10 +21,11 @@ struct NavigationGroupTests {
 
     // MARK: - Every destination has exactly one home
 
-    @Test("Every destination sits in exactly one group")
+    @Test("Every destination but Attendance sits in exactly one group")
     func everyDestinationInExactlyOneGroup() {
         let listed = NavigationGroup.all.flatMap(\.items)
-        #expect(Set(listed) == destinations)
+        // Attendance is an iPhone tab and a Today button, in no sidebar.
+        #expect(Set(listed) == destinations.subtracting([.attendance]))
         #expect(listed.count == Set(listed).count, "a destination is listed in two groups")
     }
 
@@ -43,77 +44,68 @@ struct NavigationGroupTests {
 
     // MARK: - The iOS TabView lists everything once
 
-    @Test("The iPhone tab bar plus its sections list every destination once")
+    @Test("The iPhone tab bar plus its More list show every row once, and Attendance")
     func tabViewListsEveryDestinationOnce() {
         let tabs = NavigationGroup.primaryTabs + NavigationGroup.secondaryGroups.flatMap(\.secondaryItems)
         #expect(Set(tabs) == destinations)
-        #expect(tabs.count == destinations.count, "a Tab value appears twice")
-        for item in NavigationGroup.primaryTabs {
-            #expect(NavigationGroup.containing(item) != nil, "\(item) is in the bar but in no group")
-        }
+        #expect(tabs.count == Set(tabs).count, "a Tab value appears twice")
     }
 
     // MARK: - Group shape
 
-    @Test("Six groups in order, 13 rows, and only Classroom starts collapsed")
-    func groupOrderAndDefaults() {
-        #expect(NavigationGroup.all.map(\.id) == [.today, .children, .planning, .classroom, .library, .system])
-        #expect(NavigationGroup.all.map(\.title) == ["Today", "Children", "Plan", "Classroom", "Library", "System"])
-        #expect(NavigationGroup.all.filter { !$0.isExpandedByDefault }.map(\.id) == [.classroom])
-        #expect(NavigationGroup.all.flatMap(\.items).count == 13)
+    @Test("Slim sidebar: three groups, six rows, in the order Danny approved")
+    func groupOrderAndRows() {
+        #expect(NavigationGroup.all.map(\.id) == [.today, .children, .system])
+        #expect(NavigationGroup.all.map(\.items) == [[.today, .upNext, .work], [.students, .lessons], [.settings]])
         #expect(NavigationGroup.primaryTabs == [.today, .students, .attendance, .upNext])
-        // The Plan group keeps the old Planning group's expansion key.
-        #expect(RootView.NavigationGroupID.planning.rawValue == "planning")
     }
 
-    @Test("The cut Groups row still opens Up next")
-    func cutGroupsRowOpensUpNext() {
-        #expect(NavigationItem.smallSequencePlanner.canonical == .upNext)
-        #expect(NavigationGroup.containing(.smallSequencePlanner)?.id == .planning)
-    }
-
-    @Test("Each group lists the rows the Simplify plan settled on, in order")
-    func groupRows() {
-        let rows = Dictionary(uniqueKeysWithValues: NavigationGroup.all.map { ($0.id, $0.items) })
-        #expect(rows[.today] == [.today, .attendance])
-        #expect(rows[.children] == [.students, .meetings, .notes])
-        #expect(rows[.planning] == [.upNext, .work, .planningAgenda,
-                                    .planningChecklist, .planningCalendar])
-        #expect(rows[.classroom] == [.schedules])
-        #expect(rows[.library] == [.lessons])
-        #expect(rows[.system] == [.settings])
+    @Test(
+        "Each row that left the sidebar opens inside its new home, on its view",
+        arguments: [
+            (NavigationItem.attendance, NavigationItem.attendance, ScreenLanding?.none),
+            (.meetings, .students, nil),
+            (.notes, .students, .wholeClass(.notes)),
+            (.logs, .students, .wholeClass(.notes)),
+            (.planningChecklist, .students, .wholeClass(.record)),
+            (.curriculumMap, .students, .wholeClass(.record)),
+            (.progressDashboard, .students, .wholeClass(.record)),
+            (.lessonRecall, .students, .wholeClass(.record)),
+            (.wholeClass, .students, .wholeClass(nil)),
+            (.planningCalendar, .settings, .settings(.schoolCalendar)),
+            (.perpetualCalendar, .settings, .settings(.schoolCalendar)),
+            (.schedules, .settings, .settings(.schedules)),
+            (.planningAgenda, .work, nil),
+            (.smallSequencePlanner, .upNext, nil)
+        ]
+    )
+    func movedRows(item: NavigationItem, home: NavigationItem, landing: ScreenLanding?) {
+        #expect(item.canonical == home)
+        #expect(item.landing == landing)
     }
 
     @Test("Work has its own row, behind More on iPhone, and the router opens it")
     func workRow() {
         #expect(NavigationItem.work.displayName == "Work")
-        #expect(NavigationItem.work.canonical == .work)
         #expect(NavigationGroup.primaryTabs.contains(.work) == false)
         #expect(NavigationGroup.containing(.work)?.secondaryItems.contains(.work) == true)
         #expect(Restorer.resolve(navItemRaw: "work") == .init(item: .work))
         let router = AppRouter()
         router.navigateTo(.work)
         #expect(router.selectedNavItem == .work)
-        // Lessons & Work stays for the trial.
-        #expect(NavigationGroup.containing(.planningAgenda)?.id == .planning)
     }
 
-    @Test("The merged screens carry their new names")
-    func mergedScreenNames() {
-        #expect(NavigationItem.planningChecklist.displayName == "Class Grid")
-    }
-
-    @Test("Settings sits at the bottom of the sidebar, in System")
+    @Test("Settings is the last sidebar row, alone in its group")
     func settingsIsTheLastSidebarRow() {
         #expect(NavigationGroup.containing(.settings)?.id == .system)
-        #expect(NavigationGroup.all.last?.items.last == .settings)
+        #expect(NavigationGroup.all.last?.items == [.settings])
     }
 
     // MARK: - Raw values are frozen
 
     @Test("Every raw value is byte-identical to what saved scenes hold")
     func rawValuesArePinned() {
-        #expect(NavigationItem.allCases.count == 36)
+        #expect(NavigationItem.allCases.count == 37)
         #expect(NavigationItem.today.rawValue == "today")
         #expect(NavigationItem.upNext.rawValue == "upNext")
         #expect(NavigationItem.work.rawValue == "work")
@@ -150,6 +142,7 @@ struct NavigationGroupTests {
         #expect(NavigationItem.thisWeeksParsha.rawValue == "thisWeeksParsha")
         #expect(NavigationItem.parshaCalendar.rawValue == "parshaCalendar")
         #expect(NavigationItem.orders.rawValue == "orders")
+        #expect(NavigationItem.wholeClass.rawValue == "wholeClass")
         #expect(Restorer.retiredOpenWorkNavItemRaw == "planningWork")
         #expect(Restorer.retiredNeedsLessonNavItemRaw == "needsLesson")
     }
@@ -157,34 +150,24 @@ struct NavigationGroupTests {
     // MARK: - Selection restore
 
     @Test(
-        "A saved navigation item lands on the destination it meant",
+        "A saved navigation item lands on the destination it meant, on its view",
         arguments: [
-            ("planningWork", NavigationItem.planningAgenda, Optional(TriageBucket.attention)),
-            ("needsLesson", .planningAgenda, .toSchedule),
-            ("perpetualCalendar", .planningCalendar, nil),
-            ("more", .today, nil),
-            ("note", .today, nil),
-            ("notes", .notes, nil),
-            ("orders", .today, nil),
-            ("supplies", .today, nil),
-            ("garbage", .today, nil)
-        ]
-    )
-    func savedNavItemResolves(raw: String, item: NavigationItem, scope: TriageBucket?) {
-        let resolution = Restorer.resolve(navItemRaw: raw)
-        #expect(resolution == .init(item: item, lessonsAndWorkScope: scope))
-    }
-
-    @Test(
-        "A retired row restores to the screen that replaced it, on its view",
-        arguments: [
-            ("logs", NavigationItem.notes, ScreenLanding?.none),
-            ("curriculumMap", .planningChecklist, .classGrid(.byStrand)),
-            ("progressDashboard", .planningChecklist, .classGrid(.byStrand)),
-            ("lessonRecall", .planningChecklist, nil),
-            ("planningChecklist", .planningChecklist, nil),
+            ("planningWork", NavigationItem.work, ScreenLanding?.none),
+            ("needsLesson", .upNext, nil),
+            ("planningAgenda", .work, nil),
+            ("perpetualCalendar", .settings, .settings(.schoolCalendar)),
+            ("planningCalendar", .settings, .settings(.schoolCalendar)),
+            ("schedules", .settings, .settings(.schedules)),
+            ("meetings", .students, nil),
+            ("notes", .students, .wholeClass(.notes)),
+            ("logs", .students, .wholeClass(.notes)),
+            ("planningChecklist", .students, .wholeClass(.record)),
+            ("curriculumMap", .students, .wholeClass(.record)),
+            ("progressDashboard", .students, .wholeClass(.record)),
+            ("lessonRecall", .students, .wholeClass(.record)),
             ("parshaCalendar", .today, .thisWeek(opensYearMap: true)),
             ("thisWeeksParsha", .today, .thisWeek(opensYearMap: false)),
+            ("attendance", .attendance, nil),
             ("stories", .lessons, nil),
             ("procedures", .lessons, nil),
             ("resourceLibrary", .lessons, nil),
@@ -194,10 +177,15 @@ struct NavigationGroupTests {
             ("planningProjects", .today, nil),
             ("community", .today, nil),
             ("askAI", .today, nil),
-            ("parentReports", .students, nil)
+            ("parentReports", .students, nil),
+            ("more", .today, nil),
+            ("note", .today, nil),
+            ("orders", .today, nil),
+            ("supplies", .today, nil),
+            ("garbage", .today, nil)
         ]
     )
-    func retiredRowResolves(raw: String, item: NavigationItem, landing: ScreenLanding?) {
+    func savedNavItemResolves(raw: String, item: NavigationItem, landing: ScreenLanding?) {
         let resolution = Restorer.resolve(navItemRaw: raw)
         #expect(resolution == .init(item: item, landing: landing))
     }
@@ -215,20 +203,20 @@ struct NavigationGroupTests {
         let router = AppRouter()
         router.navigateTo(.curriculumMap)
         #expect(router.selectedNavItem == .curriculumMap)
-        #expect(router.takePendingNavItem() == .planningChecklist)
-        #expect(router.screenLanding == .classGrid(.byStrand))
-        // A screen asking for another landing doesn't take the Class Grid's.
+        #expect(router.takePendingNavItem() == .students)
+        #expect(router.screenLanding == .wholeClass(.record))
+        // A screen asking for another landing doesn't take Whole class's.
         #expect(router.consumeScreenLanding { landing -> Bool? in
             if case .thisWeek = landing { return true }
             return nil
         } == nil)
-        #expect(router.consumeScreenLanding { landing -> ClassGridViewKind? in
-            if case .classGrid(let view) = landing { return view }
+        #expect(router.consumeScreenLanding { landing -> WholeClassTab?? in
+            if case .wholeClass(let tab) = landing { return .some(tab) }
             return nil
-        } == .byStrand)
+        } == .some(.record))
         #expect(router.screenLanding == nil)
 
-        router.navigateTo(.notes)
+        router.navigateTo(.students)
         #expect(router.screenLanding == nil)
     }
 
@@ -250,25 +238,17 @@ struct NavigationGroupTests {
         #expect(NavigationGroup.all.flatMap(\.items).contains(.orders) == false)
     }
 
-    // MARK: - Router
-
-    @Test("The router can open the new Notes destination")
-    func routerNavigatesToNotes() {
-        let router = AppRouter()
-        router.navigateTo(.notes)
-        #expect(router.selectedNavItem == .notes)
-    }
-
     #if os(iOS)
     @Test("A full-size iPad's tab view always selects a tab it shows")
     func iPadSidebarSelectionIsAlwaysATab() {
-        let visible = Set(NavigationGroup.primaryTabs)
-            .union(NavigationGroup.secondaryGroups.flatMap(\.secondaryItems))
+        let visible = Set(NavigationGroup.all.flatMap(\.items))
         for item in NavigationItem.allCases {
             #expect(visible.contains(RootAdaptiveTabs.visibleSidebarTab(for: item)), "\(item)")
         }
         #expect(RootAdaptiveTabs.visibleSidebarTab(for: .more) == .today)
         #expect(RootAdaptiveTabs.visibleSidebarTab(for: .today) == .today)
+        // Attendance is a Today button on iPad, not a sidebar row.
+        #expect(RootAdaptiveTabs.visibleSidebarTab(for: .attendance) == .today)
     }
     #endif
 }

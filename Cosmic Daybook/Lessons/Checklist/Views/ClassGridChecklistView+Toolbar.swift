@@ -35,9 +35,6 @@ extension ClassGridChecklistView {
         ToolbarItem(placement: .navigation) {
             jumpToSequenceMenu
         }
-        ToolbarItem(placement: .primaryAction) {
-            ChecklistLensPicker(lens: $viewModel.lens, readyCount: viewModel.readyTotal)
-        }
     }
 
     private var jumpToSequenceMenu: some View {
