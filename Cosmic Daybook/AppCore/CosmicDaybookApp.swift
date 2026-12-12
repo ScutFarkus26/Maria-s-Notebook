@@ -149,8 +149,12 @@ struct CosmicDaybookApp: App {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .frame(minWidth: 760, minHeight: 600)
+            .frame(minWidth: 760, maxWidth: .infinity, minHeight: 600, maxHeight: .infinity)
+            .background(SettingsWindowResizing(minSize: NSSize(width: 760, height: 600)))
         }
+        // Resizable down to the content's minimum, so the School calendar can
+        // be given the whole screen.
+        .windowResizability(.contentMinSize)
 
         // countsAsEditor: windows that hold typing (work, a presentation, a
         // topic, an observation, a report, a meeting), so a classroom switch

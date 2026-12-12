@@ -9,6 +9,10 @@ struct CalendarGridView<DayContent: View, HeaderTrailing: View>: View {
     let columnWidth: CGFloat
     let yearRange: ClosedRange<Int>
     let nonSchoolCells: Set<CellID>
+    /// One whole year at a time, all twelve months and every day sized to the
+    /// space there is, with no scrolling sideways (the Mac's Settings window).
+    /// Off, the grid is the endless strip of fixed-width month columns.
+    let fitsYear: Bool
     @ViewBuilder let headerTrailing: () -> HeaderTrailing
     @ViewBuilder let dayContent: (CellID, Bool, Bool) -> DayContent
 
@@ -30,6 +34,7 @@ struct CalendarGridView<DayContent: View, HeaderTrailing: View>: View {
         columnWidth: CGFloat = 164,
         yearRange: ClosedRange<Int>,
         nonSchoolCells: Set<CellID>,
+        fitsYear: Bool = false,
         @ViewBuilder headerTrailing: @escaping () -> HeaderTrailing,
         @ViewBuilder dayContent: @escaping (CellID, Bool, Bool) -> DayContent
     ) {
@@ -37,6 +42,7 @@ struct CalendarGridView<DayContent: View, HeaderTrailing: View>: View {
         self.columnWidth = columnWidth
         self.yearRange = yearRange
         self.nonSchoolCells = nonSchoolCells
+        self.fitsYear = fitsYear
         self.headerTrailing = headerTrailing
         self.dayContent = dayContent
         displayYear = AppCalendar.shared.component(.year, from: Date())
@@ -52,18 +58,95 @@ struct CalendarGridView<DayContent: View, HeaderTrailing: View>: View {
         VStack(spacing: 0) {
             header
 
-            ScrollViewReader { proxy in
-                ScrollView([.horizontal, .vertical]) {
-                    calendarGrid
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
+            if showsWholeYear {
+                yearFitGrid
+            } else {
+                scrollingGrid
+            }
+        }
+    }
+
+    /// Whole-year mode, except on a phone, whose two columns couldn't hold twelve.
+    private var showsWholeYear: Bool { fitsYear && !isCompact }
+
+    private var scrollingGrid: some View {
+        ScrollViewReader { proxy in
+            ScrollView([.horizontal, .vertical]) {
+                calendarGrid
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+            }
+            .onAppear {
+                scrollProxy = proxy
+                scrollToCurrentMonth(proxy)
+            }
+        }
+    }
+
+    // MARK: - Whole year
+
+    /// Twelve columns sharing the width and 31 rows sharing the height, so the
+    /// year fits the window. A window too short for rows of `minRowHeight`
+    /// scrolls up and down; it never scrolls sideways.
+    private var yearFitGrid: some View {
+        GeometryReader { geo in
+            let headerHeight: CGFloat = 22
+            let available = geo.size.height - headerHeight - Self.fitVerticalPadding
+            let rowHeight = max(Self.minRowHeight, floor(available / 31))
+            ScrollView(.vertical) {
+                HStack(alignment: .top, spacing: 0) {
+                    ForEach(1...12, id: \.self) { month in
+                        fitMonthColumn(
+                            MonthID(year: displayYear, month: month),
+                            headerHeight: headerHeight, rowHeight: rowHeight
+                        )
+                        .frame(maxWidth: .infinity)
+                        if month < 12 {
+                            Divider().opacity(0.5)
+                        }
+                    }
                 }
-                .onAppear {
-                    scrollProxy = proxy
-                    scrollToCurrentMonth(proxy)
+                .padding(.horizontal, 8)
+                .padding(.bottom, Self.fitVerticalPadding)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    private static let minRowHeight: CGFloat = 16
+    private static let fitVerticalPadding: CGFloat = 8
+
+    private func fitMonthColumn(_ monthID: MonthID, headerHeight: CGFloat, rowHeight: CGFloat) -> some View {
+        let days = daysInMonth(monthID)
+        let abbrev = Calendar.current.shortMonthSymbols[monthID.month - 1].uppercased()
+        let isThisMonth = isCurrentMonth(monthID)
+
+        return VStack(spacing: 0) {
+            Text(abbrev)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(isThisMonth ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(HierarchicalShapeStyle.tertiary))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 6)
+                .frame(height: headerHeight)
+
+            ForEach(1...31, id: \.self) { day in
+                if day <= days {
+                    let cellID = CellID(year: monthID.year, month: monthID.month, day: day)
+                    dayContent(cellID, isTodayCell(cellID), nonSchoolCells.contains(cellID))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(height: rowHeight)
+                } else {
+                    Color.clear.frame(height: rowHeight)
                 }
             }
         }
+    }
+
+    private func isCurrentMonth(_ monthID: MonthID) -> Bool {
+        let cal = AppCalendar.shared
+        let now = Date()
+        return cal.component(.year, from: now) == monthID.year
+            && cal.component(.month, from: now) == monthID.month
     }
 
     // MARK: - Header
@@ -209,6 +292,10 @@ struct CalendarGridView<DayContent: View, HeaderTrailing: View>: View {
     }
 
     private func scrollToToday() {
+        if showsWholeYear {
+            displayYear = AppCalendar.shared.component(.year, from: Date())
+            return
+        }
         guard let proxy = scrollProxy else { return }
         beginProgrammaticScroll()
         displayYear = AppCalendar.shared.component(.year, from: Date())
@@ -219,7 +306,12 @@ struct CalendarGridView<DayContent: View, HeaderTrailing: View>: View {
 
     /// The year arrows: show January of `year`.
     private func showYear(_ year: Int) {
-        guard yearRange.contains(year), let proxy = scrollProxy else { return }
+        guard yearRange.contains(year) else { return }
+        if showsWholeYear {
+            displayYear = year
+            return
+        }
+        guard let proxy = scrollProxy else { return }
         beginProgrammaticScroll()
         displayYear = year
         withAnimation(.easeInOut(duration: 0.3)) {

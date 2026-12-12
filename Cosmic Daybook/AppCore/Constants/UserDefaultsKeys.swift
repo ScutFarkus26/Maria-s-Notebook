@@ -156,6 +156,8 @@ nonisolated enum UserDefaultsKeys {
     // MARK: - Settings
     /// Last-opened settings category (a `SettingsCategory` raw value).
     static let settingsSelectedCategory = "settings_selectedCategory"
+    /// The Mac Settings window's sidebar width, after the guide drags its edge.
+    static let settingsSidebarWidth = "settings_sidebarWidth"
     /// Version whose "What's New" banner the guide has already dismissed.
     /// Id of the newest What's New release (`WhatsNewBanner.releaseID`) the guide has hidden.
     static let whatsNewDismissedRelease = "WhatsNew.dismissedRelease"

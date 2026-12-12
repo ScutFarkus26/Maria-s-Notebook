@@ -19,6 +19,13 @@ struct SettingsView: View {
     /// Mac's Settings window, the iPad sidebar).
     @Environment(\.navigationPush) var enclosingPush
     @AppStorage(UserDefaultsKeys.settingsSelectedCategory) var selectedCategoryRaw: String = ""
+    #if os(macOS)
+    /// The sidebar width the guide last dragged it to.
+    @AppStorage(UserDefaultsKeys.settingsSidebarWidth) private var storedSidebarWidth: Double = 240
+    /// The width while the sidebar's edge is being dragged; saved when let go.
+    @State private var draggedSidebarWidth: CGFloat?
+    private static let sidebarWidthRange: ClosedRange<CGFloat> = 200...420
+    #endif
 
     init(showsPageHeader: Bool = true) {
         self.showsPageHeader = showsPageHeader
@@ -74,7 +81,8 @@ struct SettingsView: View {
 
     private var sidebarWidth: CGFloat {
         #if os(macOS)
-        return 240
+        let range = Self.sidebarWidthRange
+        return draggedSidebarWidth ?? min(max(CGFloat(storedSidebarWidth), range.lowerBound), range.upperBound)
         #else
         return horizontalSizeClass == .regular ? 260 : 200
         #endif
@@ -145,7 +153,19 @@ struct SettingsView: View {
         HStack(spacing: 0) {
             settingsSidebar
                 .frame(width: sidebarWidth)
+            #if os(macOS)
+            SettingsSidebarResizeHandle(
+                width: sidebarWidth,
+                range: Self.sidebarWidthRange,
+                onChange: { draggedSidebarWidth = $0 },
+                onEnd: { width in
+                    storedSidebarWidth = Double(width)
+                    draggedSidebarWidth = nil
+                }
+            )
+            #else
             Divider()
+            #endif
             settingsDetailPane
         }
         #if os(macOS)
