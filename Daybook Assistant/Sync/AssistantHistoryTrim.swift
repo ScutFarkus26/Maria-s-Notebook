@@ -55,9 +55,8 @@ enum AssistantHistoryTrim {
     /// Records every store's successful exports from now on.
     static func recordExports() -> Task<Void, Never> {
         Task {
-            let exports = NotificationCenter.default
-                .notifications(named: NSPersistentCloudKitContainer.eventChangedNotification)
-                .compactMap { finishedExport(in: $0) }
+            let exports = CloudKitEventStream.shared.events()
+                .compactMap { finishedExport(in: $0.event) }
             for await export in exports {
                 recordExport(storeIdentifier: export.storeIdentifier, startedAt: export.start)
             }
@@ -111,13 +110,8 @@ enum AssistantHistoryTrim {
         let start: Date
     }
 
-    /// Read off the notification before it reaches the main actor:
-    /// `Notification` isn't Sendable.
-    private nonisolated static func finishedExport(in note: Notification) -> FinishedExport? {
-        guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-                as? NSPersistentCloudKitContainer.Event,
-              event.type == .export, event.succeeded, event.endDate != nil
-        else { return nil }
+    private nonisolated static func finishedExport(in event: NSPersistentCloudKitContainer.Event) -> FinishedExport? {
+        guard event.type == .export, event.succeeded, event.endDate != nil else { return nil }
         return FinishedExport(storeIdentifier: event.storeIdentifier, start: event.startDate)
     }
 }

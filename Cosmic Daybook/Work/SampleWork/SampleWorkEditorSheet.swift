@@ -179,21 +179,25 @@ struct SampleWorkEditorSheet: View {
                         moveStepUp(index: index)
                     } label: {
                         Image(systemName: "chevron.up")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.caption2.weight(.semibold))
                             .foregroundStyle(index > 0 ? .secondary : .quaternary)
                     }
                     .buttonStyle(.plain)
                     .disabled(index == 0)
+                    .accessibilityLabel("Move step up")
+                    .help("Move step up")
 
                     Button {
                         moveStepDown(index: index)
                     } label: {
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.caption2.weight(.semibold))
                             .foregroundStyle(index < draftSteps.count - 1 ? .secondary : .quaternary)
                     }
                     .buttonStyle(.plain)
                     .disabled(index >= draftSteps.count - 1)
+                    .accessibilityLabel("Move step down")
+                    .help("Move step down")
                 }
                 .padding(.top, 6)
             }
@@ -206,10 +210,12 @@ struct SampleWorkEditorSheet: View {
             } label: {
                 Image(systemName: "minus.circle.fill")
                     .foregroundStyle(.red)
-                    .font(.system(size: 16))
+                    .font(.callout)
             }
             .buttonStyle(.plain)
             .padding(.top, 6)
+            .accessibilityLabel("Delete step")
+            .help("Delete step")
         }
     }
 

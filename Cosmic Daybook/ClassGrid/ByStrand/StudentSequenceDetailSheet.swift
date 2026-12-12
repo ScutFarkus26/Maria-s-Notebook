@@ -82,7 +82,7 @@ struct StudentSequenceDetailSheet: View {
                 .fill(areaColor)
                 .frame(width: 10, height: 10)
             Text(target.area.uppercased())
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .font(.system(.caption2, design: .rounded, weight: .semibold))
                 .tracking(0.8)
                 .foregroundStyle(areaColor)
             Text("·")

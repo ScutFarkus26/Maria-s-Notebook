@@ -1,7 +1,6 @@
 import SwiftUI
 import CoreData
 import Foundation
-import TipKit
 
 // MARK: - Helper Methods & General Sections
 
@@ -150,7 +149,6 @@ extension WorkDetailView {
                         .buttonStyle(.plain)
                     }
                 }
-                .popoverTip(WorkLifecycleTip(), arrowEdge: .top)
 
                 if masteryMarkOffered {
                     Toggle("Also mark \(lessonTitle()) mastered", isOn: $viewModel.alsoMarksLessonMastered)
@@ -209,7 +207,7 @@ extension WorkDetailView {
             trailing: {
                 Button { activeSheet = .addNote } label: {
                     Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 20))
+                        .font(.title3)
                         .foregroundStyle(.purple)
                 }
                 .accessibilityLabel("Add note")

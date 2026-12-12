@@ -76,42 +76,34 @@ extension ClassroomNames {
         /// A warm-up is in `importWork` and hasn't begun: a later import needs
         /// no second one, which would only wait behind it for the gate.
         private var warmUpQueued = false
-        /// Set once by `start()`, on the main actor; removed in `deinit`.
-        private nonisolated(unsafe) var observer: (any NSObjectProtocol)?
+        /// Set once by `start()`; ended in `deinit`.
+        private var cloudKitEvents: CloudKitEventStream.Subscription?
 
         init(waitsForTheClass: Bool = true) {
             self.waitsForTheClass = waitsForTheClass
         }
 
         deinit {
-            if let observer { NotificationCenter.default.removeObserver(observer) }
+            cloudKitEvents?.cancel()
         }
 
         /// Starts noting CloudKit's successful imports, once. Never when it
         /// doesn't wait.
         func start() {
-            guard waitsForTheClass, observer == nil else { return }
-            observer = NotificationCenter.default.addObserver(
-                forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: .main
-            ) { [weak self] note in
-                guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-                        as? NSPersistentCloudKitContainer.Event,
-                      event.type == .import, event.succeeded, event.endDate != nil else { return }
+            guard waitsForTheClass, cloudKitEvents == nil else { return }
+            cloudKitEvents = CloudKitEventStream.shared.subscribe { [weak self] posted in
+                let event = posted.event
+                guard event.type == .import, event.succeeded, event.endDate != nil else { return }
                 let store = event.storeIdentifier
                 let started = event.startDate
                 #if ASSISTANT_APP
                 // Her class's name rows are all in the shared store: an import
                 // into her private store brings none to warm.
-                let container = note.object as? NSPersistentCloudKitContainer
-                let configuration = container?.persistentStoreCoordinator.persistentStores
-                    .first { $0.identifier == store }?.configurationName
-                let mayBringNames = configuration == CoreDataStack.sharedConfiguration
+                let mayBringNames = posted.storeConfiguration == CoreDataStack.sharedConfiguration
                 #else
                 let mayBringNames = true
                 #endif
-                MainActor.assumeIsolated {
-                    self?.noteImport(intoStoreWithIdentifier: store, startedAt: started, mayBringNames: mayBringNames)
-                }
+                self?.noteImport(intoStoreWithIdentifier: store, startedAt: started, mayBringNames: mayBringNames)
             }
         }
 

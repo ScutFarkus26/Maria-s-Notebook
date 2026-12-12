@@ -117,11 +117,7 @@ struct PDFLibraryListView<Item: NSManagedObject, Header: View, Card: View, Detai
         }
         .alert(
             "Couldn't Add the PDF",
-            isPresented: Binding(
-                get: { importErrorMessage != nil },
-                set: { if !$0 { importErrorMessage = nil } }
-            ),
-            presenting: importErrorMessage
+            item: $importErrorMessage
         ) { _ in
             Button("OK", role: .cancel) {}
         } message: { message in

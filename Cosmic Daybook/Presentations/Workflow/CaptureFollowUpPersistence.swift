@@ -4,16 +4,16 @@
 //
 //  The per-student outcomes a guide confirms after a presentation — offer
 //  practice, set follow-up work, re-present, ready for the next lesson, or
-//  keep observing — written the one way the app writes them. The command
-//  bar's capture review and the MCP `record_presentation` tool both come
+//  keep observing — written the one way the app writes them. The
+//  presentation sheet and the MCP `record_presentation` tool both come
 //  through here, so a decision filed from Claude Desktop lands in the same
-//  rows the in-app review would have written.
+//  rows the sheet would have written.
 //
 //  That includes her follow-up row on the presentation (domain logic review
 //  2026-11-20, R6): Ready resolves it, Re-present resolves it as support,
 //  Practice and Follow-up work leave it open as work to check, and Keep
 //  watching leaves it open to watch. Only the sheet wrote it, so a child
-//  Claude or the command bar filed as Ready stayed in Keep Watching. No
+//  Claude filed as Ready stayed in Keep Watching. No
 //  decision (`.none`) leaves the row as it is.
 //
 

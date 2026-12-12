@@ -53,7 +53,8 @@ struct BackupSummaryView: View {
             }
             HStack(spacing: SettingsStyle.groupSpacing) {
                 TextField("Filter...", text: $searchText)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
                     .frame(maxWidth: 180)
                 Picker("Sort", selection: $sortMode) {
                     Text("Name").tag(0)

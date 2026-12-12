@@ -36,43 +36,19 @@ extension StudentMeetingsTab {
                                     Text("\u{2022}")
                                         .foregroundStyle(.secondary)
 
-                                    // Summary with AI indicator
-                                    HStack(spacing: 4) {
-                                        if let summary = meetingSummaries[itemID] {
-                                            // Show sparkle only if AI actually generated it
-                                            if aiGeneratedSummaries.contains(itemID) {
-                                                Image(systemName: "sparkles")
-                                                    .foregroundStyle(.purple)
-                                                    .font(.caption2)
-                                            }
-                                            Text(summary)
-                                                .font(.subheadline)
-                                                .foregroundStyle(.primary)
-                                        } else if generatingSummaries.contains(itemID) {
-                                            ProgressView()
-                                                .controlSize(.mini)
-                                            Text("Summarizing...")
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
-                                        } else {
-                                            Text(summaryText(for: item))
-                                                .font(.subheadline)
-                                                .foregroundStyle(.primary)
-                                        }
-                                    }
+                                    Text(summaryText(for: item))
+                                        .font(.subheadline)
+                                        .foregroundStyle(.primary)
 
                                     Spacer()
                                     Menu {
-                                        if meetingSummaries[itemID] == nil && !generatingSummaries.contains(itemID) {
-                                            Button("Generate Draft Summary", systemImage: "sparkles") {
-                                                Task { await generateSummary(for: item) }
-                                            }
-                                        }
                                         Button("Edit", systemImage: "square.and.pencil") { beginEdit(item) }
                                         Button("Delete", systemImage: "trash", role: .destructive) { delete(item) }
                                     } label: {
                                         Image(systemName: "ellipsis.circle").foregroundStyle(.secondary)
                                     }
+                                        .accessibilityLabel("Meeting options")
+                                        .help("Meeting options")
                                 }
                                 .contentShape(Rectangle())
                                 .onTapGesture {

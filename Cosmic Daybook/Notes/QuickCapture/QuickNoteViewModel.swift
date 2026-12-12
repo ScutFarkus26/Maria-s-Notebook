@@ -3,11 +3,6 @@ import SwiftUI
 import CoreData
 import PhotosUI
 
-// Conditional Import for Apple Intelligence features
-#if ENABLE_FOUNDATION_MODELS && canImport(FoundationModels)
-import FoundationModels
-#endif
-
 #if os(macOS)
 import AppKit
 #else
@@ -44,10 +39,10 @@ final class QuickNoteViewModel {
     /// Shown under the note when a picked photo didn't arrive in time.
     var photoLoadMessage: String?
 
-    // AI & Analysis State
+    // Analysis State
     var detectedCandidateIDs: Set<UUID> = []
+    /// Format Names is rewriting the text.
     var isProcessingAI: Bool = false
-    var aiError: String?
     /// Children she took off this note. The name finder never puts them back:
     /// it used to re-add a removed chip on the next keystroke. Changed only
     /// through `setSelectedStudents` (QuickNoteViewModel+Saving.swift).
@@ -223,63 +218,4 @@ final class QuickNoteViewModel {
         guard let lastChar = text.last else { return true }
         return lastChar.isWhitespace || lastChar.isPunctuation
     }
-    
-    // MARK: - Apple Intelligence
-    
-    #if ENABLE_FOUNDATION_MODELS
-    func runAI(instruction: String) {
-        guard !bodyText.isEmpty else { return }
-        isProcessingAI = true
-
-        Task { [weak self] in
-            await self?.processAIRequest(instruction: instruction)
-        }
-    }
-    
-    private func processAIRequest(instruction: String) async {
-        #if canImport(FoundationModels)
-        if #available(macOS 26.0, iOS 26.0, *) {
-            guard SystemLanguageModel.default.isAvailable else {
-                self.aiError = AppleIntelligenceMessages.unavailableMessage(
-                    for: SystemLanguageModel.default.availability
-                ) ?? AppleIntelligenceMessages.notAvailable
-                self.isProcessingAI = false
-                return
-            }
-            do {
-                let session = LanguageModelSession()
-                let prompt = AIPrompts.processQuickNote(instruction: instruction, text: bodyText)
-                let response = try await session.respond(to: prompt)
-                
-                adaptiveWithAnimation {
-                    self.bodyText = response.content
-                    self.isProcessingAI = false
-                }
-                self.textSelection = QuickNoteAutoTidy.selection(
-                    at: response.content.utf16.count, in: response.content
-                )
-            } catch let error as LanguageModelError {
-                self.aiError = Self.userMessage(for: error)
-                self.isProcessingAI = false
-            } catch {
-                self.aiError = AppErrorMessages.aiMessage(for: error)
-                self.isProcessingAI = false
-            }
-        } else {
-            self.isProcessingAI = false
-        }
-        #else
-        self.isProcessingAI = false
-        #endif
-    }
-    
-    #if canImport(FoundationModels)
-    @available(macOS 26.0, iOS 26.0, *)
-    static func userMessage(for error: LanguageModelError) -> String {
-        AppleIntelligenceMessages.message(
-            for: error, tooLong: "This note is too long for Apple Intelligence. Try a shorter note."
-        )
-    }
-    #endif
-    #endif
 }

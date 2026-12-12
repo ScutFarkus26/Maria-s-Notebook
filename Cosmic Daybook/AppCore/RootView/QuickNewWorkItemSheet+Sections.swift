@@ -51,6 +51,8 @@ extension QuickNewWorkItemSheet {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.secondary)
                     }
+                        .accessibilityLabel("Clear the lesson")
+                        .help("Clear the lesson")
                     .buttonStyle(.plain)
                 }
                 .padding(AppTheme.Spacing.compact)
@@ -182,6 +184,8 @@ extension QuickNewWorkItemSheet {
                 Image(systemName: "xmark.circle.fill")
                     .foregroundStyle(Color.accentColor)
             }
+                .accessibilityLabel("Remove student")
+                .help("Remove student")
             .buttonStyle(.plain)
         }
     }
@@ -213,6 +217,8 @@ extension QuickNewWorkItemSheet {
                         .font(.title2)
                         .foregroundStyle(Color.accentColor)
                 }
+                    .accessibilityLabel("Add a student")
+                    .help("Add a student")
                 .buttonStyle(.plain)
                 .popover(isPresented: $showingStudentPopover, arrowEdge: .bottom) {
                     StudentPickerPopover(
@@ -242,7 +248,8 @@ extension QuickNewWorkItemSheet {
                 .font(.headline)
 
             TextField("Title (optional)", text: $workTitle)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
 
             // Work Kind picker as segmented buttons
             HStack(spacing: 0) {
@@ -306,11 +313,11 @@ extension QuickNewWorkItemSheet {
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: legacyReasonIcon(checkInReason))
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.caption.weight(.medium))
                             Text(legacyReasonLabel(checkInReason))
                                 .font(AppTheme.ScaledFont.captionSemibold)
                             Image(systemName: "chevron.down")
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.caption2.weight(.semibold))
                         }
                         .foregroundStyle(.primary)
                         .padding(.horizontal, AppTheme.Spacing.compact)

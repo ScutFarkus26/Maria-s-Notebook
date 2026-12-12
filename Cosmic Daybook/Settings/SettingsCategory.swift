@@ -81,7 +81,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .lookAndFeel: return "Look and feel"
         case .addOns: return "Add-ons"
         case .syncBackup: return "Sync and backup"
-        case .intelligence: return "Intelligence"
+        case .intelligence: return "Connections"
         }
     }
 
@@ -94,7 +94,13 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .lookAndFeel: return "Age colors, quick capture, messages"
         case .addOns: return "Jewish school"
         case .syncBackup: return "iCloud, backups, repairs"
-        case .intelligence: return "Apple Intelligence, Siri, Calendar, albums"
+        case .intelligence:
+            // Claude Desktop is on the Mac only.
+            #if os(macOS)
+            return "Claude, Siri, Calendar, albums"
+            #else
+            return "Siri, Calendar, Tide, albums"
+            #endif
         }
     }
 
@@ -107,7 +113,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .lookAndFeel: return "paintpalette.fill"
         case .addOns: return "puzzlepiece.extension.fill"
         case .syncBackup: return "icloud.fill"
-        case .intelligence: return "apple.intelligence"
+        case .intelligence: return "link"
         }
     }
 

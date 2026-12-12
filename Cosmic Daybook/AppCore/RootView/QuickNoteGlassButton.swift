@@ -1,15 +1,13 @@
 // QuickNoteGlassButton.swift
-// Floating quick-capture button. A tap opens quick capture — the one capture
-// surface; a long press fans out the radial menu of the five create actions
-// (slide onto one and let go); a drag moves the button. On macOS a right-click
-// lists the same five actions.
+// Floating quick-capture button. A tap opens a new note; a long press fans out
+// the radial menu of the five create actions (slide onto one and let go); a
+// drag moves the button. On macOS a right-click lists the same five actions.
 
 import SwiftUI
 
 // Isolated component to prevent RootView re-renders during drag.
 // swiftlint:disable:next type_body_length
 struct QuickNoteGlassButton: View {
-    @Binding var isShowingCommandBar: Bool
     var onNewPresentation: () -> Void
     @Binding var isShowingWorkItemSheet: Bool
     var onRecordPractice: () -> Void
@@ -57,7 +55,7 @@ struct QuickNoteGlassButton: View {
     private var labeledContent: some View {
         pointerContent
             .accessibilityLabel("Quick capture")
-            .accessibilityHint("Opens quick capture")
+            .accessibilityHint("Opens a new note")
             .accessibilityAddTraits(.isButton)
     }
 
@@ -65,7 +63,6 @@ struct QuickNoteGlassButton: View {
         labeledContent
         // The long-press menu and the drag are unreachable by assistive tech,
         // so every action is also in the VoiceOver actions rotor.
-        .accessibilityAction(named: "Quick Capture") { isShowingCommandBar = true }
         .accessibilityAction(named: PieMenuAction.newPresentation.label) { perform(.newPresentation) }
         .accessibilityAction(named: PieMenuAction.newWorkItem.label) { perform(.newWorkItem) }
         .accessibilityAction(named: PieMenuAction.recordPractice.label) { perform(.recordPractice) }
@@ -121,7 +118,7 @@ struct QuickNoteGlassButton: View {
                     }
                 }
             }
-            .help("Quick capture — hold or right-click for create actions")
+            .help("New note — hold or right-click for create actions")
         #else
         floatingContent
         #endif
@@ -260,9 +257,9 @@ struct QuickNoteGlassButton: View {
                         highlightedAction = nil
                     }
                 } else if QuickNoteButtonPress.isTap(value.translation, hasMoved: hasMoved) {
-                    // A plain tap is the one capture surface.
+                    // A plain tap opens a new note.
                     self.offset = restingOffset
-                    isShowingCommandBar = true
+                    onNewNote()
                 } else {
                     // Drag ended - save new position, inside the window
                     let finalOffset = clamped(CGSize(

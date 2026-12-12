@@ -183,27 +183,4 @@ struct AppErrorMessagesTests {
         #expect(AppErrorMessages.importMessage(for: PlainError.boom, fileType: "PDF")
             == "Couldn't add the PDF. Make sure it's the right kind of file and try again.")
     }
-
-    @Test("An Apple Intelligence failure is plain, and an app error isn't blamed on Apple Intelligence")
-    func aiMessages() {
-        #expect(AppErrorMessages.aiMessage(for: LocalModelError.rateLimited) == AppleIntelligenceMessages.busy)
-        #expect(AppErrorMessages.aiMessage(for: LocalModelError.contextTooLarge) == AppleIntelligenceMessages.tooLong)
-        #expect(AppErrorMessages.aiMessage(for: LocalModelError.invalidJSON) == AppleIntelligenceMessages.unreadable)
-        #expect(AppErrorMessages.aiMessage(for: LocalModelError.unavailable(""))
-            == AppleIntelligenceMessages.notAvailable)
-        #expect(AppErrorMessages.aiMessage(for: LocalModelError.unavailable(AppleIntelligenceMessages.turnOn))
-            == AppleIntelligenceMessages.turnOn)
-        #expect(AppErrorMessages.aiMessage(for: SampleError()) == "The lesson file is missing a title row.")
-        #expect(AppErrorMessages.aiMessage(for: PlainError.boom, fallback: "Couldn't make a plan. Try again.")
-            == "Couldn't make a plan. Try again.")
-        let rawText = "The data couldn't be read because it isn't in the correct format."
-        let decoding = NSError(domain: NSCocoaErrorDomain, code: 4864, userInfo: [NSLocalizedDescriptionKey: rawText])
-        #expect(AppErrorMessages.aiMessage(for: decoding) == AppleIntelligenceMessages.fallback)
-        for error: Error in [LocalModelError.rateLimited, LocalModelError.invalidJSON, decoding, PlainError.boom] {
-            let message = AppErrorMessages.aiMessage(for: error)
-            #expect(!message.hasPrefix("Generation failed"))
-            #expect(!message.contains("AI feature"))
-            expectPlain(message)
-        }
-    }
 }

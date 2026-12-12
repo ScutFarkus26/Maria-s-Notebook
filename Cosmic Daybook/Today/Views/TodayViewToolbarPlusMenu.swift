@@ -1,6 +1,6 @@
 // TodayViewToolbarPlusMenu.swift
-// Toolbar `+` menu for the Today view — quick capture plus the five create
-// actions, in thumb-reach at the top of the screen. On iOS, and whenever the
+// Toolbar `+` menu for the Today view — the five create actions, in
+// thumb-reach at the top of the screen. On iOS, and whenever the
 // floating quick-capture button is hidden, this is the way to the five actions.
 // The sheets RootView owns open through this window's `QuickCaptureActions`,
 // not the router's shared flags, which every main window obeyed.
@@ -12,10 +12,6 @@ extension TodayView {
     @ViewBuilder
     var toolbarPlusMenu: some View {
         Menu {
-            TodayQuickCaptureButton(title: "Capture…", systemImage: "waveform.badge.mic") {
-                $0?.openCommandBar()
-            }
-            Divider()
             ForEach(PieMenuAction.allCases, id: \.self) { action in
                 switch action {
                 case .newNote:

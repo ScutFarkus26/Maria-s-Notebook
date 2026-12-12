@@ -75,7 +75,8 @@ struct ClassroomYourNameCard: View {
         }
         #else
         TextField(SettingsCopy.YourName.title, text: $name, prompt: Text(SettingsCopy.YourName.prompt))
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.bordered)
+            .textInputBorderShape(.roundedRectangle)
             .textContentType(.givenName)
             .submitLabel(.done)
             .focused($isEditing)

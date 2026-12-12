@@ -16,10 +16,10 @@ struct QuickCaptureButtonSettingsView: View {
 
     private static var helpText: String {
         #if os(macOS)
-        "The floating button opens quick capture. Click and hold it for the pie menu of quick actions. "
+        "The floating button opens a new note. Click and hold it for the pie menu of quick actions. "
             + "You can also show or hide it from the View menu."
         #else
-        "The floating button opens quick capture. Touch and hold it for the pie menu of quick actions. "
+        "The floating button opens a new note. Touch and hold it for the pie menu of quick actions. "
             + "The + menu on Today offers the same actions."
         #endif
     }

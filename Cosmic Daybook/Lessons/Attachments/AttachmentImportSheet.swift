@@ -123,7 +123,7 @@ struct ScopeOptionButton: View {
         Button(action: { selectedScope = scope }, label: {
             HStack(spacing: 12) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 20))
+                    .font(.title3)
                     .foregroundStyle(isSelected ? Color.accentColor : .secondary)
 
                 VStack(alignment: .leading, spacing: 2) {

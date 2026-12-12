@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import CosmicDaybook
 
-// Domain logic fixes, Phase 4 (review 2026-11-20): R3, R6, R10, R12 and R24.
+// Domain logic fixes, Phase 4 (review 2026-11-20): R3, R6, R10 and R24 (R12's test went with the Command Bar).
 // Each test goes through the path a guide (or Claude) uses, so it reads the
 // same on main, where it fails, and after the fix.
 
@@ -83,26 +83,6 @@ struct PresentingRecordsTests {
         #expect(notes.allSatisfy { note in
             note.createdAt.map { AppCalendar.shared.isDate($0, inSameDayAs: friday) } ?? false
         })
-    }
-
-    // MARK: - R12: which presentation a lesson lands on
-
-    @Test("Saving the same capture twice edits the one presentation")
-    func commandBarSameDayIsAnEdit() throws {
-        let room = try PresentingRoom.make()
-        let viewModel = CommandBarViewModel()
-        for _ in 0..<2 {
-            viewModel.captureProposal = CaptureProposal(
-                rawText: "I gave Ada the golden beads.", recordsPresentation: true,
-                lessonID: room.first.id, lessonName: room.first.name, groupObservation: "",
-                studentEntries: [StudentCaptureProposal(studentID: room.adaID, studentName: "Ada T")],
-                unresolvedStudentNames: [], source: .deterministic
-            )
-            _ = try viewModel.saveCaptureProposal(context: room.context, saveCoordinator: room.coordinator)
-        }
-
-        #expect(room.assignments(room.first).filter(\.isPresented).count == 1)
-        #expect(room.rows(room.ada, room.first).count == 1)
     }
 
     // MARK: - R24: per-child facts

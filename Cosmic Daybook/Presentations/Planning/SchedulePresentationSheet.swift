@@ -146,7 +146,8 @@ struct SchedulePresentationSheet: View {
             }
 
             TextField("Search students...", text: $studentSearchText)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
 
             if !selectedStudentIDs.isEmpty {
                 selectedStudentChips
@@ -180,6 +181,8 @@ struct SchedulePresentationSheet: View {
                             Image(systemName: "xmark.circle.fill")
                                 .font(.caption2)
                         }
+                            .accessibilityLabel("Remove student")
+                            .help("Remove student")
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)

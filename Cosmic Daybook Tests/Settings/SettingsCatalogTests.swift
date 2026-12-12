@@ -54,7 +54,6 @@ struct SettingsCatalogTests {
             ("hebrew birthdays", .addOns),
             ("apple calendar", .intelligence),
             ("tide", .intelligence),
-            ("private cloud", .intelligence),
             ("siri", .intelligence),
             ("back up every", .syncBackup),
             ("merge", .syncBackup),

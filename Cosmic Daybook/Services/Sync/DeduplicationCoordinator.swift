@@ -225,6 +225,7 @@ final class DeduplicationCoordinator {
         let cloudKitContainer = container as? NSPersistentCloudKitContainer
         let sweeper = self.sweeper
 
+        // Detached at utility priority: nothing waits for the pass, which reports back itself.
         Task.detached(priority: .utility) { [weak self] in
             await sweeper(scope, bgContext, cloudKitContainer)
             await MainActor.run { [weak self] in

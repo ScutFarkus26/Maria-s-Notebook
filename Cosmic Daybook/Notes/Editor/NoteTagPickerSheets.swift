@@ -51,7 +51,7 @@ struct NoteTagPickerSheet: View {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.secondary)
-                        .font(.system(size: 14))
+                        .font(.subheadline)
 
                     TextField("Search or create tags", text: $searchText)
                         .textFieldStyle(.plain)
@@ -67,9 +67,11 @@ struct NoteTagPickerSheet: View {
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(.secondary)
-                                .font(.system(size: 14))
+                                .font(.subheadline)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("Clear search")
+                        .help("Clear search")
                     }
                 }
                 .padding(.horizontal, 12)
@@ -95,6 +97,8 @@ struct NoteTagPickerSheet: View {
                                         Image(systemName: "checkmark.circle.fill")
                                             .foregroundStyle(TagHelper.tagColor(tag).color)
                                     }
+                                    .accessibilityLabel("Remove tag")
+                                    .help("Remove tag")
                                 }
                             }
                         }
@@ -136,6 +140,8 @@ struct NoteTagPickerSheet: View {
                                             .foregroundStyle(newTagColor.color)
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityLabel("Add tag")
+                                    .help("Add tag")
                                 }
 
                                 HStack(spacing: 8) {
@@ -155,6 +161,8 @@ struct NoteTagPickerSheet: View {
                                                 )
                                         }
                                         .buttonStyle(.plain)
+                                        .accessibilityLabel(color.rawValue)
+                                        .help(color.rawValue)
                                     }
                                 }
                             }

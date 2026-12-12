@@ -194,9 +194,8 @@ enum MigrationRunner {
         Task {
             // Listening before the watermark is read again, so an import that
             // finishes in between is heard.
-            let imports = NotificationCenter.default
-                .notifications(named: NSPersistentCloudKitContainer.eventChangedNotification)
-                .compactMap { finishedImportStart($0, storeIdentifier: notebook) }
+            let imports = CloudKitEventStream.shared.events()
+                .compactMap { finishedImportStart($0.event, storeIdentifier: notebook) }
             let latest = [lastImport, ImportWatermark.lastImport(into: .notebook, of: coreDataStack)]
                 .compactMap { $0 }
                 .max()
@@ -208,14 +207,11 @@ enum MigrationRunner {
 
     /// When the import a CloudKit event notification reports began, if it is
     /// an import into the store with `storeIdentifier` that finished and
-    /// worked (`RemoteImportReloader.isFinishedImport`). Read off the
-    /// notification before it reaches the main actor: `Notification` isn't
-    /// Sendable.
-    nonisolated private static func finishedImportStart(_ note: Notification, storeIdentifier: String) -> Date? {
-        guard RemoteImportReloader.isFinishedImport(note, storeIdentifier: storeIdentifier),
-              let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-                as? NSPersistentCloudKitContainer.Event
-        else { return nil }
+    /// worked (`RemoteImportReloader.isFinishedImport`).
+    nonisolated private static func finishedImportStart(
+        _ event: NSPersistentCloudKitContainer.Event, storeIdentifier: String
+    ) -> Date? {
+        guard RemoteImportReloader.isFinishedImport(event, storeIdentifier: storeIdentifier) else { return nil }
         return event.startDate
     }
 

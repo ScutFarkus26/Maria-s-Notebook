@@ -37,7 +37,7 @@ extension RecordPracticeSheet {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
-                        .font(.system(size: 14))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
 
                     TextField("Add student\u{2026}", text: $studentSearchText)
@@ -62,7 +62,7 @@ extension RecordPracticeSheet {
                             } label: {
                                 HStack {
                                     Image(systemName: "plus.circle.fill")
-                                        .font(.system(size: 16))
+                                        .font(.callout)
                                         .foregroundStyle(Color.accentColor)
                                     Text(student.shortName)
                                         .font(AppTheme.ScaledFont.body)
@@ -99,13 +99,13 @@ extension RecordPracticeSheet {
             HStack(spacing: 6) {
                 if isSelected {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.caption2.weight(.bold))
                 }
                 Text(student.shortName)
                     .font(AppTheme.ScaledFont.captionSemibold)
                 if hasOpenWork {
                     Image(systemName: "book.fill")
-                        .font(.system(size: 9))
+                        .font(.caption2)
                 }
             }
             .foregroundStyle(isSelected ? .white : .primary)
@@ -195,7 +195,7 @@ extension RecordPracticeSheet {
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                     Text("Save Session")
                         .font(AppTheme.ScaledFont.bodySemibold)
                 }

@@ -16,8 +16,8 @@ import OSLog
 ///
 /// `container.share(_:to:)` is documented as `async`, but it blocks the
 /// calling thread on a kernel `__ulock_wait` until CloudKit's internal
-/// Share-Export task resolves. Every call therefore runs in a detached task on
-/// a fresh background context, so the wait blocks a cooperative-pool worker
+/// Share-Export task resolves. Every call therefore runs `@concurrent` on a
+/// fresh background context, so the wait blocks a cooperative-pool worker
 /// rather than the main actor.
 nonisolated enum ClassroomShareAttach {
 
@@ -291,18 +291,17 @@ nonisolated enum ClassroomShareAttach {
     /// `object(with:)` hands back an unfired fault, and a fault that fails
     /// inside `container.share` raises an uncatchable Objective-C exception;
     /// fired here, the same failure is a Swift error the caller can handle.
+    @concurrent
     static func shareOffMain(
         _ ids: [NSManagedObjectID],
         to share: CKShare,
         container: NSPersistentCloudKitContainer
     ) async throws {
-        try await Task.detached {
-            let context = container.newBackgroundContext()
-            let objects: [NSManagedObject] = try context.performAndWait {
-                try ids.map { try context.existingObject(with: $0) }
-            }
-            _ = try await container.share(objects, to: share)
-        }.value
+        let context = container.newBackgroundContext()
+        let objects: [NSManagedObject] = try context.performAndWait {
+            try ids.map { try context.existingObject(with: $0) }
+        }
+        _ = try await container.share(objects, to: share)
     }
 
     /// `container.persistUpdatedShare(share, in:)` for the store with
@@ -310,32 +309,30 @@ nonisolated enum ClassroomShareAttach {
     /// same `__ulock_wait` as `share(_:to:)` until the share's export
     /// resolves: called from the main actor, removing a participant froze
     /// the Mac's Manage Sharing window with a spinner (2026-09-29).
+    @concurrent
     static func persistUpdatedShareOffMain(
         _ share: CKShare,
         storeIdentifier: String,
         container: NSPersistentCloudKitContainer
     ) async throws -> CKShare {
-        try await Task.detached {
-            let stores = container.persistentStoreCoordinator.persistentStores
-            guard let store = stores.first(where: { $0.identifier == storeIdentifier }) else {
-                throw CocoaError(.persistentStoreOperation)
-            }
-            return try await container.persistUpdatedShare(share, in: store)
-        }.value
+        let stores = container.persistentStoreCoordinator.persistentStores
+        guard let store = stores.first(where: { $0.identifier == storeIdentifier }) else {
+            throw CocoaError(.persistentStoreOperation)
+        }
+        return try await container.persistUpdatedShare(share, in: store)
     }
 
     /// Creates the classroom share, seeded with `seedID`, off the main actor.
+    @concurrent
     static func createShareOffMain(
         seedID: NSManagedObjectID,
         container: NSPersistentCloudKitContainer
     ) async throws -> CKShare {
-        try await Task.detached {
-            let context = container.newBackgroundContext()
-            let seed: NSManagedObject = try context.performAndWait {
-                try context.existingObject(with: seedID)
-            }
-            let (_, share, _) = try await container.share([seed], to: nil)
-            return share
-        }.value
+        let context = container.newBackgroundContext()
+        let seed: NSManagedObject = try context.performAndWait {
+            try context.existingObject(with: seedID)
+        }
+        let (_, share, _) = try await container.share([seed], to: nil)
+        return share
     }
 }

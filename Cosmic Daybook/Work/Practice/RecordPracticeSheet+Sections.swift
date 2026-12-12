@@ -130,7 +130,7 @@ extension RecordPracticeSheet {
         Toggle(isOn: isOn) {
             HStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.system(size: 14))
+                    .font(.subheadline)
                     .foregroundStyle(isOn.wrappedValue ? color : .secondary)
                 Text(label)
                     .font(AppTheme.ScaledFont.body)

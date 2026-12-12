@@ -41,7 +41,8 @@ struct WorkDecisionCard: View {
             }
             if isReviewed, let workID {
                 TextField("Note…", text: noteBinding(workID), axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
                     .font(.subheadline)
             }
         }

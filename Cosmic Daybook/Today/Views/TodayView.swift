@@ -15,7 +15,6 @@
 import SwiftUI
 import CoreData
 import UniformTypeIdentifiers
-import TipKit
 #if os(iOS)
 import MessageUI
 import UIKit
@@ -65,10 +64,6 @@ struct TodayView: View {
     // MARK: - Toast State
     @State var toastMessage: String?
 
-    #if os(iOS)
-    let pullToRefreshTip = PullToRefreshTip()
-    @Environment(\.isSampleClassroom) var isSampleClassroom
-    #endif
     @Environment(\.judaicAddOn) var judaicAddOn
 
     // MARK: - Meeting State

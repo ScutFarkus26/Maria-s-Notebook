@@ -8,8 +8,7 @@
 # Known false positives in this project — verify before deleting:
 # - `@State` / `@FocusState` properties used only through their `$binding`.
 # - AppIntent `static var description`, `SnippetIntent.snippet`, `@NSManaged` attributes.
-# - Anything referenced only inside a branch no Debug build compiles: `#if !DEBUG`, or the
-#   `#else` of `#if ENABLE_FOUNDATION_MODELS` (e.g. `AlbumIntelligenceError`).
+# - Anything referenced only inside a branch no Debug build compiles: `#if !DEBUG`.
 # - Cutting a flagged method can leave a protocol requirement behind; the build says so.
 # Periphery can also miss dead code (it kept two dead view clusters alive in 2026-09), so a
 # clean report is not proof that nothing is unused.

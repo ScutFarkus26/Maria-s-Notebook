@@ -2,8 +2,7 @@
 // Beat two of the presentation sheet: one note for the group, one decision per
 // child, and what Done will write — in the same sheet that recorded it.
 //
-// The AI may sort the guide's words into each child's note (Split by Child);
-// every decision stays a tap. Nothing here saves until Done, except Later,
+// Every decision stays a tap. Nothing here saves until Done, except Later,
 // which files the notes and keeps the decisions as a draft.
 
 import CoreData
@@ -42,7 +41,7 @@ struct PresentationHowItWentView: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    PresentationGroupNoteSection(session: session, lesson: lesson, students: students)
+                    PresentationGroupNoteSection(session: session)
                     decisionsCard
                     summaryCard
                 }
@@ -209,7 +208,8 @@ private extension PresentationHowItWentView {
             rowLayout(label: Text("The follow-up work").font(.caption).foregroundStyle(.secondary)) {
                 TextField("What will they do?", text: $session.followUpDetail, axis: .vertical)
                     .lineLimit(1...3)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
                     .font(AppTheme.ScaledFont.callout)
                     .accessibilityLabel("What the follow-up work is")
             }
@@ -266,7 +266,8 @@ private extension PresentationHowItWentView {
             axis: .vertical
         )
         .lineLimit(1...4)
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.bordered)
+        .textInputBorderShape(.roundedRectangle)
         .font(AppTheme.ScaledFont.callout)
         .accessibilityLabel("Note about \(student.shortName)")
     }

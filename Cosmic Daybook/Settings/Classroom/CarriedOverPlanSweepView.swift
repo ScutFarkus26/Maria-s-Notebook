@@ -33,11 +33,7 @@ struct CarriedOverPlanSweepView: View {
         // 2026-10-12 #59).
         .alert(
             SettingsCopy.CarriedOverSweep.saveFailedTitle,
-            isPresented: Binding(
-                get: { viewModel.applyErrorMessage != nil },
-                set: { if !$0 { viewModel.applyErrorMessage = nil } }
-            ),
-            presenting: viewModel.applyErrorMessage
+            item: $viewModel.applyErrorMessage
         ) { _ in
             Button("OK", role: .cancel) {}
         } message: { message in

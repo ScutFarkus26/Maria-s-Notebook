@@ -36,7 +36,7 @@ struct RootAdaptiveTabs: View {
                     }
                 }
             } else {
-                TabView(selection: $selectedNavItem) {
+                TabView(selection: sidebarSelection) {
                     primaryTabs
                     secondaryTabs
                 }
@@ -57,6 +57,26 @@ struct RootAdaptiveTabs: View {
                 selectedNavItem = tab == .more ? (moreOpenItem ?? .more) : tab
             }
         )
+    }
+
+    /// The full-size iPad's selection. With the iOS 27 SDK a `TabView` may crash
+    /// when its selection names no tab, so a page that isn't one here (More, or a
+    /// retired item restored from an old build) shows its canonical page, or Today.
+    private var sidebarSelection: Binding<RootView.NavigationItem> {
+        Binding(
+            get: { Self.visibleSidebarTab(for: selectedNavItem) },
+            set: { selectedNavItem = $0 }
+        )
+    }
+
+    /// The tab a full-size iPad shows for `item`: the item, its canonical page,
+    /// or Today.
+    static func visibleSidebarTab(for item: RootView.NavigationItem) -> RootView.NavigationItem {
+        let visible = Set(RootView.NavigationGroup.primaryTabs)
+            .union(RootView.NavigationGroup.secondaryGroups.flatMap(\.secondaryItems))
+        if visible.contains(item) { return item }
+        if visible.contains(item.canonical) { return item.canonical }
+        return .today
     }
 
     /// True on the iPad mini, the only iPad whose screen is 744 points on its

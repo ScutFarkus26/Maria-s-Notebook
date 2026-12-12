@@ -142,7 +142,7 @@ struct ClassroomReleaseSheet: View {
             Text("Before you start").font(.headline)
             Text("• Everything stays in your notebook; it only leaves your assistants' iPhones.")
             Text("• Close Cosmic Daybook on your iPhone and iPad until it finishes.")
-            Text("• Turn off Claude Desktop access if it's on (Settings › Intelligence).")
+            Text("• Turn off Claude Desktop access if it's on (Settings › Connections).")
             Text("• Keep this Mac awake and online. A backup is made and checked first.")
         }
         .font(.callout)

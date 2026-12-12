@@ -44,7 +44,7 @@ struct SettingsSearchTests {
         // "Sync" is on the iCloud card and, below it in the same pane, the Sync history card.
         #expect(SettingsSearch.firstMatchingGroup(in: .syncBackup, query: "sync") == .iCloud)
         #expect(SettingsSearch.matchingGroups(in: .syncBackup, query: "sync").contains(.syncHistory))
-        // Intelligence's own cards come before the connections it took in.
+        // The pane's cards in order: "to-dos" lands on Tide.
         #expect(SettingsSearch.firstMatchingGroup(in: .intelligence, query: "to-dos") == .tide)
     }
 

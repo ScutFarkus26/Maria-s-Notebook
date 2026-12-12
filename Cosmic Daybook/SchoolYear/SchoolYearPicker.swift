@@ -36,9 +36,9 @@ struct SchoolYearPicker: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: "calendar")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.footnote.weight(.medium))
                 Text(store.menuButtonLabel)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.footnote.weight(.medium))
             }
             .foregroundStyle(store.isCurrentYearSelected ? .secondary : .primary)
         }

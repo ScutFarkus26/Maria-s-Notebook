@@ -19,7 +19,6 @@
 // the tests pin; the `@ViewBuilder` lists here must match them.
 
 import SwiftUI
-import TipKit
 
 extension TodayView {
 
@@ -28,19 +27,12 @@ extension TodayView {
         twoColumnLayout
         #else
         List {
-            // Sample Class never syncs, and the tip promises an iCloud sync.
-            if !isSampleClassroom {
-                TipView(pullToRefreshTip)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-            }
             phoneSections
         }
         .listStyle(.insetGrouped)
         .quickCaptureButtonClearance()
         .refreshable {
             viewModel.reload()
-            pullToRefreshTip.invalidate(reason: .actionPerformed)
         }
         #endif
     }

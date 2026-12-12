@@ -42,18 +42,6 @@ extension StudentNotesViewModel {
         return members.isEmpty || members.contains(studentID)
     }
 
-    // MARK: - Writing Help
-
-    /// The notes Writing Help drafts from: the tab's own notes (so group
-    /// notes are in, through their links) written within `range`. Meeting and
-    /// attendance entries aren't notes and stay out. It used to read only
-    /// this child's own and every year's whole-class notes.
-    func writingHelpNotes(in range: DateRange?) -> [CDNote] {
-        items
-            .filter { $0.isNote && (range?.contains($0.date) ?? true) }
-            .compactMap { fetchNote(id: $0.id) }
-    }
-
     // MARK: - Photos
 
     /// Deletes note photos whose notes are gone. Called only after the delete

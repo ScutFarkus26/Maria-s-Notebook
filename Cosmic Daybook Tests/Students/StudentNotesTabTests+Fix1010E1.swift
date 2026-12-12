@@ -153,29 +153,4 @@ struct StudentNotesTabTests {
         #expect(!failing.addGeneralNote(body: "Lost?"))
         #expect(!QuickNoteSaveTests.hasUnsavedNote(in: unsavable))
     }
-
-    @Test("Writing Help drafts from the tab's notes in the school year, group notes included")
-    func writingHelpNotes() throws {
-        let room = try makeClass()
-        let ettyID = try #require(room.etty.id)
-        let oraID = try #require(room.ora.id)
-        let group = CoreDataTestHelpers.seedNote(in: room.context, body: "Group lesson on fractions.")
-        group.scope = .students([ettyID, oraID])
-        group.syncStudentLinks(in: room.context)
-        group.createdAt = try CoreDataTestHelpers.day("2026-09-15")
-        let lastYear = CoreDataTestHelpers.seedNote(in: room.context, body: "Last spring.")
-        lastYear.scope = .student(ettyID)
-        lastYear.createdAt = try CoreDataTestHelpers.day("2026-04-01")
-        let meeting = CDStudentMeeting(context: room.context)
-        meeting.studentID = ettyID.uuidString
-        meeting.date = try CoreDataTestHelpers.day("2026-09-20")
-        meeting.reflection = "Wants more art."
-        #expect(CoreDataTestHelpers.save(room.context))
-
-        let year = DateRange(
-            start: try CoreDataTestHelpers.day("2026-08-25"), end: try CoreDataTestHelpers.day("2027-08-25")
-        )
-        let notes = tab(for: room.etty, in: room.context).writingHelpNotes(in: year)
-        #expect(notes.map(\.body) == ["Group lesson on fractions."])
-    }
 }

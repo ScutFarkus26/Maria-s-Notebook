@@ -15,7 +15,8 @@ struct ComboBoxField: View {
 
             HStack(spacing: AppTheme.Spacing.xsmall) {
                 TextField(title, text: $text)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
 
                 if !options.isEmpty {
                     Menu {

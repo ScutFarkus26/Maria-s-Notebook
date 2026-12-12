@@ -152,10 +152,10 @@ struct PresentationDetailContentView: View {
                 vm.takeBackUnsavedRecording()
             }
         )
-        .alert(errorTitle, isPresented: errorIsPresented) {
+        .alert(errorTitle, item: $errorMessage) { _ in
             Button("OK") { errorMessage = nil }
-        } message: {
-            Text(errorMessage ?? Self.notRecordedMessage)
+        } message: { message in
+            Text(message)
         }
         .onAppear {
             reopenHowItWentIfFollowing()
@@ -206,10 +206,10 @@ struct PresentationDetailContentView: View {
             Button("Cancel", role: .cancel) {}
         }
         // The sequence recap's Add work and status pills say when they fail.
-        .alert("Couldn't Update the Work", isPresented: recapActionAlertIsPresented) {
+        .alert("Couldn't Update the Work", item: $vm.recapActionMessage) { _ in
             Button("OK") { vm.recapActionMessage = nil }
-        } message: {
-            Text(vm.recapActionMessage ?? PresentationDetailViewModel.recapWorkNotAddedMessage)
+        } message: { message in
+            Text(message)
         }
         .sheet(isPresented: $vm.showingAddStudentSheet) {
             AddStudentView()
@@ -315,20 +315,6 @@ struct PresentationDetailContentView: View {
         #else
         28
         #endif
-    }
-
-    var errorIsPresented: Binding<Bool> {
-        Binding(
-            get: { errorMessage != nil },
-            set: { if !$0 { errorMessage = nil } }
-        )
-    }
-
-    var recapActionAlertIsPresented: Binding<Bool> {
-        Binding(
-            get: { vm.recapActionMessage != nil },
-            set: { if !$0 { vm.recapActionMessage = nil } }
-        )
     }
 
     // MARK: - Helpers & Logic

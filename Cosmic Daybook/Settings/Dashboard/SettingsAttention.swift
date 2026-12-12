@@ -120,7 +120,7 @@ enum SettingsAttentionItem: Hashable, Identifiable {
         case .backupDue: return "Back up now"
         case .unsharedClassroomRecords: return "Open Classroom"
         case .carriedOverPlans: return "Review"
-        case .connectionAccessLost: return "Open Intelligence"
+        case .connectionAccessLost: return "Open Connections"
         }
     }
 }

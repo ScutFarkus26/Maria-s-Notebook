@@ -57,19 +57,6 @@ extension UnifiedNoteEditor {
                 .font(AppTheme.ScaledFont.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             Spacer()
-#if ENABLE_FOUNDATION_MODELS && canImport(FoundationModels)
-            if !bodyText.trimmed().isEmpty || imagePath != nil {
-                Button {
-                    Task { await suggestTagsAndScope() }
-                } label: {
-                    HStack(spacing: AppTheme.Spacing.xsmall) {
-                        Image(systemName: "wand.and.stars")
-                        Text(isSuggesting ? "Suggesting…" : "Suggest Tags")
-                    }
-                }
-                .disabled(isSuggesting)
-            }
-#endif
         }
     }
 
@@ -95,10 +82,12 @@ extension UnifiedNoteEditor {
                 removeTag(tag)
             } label: {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 12))
+                    .font(.caption)
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Remove tag")
+            .help("Remove tag")
         }
     }
 
@@ -113,7 +102,7 @@ extension UnifiedNoteEditor {
         } label: {
             HStack(spacing: AppTheme.Spacing.xsmall) {
                 Image(systemName: "plus")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.caption.weight(.medium))
                 Text("Add Tag")
                     .font(AppTheme.ScaledFont.caption.weight(.medium))
             }
@@ -192,9 +181,6 @@ extension UnifiedNoteEditor {
             #endif
             photoPickerButton
             photoPreview
-            #if ENABLE_FOUNDATION_MODELS && canImport(FoundationModels)
-            describePhotoButton  // defined in NoteEditorAISuggestion.swift
-            #endif
             Spacer()
         }
     }
@@ -260,6 +246,8 @@ extension UnifiedNoteEditor {
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Remove photo")
+            .help("Remove photo")
         }
     }
 

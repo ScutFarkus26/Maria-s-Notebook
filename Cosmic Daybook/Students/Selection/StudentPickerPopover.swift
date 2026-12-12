@@ -286,7 +286,8 @@ extension StudentPickerPopover {
         VStack(spacing: 12) {
             HStack {
                 TextField("Search…", text: $searchText)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
                     .disableAutocorrection(true)
 #if os(iOS) || os(tvOS) || os(visionOS)
                     .textInputAutocapitalization(.never)
@@ -299,6 +300,8 @@ extension StudentPickerPopover {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.secondary)
                     }
+                        .accessibilityLabel("Clear search")
+                        .help("Clear search")
                     .buttonStyle(.plain)
                 }
             }

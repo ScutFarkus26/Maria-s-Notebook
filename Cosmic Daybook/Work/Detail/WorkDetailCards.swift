@@ -97,7 +97,7 @@ struct ActionItemBox: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
-                .font(.system(size: 14, weight: .medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(color)
 
             VStack(alignment: .leading, spacing: 2) {

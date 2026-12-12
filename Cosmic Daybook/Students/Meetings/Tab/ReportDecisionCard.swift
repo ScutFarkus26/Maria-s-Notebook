@@ -36,7 +36,8 @@ struct ReportDecisionCard: View {
             }
             if isReviewed, let reportID {
                 TextField("Note…", text: noteBinding(reportID), axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
                     .font(.subheadline)
             }
         }

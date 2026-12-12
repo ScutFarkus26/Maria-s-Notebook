@@ -243,21 +243,21 @@ struct LessonsScopeMapView: View {
             HStack(spacing: 6) {
                 if isAreaSpine && hasAreaFocus {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.caption2.weight(.bold))
                 } else if let icon = section.icon {
                     Image(systemName: icon)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                 }
                 Text(isAreaSpine && hasAreaFocus
                      ? "All Areas".uppercased()
                      : section.title.uppercased())
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(.system(.caption2, design: .rounded, weight: .semibold))
                     .tracking(0.8)
                 if isAreaSpine && hasAreaFocus {
                     Text("·")
                         .foregroundStyle(.secondary)
                     Text(section.title.uppercased())
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .font(.system(.caption2, design: .rounded, weight: .semibold))
                         .tracking(0.8)
                         .foregroundStyle(section.color)
                 }
@@ -285,9 +285,9 @@ private struct MapMoveHintBanner: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "arrow.up.and.down")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.caption2.weight(.semibold))
             Text("Drag \(sequenceName) into place, then release")
-                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .font(.system(.caption, design: .rounded, weight: .medium))
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 14)
@@ -325,7 +325,7 @@ private struct MapRowFrameReporter: ViewModifier {
 }
 
 private struct MapRowFramePreference: PreferenceKey {
-    nonisolated(unsafe) static var defaultValue: [String: CGRect] = [:]
+    static let defaultValue: [String: CGRect] = [:]
     static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
         value.merge(nextValue(), uniquingKeysWith: { $1 })
     }

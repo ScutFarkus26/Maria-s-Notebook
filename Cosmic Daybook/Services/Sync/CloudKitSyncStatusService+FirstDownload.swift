@@ -28,32 +28,18 @@ extension CloudKitSyncStatusService {
         }
     ) {
         guard FirstDownloadGate.isPending(), firstDownloadWatch == nil else { return }
-        // A plain observer, listening as this returns and buffering while the
-        // account is asked about: a `messages(of:for:)` sequence listens only
-        // once it is first iterated, after that question, and an import that
-        // finished meanwhile was missed (2026-11-03 review).
-        let (events, continuation) = AsyncStream<NSPersistentCloudKitContainer.Event>.makeStream(
-            bufferingPolicy: .bufferingNewest(256)
-        )
-        let center = NotificationCenter.default
-        let observer = center.addObserver(
-            forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: nil
-        ) { note in
-            let key = NSPersistentCloudKitContainer.eventNotificationUserInfoKey
-            if let event = note.userInfo?[key] as? NSPersistentCloudKitContainer.Event { continuation.yield(event) }
-        }
-        // The token only goes back to the center that made it.
-        nonisolated(unsafe) let token = observer
+        // Listening as this returns and buffering while the account is asked
+        // about: a `messages(of:for:)` sequence listens only once it is first
+        // iterated, after that question, and an import that finished meanwhile
+        // was missed (2026-11-03 review). It stops listening when the watch ends.
+        let events = CloudKitEventStream.shared.events(bufferingPolicy: .bufferingNewest(256))
         firstDownloadWatch = Task { [weak stack] in
-            defer {
-                center.removeObserver(token)
-                continuation.finish()
-                firstDownloadWatch = nil
-            }
+            defer { firstDownloadWatch = nil }
             if let stack, stack.isCloudKitActive {
                 await followAccountForFirstDownload(context: stack.viewContext, accountStatus: accountStatus)
             }
-            for await event in events {
+            for await posted in events {
+                let event = posted.event
                 guard event.type == .import, event.endDate != nil, event.succeeded else { continue }
                 guard let stack else { return }
                 finishFirstDownloadIfNeeded(

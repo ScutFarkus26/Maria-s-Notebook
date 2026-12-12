@@ -93,7 +93,7 @@ nonisolated struct AlbumNoteSnapshot: Identifiable, Sendable {
 // MARK: - Navigation
 
 enum AlbumsSidebarItem: Hashable {
-    case library, search, ask, bookmarks, notes, highlights
+    case library, search, bookmarks, notes, highlights
     case album(String)
 
     /// Stable string form for scene restoration (@SceneStorage).
@@ -101,7 +101,6 @@ enum AlbumsSidebarItem: Hashable {
         switch self {
         case .library: "library"
         case .search: "search"
-        case .ask: "ask"
         case .bookmarks: "bookmarks"
         case .notes: "notes"
         case .highlights: "highlights"
@@ -113,7 +112,9 @@ enum AlbumsSidebarItem: Hashable {
         switch rawStorage {
         case "library": self = .library
         case "search": self = .search
-        case "ask": self = .ask
+        // Ask the Albums was taken out (2026-12-11): a window left on it
+        // opens on Search.
+        case "ask": self = .search
         case "bookmarks": self = .bookmarks
         case "notes": self = .notes
         case "highlights": self = .highlights
@@ -242,23 +243,4 @@ final class AlbumFocusActions {
 extension FocusedValues {
     @Entry var albumActions: AlbumFocusActions?
     @Entry var albumsNav: AlbumsNavModel?
-}
-
-// MARK: - Ask (Apple Intelligence)
-
-nonisolated struct AlbumAskSource: Identifiable, Sendable {
-    let id: Int          // citation number, 1-based
-    let albumID: String
-    let albumTitle: String
-    let lessonTitle: String
-    let pageIndex: Int
-}
-
-nonisolated struct AlbumAskExchange: Identifiable, Sendable {
-    let id = UUID()
-    let question: String
-    var answer: String?
-    var sources: [AlbumAskSource] = []
-    var error: String?
-    var isRunning: Bool { answer == nil && error == nil }
 }

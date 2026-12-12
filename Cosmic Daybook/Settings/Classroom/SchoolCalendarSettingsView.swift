@@ -49,10 +49,14 @@ struct SchoolCalendarSettingsView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.compact) {
             HStack(spacing: AppTheme.Spacing.small) {
                 Button { shiftMonth(-1) } label: { Image(systemName: "chevron.left") }
+                    .accessibilityLabel("Previous month")
+                    .help("Previous month")
                     .buttonStyle(.plain)
                 Text(monthTitle(currentMonth))
                     .font(.headline)
                 Button { shiftMonth(1) } label: { Image(systemName: "chevron.right") }
+                    .accessibilityLabel("Next month")
+                    .help("Next month")
                     .buttonStyle(.plain)
                 Spacer()
                 Label("\(PlatformVerb.tap) dates to mark as non-school", systemImage: PlatformVerb.tapSymbol)

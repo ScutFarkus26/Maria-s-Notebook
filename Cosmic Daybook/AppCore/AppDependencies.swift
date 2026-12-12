@@ -148,14 +148,6 @@ final class AppDependencies {
         appRouter: appRouter
     )
 
-    // MARK: - AI Services (backing stores for AppDependencies+AIServices.swift)
-
-    @ObservationIgnored lazy var _aiRouter = AIClientRouter()
-    @ObservationIgnored lazy var _meetingInsightsService = MeetingInsightsService(
-        modelContext: viewContext,
-        mcpClient: mcpClient
-    )
-
     // MARK: - UI Services
 
     /// The one toast service. Views reach it here (`dependencies.toastService`)

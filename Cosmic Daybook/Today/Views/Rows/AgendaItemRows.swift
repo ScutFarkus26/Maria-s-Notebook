@@ -62,7 +62,7 @@ struct TodoTodayRow: View {
             .overlay {
                 if todo.isCompleted {
                     Image(systemName: SFSymbol.Action.checkmark)
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(AppColors.success)
                 }
             }
@@ -102,7 +102,7 @@ struct TodoTodayRow: View {
                             if let dateText = dueDateText {
                                 HStack(spacing: 3) {
                                     Image(systemName: SFSymbol.Time.calendar)
-                                        .font(.system(size: 10))
+                                        .font(.caption2)
                                     Text(dateText)
                                         .font(AppTheme.ScaledFont.caption)
                                 }
@@ -111,7 +111,7 @@ struct TodoTodayRow: View {
 
                             if todo.recurrence != .none {
                                 Image(systemName: SFSymbol.Action.arrowClockwise)
-                                    .font(.system(size: 10))
+                                    .font(.caption2)
                                     .foregroundStyle(.purple.opacity(UIConstants.OpacityConstants.prominent))
                             }
 

@@ -58,7 +58,7 @@ struct ThreadRow: View {
                     .padding(.top, isExpanded ? 9 : 0)
 
                 Text(threadKey.displayName)
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .font(.system(.footnote, design: .rounded, weight: .medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                     .frame(width: labelColumnWidth, alignment: .leading)
@@ -73,7 +73,7 @@ struct ThreadRow: View {
                         .padding(.top, isExpanded ? 5 : 0)
                 } else if isPickedUpForMove {
                     Image(systemName: "line.3.horizontal")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.footnote.weight(.medium))
                         .foregroundStyle(Color.accentColor)
                         .frame(minWidth: 30, alignment: .trailing)
                         .padding(.top, isExpanded ? 5 : 0)
@@ -155,10 +155,10 @@ struct ThreadRow: View {
         } label: {
             HStack(spacing: 3) {
                 Image(systemName: isPinned ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.caption2.weight(.bold))
                     .foregroundStyle(.tertiary)
                 Text("\(lessons.count)")
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(.system(.caption2, design: .rounded, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
@@ -189,7 +189,7 @@ struct ThreadRow: View {
                         VStack(alignment: .leading, spacing: 4) {
                             if !sectionName.isEmpty {
                                 Text(sectionName.uppercased())
-                                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                    .font(.system(.caption2, design: .rounded, weight: .semibold))
                                     .tracking(0.4)
                                     .foregroundStyle(.secondary)
                             }
@@ -235,14 +235,14 @@ struct ThreadRow: View {
             if let onConfigureTrack {
                 Button(action: onConfigureTrack) {
                     Image(systemName: "gearshape")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
                 .help("Progression rules")
             }
             Image(systemName: "line.3.horizontal")
-                .font(.system(size: 13, weight: .medium))
+                .font(.footnote.weight(.medium))
                 .foregroundStyle(.tertiary)
                 .frame(minWidth: 22)
         }
@@ -260,7 +260,7 @@ struct MiniLessonPill: View {
     var body: some View {
         HStack(spacing: 3) {
             Text(name)
-                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .font(.system(.caption2, design: .rounded, weight: .medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
             if hasFile {

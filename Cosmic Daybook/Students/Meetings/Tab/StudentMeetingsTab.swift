@@ -3,13 +3,8 @@ import OSLog
 import SwiftUI
 import CoreData
 
-#if ENABLE_FOUNDATION_MODELS && canImport(FoundationModels)
-import FoundationModels
-#endif
-
 // Delegates to:
 // - MeetingPersistenceService: UserDefaults/SwiftData coordination
-// - MeetingSummaryGenerator: AI summary generation
 // - MeetingWorkSnapshotHelper: Work statistics computation
 
 // swiftlint:disable:next type_body_length
@@ -90,9 +85,6 @@ struct StudentMeetingsTab: View {
     @State private var clearMessage = ""
 
     @State var expandedHistoryIDs: Set<UUID> = []
-    @State var meetingSummaries: [UUID: String] = [:]
-    @State var aiGeneratedSummaries: Set<UUID> = []
-    @State var generatingSummaries: Set<UUID> = []
 
     // Editing sheet state
     @State var editingMeeting: CDStudentMeeting?
@@ -105,12 +97,6 @@ struct StudentMeetingsTab: View {
 
     // Work detail sheet
     @State var selectedWorkID: UUID?
-
-    // Meeting insights state
-    @State var meetingInsights: MeetingInsightsResult?
-    @State var isGeneratingInsights: Bool = false
-    @State var insightsTimeframeDays: Int = 30
-    @State var insightsError: String?
 
     // Work snapshot settings
     @SyncedAppStorage("WorkAge.overdueDays") private var workOverdueDays: Int = 14
@@ -175,7 +161,6 @@ struct StudentMeetingsTab: View {
             activeWorkSnapshotSection
             lessonsSinceLastMeetingSection
             historySection
-            meetingInsightsSection
             currentMeetingSection
         }
     }
@@ -205,8 +190,6 @@ struct StudentMeetingsTab: View {
 
     private var bodyWithModifiers: some View {
         bodyWithPersistence
-            .onChange(of: insightsTimeframeDays) { _, _ in meetingInsights = nil }
-            .onChange(of: meetingItems.count) { _, _ in meetingInsights = nil }
             // On appear, and when her last meeting or the Work Age setting moves.
             .task(id: SnapshotKey(lastMeetingDate: lastMeetingDate, workOverdueDays: workOverdueDays)) {
                 reloadSnapshot()
@@ -253,16 +236,20 @@ struct StudentMeetingsTab: View {
             DatePicker("Date", selection: $editDate, displayedComponents: .date)
             Toggle("Completed", isOn: $editCompleted)
             TextField("Reflection", text: $editReflection, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .lineLimit(2...4)
             TextField("Focus", text: $editFocus, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .lineLimit(2...4)
             TextField("Requests", text: $editRequests, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .lineLimit(2...4)
             TextField("Guide notes", text: $editGuideNotes, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .lineLimit(2...4)
             HStack {
                 Spacer()

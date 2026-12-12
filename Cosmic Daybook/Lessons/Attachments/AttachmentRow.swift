@@ -61,14 +61,14 @@ struct AttachmentRow: View {
 
                     if isPrimary {
                         Image(systemName: "star.fill")
-                            .font(.system(size: 10))
+                            .font(.caption2)
                             .foregroundStyle(.yellow)
                             .help("Primary lesson file")
                     }
 
                     if attachment.scope != .lesson {
                         Image(systemName: attachment.scope.icon)
-                            .font(.system(size: 10))
+                            .font(.caption2)
                             .foregroundStyle(.secondary)
                             .help(attachment.scope.description)
                     }
@@ -99,7 +99,7 @@ struct AttachmentRow: View {
                 menuItems
             } label: {
                 Image(systemName: "ellipsis.circle")
-                    .font(.system(size: 20))
+                    .font(.title3)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -179,21 +179,21 @@ struct AttachmentRow: View {
         HStack(spacing: 8) {
             Button(action: onTogglePrimary) {
                 Image(systemName: isPrimary ? "star.slash" : "star")
-                    .font(.system(size: 12))
+                    .font(.caption)
             }
             .buttonStyle(.borderless)
             .help(isPrimary ? "Clear Primary Lesson File" : "Set as Primary Lesson File")
 
             Button(action: { openAttachment() }, label: {
                 Image(systemName: "eye")
-                    .font(.system(size: 12))
+                    .font(.caption)
             })
             .buttonStyle(.borderless)
             .help("View")
 
             Button(action: { shareAttachment() }, label: {
                 Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 12))
+                    .font(.caption)
             })
             .buttonStyle(.borderless)
             .help("Share")
@@ -201,21 +201,21 @@ struct AttachmentRow: View {
             if !isInherited {
                 Button(action: onReplace) {
                     Image(systemName: Self.replaceSymbol)
-                        .font(.system(size: 12))
+                        .font(.caption)
                 }
                 .buttonStyle(.borderless)
                 .help(Self.replaceLabel)
 
                 Button(action: onRename) {
                     Image(systemName: "pencil")
-                        .font(.system(size: 12))
+                        .font(.caption)
                 }
                 .buttonStyle(.borderless)
                 .help("Rename")
 
                 Button(action: onDelete) {
                     Image(systemName: "trash")
-                        .font(.system(size: 12))
+                        .font(.caption)
                         .foregroundStyle(AppColors.destructive)
                 }
                 .buttonStyle(.borderless)

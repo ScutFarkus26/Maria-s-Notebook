@@ -7,9 +7,8 @@ import UniformTypeIdentifiers
 
 // Bug hunt 2026-10-17, #21. An iPhone note photo is stored with its pixels as
 // the camera took them and an EXIF orientation tag (`PhotoImageIO.savedPhotoJPEG`).
-// The row thumbnail and Apple Intelligence's copy were made without applying
-// the tag, so the photo showed (and was described) sideways, and the sideways
-// thumbnail was kept in the disk cache.
+// The row thumbnail was made without applying the tag, so the photo showed
+// sideways, and the sideways thumbnail was kept in the disk cache.
 
 @Suite("Note photo orientation (Fix1017Ph)")
 struct NotePhotoOrientationTests {
@@ -42,20 +41,6 @@ struct NotePhotoOrientationTests {
         #expect(thumbnail.height > thumbnail.width, "portrait, as the photo is shown")
         #expect(max(thumbnail.width, thumbnail.height) == 300)
         #expect(TestImages.corners(of: thumbnail) == TestImages.corners(of: shown))
-    }
-
-    @Test("Apple Intelligence gets a rotated photo upright")
-    func aiImageIsUpright() throws {
-        let data = try Self.sidewaysPhoto()
-        let filename = try Self.storePhoto(data)
-        defer { try? PhotoStorageService.deleteLocalImage(filename: filename) }
-        let shown = try #require(TestImages.displayed(data))
-
-        let image = try #require(PhotoStorageService.loadCGImageForAI(filename: filename, maxPixelSize: 320))
-
-        #expect(image.width == 240)
-        #expect(image.height == 320)
-        #expect(TestImages.corners(of: image) == TestImages.corners(of: shown))
     }
 
     @Test("A sideways thumbnail cached before the fix isn't reused")

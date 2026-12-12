@@ -195,6 +195,8 @@ struct SettingsGroup<Content: View>: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                    .accessibilityLabel("More options")
+                    .help("More options")
                 .menuStyle(.borderlessButton)
             }
         }

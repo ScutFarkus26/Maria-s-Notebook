@@ -106,7 +106,7 @@ struct LessonJourneyTimeline: View {
             HStack(spacing: 8) {
                 Image(systemName: presentation.isPresented ? "checkmark.circle.fill" : "calendar")
                     .foregroundStyle(presentation.isPresented ? .green : .blue)
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.title3.weight(.semibold))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(statusText)
@@ -160,7 +160,7 @@ struct LessonJourneyTimeline: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "folder.badge.gearshape")
-                    .font(.system(size: 12))
+                    .font(.caption)
                     .foregroundStyle(.blue)
                 Text("Work (\(work.count))")
                     .font(AppTheme.ScaledFont.captionSmallSemibold)
@@ -188,7 +188,7 @@ struct LessonJourneyTimeline: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "person.2.fill")
-                    .font(.system(size: 12))
+                    .font(.caption)
                     .foregroundStyle(.purple)
                 Text("Practice (\(sessions.count))")
                     .font(AppTheme.ScaledFont.captionSmallSemibold)
@@ -240,7 +240,7 @@ struct LessonJourneyTimeline: View {
     private func practiceSessionChip(_ session: CDWorkCheckIn) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "person")
-                .font(.system(size: 10))
+                .font(.caption2)
                 .foregroundStyle(.purple)
             
             Text((session.date ?? Date()).formatted(date: .abbreviated, time: .omitted))

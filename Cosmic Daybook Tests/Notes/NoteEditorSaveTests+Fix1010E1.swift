@@ -163,25 +163,4 @@ struct NoteEditorSaveTests {
         NoteEditorSave.deleteUnsavedPhoto(added.name, original: original.name)
         #expect(!FileManager.default.fileExists(atPath: added.url.path))
     }
-
-    @Test("Suggest Tags counts a name only when one child answers to it")
-    func suggestedNamesAreUnambiguous() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let sarahK = CoreDataTestHelpers.seedStudent(in: context, firstName: "Sarah", lastName: "Katz")
-        let sarahM = CoreDataTestHelpers.seedStudent(in: context, firstName: "Sarah", lastName: "Mizrahi")
-        let leo = CoreDataTestHelpers.seedStudent(in: context, firstName: "Leo", lastName: "Adler")
-        let students = [sarahK, sarahM, leo]
-
-        func match(_ names: [String]) -> [UUID] {
-            SuggestedStudentMatcher.studentIDs(for: names, among: students)
-        }
-        let sarahMID = try #require(sarahM.id)
-        let sarahKID = try #require(sarahK.id)
-        let leoID = try #require(leo.id)
-        #expect(match(["Sarah"]).isEmpty)
-        #expect(match(["Sarah Mizrahi"]) == [sarahMID])
-        #expect(match(["Sarah K"]) == [sarahKID])
-        #expect(match(["leo", "Leo Adler"]) == [leoID])
-        #expect(match(["Mia", ""]).isEmpty)
-    }
 }

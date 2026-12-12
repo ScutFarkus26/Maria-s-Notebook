@@ -86,7 +86,7 @@ extension AttendanceExpandedView {
                 }
             } label: {
                 Image(systemName: "ellipsis.circle")
-                    .font(.system(size: 18))
+                    .font(.title3)
             }
         }
         .padding(.vertical, AppTheme.Spacing.small)

@@ -125,7 +125,7 @@ struct GroupedFollowUpWorkListRow: View {
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: SFSymbol.People.personFill)
-                            .font(.system(size: 10))
+                            .font(.caption2)
                             .foregroundStyle(.secondary)
                         Text(child.name)
                             .font(AppTheme.ScaledFont.caption)
@@ -225,7 +225,7 @@ struct TodayLinkedTodosLabel: View {
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: SFSymbol.List.checklist)
-                .font(.system(size: 10))
+                .font(.caption2)
             Text(todos.summary)
                 .font(AppTheme.ScaledFont.caption)
         }

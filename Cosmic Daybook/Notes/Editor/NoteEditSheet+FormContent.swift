@@ -45,10 +45,12 @@ extension NoteEditSheet {
                                             adaptiveWithAnimation { tags.removeAll { $0 == tag } }
                                         } label: {
                                             Image(systemName: "xmark.circle.fill")
-                                                .font(.system(size: 12))
+                                                .font(.caption)
                                                 .foregroundStyle(.secondary)
                                         }
                                         .buttonStyle(.plain)
+                                        .accessibilityLabel("Remove tag")
+                                        .help("Remove tag")
                                     }
                                 }
                                 Button {
@@ -56,7 +58,7 @@ extension NoteEditSheet {
                                 } label: {
                                     HStack(spacing: 4) {
                                         Image(systemName: "plus")
-                                            .font(.system(size: 12, weight: .medium))
+                                            .font(.caption.weight(.medium))
                                         Text("Add Tag")
                                             .font(AppTheme.ScaledFont.bodySemibold)
                                     }
@@ -77,7 +79,7 @@ extension NoteEditSheet {
                             Toggle(isOn: $isPinned) {
                                 HStack(spacing: 6) {
                                     Image(systemName: "pin.fill")
-                                        .font(.system(size: 12))
+                                        .font(.caption)
                                         .foregroundStyle(AppColors.warning)
                                     Text("Pin to Top")
                                         .font(AppTheme.ScaledFont.body)
@@ -88,7 +90,7 @@ extension NoteEditSheet {
                             Toggle(isOn: $needsFollowUp) {
                                 HStack(spacing: 6) {
                                     Image(systemName: "flag.fill")
-                                        .font(.system(size: 12))
+                                        .font(.caption)
                                         .foregroundStyle(AppColors.destructive)
                                     Text("Follow Up")
                                         .font(AppTheme.ScaledFont.body)
@@ -99,7 +101,7 @@ extension NoteEditSheet {
                             Toggle(isOn: $includeInReport) {
                                 HStack(spacing: 6) {
                                     Image(systemName: "doc.text.fill")
-                                        .font(.system(size: 12))
+                                        .font(.caption)
                                     Text("Include in Report")
                                         .font(AppTheme.ScaledFont.body)
                                 }
@@ -112,7 +114,7 @@ extension NoteEditSheet {
                         if let path = note.imagePath, !path.isEmpty {
                             HStack(spacing: 6) {
                                 Image(systemName: "photo.fill")
-                                    .font(.system(size: 12))
+                                    .font(.caption)
                                 Text("Photo attached")
                                     .font(AppTheme.ScaledFont.body)
                             }

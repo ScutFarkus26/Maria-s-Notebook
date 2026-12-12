@@ -120,7 +120,7 @@ struct ScheduledMeetingListRow: View {
         HStack(spacing: 12) {
             if showsLeadingIcon {
                 Image(systemName: "person.crop.circle.badge.clock")
-                    .font(.system(size: 14))
+                    .font(.subheadline)
                     .foregroundStyle(.teal.opacity(UIConstants.OpacityConstants.heavy))
                     .frame(width: 20)
             }

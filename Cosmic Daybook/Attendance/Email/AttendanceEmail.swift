@@ -260,7 +260,8 @@ public struct AttendanceEmailSettingsView: View {
             Toggle("Show the attendance email button", isOn: emailOn)
 
             TextField("Send To", text: recipients)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 #if os(iOS)
                 .textContentType(.emailAddress)
                 .keyboardType(.emailAddress)
@@ -271,14 +272,16 @@ public struct AttendanceEmailSettingsView: View {
 
             #if os(iOS)
             TextField("Send from", text: $fromAddress)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .textContentType(.emailAddress)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled(true)
             #else
             TextField("Send from (iPhone and iPad only)", text: $fromAddress)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .disabled(true)
                 .foregroundStyle(.secondary)
             #endif

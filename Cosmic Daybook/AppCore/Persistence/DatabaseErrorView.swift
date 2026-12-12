@@ -259,23 +259,22 @@ struct DatabaseErrorView: View {
 }
 
 #if os(macOS)
-/// CDDocument wrapper for diagnostics export
-private struct DiagnosticsDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.plainText] }
+/// The diagnostics text handed to the system exporter.
+private final class DiagnosticsDocument: WritableDocument {
+    static let writableContentTypes: [UTType] = [.plainText]
 
-    var content: String
+    let content: String
 
     init(content: String) {
         self.content = content
     }
 
-    init(configuration: ReadConfiguration) throws {
-        content = ""
+    nonisolated func writer(configuration: sending WriteConfiguration) -> sending FileWrapperDocumentWriter<String> {
+        FileWrapperDocumentWriter(configuration) { content, _ in
+            FileWrapper(regularFileWithContents: Data(content.utf8))
+        }
     }
 
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        let data = content.data(using: .utf8) ?? Data()
-        return FileWrapper(regularFileWithContents: data)
-    }
+    @MainActor func snapshot(contentType: UTType) async throws -> sending String { content }
 }
 #endif

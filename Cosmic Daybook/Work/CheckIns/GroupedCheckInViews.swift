@@ -115,7 +115,8 @@ struct PlanPromptSheetView: View {
                 .toggleStyle(.checkbox)
                 #endif
             TextField("Optional note", text: $note)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .disableAutocorrection(true)
                 .onSubmit { onSave(reason, note, studentInitiated) }
             HStack {

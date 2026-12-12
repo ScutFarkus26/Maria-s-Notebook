@@ -73,6 +73,8 @@ extension WorksAgendaView {
                     } label: {
                         Image(systemName: "plus")
                     }
+                    .accessibilityLabel("New work")
+                    .help("New work")
                 }
             }
             HStack(spacing: 12) {

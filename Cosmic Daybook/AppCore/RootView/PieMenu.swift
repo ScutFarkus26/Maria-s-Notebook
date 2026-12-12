@@ -1,6 +1,6 @@
 // PieMenu.swift
 // The five quick actions — shared by the floating button's radial menu, the
-// Today `+` menu, File > New and the command bar — and the radial menu itself.
+// Today `+` menu and File > New — and the radial menu itself.
 
 import SwiftUI
 

@@ -40,11 +40,7 @@ struct SchoolYearRolloverView: View {
         }
         .alert(
             "Rollover Not Applied",
-            isPresented: Binding(
-                get: { viewModel.applyErrorMessage != nil },
-                set: { if !$0 { viewModel.applyErrorMessage = nil } }
-            ),
-            presenting: viewModel.applyErrorMessage
+            item: $viewModel.applyErrorMessage
         ) { _ in
             Button("OK", role: .cancel) {}
         } message: { message in
@@ -200,7 +196,7 @@ struct SchoolYearRolloverView: View {
         HStack(spacing: 4) {
             Text(outcome.label)
             Image(systemName: "chevron.up.chevron.down")
-                .font(.system(size: 9, weight: .semibold))
+                .font(.caption2.weight(.semibold))
         }
         .font(AppTheme.ScaledFont.captionSemibold)
         .foregroundStyle(outcomeColor(outcome))

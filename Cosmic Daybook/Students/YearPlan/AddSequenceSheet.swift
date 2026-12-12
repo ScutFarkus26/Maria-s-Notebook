@@ -19,8 +19,7 @@ struct AddSequenceSheet: View {
                 .toolbar { formToolbar }
                 .alert(
                     "Couldn't Plan the Lessons",
-                    isPresented: refusalIsPresented,
-                    presenting: viewModel.refusalMessage
+                    item: $viewModel.refusalMessage
                 ) { _ in
                     Button("OK") { viewModel.refusalMessage = nil }
                 } message: { message in
@@ -101,13 +100,6 @@ struct AddSequenceSheet: View {
             }
             .disabled(viewModel.previewItems.isEmpty)
         }
-    }
-
-    private var refusalIsPresented: Binding<Bool> {
-        Binding(
-            get: { viewModel.refusalMessage != nil },
-            set: { if !$0 { viewModel.refusalMessage = nil } }
-        )
     }
 
     private func refreshPreview() {

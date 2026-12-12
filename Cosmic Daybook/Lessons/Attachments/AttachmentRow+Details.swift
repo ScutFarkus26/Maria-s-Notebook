@@ -21,7 +21,7 @@ extension AttachmentRow {
                 .fill(fileTypeColor.opacity(UIConstants.OpacityConstants.light))
 
             Image(systemName: fileTypeIcon)
-                .font(.system(size: 16))
+                .font(.callout)
                 .foregroundStyle(fileTypeColor)
         }
     }

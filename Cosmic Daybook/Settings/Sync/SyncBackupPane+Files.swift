@@ -20,7 +20,7 @@ extension SyncBackupForm {
             .fileExporter(
                 isPresented: $showingExporter,
                 document: viewModel.exportFileURL.map { BackupPackageDocument(fileURL: $0) },
-                contentTypes: [UTType(exportedAs: "com.cosmic-daybook.backup")],
+                contentType: UTType(exportedAs: "com.cosmic-daybook.backup"),
                 defaultFilename: viewModel.exportFileURL?.deletingPathExtension().lastPathComponent
                     ?? viewModel.defaultBackupFilename(),
                 onCompletion: { viewModel.fileExporterFinished($0) },
@@ -64,11 +64,7 @@ extension SyncBackupForm {
             }
             .alert(
                 "Move backups out of this folder?",
-                isPresented: Binding(
-                    get: { migrationPrompt != nil },
-                    set: { if !$0 { migrationPrompt = nil } }
-                ),
-                presenting: migrationPrompt
+                item: $migrationPrompt
             ) { prompt in
                 Button("Move to iCloud Drive") {
                     Task {

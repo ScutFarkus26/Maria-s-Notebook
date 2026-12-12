@@ -13,8 +13,7 @@
 // 2026-10-12 #41). On the Mac `dismissalConfirmationDialog` also asks about a
 // programmatic dismiss, and both Log Check and the arrow end in one (the
 // arrow's caller clears the sheet's item), so each sets `isClosing` and acts
-// only once the view has redrawn with the question off, as `CommandBarSheet`
-// does.
+// only once the view has redrawn with the question off.
 
 import CoreData
 import SwiftUI
@@ -240,7 +239,8 @@ struct WorkLogSheet: View {
             TextField("Note about \(draft.wrappedValue.name)…", text: draft.note, axis: .vertical)
                 .font(AppTheme.ScaledFont.caption)
                 .lineLimit(2...4)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
         }
         .padding(.horizontal, UIConstants.contentHorizontalPadding)
         .padding(.vertical, AppTheme.Spacing.compact)

@@ -194,10 +194,6 @@ struct SettingsView: View {
         case .syncBackup:
             SyncSkyIcon(health: dependencies.cloudKitSyncStatusService.syncHealth)
                 .font(.caption)
-        case .intelligence:
-            Circle()
-                .fill(AIClientRouter.isAvailable ? AppColors.success : AppColors.warning)
-                .frame(width: 8, height: 8)
         default:
             EmptyView()
         }

@@ -120,7 +120,7 @@ struct MobileClassroomAndYearPicker: View {
                 .font(.subheadline.weight(.medium))
             } else {
                 Image(systemName: workspaceStore.selection.systemImage)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                     .frame(width: 30, height: 30)
                     .contentShape(Rectangle())
             }

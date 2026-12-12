@@ -9,27 +9,11 @@ import Testing
 @MainActor
 struct FeatureScreenMessagesTests {
 
-    @Test("A capture that can't be saved says nothing changed")
-    func captureSaveErrors() {
-        #expect(CaptureSaveError.saveFailed.errorDescription
-                == "Couldn't save what you wrote. Nothing was changed. Try again.")
-        #expect(CaptureSaveError.studentMissing.errorDescription
-                == "One of these children is no longer in your class. Check the names and try again.")
-        // A review-screen check is already plain and passes through as written.
-        #expect(CaptureSaveError.invalid("Choose a lesson first.").errorDescription == "Choose a lesson first.")
-    }
-
     @Test("A duplicate lesson name says where it is and what to do")
     func duplicateLessonName() {
         let error = LessonRepository.CreationError.duplicateName(
             existingID: nil, name: "The Rhombus", area: "Geometry", sequence: "Area"
         )
         #expect(error.errorDescription == "\"The Rhombus\" is already in Geometry › Area. Choose a different name.")
-    }
-
-    @Test("An unreadable model answer in the Parsha matcher gets the shared wording")
-    func unreadableAnswerIsShared() {
-        #expect(AppErrorMessages.aiMessage(for: LocalModelError.invalidJSON, fallback: "fallback")
-                == LocalModelError.invalidJSON.errorDescription)
     }
 }

@@ -70,7 +70,7 @@ struct WorkCheckInRow: View {
     private var statusIcon: some View {
         Image(systemName: checkIn.status.iconName)
             .foregroundStyle(checkIn.status.color)
-            .font(.system(size: 18))
+            .font(.title3)
     }
     
     private var checkInHeader: some View {
@@ -143,7 +143,7 @@ struct WorkCheckInRow: View {
             }
         } label: {
             Image(systemName: "ellipsis.circle")
-                .font(.system(size: 16))
+                .font(.callout)
                 .foregroundStyle(.secondary)
         }
     }

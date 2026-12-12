@@ -65,7 +65,8 @@ struct LessonQuickNoteForm: View {
         VStack(alignment: .leading, spacing: 12) {
             header
             TextField("What happened?", text: $text, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .lineLimit(3...8)
                 .focused($isFieldFocused)
                 .onSubmit(save)

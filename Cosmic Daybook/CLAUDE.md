@@ -111,7 +111,7 @@ Cosmic Daybook/
 ├── Services/         # Cross-feature infrastructure and system integrations
 │   ├── Sync/         #   CloudKit status, persistent history, dedup, synced preferences
 │   ├── Tide/         #   To-do sharing with Tide (client, sync engine and service)
-│   ├── AI/  Search/  Calendar/  Photos/  System/  Migrations/  MCPServer/
+│   ├── Search/  Calendar/  Photos/  System/  Migrations/  MCPServer/
 │   └── Progression/  #   Lesson progression shared by Lessons, Planning, Presentations, Students, Work
 ├── Components/       # Reusable SwiftUI used by two or more unrelated features (Toast/, WaitingStudents/, Shared/…)
 ├── Utils/            # Extensions/, Formatting/, SwiftUI/, Visibility/, Files/, CoreData/, Platform/, Diagnostics/
@@ -124,7 +124,6 @@ Cosmic Daybook/
 ├── Attendance/       # Attendance: Store/, Rules/, Views/, Tile/, Email/, Reports/, Insights/, Delight/
 ├── Planning/         # Planning tools: Up next, the ready queue, plan-next-lesson (the AI lesson planner was retired 2026-12-04)
 ├── Groups/           # Groups page: who is ready for the same next lesson, sequence ladder
-├── CommandBar/       # Command bar: Views/, ViewModels/, Services/ (parsing, capture)
 ├── Today/            # Daily hub views, view model, and support
 ├── Todos/            # Todo models, the new and edit forms, and support (no Todos screen since 2026-11-22)
 ├── Notes/            # Observation browsing, editing, quick capture, and the lesson's quick note (QuickNote, LessonQuickNote*)
@@ -144,7 +143,7 @@ Cosmic Daybook/
 ├── Sharing/          # CloudKit sharing (classroom collaboration)
 ├── Siri/             # App Intents, Siri attendance, Spotlight indexing
 ├── Backup/           # Backup & restore
-├── Settings/         # App configuration, six categories (`SettingsCategory`, Add-ons since 2026-12-04; a saved Templates pick lands on School Year): Classroom/, Sync/, Intelligence/, DataManagement/, Preferences/, Dashboard/
+├── Settings/         # App configuration, six categories (`SettingsCategory`, Add-ons since 2026-12-04; a saved Templates pick lands on School Year): Classroom/, Sync/, Intelligence/ (the Connections category: Siri, Calendar, Tide, Claude Desktop), DataManagement/, Preferences/, Dashboard/
 ├── AppIcon.icon/     # App icon
 ├── Assets.xcassets/  # Asset catalog
 └── CosmicDaybook.xcdatamodeld/ # Core Data model
@@ -192,7 +191,7 @@ Rules: `docs/Technical notes/SIRI.md`. Apple allows 10 App Shortcuts per app and
 - Use `async/await` and `Task.sleep(for:)` for delays (NOT `DispatchQueue`)
 - Use `NSFetchRequest` + `NSPredicate` for queries (NOT `@Query` / `#Predicate`)
 - Use `@FetchRequest` in views for reactive data binding
-- **Plain English on screen** (plan: `docs/Plans/Plan - Plain English messages.md`): every message the apps show says what happened and what to do, in everyday words. Never put `error.localizedDescription`, `"\(error)"`, codes, IDs, paths or type names into UI text; log them, and put any worth keeping under `TechnicalDetailsDisclosure`. Errors go through `AppErrorMessages` (`userMessage`, `sharingMessage`, `importMessage`, `backupMessage`, `syncMessage`, `aiMessage(fallback:)`); Apple Intelligence wording lives in `AppleIntelligenceMessages`. `SaveCoordinator.save`'s `reason:` is a log label, never shown; pass `alertOnFailure: false` when the screen shows its own message.
+- **Plain English on screen** (plan: `docs/Plans/Plan - Plain English messages.md`): every message the apps show says what happened and what to do, in everyday words. Never put `error.localizedDescription`, `"\(error)"`, codes, IDs, paths or type names into UI text; log them, and put any worth keeping under `TechnicalDetailsDisclosure`. Errors go through `AppErrorMessages` (`userMessage`, `sharingMessage`, `importMessage`, `backupMessage`, `syncMessage`). The on-device Apple Intelligence features and the Command Bar were taken out on 2026-12-11. `SaveCoordinator.save`'s `reason:` is a log label, never shown; pass `alertOnFailure: false` when the screen shows its own message.
 
 ## Auto-Research
 
@@ -208,7 +207,7 @@ At the start of each conversation, before writing or modifying any code, search 
 - All code must pass SwiftLint (see `.swiftlint.yml`). A hook runs it automatically after edits.
 - Unused code: `Scripts/periphery-scan.sh` indexes macOS and the iOS Simulator and runs Periphery with `.periphery.yml`,
   which lists its false positives here. Confirm a hit by deleting it and building both platforms plus a Release
-  build: no Debug build compiles `#if !DEBUG` or the non-Foundation-Models `#else`, so neither the index nor a
+  build: no Debug build compiles `#if !DEBUG`, so neither the index nor a
   Debug build sees code used only there. Periphery can also miss dead code (2026-09-25 it kept two unreachable
   view clusters alive). The script builds without the shared compilation cache on purpose: its prefix mapping
   records index paths as `/^src/…`, which Periphery can't match, and from 2026-09-27 to 2026-09-30 that made

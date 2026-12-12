@@ -213,7 +213,7 @@ extension LessonAssignmentHistoryView {
                 // Image indicator
                 if note.imagePath != nil {
                     Image(systemName: "photo")
-                        .font(.system(size: 10))
+                        .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
             }

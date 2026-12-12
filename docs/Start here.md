@@ -8,6 +8,7 @@ run `docs-index`; edit only the Other documents section by hand.
 
 | Plan | What it is | Status | Date |
 |---|---|---|---|
+| [Plan - Apple 27 guidelines](<Plans/Plan - Apple 27 guidelines.md>) | fixes 1–9 from the iOS 27.3 / macOS 27.3 guidance report: text that follows Dynamic Type, one CloudKit event observer, the on-device Apple Intelligence features and Command Bar cut, concurrency tidied, labelled icon buttons, the 27 Document API, a safe iPad tab selection, and TipKit and old-build shims gone. | Working on it | 2026-12-11 |
 | [Plan - Assistant Today tab](<Plans/Plan - Assistant Today tab.md>) | a Today tab in Daybook Assistant with the school day, today's events, early pickups, class notes and to-dos anyone can add and check off (with an optional nudge), "watch for" lines the guide shares, a tomorrow peek and dots on Attendance tiles, plus a Class notes section in the notebook's Today; schema 19, backup v41. | Not started | 2026-10-14 |
 | [Plan - Daybook Assistant bug fixes](<Plans/Plan - Daybook Assistant bug fixes.md>) | Fixes for the ~50 findings of the 2026-10-04 Daybook Assistant bug hunt, in six phases. | Working on it | 2026-10-05 |
 | [Plan - Debug builds open a fake notebook](<Plans/Plan - Debug builds open a fake notebook.md>) | Debug builds open a fake, local-only notebook; the real one only through the Real Notebook scheme. | Not started | 2026-10-04 |
