@@ -24,8 +24,8 @@ Asked for by Danny on 2026-12-11 (over Remote Control, through the project's coo
 - [x] 6 Groups cut merged (53382104a)
 - [x] 3 Practice before the next lesson (18a028c83)
 - [x] 4, 5 Present again; keep together / apart (6f8d29787)
-- [ ] 8 Mac attendance panel
-- [ ] Projection rerun, full suite, both builds
+- [x] 8 Mac attendance panel (503b5281c)
+- [x] Projection rerun; a Biology, Geography or History lesson 3+ children are due for now goes first as one group (50e0b9fdd); full suite 5491 tests (one old expectation updated), iOS and Mac builds
 - [ ] Danny's go, then the shared pass with efficiency-fixes, lessons-albums-fold and apple-27-guidelines
 
 ## Not verified on a device

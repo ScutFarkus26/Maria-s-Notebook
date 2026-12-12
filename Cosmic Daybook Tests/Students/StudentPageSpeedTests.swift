@@ -109,8 +109,9 @@ struct StudentPageSpeedTests {
 
         try line.takeOff([ava], from: card, notReady: true, context: context, refreshes: false)
 
-        // The change is saved...
-        #expect(!plan.studentIDs.contains(ava))
+        // The change is saved (her first not-ready day: the group waits a day with her)...
+        #expect(plan.studentIDs.contains(ava))
+        #expect(plan.scheduledFor.map { $0 > (try? CoreDataTestHelpers.day("2026-11-30")) ?? .distantFuture } == true)
         #expect(line.ledger.notReady(for: ava)[card.pick.lessonID]?.count == 1)
         #expect(!context.hasChanges)
         // ...and the line still shows what it read before: it wasn't run again.
