@@ -28,6 +28,23 @@ extension UpNextTodayModel {
         return Set(list.rows.filter { $0.timed.dayIndex == 0 && $0.planID == nil }.map(\.token.text))
     }
 
+    /// "No time today for Ora and Lucy; they go first Monday.": children Up
+    /// next picked a lesson for today who have none that fits today. Empty
+    /// when everyone has one.
+    func missingOutLine(
+        _ result: UpNextResult, loaded: UpNextLoader.Loaded, context: NSManagedObjectContext, now: Date
+    ) -> String {
+        let picked = Set(result.today.picks.filter { !$0.isGiven && !$0.isWholeClass }.flatMap(\.children))
+        guard !picked.isEmpty else { return "" }
+        let list = runningList(result, loaded: loaded, context: context, now: now)
+        let placed = Set(list.rows.filter { $0.timed.dayIndex == 0 }.flatMap(\.children))
+        let out = picked.filter { !placed.contains($0.uppercased()) }.compactMap { names[$0] }.sorted()
+        guard !out.isEmpty else { return "" }
+        let when = loaded.input.upcomingSchoolDays.first.map { UpNextWords.weekday($0) } ?? "next time"
+        return "No time today for \(PresentationSessionSummary.list(out)); "
+            + "\(out.count == 1 ? "she goes" : "they go") first \(when)."
+    }
+
     /// Lessons on today's calendar, not given, that don't fit before clean-up.
     func countNotFitting(
         _ result: UpNextResult, loaded: UpNextLoader.Loaded, context: NSManagedObjectContext, now: Date
@@ -40,7 +57,7 @@ extension UpNextTodayModel {
             // The first one past clean-up says so; the ones after it follow it
             // without a reason. A child absent, away or moved at Start is not time.
             switch row.timed.skipped[0] ?? row.timed.why {
-            case .some(.absent), .some(.awayRestOfDay), .some(.moved): return false
+            case .some(.absent), .some(.awayRestOfDay), .some(.moved), .some(.twiceInHalf): return false
             default: return true
             }
         }.count

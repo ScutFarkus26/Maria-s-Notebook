@@ -36,7 +36,8 @@ struct UpNextWholeClassTests {
         let card = try #require(picks.first { $0.isWholeClass })
         #expect(card.lessonID == "Intro-1")
         #expect(Set(card.children) == Set(names))
-        #expect(picks.count == 2, "the whole-class card is one of the two")
+        // The card, and Lines-1 for the seven in two even groups.
+        #expect(picks.count == 3)
         // Math is filled for everyone, so the other lesson is Geometry, for
         // children the card took: it took no one's day.
         let other = try #require(picks.first { !$0.isWholeClass })
@@ -71,14 +72,14 @@ struct UpNextWholeClassTests {
         #expect(card.children.count == 6)
     }
 
-    @Test("The card waits while the class had the subject inside the window")
-    func rotationSpacesTheClass() {
+    @Test("No wait for the card: the class had the subject yesterday, the card is today")
+    func noWaitForTheCard() {
         var fixture = fixture()
         for child in names { fixture.give(child, "Fractions-1", on: -1) }
 
         let result = UpNextEngine.plan(fixture.input)
 
-        #expect(!result.today.picks.contains { $0.isWholeClass })
+        #expect(result.today.picks.contains { $0.isWholeClass })
     }
 
     @Test("In a subject set to Whole class (recorded, not planned), the switch plans nothing")
@@ -100,7 +101,7 @@ struct UpNextWholeClassTests {
 
         let card = try #require(result.today.picks.first { $0.planID == "plan" })
         #expect(card.isWholeClass)
-        #expect(result.today.picks.count == 2)
+        #expect(result.today.picks.count == 3)
         #expect(result.today.picks.contains { $0.subject == .geometry })
     }
 }

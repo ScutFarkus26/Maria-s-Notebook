@@ -9,23 +9,32 @@
 //  1. Plans already on the calendar for the day go first (Danny's targets,
 //     and the picks Up next wrote this morning). Their children are taken for
 //     the day, and the subject they count as is covered.
-//  2. Every other child who is due in a subject (none in it over the last
-//     `windowDays` school days, and none planned for it soon) offers the next
-//     lesson of her current strand in it.
-//  3. Lessons, not children, are picked: the one covering the most children
-//     first, after any child first in line (Not ready) or still waiting from an
-//     earlier day. A lone child with someone one or two lessons behind is held
-//     for up to `waitForGroupDays`; a group missing a big share of its children
-//     moves a day, at most `postpones` times; a group is at most
-//     `largestGroup`. A strand switched to Whole class for now gives its
-//     next lesson as one card to every child who hasn't had it, picked
-//     before any other lesson: it is one lesson on the day and fills the
-//     subject for them, takes no child's day, and a child who is away has it
+//  2. Every other child offers the next lesson of each current strand (or
+//     each lesson marked ready for her). There is no wait between lessons
+//     in a subject (Danny, 2026-12-11: "There should not be a rule that
+//     makes a student wait 5 days automatically for the next lesson in a
+//     strand"). A strand whose next lesson is already planned for a later
+//     day offers nothing until then, and a lesson whose prerequisites she
+//     hasn't had isn't offered.
+//  3. Children, not lessons, are picked (`UpNextPlanner+ChildFirst`): the
+//     child who has gone longest without a lesson leads, takes her
+//     longest-waiting strand (a group of 3 or 4 winning among strands that
+//     have waited about as long), and everyone else due for that lesson
+//     joins, split into even groups past `largestGroup`. A whole-class card
+//     (a strand switched to Whole class for now) goes before any other
+//     lesson: it is one lesson on the day and fills the subject for its
+//     children, takes no child's day, and a child who is away has it
 //     another day.
 //  Adolescents are on the line in Math and Geometry only, and are picked
 //  only on a day the guide has his turn in the adolescent room
 //  (`adolescentTurnDays`); a lone one is never held for a group.
-//  4. Until no due child is left (each child has one lesson a day). There is
+//  4. Until no child is left without a lesson; then a second round gives
+//     each child who has one a second (in another subject; never an
+//     adolescent), which `assignHalves` puts in the other half and the
+//     timing rule places only if there's time and not in a half where she
+//     already has one (Danny, 2026-12-11: "Allow more when there's time and
+//     it's the best fit. No student should have two in the morning or two
+//     in the afternoon unless I specifically ask"). There is
 //     no count limit (Danny, 2026-12-11: "time should be the only limit"):
 //     the running list's timing decides what fits before clean-up, the
 //     morning write adds only those (`UpNextTodayModel+Time`), and the rest
@@ -107,6 +116,8 @@ nonisolated struct UpNextPlanner {
 
     /// child → subject → the days she had a lesson in it (real and simulated).
     var subjectDays: [String: [UpNextSubject: [Date]]] = [:]
+    /// child → strand → the days she had a lesson in it (real and simulated).
+    var strandDays: [String: [UpNextStrand: [Date]]] = [:]
     /// child → lessons she has had (real and simulated).
     var had: [String: Set<String>] = [:]
     /// `had` as the current day began: who is behind is judged on it, so a
@@ -135,6 +146,9 @@ nonisolated struct UpNextPlanner {
         for (child, lessons) in input.given {
             had[child, default: []].formUnion(lessons.keys)
             for (lessonID, givenDays) in lessons {
+                if let strand = input.lessons[lessonID]?.strand {
+                    strandDays[child, default: [:]][strand, default: []].append(contentsOf: givenDays)
+                }
                 guard let subject = subjectOfGiven(lessonID: lessonID, child: child) else { continue }
                 subjectDays[child, default: [:]][subject, default: []].append(contentsOf: givenDays)
             }
@@ -162,27 +176,6 @@ nonisolated struct UpNextPlanner {
         if let countsAs = plan.countsAs { return countsAs }
         guard let lesson = input.lessons[plan.lessonID] else { return nil }
         return lesson.subject ?? (UpNextSubject.isHistory(lesson.strand.area) ? .geography : nil)
-    }
-
-    // MARK: Windows
-
-    /// The days of the rotation window ending on the day at `index`.
-    func window(endingAt index: Int) -> ArraySlice<Date> {
-        let start = max(0, index - input.settings.windowDays + 1)
-        return days[start...index]
-    }
-
-    func isCovered(child: String, subject: UpNextSubject, at index: Int) -> Bool {
-        let window = Set(self.window(endingAt: index))
-        if (subjectDays[child]?[subject] ?? []).contains(where: window.contains) { return true }
-        // A plan for it later in the window covers it now: the week re-plans
-        // around a target rather than doubling it.
-        let last = min(days.count - 1, index + input.settings.windowDays - 1)
-        guard index < last else { return false }
-        let ahead = Set(days[(index + 1)...last])
-        return input.plans.contains { plan in
-            ahead.contains(plan.day) && plan.children.contains(child) && self.subject(of: plan) == subject
-        }
     }
 
     func lastDay(_ dates: [Date]?, before day: Date) -> Date {
@@ -272,30 +265,17 @@ nonisolated struct UpNextPlanner {
         let missing = input.absent[date] ?? []
         if isToday, input.todayWritten { return day }
         var settled = Set(day.picks.map(\.lessonID))
-        let previousDay = index > 0 ? days[index - 1] : .distantPast
-
-        while true {
-            let groups = candidateGroups(at: index, busy: busy, settled: settled)
-            let ranked = groups.map { group in
-                (lessonID: group.key, members: group.value, rank: rank(group.value, previousDay: previousDay))
-            }
-            guard let best = ranked.max(by: { $0.rank < $1.rank }) else { break }
-            let lessonID = best.lessonID
-            settled.insert(lessonID)
-            guard let chosen = decide(lessonID: lessonID, members: best.members, missing: missing, at: index, day: &day)
-            else { continue }
-
-            let lesson = input.lessons[lessonID]
-            var pick = UpNextPick(
-                lessonID: lessonID, subject: chosen[0].subject, children: chosen.map(\.child),
-                isWholeClass: isWholeClass(lessonID)
-            )
-            pick.notes = suggestions(for: pick, lesson: lesson, busy: busy)
-            day.picks.append(pick)
-            // A whole-class card fills the subject (`record`), not her day.
-            if !pick.isWholeClass { busy.formUnion(pick.children) }
-            record(children: pick.children, lessonID: lessonID, subject: pick.subject, on: date)
+        // Each child's first lesson of the day, then, once no one is left
+        // without one, a second for whoever has a first (in the other half
+        // of the day; the timing rule places it only if there's time).
+        pickRound(at: index, busy: &busy, settled: &settled, day: &day)
+        var count: [String: Int] = [:]
+        for pick in day.picks where !pick.isWholeClass && countsTowardDay(pick.subject) {
+            for child in pick.children { count[child, default: 0] += 1 }
         }
+        // An adolescent has only her lesson in the turn.
+        var seconds = Set(input.children.map(\.id).filter { count[$0] != 1 }).union(adolescents)
+        pickRound(at: index, busy: &seconds, settled: &settled, day: &day, second: true)
 
         // Due, free and here, but not reached: first in line next time.
         let left = candidateGroups(at: index, busy: busy, settled: [])
@@ -306,8 +286,10 @@ nonisolated struct UpNextPlanner {
         return day
     }
 
-    /// Applies the hold, missing-child and group-size rules to the best
-    /// group; nil when the lesson waits.
+    /// Applies the missing-child rule to a lesson's group (everyone due for
+    /// it, the lead child first): when half or more are absent it waits for
+    /// them, at most `postpones` school days. Nil when it waits; else
+    /// whoever is here, to be split into even groups (`evenGroups`).
     mutating func decide(
         lessonID: String, members: [Candidate], missing: Set<String>, at index: Int, day: inout UpNextDay
     ) -> [Candidate]? {
@@ -319,18 +301,6 @@ nonisolated struct UpNextPlanner {
         if isWholeClass(lessonID) { return present }
 
         let inOrder = mode(members[0].subject) == .inOrder
-        // A lone adolescent is never held: she would wait half a week.
-        if inOrder, members.count == 1, let lone = present.first, !adolescents.contains(lone.child),
-           someoneBehind(lessonID: lessonID, besides: [lone.child]) {
-            let key = UpNextEngine.holdKey(childID: lone.child, lessonID: lessonID)
-            let since = heldSince[key] ?? date
-            if schoolDays(from: since, to: date) < input.settings.waitForGroupDays {
-                heldSince[key] = since
-                day.held.append(key)
-                return nil
-            }
-        }
-
         if !gone.isEmpty {
             let key = UpNextEngine.groupKey(lessonID: lessonID, children: members.map(\.child))
             let bigShare = members.count >= 2 && gone.count * 2 >= members.count
@@ -346,7 +316,7 @@ nonisolated struct UpNextPlanner {
             }
         }
 
-        return Array(present.prefix(input.settings.largestGroup))
+        return present
     }
 
     /// lesson → the children due for it, best first.
@@ -388,14 +358,15 @@ nonisolated struct UpNextPlanner {
             return []
         case .inOrder:
             return strands(child: child, subject: subject)
-                .filter { !input.wholeClassStrands.contains($0) }
+                .filter { !input.wholeClassStrands.contains($0) && !waitsOnPlan(child: child, strand: $0) }
                 .compactMap { nextLesson(child: child, strand: $0) }
+                .filter { hasPrerequisites(child: child, lessonID: $0) }
         case .whenReady:
             let had = had[child] ?? []
             let planned = Set(input.plans.filter { $0.children.contains(child) }.map(\.lessonID))
             return (input.ready[child] ?? []).filter { lessonID in
                 readySubject(lessonID) == subject && !had.contains(lessonID) && !planned.contains(lessonID)
-                    && !isWholeClass(lessonID)
+                    && !isWholeClass(lessonID) && hasPrerequisites(child: child, lessonID: lessonID)
             }.sorted { (input.lessons[$0]?.name ?? $0) < (input.lessons[$1]?.name ?? $1) }
         }
     }
@@ -409,40 +380,4 @@ nonisolated struct UpNextPlanner {
         return (names[lhs.child] ?? lhs.child) < (names[rhs.child] ?? rhs.child)
     }
 
-    struct Rank: Comparable {
-        /// 1 for a whole-class card, which goes first, before another
-        /// lesson takes the subject from some of its children.
-        let wholeClass: Int
-        let firstInLine: Int
-        let waited: Int
-        let size: Int
-        /// Negated wait, so the longer wait ranks higher.
-        let oldest: TimeInterval
-        /// Earlier subjects and names rank higher on a full tie.
-        let order: [Int]
-
-        static func < (lhs: Rank, rhs: Rank) -> Bool {
-            let left = (lhs.wholeClass, lhs.firstInLine, lhs.waited, lhs.size, lhs.oldest)
-            let right = (rhs.wholeClass, rhs.firstInLine, rhs.waited, rhs.size, rhs.oldest)
-            if left != right { return left < right }
-            return lhs.order.lexicographicallyPrecedes(rhs.order, by: >)
-        }
-    }
-
-    /// A whole-class card first; then lessons covering children first in line,
-    /// then children who had no lesson on the last school day, then the most
-    /// children, then the longest wait.
-    func rank(_ members: [Candidate], previousDay: Date) -> Rank {
-        let lessonID = members[0].lessonID
-        let name = input.lessons[lessonID]?.name ?? lessonID
-        return Rank(
-            wholeClass: isWholeClass(lessonID) ? 1 : 0,
-            firstInLine: members.filter(\.firstForLesson).count,
-            waited: members.filter { $0.lastAnyDay < previousDay }.count,
-            size: isWholeClass(lessonID) ? members.count : min(members.count, input.settings.largestGroup),
-            oldest: -(members.map(\.lastSubjectDay).min() ?? .distantFuture).timeIntervalSinceReferenceDate,
-            order: [UpNextSubject.allCases.firstIndex(of: members[0].subject) ?? 0]
-                + name.unicodeScalars.map { Int($0.value) }
-        )
-    }
 }

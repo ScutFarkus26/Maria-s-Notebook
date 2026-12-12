@@ -20,6 +20,7 @@ Nothing is removed during the trial (Danny, 2026-11-28: "give me a week or two b
 - Children: the 18 upper elementary (roster level upper). Adolescents are out (separate system later).
 - Subjects: Math, Geometry, Language, Biology, Geography. A History lesson fills a Geography or Biology slot.
 - Goal: one lesson per child per school day; each child gets each subject once over the **last 5 school days** (not Mon-Fri; short weeks).
+  - *2026-12-11: the five-day window is gone (Danny: "There should not be a rule that makes a student wait 5 days automatically for the next lesson in a strand"). Still one lesson per child a day; a strand offers its next lesson as soon as the one before is given, and every lesson marked ready is in line, in name order. Branch `no-rotation-wait`.*
 - **Strands, not album order.** Each child has a current strand (sequence) per subject; her next lesson is the next one in it she hasn't had. Danny picks her next strand by hand when she finishes one; the app never picks. Lessons that are teacher notes ("Initial Notes", "Practical Considerations...") are marked not-a-lesson and skipped.
 - **Pick lessons, not children**: choose the day's lessons that cover the most children due in that subject, so groups hold.
 - Groups up to 5; more ready -> split across days; per-lesson **Big group OK** (early Geography/Biology) -> everyone ready together. Danny's groups are social: keep a group together across a strand; only SUGGEST splits/regroupings/time changes as a line on the card, never regroup by itself.

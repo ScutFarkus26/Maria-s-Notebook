@@ -23,6 +23,9 @@ struct UpNextRunningListView: View {
     @State private var mode: Mode = .list
     @State private var didSetUp = false
     @State private var printProblem: String?
+    /// A pin that would give a child two lessons in one half day, waiting
+    /// for Danny's yes (`UpNextHalfDayCheck`).
+    @State private var pinQuestion: (token: UpNextToken, text: String)?
     /// The lesson a row's click or tap opened.
     @State private var opened: UpNextOpenedLesson?
 
@@ -53,6 +56,15 @@ struct UpNextRunningListView: View {
                     try? await Task.sleep(for: .seconds(60))
                     reload()
                 }
+            }
+            .alert("Two lessons in one half day", isPresented: showsPinQuestion) {
+                Button("Give Both") {
+                    if let token = pinQuestion?.token { ledger.setPinned(true, token) }
+                    save("Pin a lesson")
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(pinQuestion?.text ?? "")
             }
             .alert("Couldn't print", isPresented: showsPrintProblem) {
                 Button("OK", role: .cancel) {}
@@ -168,7 +180,20 @@ struct UpNextRunningListView: View {
 
     private func setPinned(_ isOn: Bool, _ row: UpNextRunningRow) {
         ledger.setPinned(isOn, row.token)
+        if isOn {
+            // Asked first when the pin keeps a child's second lesson in a half.
+            let pinned = UpNextRunningListBuilder.build(from: model, context: viewContext)
+            if let text = UpNextHalfDayCheck.question(for: row.token, in: pinned) {
+                ledger.setPinned(false, row.token)
+                pinQuestion = (row.token, text)
+                return
+            }
+        }
         save(isOn ? "Pin a lesson" : "Unpin a lesson")
+    }
+
+    private var showsPinQuestion: Binding<Bool> {
+        Binding(get: { pinQuestion != nil }, set: { if !$0 { pinQuestion = nil } })
     }
 
     private func setLength(_ minutes: Int?, _ row: UpNextRunningRow) {

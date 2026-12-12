@@ -57,7 +57,7 @@ struct LibraryListColumn: View {
             return searchResults.count == 1 ? "1 lesson found" : "\(searchResults.count) lessons found"
         }
         switch model.source {
-        case .upNext: return "What the rotation will ask for this week, by subject"
+        case .upNext: return "What Up next will ask for this week, by subject"
         case .noPages: return "This week's Up next lessons with no pages yet"
         case .areaNotes(let area): return "\(area) · not part of any record"
         case .strand(let area, _): return [area, model.content?.countLine].compactMap(\.self).joined(separator: " · ")

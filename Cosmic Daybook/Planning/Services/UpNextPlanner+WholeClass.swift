@@ -13,9 +13,8 @@
 //  and has it another day; a child resting in the subject, off today's line
 //  or already given the subject today is left off too. It is planned only in
 //  a subject Up next plans (not one set to "Whole class", which it records
-//  and doesn't plan), and only while one of its children is due in the
-//  subject, so the rotation window spaces the class's lessons as it spaces
-//  each child's.
+//  and doesn't plan), and only while one of its children doesn't have the
+//  subject yet that day.
 //
 
 import Foundation

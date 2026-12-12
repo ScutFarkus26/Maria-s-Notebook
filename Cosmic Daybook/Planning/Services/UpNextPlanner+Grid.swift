@@ -45,6 +45,8 @@ nonisolated extension UpNextPlanner {
             counts[half, default: 0] += 1
         }
         day.picks.sort { lhs, rhs in
+            // Seconds last, so the day's time goes to everyone's first lesson.
+            if lhs.isSecond != rhs.isSecond { return !lhs.isSecond }
             if lhs.half != rhs.half { return lhs.half == .morning }
             if lhs.isTarget != rhs.isTarget { return lhs.isTarget }
             return false
@@ -55,7 +57,7 @@ nonisolated extension UpNextPlanner {
 
     func grid(today: UpNextDay) -> [String: [UpNextSubject: UpNextGridCell]] {
         let index = input.pastSchoolDays.count
-        let window = Set(self.window(endingAt: index))
+        let window = Set(recentDays(endingAt: index))
         var grid: [String: [UpNextSubject: UpNextGridCell]] = [:]
         for child in input.children.map(\.id) {
             var row: [UpNextSubject: UpNextGridCell] = [:]

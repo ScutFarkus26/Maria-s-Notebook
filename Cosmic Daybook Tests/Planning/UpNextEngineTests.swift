@@ -3,7 +3,7 @@ import Testing
 @testable import CosmicDaybook
 
 /// Covers the Up next engine's rules (docs/Plans/Plan - Up next lesson line.md
-/// › Rules): the five-subject rotation over the last five school days,
+/// › Rules): no wait between lessons, a first then a second lesson a day,
 /// picking lessons rather than children, group sizes, holds, the daily limit,
 /// targets, missing children, and staying put once today is on the calendar.
 @Suite("Up next engine")
@@ -11,25 +11,25 @@ struct UpNextEngineTests {
 
     // MARK: - Rotation
 
-    @Test("A subject given inside the last five school days is covered; one given before is due again")
-    func rotationWindow() {
+    @Test("No wait in a strand: the lesson after yesterday's is offered today")
+    func noWaitInAStrand() {
         var fixture = UpNextFixture(children: ["Ava", "Bea"])
         fixture.strand("Math", "Fractions", count: 5)
         fixture.current("Ava", .math, "Fractions")
         fixture.current("Bea", .math, "Fractions")
-        // The window is today and the four school days before it.
-        fixture.give("Ava", "Fractions-1", on: -4)
-        fixture.give("Bea", "Fractions-1", on: -5)
+        fixture.give("Ava", "Fractions-1", on: -1)
+        fixture.give("Bea", "Fractions-1", on: -1)
+        fixture.give("Ava", "Fractions-2", on: -1)
 
         let result = UpNextEngine.plan(fixture.input)
 
-        #expect(result.today.picks.map(\.children) == [["Bea"]])
-        #expect(result.today.picks.first?.lessonID == "Fractions-2")
-        #expect(result.grid["Ava"]?[.math] == .given(UpNextFixture.day(-4)))
+        #expect(Set(result.today.picks.map(\.lessonID)) == ["Fractions-2", "Fractions-3"])
+        #expect(result.preview.first?.picks.contains { $0.children.contains("Ava") } == true)
+        #expect(result.grid["Ava"]?[.math] == .given(UpNextFixture.day(-1)))
     }
 
-    @Test("Each child gets one lesson a day, from the subject she has gone longest without")
-    func oneLessonPerChildPerDay() {
+    @Test("Her first lesson is the subject she has gone longest without; a second comes after, in the other half")
+    func secondLessonInOtherHalf() {
         var fixture = UpNextFixture(children: ["Ava"])
         fixture.strand("Math", "Fractions", count: 3)
         fixture.strand("Geometry", "Lines", count: 3)
@@ -40,10 +40,56 @@ struct UpNextEngineTests {
 
         let result = UpNextEngine.plan(fixture.input)
 
-        #expect(result.today.picks.count == 1)
-        #expect(result.today.picks.first?.lessonID == "Lines-2")
-        // Tomorrow the other subject.
-        #expect(result.preview.first?.picks.first?.lessonID == "Fractions-2")
+        #expect(result.today.picks.map(\.lessonID) == ["Lines-2", "Fractions-2"])
+        #expect(Set(result.today.picks.map(\.half)).count == 2)
+    }
+
+    @Test("Seconds wait until every child has a first")
+    func secondsAfterFirsts() {
+        var fixture = UpNextFixture(children: ["Ava", "Bea"])
+        fixture.strand("Math", "Fractions", count: 3)
+        fixture.strand("Geometry", "Lines", count: 3)
+        fixture.current("Ava", .math, "Fractions")
+        fixture.current("Ava", .geometry, "Lines")
+        fixture.current("Bea", .math, "Fractions")
+        fixture.give("Ava", "Lines-1", on: -1)
+        fixture.give("Bea", "Fractions-1", on: -2)
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        // One first each, then Ava's second, last on the list.
+        #expect(result.today.picks.count == 3)
+        #expect(result.today.picks.last?.children == ["Ava"])
+        #expect(result.today.picks.last?.isSecond == true)
+        #expect(result.today.picks.filter(\.isSecond).count == 1)
+    }
+
+    @Test("Every lesson marked ready is in line, one a day, in name order")
+    func readyLessonsInOrder() {
+        var fixture = UpNextFixture(children: ["Ava"])
+        fixture.strand("Language", "Words", count: 3)
+        fixture.settings.modes[.language] = .whenReady
+        fixture.ready("Ava", "Words-3", "Words-1", "Words-2")
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        #expect(result.today.picks.map(\.lessonID) == ["Words-1"])
+        #expect(result.preview.prefix(2).flatMap(\.picks).map(\.lessonID) == ["Words-2", "Words-3"])
+    }
+
+    @Test("A strand whose next lesson is planned for a later day waits for it")
+    func waitsForAPlannedLesson() {
+        var fixture = UpNextFixture(children: ["Ava"])
+        fixture.strand("Math", "Fractions", count: 4)
+        fixture.current("Ava", .math, "Fractions")
+        fixture.input.plans = [
+            UpNextPlan(id: "p1", lessonID: "Fractions-1", day: UpNextFixture.day(2), children: ["Ava"])
+        ]
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        #expect(result.today.picks.isEmpty)
+        #expect(result.preview.first?.picks.isEmpty == true)
     }
 
     @Test("Lessons, not children: the lesson covering the most children goes first")
@@ -79,7 +125,7 @@ struct UpNextEngineTests {
 
     // MARK: - Groups
 
-    @Test("Groups are at most five; more ready split across days")
+    @Test("More ready than the largest group split into even groups the same day")
     func largestGroup() {
         let names = ["Ava", "Bea", "Cai", "Dov", "Eli", "Fay", "Gil"]
         var fixture = UpNextFixture(children: names)
@@ -88,12 +134,8 @@ struct UpNextEngineTests {
 
         let result = UpNextEngine.plan(fixture.input)
 
-        #expect(result.today.picks.count == 1)
-        #expect(result.today.picks.first?.children.count == 5)
-        #expect(result.today.firstInLineNext.count == 2)
-        // The two who waited get it tomorrow.
-        let tomorrow = result.preview.first?.picks.first { $0.lessonID == "Fractions-1" }
-        #expect(tomorrow?.children.count == 2)
+        #expect(result.today.picks.map(\.children.count) == [4, 3])
+        #expect(result.today.firstInLineNext.isEmpty)
     }
 
     @Test("A strand switched to Whole class for now gives its next lesson to everyone at once")
@@ -115,13 +157,18 @@ struct UpNextEngineTests {
         fixture.strand("Geometry", "Angles", count: 4)
         fixture.current("Ava", .geometry, "Angles")
         fixture.current("Bea", .geometry, "Angles")
-        fixture.give("Ava", "Angles-1", on: -10)
-        fixture.give("Ava", "Angles-2", on: -9)
-        fixture.give("Bea", "Angles-1", on: -10)
+        // Ava has another strand to go on with while Angles waits for Bea.
+        fixture.strand("Math", "Fractions", count: 3)
+        fixture.current("Ava", .math, "Fractions")
+        fixture.give("Ava", "Fractions-1", on: -3)
+        fixture.give("Ava", "Angles-1", on: -3)
+        fixture.give("Ava", "Angles-2", on: -2)
+        fixture.give("Bea", "Angles-1", on: -3)
 
         let held = UpNextEngine.plan(fixture.input)
         #expect(held.today.held == [UpNextEngine.holdKey(childID: "Ava", lessonID: "Angles-3")])
         #expect(!held.today.picks.contains { $0.lessonID == "Angles-3" })
+        #expect(held.today.picks.contains { $0.lessonID == "Fractions-2" && $0.children == ["Ava"] })
         // Bea, a step behind, has hers today.
         #expect(held.today.picks.contains { $0.lessonID == "Angles-2" && $0.children == ["Bea"] })
 
@@ -181,8 +228,8 @@ struct UpNextEngineTests {
         let target = result.today.picks.first { $0.planID == "p1" }
         #expect(target?.isTarget == true)
         #expect(target?.subject == .geography)
-        // Bea's Geography is covered by her target in two days.
-        #expect(!result.today.picks.contains { $0.children.contains("Bea") })
+        // Bea's own strand isn't held up by her History target in two days.
+        #expect(result.today.picks.contains { $0.children.contains("Bea") && $0.lessonID == "Chapter 2-1" })
         #expect(result.grid["Ava"]?[.geography] == .today)
     }
 
@@ -199,6 +246,7 @@ struct UpNextEngineTests {
         let result = UpNextEngine.plan(fixture.input)
 
         #expect(result.today.picks.map(\.subject) == [.biology])
-        #expect(!(result.preview.first?.picks.contains { $0.lessonID == "Botany-1" } ?? true))
+        // No wait: her own Botany strand goes on tomorrow.
+        #expect(result.preview.first?.picks.contains { $0.lessonID == "Botany-1" } == true)
     }
 }

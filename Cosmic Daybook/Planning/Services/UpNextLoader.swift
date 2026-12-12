@@ -45,7 +45,7 @@ struct UpNextLoader {
     func load(today date: Date = Date(), settings: UpNextSettings = UpNextSettingsStore.current) -> Loaded {
         let today = calendar.startOfDay(for: date)
         let isSchoolDay = SchoolDayChecker.isSchoolDay(today, using: context)
-        let past = schoolDays(before: today, count: max(settings.windowDays - 1, 4))
+        let past = schoolDays(before: today, count: UpNextPlanner.gridDays - 1)
         let previewDays = weekdays(after: today, count: Self.previewWeekdays).map { day in
             (day: day, isSchoolDay: SchoolDayChecker.isSchoolDay(day, using: context))
         }

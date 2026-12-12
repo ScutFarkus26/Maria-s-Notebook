@@ -9,7 +9,7 @@ struct UpNextEngineDayTests {
 
     // MARK: - Missing children
 
-    @Test("A group missing half its children moves a day, once")
+    @Test("A group missing half its children waits up to two school days")
     func bigShareMissingMovesTheGroup() {
         var fixture = UpNextFixture(children: ["Ava", "Bea"])
         fixture.strand("Math", "Fractions", count: 3)
@@ -23,6 +23,8 @@ struct UpNextEngineDayTests {
         #expect(moved.today.picks.isEmpty)
 
         fixture.input.postponed[key] = [UpNextFixture.day(-1)]
+        #expect(UpNextEngine.plan(fixture.input).today.picks.isEmpty, "still waiting the second day")
+        fixture.input.postponed[key] = [UpNextFixture.day(-2), UpNextFixture.day(-1)]
         let goesAhead = UpNextEngine.plan(fixture.input)
         #expect(goesAhead.today.picks.first?.children == ["Ava"])
     }
@@ -204,9 +206,10 @@ struct UpNextEngineDayTests {
 
         let result = UpNextEngine.plan(fixture.input)
 
-        #expect(result.today.picks.first?.lessonID == "Verbs-2")
-        #expect(result.preview.first?.picks.first?.lessonID == "Fractions-2")
+        // No wait between lessons: both today (Math in the morning), the next two tomorrow.
+        #expect(Set(result.today.picks.map(\.lessonID)) == ["Verbs-2", "Fractions-2"])
+        #expect(Set(result.preview.first?.picks.map(\.lessonID) ?? []) == ["Verbs-3", "Fractions-3"])
         #expect(result.grid["Ava"]?[.language] == .today)
-        #expect(result.grid["Ava"]?[.math] == .preview(UpNextFixture.day(1)))
+        #expect(result.grid["Ava"]?[.math] == .today)
     }
 }

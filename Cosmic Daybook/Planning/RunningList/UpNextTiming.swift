@@ -21,6 +21,11 @@
 //    room first (`lessonWindows`), in list order, while they fit; each one
 //    placed there is then a stretch the guide is busy. One that doesn't fit
 //    flows on like any other lesson, and the turn's time left over is free.
+//  - No child has two lessons in one half of the day (noon divides them):
+//    a lesson that would give her a second morning one waits for the
+//    afternoon, and one that would give her a second afternoon one goes to
+//    the next day. Lessons pinned, given or started stay where they are
+//    (Danny confirms a pin that gives a child two; the day check warns).
 //  - A group with a child absent that day, or moved off the day at Start,
 //    goes to the next school day; the others carry on.
 //  - The first lesson that doesn't fit before clean-up ends the day. It and
@@ -111,6 +116,9 @@ nonisolated struct UpNextTimedItem: Sendable, Hashable {
         /// Moved up into the gap an earlier lesson left while these of its
         /// children were away (`title`: "Kodesh").
         case movedUp(title: String, children: Set<String>)
+        /// These of its children already have a lesson in that half of the
+        /// day (at most one in the morning and one in the afternoon).
+        case twiceInHalf(Set<String>, ScheduleDayHalf)
     }
 
     let id: String
@@ -221,7 +229,16 @@ nonisolated enum UpNextTiming {
                 list, day: days[dayIndex], at: (dayIndex, cursors[dayIndex]), waiting: &waiting, into: &results
             )
             var position = 0
-            while position < waiting.count {
+            // Lessons kept out of the morning because a child already has
+            // one then: tried again once the day reaches the afternoon.
+            var deferred = false
+            var dayEnded = false
+            while position < waiting.count || (deferred && !dayEnded && cursors[dayIndex] < ScheduleDayHalf.noon) {
+                if position >= waiting.count {
+                    cursors[dayIndex] = ScheduleDayHalf.noon
+                    (deferred, position) = (false, 0)
+                    continue
+                }
                 let index = waiting[position]
                 let item = list[index]
                 if let reason = offDay(item, day: day) {
@@ -239,7 +256,19 @@ nonisolated enum UpNextTiming {
                     }
                     results[index].skipped[dayIndex] = .noRoom
                     if dayIndex == 0 { firstDayEndsBefore = index }
+                    dayEnded = true
                     break
+                }
+                let twice = doubled(item, start: start, dayIndex: dayIndex, list: list, results: results)
+                if !twice.isEmpty {
+                    let half = ScheduleDayHalf(minute: start)
+                    if half == .morning {
+                        deferred = true
+                    } else {
+                        results[index].skipped[dayIndex] = .twiceInHalf(twice, half)
+                    }
+                    position += 1
+                    continue
                 }
                 if let gap = childrenAway(item, day: day, from: cursors[dayIndex], start: start) {
                     let filled = fillGap(
@@ -256,6 +285,7 @@ nonisolated enum UpNextTiming {
                 if let stepped, results[index].skipped.isEmpty { results[index].why = .steppedPast(stepped) }
                 cursors[dayIndex] = start + item.length
                 waiting.remove(at: position)
+                if deferred, cursors[dayIndex] >= ScheduleDayHalf.noon { (deferred, position) = (false, 0) }
             }
         }
         for index in results.indices where results[index].why == nil {
@@ -330,7 +360,8 @@ nonisolated enum UpNextTiming {
             for place in waiting.indices.dropFirst(position + 1) {
                 let item = list[waiting[place]]
                 guard !item.isPinned, offDay(item, day: day) == nil,
-                      let (start, _) = fit(item, day: day, from: cursor), start + item.length <= until
+                      let (start, _) = fit(item, day: day, from: cursor), start + item.length <= until,
+                      doubled(item, start: start, dayIndex: dayIndex, list: list, results: results).isEmpty
                 else { continue }
                 if start < (best?.start ?? .max) { best = (place, start) }
                 if start == cursor { break }
@@ -345,6 +376,24 @@ nonisolated enum UpNextTiming {
             waiting.remove(at: best.place)
         }
         return min(cursor, until)
+    }
+
+    /// The lesson's children who already have a lesson placed on the day in
+    /// the half `start` falls in (noon divides them, as the day check does).
+    private static func doubled(
+        _ item: UpNextTimingItem, start: Int, dayIndex: Int, list: [UpNextTimingItem], results: [UpNextTimedItem]
+    ) -> Set<String> {
+        // A pinned lesson is Danny's own call: it keeps its place, and he
+        // was asked first (`UpNextHalfDayCheck`).
+        guard !item.isPinned else { return [] }
+        let half = ScheduleDayHalf(minute: start)
+        var who = Set<String>()
+        for (index, placed) in results.enumerated()
+        where placed.dayIndex == dayIndex && list[index].id != item.id
+            && ScheduleDayHalf(minute: placed.start) == half {
+            who.formUnion(list[index].children.intersection(item.children))
+        }
+        return who
     }
 
     /// Why the group can't be given on `day` at all, if it can't.

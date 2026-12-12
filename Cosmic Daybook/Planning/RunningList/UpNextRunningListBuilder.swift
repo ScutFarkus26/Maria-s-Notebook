@@ -107,6 +107,9 @@ nonisolated enum UpNextRunningWords {
         case .noRoom: "No room before clean-up"
         case .movedUp(let title, let children):
             movedUp(title: title, who: children.map { names[$0] ?? "A child" }.sorted())
+        case .twiceInHalf(let children, let half):
+            "\(PresentationSessionSummary.list(children.map { names[$0] ?? "A child" }.sorted())) already "
+                + "\(children.count == 1 ? "has" : "have") a lesson this \(half == .morning ? "morning" : "afternoon")"
         }
     }
 

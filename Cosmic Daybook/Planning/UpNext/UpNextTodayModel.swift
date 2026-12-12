@@ -48,6 +48,8 @@ final class UpNextTodayModel {
     /// "Biology has no strand for 17 children. …", one per subject.
     private(set) var noStrandLines: [String] = []
     private(set) var firstInLine = ""
+    /// Children with no lesson that fits today (`missingOutLine`).
+    private(set) var missingOut = ""
     private(set) var preview: [PreviewTile] = []
     /// Questions the engine raised (not ready twice, one-on-one).
     private(set) var flagItems: [UpNextFlagItem] = []
@@ -150,6 +152,8 @@ final class UpNextTodayModel {
             }
         }
         notFittingToday = countNotFitting(result, loaded: loaded, context: context, now: now)
+        names = Dictionary(loaded.input.children.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        missingOut = missingOutLine(result, loaded: loaded, context: context, now: now)
         self.loaded = loaded
         self.result = result
         names = Dictionary(loaded.input.children.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
@@ -174,7 +178,7 @@ final class UpNextTodayModel {
             return "\(subject.title) has no strand for \(UpNextWords.count(children.count, "child", "children")). "
                 + "They're skipped in \(subject.title) until you pick one."
         }
-        firstInLine = makeFirstInLine(result.today, loaded: loaded)
+        firstInLine = missingOut.isEmpty ? makeFirstInLine(result.today, loaded: loaded) : missingOut
         preview = makePreview(result.preview, loaded: loaded)
         flagItems = result.flags.map { UpNextFlagItem(flag: $0, line: flagLine($0)) }
         notTodayChildren = input.children.filter { ledger.notToday(on: input.today).contains($0.id) }

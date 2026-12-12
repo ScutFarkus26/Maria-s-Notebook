@@ -67,7 +67,7 @@ struct UpNextModesTests {
         #expect(result.grid["Cai"]?[.language] == .nothingReady)
     }
 
-    @Test("A lesson ready for her takes its turn with Math: one lesson a day, the other tomorrow")
+    @Test("A lesson ready for her and her Math are both today, one each half")
     func whenReadyTakesTurns() {
         var fixture = UpNextFixture(children: ["Ava"])
         fixture.settings.modes[.language] = .whenReady
@@ -79,12 +79,11 @@ struct UpNextModesTests {
 
         let result = UpNextEngine.plan(fixture.input)
 
-        #expect(result.today.picks.count == 1)
-        let both = Set([result.today.picks.first?.lessonID, result.preview.first?.picks.first?.lessonID])
-        #expect(both == ["Fractions-2", "Writing-2"])
+        #expect(Set(result.today.picks.map(\.lessonID)) == ["Fractions-2", "Writing-2"])
+        #expect(Set(result.today.picks.map(\.half)).count == 2)
     }
 
-    @Test("The rotation holds for a ready lesson: had Language this week, it waits")
+    @Test("No wait for a ready lesson: Language two days ago, the ready one is today")
     func whenReadyKeepsTheWindow() {
         var fixture = UpNextFixture(children: ["Ava"])
         fixture.settings.modes[.language] = .whenReady
@@ -94,7 +93,7 @@ struct UpNextModesTests {
 
         let result = UpNextEngine.plan(fixture.input)
 
-        #expect(result.today.picks.isEmpty)
+        #expect(result.today.picks.map(\.lessonID) == ["Writing-3"])
         #expect(result.grid["Ava"]?[.language] == .given(UpNextFixture.day(-2)))
     }
 

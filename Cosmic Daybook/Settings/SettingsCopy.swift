@@ -149,7 +149,7 @@ enum SettingsCopy {
             case .oneDayChanges:
                 return ["One day", "Only this day", "Change that day", "Assembly", "Science day"]
             case .upNext:
-                return ["Up next", "Rotation", "Clean-up", "Largest group", "Wait for a group", "Move a group",
+                return ["Up next", "Clean-up", "Largest group", "Wait for a group", "Wait for absent children", "Even groups",
                         "Not ready", "Big group OK", "Not a lesson"]
             case .classroomSharing:
                 return ["Your assistant", "Assistant", "Members", "Set up classroom sharing",

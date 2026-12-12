@@ -21,6 +21,8 @@ struct UpNextPlanLessonSheet: View {
     @State private var countsAs: UpNextSubject = .geography
     @State private var search = ""
     @State private var failure: String?
+    /// Asked first when the plan gives a child two lessons in one half day.
+    @State private var halfDayQuestion: String?
 
     var body: some View {
         NavigationStack {
@@ -48,9 +50,18 @@ struct UpNextPlanLessonSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onClose) }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add to line", action: add).disabled(lessonID == nil || children.isEmpty || day == nil)
+                    Button("Add to line") { add(confirmed: false) }
+                        .disabled(lessonID == nil || children.isEmpty || day == nil)
                 }
             }
+        }
+        .alert("Two lessons in one half day", isPresented: Binding(
+            get: { halfDayQuestion != nil }, set: { if !$0 { halfDayQuestion = nil } }
+        )) {
+            Button("Plan It") { add(confirmed: true) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(halfDayQuestion ?? "")
         }
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 600)
@@ -124,8 +135,13 @@ struct UpNextPlanLessonSheet: View {
         }
     }
 
-    private func add() {
+    private func add(confirmed: Bool) {
         guard let lessonID, let day else { return }
+        if !confirmed,
+           let question = model.halfDayQuestion(lessonID: lessonID, children: Array(children), day: day) {
+            halfDayQuestion = question
+            return
+        }
         do {
             try model.addTarget(
                 lessonID: lessonID, children: Array(children), day: day,

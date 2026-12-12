@@ -127,7 +127,7 @@ struct UpNextTimingTests {
             UpNextBusy(start: Self.minute(9), end: Self.minute(9, 25), title: "Kodesh", children: [Self.ava])
         ]
         let result = UpNextTiming.schedule(
-            [Self.item("1", [Self.ben]), Self.item("2", [Self.ava, Self.cal]), Self.item("3", [Self.ben])],
+            [Self.item("1", [Self.ben]), Self.item("2", [Self.ava, Self.cal]), Self.item("3", ["E"])],
             days: [day], nowMinute: nil
         )
         #expect(starts(result)["1"] == Self.minute(8, 45))
@@ -147,16 +147,17 @@ struct UpNextTimingTests {
     func kodeshGapFilled() {
         // Ava's Kodesh runs 9:15-10:15, as in the Up next pictures.
         var day = Self.day()
+        // (Each child once a half: one lesson a child each half day.)
         day.childrenBusy = [
-            UpNextBusy(start: Self.minute(9, 15), end: Self.minute(10, 15), title: "Kodesh", children: [Self.ava])
+            UpNextBusy(start: Self.minute(9, 15), end: Self.minute(10, 15), title: "Kodesh", children: [Self.ava, "F"])
         ]
         let list = [
             Self.item("1", [Self.ben]),
             Self.item("2", [Self.ava, Self.cal]),
-            Self.item("3", [Self.ava]),
-            Self.item("4", [Self.ben]),
+            Self.item("3", ["F"]),
+            Self.item("4", ["G"]),
             Self.item("5", [Self.dov], pinned: true),
-            Self.item("6", [Self.cal]),
+            Self.item("6", ["H"]),
             Self.item("7", [Self.ben])
         ]
         let result = UpNextTiming.schedule(list, days: [day], nowMinute: nil)
@@ -164,7 +165,7 @@ struct UpNextTimingTests {
         // Ava's group waits for Kodesh, and starts the moment she's back.
         #expect(starts(result)["2"] == Self.minute(10, 15))
         #expect(result.item("2")?.why == .steppedPast("Kodesh"))
-        // 3 has Ava in it, and 5 is pinned: neither moves up. 4 and 6 fill the hour.
+        // 3's child is at Kodesh too, and 5 is pinned: neither moves up. 4 and 6 fill the hour.
         #expect(starts(result)["4"] == Self.minute(9, 15))
         #expect(result.item("4")?.why == .movedUp(title: "Kodesh", children: [Self.ava]))
         #expect(starts(result)["6"] == Self.minute(9, 45))

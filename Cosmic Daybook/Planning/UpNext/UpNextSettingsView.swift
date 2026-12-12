@@ -32,6 +32,8 @@ struct UpNextSettingsView: View {
             Text("Up next fills each day until clean-up; whatever doesn't fit comes first the next school day.")
                 .font(.caption2).foregroundStyle(.secondary)
             Stepper("Largest group: \(largestGroup)", value: $largestGroup, in: 1...12)
+            Text("More children than this on one lesson are split into even groups (6 is 3 and 3).")
+                .font(.caption2).foregroundStyle(.secondary)
             Stepper(
                 "Wait for a group: \(UpNextWords.count(waitForGroup, "school day"))",
                 value: $waitForGroup, in: 0...5
@@ -39,9 +41,11 @@ struct UpNextSettingsView: View {
             Text("A child on her own waits this long when others are a step or two behind.")
                 .font(.caption2).foregroundStyle(.secondary)
             Stepper(
-                "Move a group for a missing child: \(UpNextWords.count(postpones, "time"))",
+                "Wait for absent children: \(UpNextWords.count(postpones, "school day"))",
                 value: $postpones, in: 0...3
             )
+            Text("When half a group or more is out, the lesson waits this long for them to come back.")
+                .font(.caption2).foregroundStyle(.secondary)
             Stepper("Ask after not ready: \(UpNextWords.count(notReadyFlag, "time"))", value: $notReadyFlag, in: 1...5)
             Divider()
             UpNextModesSettings()

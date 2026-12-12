@@ -84,6 +84,9 @@ nonisolated extension UpNextPlanner {
         for child in children {
             had[child, default: []].insert(lessonID)
             subjectDays[child, default: [:]][subject, default: []].append(day)
+            if let strand = input.lessons[lessonID]?.strand {
+                strandDays[child, default: [:]][strand, default: []].append(day)
+            }
         }
     }
 }

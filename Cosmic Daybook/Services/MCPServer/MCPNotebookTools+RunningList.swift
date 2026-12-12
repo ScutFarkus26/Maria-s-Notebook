@@ -167,6 +167,11 @@ extension MCPNotebookTools {
                             "required": ["lesson", "minutes"]
                         ],
                         "description": "How long lessons take"
+                    ],
+                    "confirm": [
+                        "type": "boolean",
+                        "description": .string("Only after the guide says yes: pin even when it gives a "
+                            + "child two lessons in one half of the day")
                     ]
                 ]
             ],
@@ -191,13 +196,16 @@ extension MCPNotebookTools {
         }
         let list = runningList(in: modelContext)
         let tokens = list.rows.map(\.token)
+        var pinned: [UpNextToken] = []
         for (key, isOn) in [("pin", true), ("unpin", false)] {
             for reference in stringArrayArgument(arguments, key) {
                 let token = try row(reference, in: tokens, list: list, context: modelContext)
                 ledger.setPinned(isOn, token)
+                if isOn { pinned.append(token) }
                 done.append("\(isOn ? "Pinned" : "Unpinned") \(name(of: token, in: list))")
             }
         }
+        try confirmPins(pinned, arguments: arguments, in: modelContext)
         let order = stringArrayArgument(arguments, "order")
         if !order.isEmpty {
             let requested = try order.map { try row($0, in: tokens, list: list, context: modelContext) }
@@ -207,6 +215,23 @@ extension MCPNotebookTools {
         guard !done.isEmpty else { throw MCPToolError("Pass order, pin, unpin or lengths.") }
         try saveRunningList(modelContext)
         return (done + [""] + describeRunningList(in: modelContext)).joined(separator: "\n")
+    }
+
+    /// A pin that keeps a child's second lesson in one half day needs
+    /// Danny's yes: without `confirm`, nothing is saved and the question
+    /// goes back for Claude to ask him.
+    private static func confirmPins(
+        _ pinned: [UpNextToken], arguments: [String: JSONValue], in modelContext: NSManagedObjectContext
+    ) throws {
+        guard !pinned.isEmpty, arguments["confirm"]?.boolValue != true else { return }
+        let after = runningList(in: modelContext)
+        let questions = pinned.compactMap { UpNextHalfDayCheck.question(for: $0, in: after) }
+        guard !questions.isEmpty else { return }
+        modelContext.rollback()
+        throw MCPToolError(
+            questions.joined(separator: " ") + " Nothing was changed. Ask Danny; if he says yes, "
+                + "call arrange_up_next again with confirm: true."
+        )
     }
 
     /// The list's row for a lesson name or id: the first one for that lesson.

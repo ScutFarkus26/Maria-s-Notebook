@@ -170,6 +170,11 @@ extension MCPNotebookTools {
                     "counts_as": [
                         "type": "string", "enum": ["geography", "biology"],
                         "description": "For a History lesson: the subject it counts as"
+                    ],
+                    "confirm": [
+                        "type": "boolean",
+                        "description": .string("Only after the guide says yes: plan it even when a child "
+                            + "already has two of his plans that day")
                     ]
                 ],
                 "required": ["lesson", "students", "date"]
@@ -197,6 +202,12 @@ extension MCPNotebookTools {
         let countsAs = isHistory
             ? (arguments["counts_as"]?.stringValue.flatMap(UpNextSubject.init(rawValue:)) ?? .geography)
             : nil
+        if arguments["confirm"]?.boolValue != true,
+           let question = try halfDayQuestion(lesson: lesson, students: students, day: start, in: modelContext) {
+            throw MCPToolError(
+                question + " Nothing was planned. Ask Danny; if he says yes, call set_target again with confirm: true."
+            )
+        }
         do {
             let plan = try UpNextTargetWriter.add(
                 lessonID: lessonID, children: students.compactMap(\.id), day: start,
@@ -209,6 +220,29 @@ extension MCPNotebookTools {
         } catch {
             throw MCPToolError((error as? LocalizedError)?.errorDescription ?? "Couldn't save the plan.")
         }
+    }
+
+    /// `UpNextHalfDayCheck` for a plan on `day`: the children's other
+    /// presentations planned that day (not given).
+    private static func halfDayQuestion(
+        lesson: CDLesson, students: [CDStudent], day: Date, in modelContext: NSManagedObjectContext
+    ) throws -> String? {
+        let ids = students.compactMap { $0.id?.uuidString.uppercased() }
+        let next = AppCalendar.shared.date(byAdding: .day, value: 1, to: day) ?? day
+        let request = NSFetchRequest<CDLessonAssignment>(entityName: "LessonAssignment")
+        request.predicate = NSPredicate(
+            format: "scheduledFor >= %@ AND scheduledFor < %@", day as NSDate, next as NSDate
+        )
+        let plans = try modelContext.fetch(request).filter { !$0.isPresented && $0.lessonID != lesson.id?.uuidString }
+        let thatDay = plans.map { plan in
+            (lessonName: plan.lesson?.name ?? "another lesson", children: Set(AwayDay.keys(plan.resolvedStudentIDs)))
+        }
+        let names = Dictionary(students.compactMap { student in
+            student.id.map { ($0.uuidString.uppercased(), student.shortName) }
+        }, uniquingKeysWith: { first, _ in first })
+        return UpNextHalfDayCheck.question(
+            planning: lesson.name, children: ids, plansThatDay: thatDay, names: names
+        )
     }
 
     // MARK: - mark_ready

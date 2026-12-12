@@ -140,11 +140,9 @@ nonisolated struct UpNextSettings: Sendable, Equatable, Codable {
     /// How many school days a lone child is held for others to catch up.
     var waitForGroupDays = 2
     /// How many times a group may be moved a day for a missing child.
-    var postpones = 1
+    var postpones = 2
     /// Not ready this many times on one lesson raises a question.
     var notReadyFlag = 2
-    /// The rotation window: each subject once over this many school days.
-    var windowDays = 5
     /// How each subject is planned; a subject missing here uses its standard mode.
     var modes: [UpNextSubject: UpNextMode] = [:]
 
@@ -193,8 +191,8 @@ nonisolated struct UpNextChild: Sendable, Hashable {
 /// classroom's calendar.
 nonisolated struct UpNextInput: Sendable {
     var today: Date
-    /// The school days before today, oldest first: at least
-    /// `settings.windowDays - 1` of them, for the rotation window and holds.
+    /// The school days before today, oldest first: at least four, for the
+    /// week grid and holds.
     var pastSchoolDays: [Date]
     /// The school days after today to preview, in order.
     var upcomingSchoolDays: [Date]
@@ -203,7 +201,8 @@ nonisolated struct UpNextInput: Sendable {
     /// Each strand's lessons in order, teacher notes already left out.
     var strandLessons: [UpNextStrand: [String]]
     /// lesson → its prerequisite lessons that are in the line's library
-    /// (`CDLesson.prerequisiteLessonIDs`). Only Pick a strand reads it.
+    /// (`CDLesson.prerequisiteLessonIDs`): a lesson isn't offered until she
+    /// has had them, and Pick a strand greys out strands waiting on one.
     var prerequisites: [String: [String]] = [:]
     /// Each strand's place among its area's strands, in album order
     /// (`UpNextLoader+AlbumOrder`). Only Pick a strand reads it; a strand
@@ -270,6 +269,8 @@ nonisolated struct UpNextPick: Sendable, Hashable, Identifiable {
     /// One card for the class: the next lesson of a strand switched to
     /// "Whole class for now", for every child here who hasn't had it.
     var isWholeClass = false
+    /// A child's second lesson of the day: after everyone's first on the list.
+    var isSecond = false
     /// The plan already on the calendar for it, when there is one.
     var planID: String?
     /// Plain lines to show on the card: suggestions, never changes.

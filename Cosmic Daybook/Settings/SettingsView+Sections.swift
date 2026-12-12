@@ -70,7 +70,7 @@ extension SettingsView {
 
             SettingsGroup(
                 .upNext,
-                footer: "The rotation behind the running list. These are shared with your other devices, "
+                footer: "How Up next fills the running list. These are shared with your other devices, "
                     + "so each plans the same day."
             ) {
                 UpNextSettingsView()

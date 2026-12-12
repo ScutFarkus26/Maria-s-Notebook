@@ -38,8 +38,8 @@ struct UpNextAdolescentTimingTests {
     @Test("Adolescent lessons go into the turn first; the others fill the day around them")
     func intoTheTurn() {
         let list = [
-            Self.item("upper 1", [Self.ava], length: 45), Self.item("upper 2", [Self.ava], length: 45),
-            Self.item("upper 3", [Self.ava], length: 45),
+            Self.item("upper 1", [Self.ava], length: 45), Self.item("upper 2", ["BEN"], length: 45),
+            Self.item("upper 3", ["CAL"], length: 45),
             Self.item("sarahs", [Self.sara, Self.tiffy]), Self.item("baila", [Self.baila])
         ]
         let result = UpNextTiming.schedule(list, days: [Self.day()], nowMinute: nil)
@@ -53,7 +53,7 @@ struct UpNextAdolescentTimingTests {
 
     @Test("A mixed group with an upper child goes into the turn too")
     func mixedGroup() {
-        let list = [Self.item("upper", [Self.ava], length: 100), Self.item("mixed", [Self.ava, Self.sara])]
+        let list = [Self.item("upper", ["BEN"], length: 100), Self.item("mixed", [Self.ava, Self.sara])]
         let result = UpNextTiming.schedule(list, days: [Self.day()], nowMinute: nil)
         #expect(start(result, "mixed") == Self.minute(10, 15))
         #expect(start(result, "upper") == Self.minute(10, 35))
@@ -94,8 +94,8 @@ struct UpNextAdolescentTimingTests {
         var day = Self.day()
         day.cleanUp = Self.minute(11, 30)
         let list = [
-            Self.item("upper 1", [Self.ava], length: 60), Self.item("upper 2", [Self.ava], length: 60),
-            Self.item("upper 3", [Self.ava], length: 60), Self.item("sara", [Self.sara])
+            Self.item("upper 1", [Self.ava], length: 60), Self.item("upper 2", ["BEN"], length: 60),
+            Self.item("upper 3", ["CAL"], length: 60), Self.item("sara", [Self.sara])
         ]
         let result = UpNextTiming.schedule(list, days: [day], nowMinute: nil)
         #expect(start(result, "sara") == Self.minute(10, 15))
