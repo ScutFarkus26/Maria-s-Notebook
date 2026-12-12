@@ -12,7 +12,7 @@ extension UpNextTodayModelTests {
     func rowFindsItsCard() throws {
         let fixture = try seed()
         let adolescent = CoreDataTestHelpers.seedStudent(
-            in: fixture.context, firstName: "Dina", lastName: "Older", level: .adolescent
+            in: fixture.context, firstName: "Dina", lastName: "Older", level: .lower
         )
         let theirs = CoreDataTestHelpers.seedLesson(
             in: fixture.context, name: "Algebra", area: "Math", sequence: "Algebra"

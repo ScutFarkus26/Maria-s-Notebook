@@ -8,6 +8,7 @@ run `docs-index`; edit only the Other documents section by hand.
 
 | Plan | What it is | Status | Date |
 |---|---|---|---|
+| [Plan - Adolescents in Up next](<Plans/Plan - Adolescents in Up next.md>) | the six adolescents join Up next for Math and Geometry, on strands like everyone else, with their lessons going first into Danny's adolescent time (Tuesday and Thursday 10:15–11:00 by default) and flowing like any other lesson when they don't fit. | Working on it | 2026-12-11 |
 | [Plan - Assistant Today tab](<Plans/Plan - Assistant Today tab.md>) | a Today tab in Daybook Assistant with the school day, today's events, early pickups, class notes and to-dos anyone can add and check off (with an optional nudge), "watch for" lines the guide shares, a tomorrow peek and dots on Attendance tiles, plus a Class notes section in the notebook's Today; schema 19, backup v41. | Not started | 2026-10-14 |
 | [Plan - Daybook Assistant bug fixes](<Plans/Plan - Daybook Assistant bug fixes.md>) | Fixes for the ~50 findings of the 2026-10-04 Daybook Assistant bug hunt, in six phases. | Working on it | 2026-10-05 |
 | [Plan - Debug builds open a fake notebook](<Plans/Plan - Debug builds open a fake notebook.md>) | Debug builds open a fake, local-only notebook; the real one only through the Real Notebook scheme. | Not started | 2026-10-04 |

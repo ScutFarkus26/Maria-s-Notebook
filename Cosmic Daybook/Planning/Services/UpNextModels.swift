@@ -43,6 +43,10 @@ nonisolated enum UpNextSubject: String, CaseIterable, Sendable, Codable, Hashabl
 
     static let historyArea = "History"
 
+    /// The subjects Up next plans for the adolescents (Danny, 2026-12-11:
+    /// "Math and Geometry for now").
+    static let adolescentSubjects: Set<UpNextSubject> = [.math, .geometry]
+
     /// The subject a lesson filed under `area` counts as. History counts as
     /// either Geography or Biology, so it has no single subject: nil.
     static func subject(forArea area: String) -> UpNextSubject? {
@@ -180,6 +184,9 @@ nonisolated struct UpNextPlan: Sendable, Hashable {
 nonisolated struct UpNextChild: Sendable, Hashable {
     let id: String
     let name: String
+    /// An adolescent: planned in `UpNextSubject.adolescentSubjects` only, and
+    /// only on a day with the guide's turn in the adolescent room.
+    var isAdolescent = false
 }
 
 /// Everything the engine reads. Days are start-of-day dates in the
@@ -231,8 +238,8 @@ nonisolated struct UpNextInput: Sendable {
     /// Today's picks are already on the calendar (the morning write ran): today
     /// is what the calendar holds, and nothing is added to it.
     var todayWritten = false
-    /// Lessons Danny has on the calendar outside the line (adolescents), by
-    /// day: counted in Today's summary only.
+    /// The adolescents' lessons Danny has on the calendar outside the line's
+    /// library, by day: counted in Today's summary only.
     var otherLessons: [Date: Int] = [:]
     /// child → lessons marked ready for her: open plans of them with no date
     /// (the Inbox). Only "When ready" subjects read it.
@@ -240,6 +247,9 @@ nonisolated struct UpNextInput: Sendable {
     /// Strands switched to "Whole class for now" (`CDStrand.wholeClassForNow`):
     /// each one's next lesson is one card for every child who hasn't had it.
     var wholeClassStrands: Set<UpNextStrand> = []
+    /// The days the guide has a turn in the adolescent room: the only days
+    /// an adolescent is picked.
+    var adolescentTurnDays: Set<Date> = []
     var settings = UpNextSettings.standard
 }
 
@@ -315,6 +325,9 @@ nonisolated enum UpNextGridCell: Sendable, Hashable {
     case nothingReady
     /// A "Whole class" subject: not planned per child.
     case wholeClass
+    /// A subject Up next doesn't plan for her (an adolescent's Language,
+    /// Biology and Geography).
+    case notPlanned
 }
 
 nonisolated struct UpNextResult: Sendable {

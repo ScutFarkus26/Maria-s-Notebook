@@ -22,6 +22,9 @@
 //     before any other lesson: it is one lesson on the day and fills the
 //     subject for them, takes no child's day, and a child who is away has it
 //     another day.
+//  Adolescents are on the line in Math and Geometry only, and are picked
+//  only on a day the guide has his turn in the adolescent room
+//  (`adolescentTurnDays`); a lone one is never held for a group.
 //  4. Until no due child is left (each child has one lesson a day). There is
 //     no count limit (Danny, 2026-12-11: "time should be the only limit"):
 //     the running list's timing decides what fits before clean-up, the
@@ -99,6 +102,8 @@ nonisolated struct UpNextPlanner {
     let names: [String: String]
     /// Lesson → its 0-based place in its strand.
     let positions: [String: Int]
+    /// The adolescents on the line.
+    let adolescents: Set<String>
 
     /// child → subject → the days she had a lesson in it (real and simulated).
     var subjectDays: [String: [UpNextSubject: [Date]]] = [:]
@@ -123,6 +128,7 @@ nonisolated struct UpNextPlanner {
             for (offset, id) in ids.enumerated() { positions[id] = offset }
         }
         self.positions = positions
+        adolescents = Set(input.children.filter(\.isAdolescent).map(\.id))
         heldSince = input.heldSince
         postponed = input.postponed
 
@@ -313,7 +319,8 @@ nonisolated struct UpNextPlanner {
         if isWholeClass(lessonID) { return present }
 
         let inOrder = mode(members[0].subject) == .inOrder
-        if inOrder, members.count == 1, let lone = present.first,
+        // A lone adolescent is never held: she would wait half a week.
+        if inOrder, members.count == 1, let lone = present.first, !adolescents.contains(lone.child),
            someoneBehind(lessonID: lessonID, besides: [lone.child]) {
             let key = UpNextEngine.holdKey(childID: lone.child, lessonID: lessonID)
             let since = heldSince[key] ?? date
@@ -348,10 +355,11 @@ nonisolated struct UpNextPlanner {
         var groups: [String: [Candidate]] = [:]
         let isToday = date == input.today
         let skipped = isToday ? input.notToday : []
-        for child in input.children.map(\.id) where !busy.contains(child) && !skipped.contains(child) {
+        for child in input.children.map(\.id)
+        where !busy.contains(child) && !skipped.contains(child) && isOnLine(child: child, on: date) {
             let lastAny = (subjectDays[child] ?? [:]).values.map { lastDay($0, before: date) }.max() ?? .distantPast
             for subject in UpNextSubject.allCases
-            where countsTowardDay(subject)
+            where countsTowardDay(subject) && plans(child: child, subject: subject)
                 && !isCovered(child: child, subject: subject, at: index)
                 && !isWaitingOnAnswer(child: child, subject: subject) {
                 for lessonID in offered(child: child, subject: subject) {

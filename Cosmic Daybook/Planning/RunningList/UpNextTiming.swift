@@ -17,6 +17,10 @@
 //    the class's blocks (lunch, recess, quiet time, specials), the guide's own
 //    turns, and any stretch one of its children is away (a Kodesh group,
 //    leaving early): the whole group moves.
+//  - The adolescents' lessons go into the guide's turn in the adolescent
+//    room first (`lessonWindows`), in list order, while they fit; each one
+//    placed there is then a stretch the guide is busy. One that doesn't fit
+//    flows on like any other lesson, and the turn's time left over is free.
 //  - A group with a child absent that day, or moved off the day at Start,
 //    goes to the next school day; the others carry on.
 //  - The first lesson that doesn't fit before clean-up ends the day. It and
@@ -56,6 +60,9 @@ nonisolated struct UpNextTimingDay: Sendable, Hashable {
     var classBlocks: [UpNextBusy] = []
     /// The guide is busy (his turns in another room).
     var guideBusy: [UpNextBusy] = []
+    /// The guide's turns in the adolescent room: lessons with one of
+    /// `children` go into them first; time they leave is free for the rest.
+    var lessonWindows: [UpNextBusy] = []
     /// The guide is out all day: no lessons.
     var guideIsOut = false
     /// Children away for a stretch: a co-teacher's group, leaving early.
@@ -163,8 +170,10 @@ nonisolated enum UpNextTiming {
         var ends = placeOpen(list, days: days, cursors: &cursors, into: &results)
         // A lesson that moved up into a gap today is given today, though the
         // list's order puts it after the one that ended the day.
+        // So is one placed in the adolescents' turn (any open lesson on the
+        // first day after the one that ended it got there one of those ways).
         if let end = ends, let last = results.indices.last(where: { index in
-            guard index > end, results[index].dayIndex == 0, case .movedUp? = results[index].why else { return false }
+            guard index > end, results[index].dayIndex == 0, case .open = list[index].state else { return false }
             return true
         }) {
             ends = last + 1
@@ -208,7 +217,9 @@ nonisolated enum UpNextTiming {
         var firstDayEndsBefore: Int?
         var waiting = list.indices.filter { if case .open = list[$0].state { true } else { false } }
         for dayIndex in days.indices where !waiting.isEmpty {
-            let day = days[dayIndex]
+            let day = placeInWindows(
+                list, day: days[dayIndex], at: (dayIndex, cursors[dayIndex]), waiting: &waiting, into: &results
+            )
             var position = 0
             while position < waiting.count {
                 let index = waiting[position]
@@ -251,6 +262,39 @@ nonisolated enum UpNextTiming {
             if let first = results[index].skipped.keys.min() { results[index].why = results[index].skipped[first] }
         }
         return firstDayEndsBefore
+    }
+
+    /// Puts the waiting lessons with a child a turn is for into that turn,
+    /// in list order, while they fit (each stepping around its children's
+    /// groups and the class's blocks), from the day's cursor on. Returns the
+    /// day with each placed lesson added as a stretch the guide is busy.
+    private static func placeInWindows(
+        _ list: [UpNextTimingItem], day: UpNextTimingDay, at place: (dayIndex: Int, cursor: Int),
+        waiting: inout [Int], into results: inout [UpNextTimedItem]
+    ) -> UpNextTimingDay {
+        var day = day
+        for window in day.lessonWindows {
+            var cursor = max(window.start, place.cursor)
+            var position = 0
+            while position < waiting.count {
+                let index = waiting[position]
+                let item = list[index]
+                guard !item.children.isDisjoint(with: window.children), offDay(item, day: day) == nil,
+                      let (start, _) = fit(item, day: day, from: cursor), start + item.length <= window.end
+                else {
+                    position += 1
+                    continue
+                }
+                results[index].dayIndex = place.dayIndex
+                results[index].start = start
+                results[index].end = start + item.length
+                let lesson = UpNextBusy(start: start, end: start + item.length, title: "the adolescents' lesson")
+                day.guideBusy.append(lesson)
+                cursor = start + item.length
+                waiting.remove(at: position)
+            }
+        }
+        return day
     }
 
     /// When a lesson waits until `start` only for its own children: the

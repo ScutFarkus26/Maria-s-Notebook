@@ -3,7 +3,8 @@
 //  Cosmic Daybook
 //
 //  Reads the notebook into an `UpNextInput` for the Up next trial: the upper
-//  elementary roster, the five subjects' strands in library order (less the
+//  elementary roster and the adolescents (Math and Geometry, on the days of
+//  the guide's turn in the adolescent room), the five subjects' strands in library order (less the
 //  lessons marked Not a lesson), the record, the plans on the calendar, who
 //  is absent or with a co-teacher, the school calendar, and the trial's own
 //  marks from `UpNextLedger`. It writes nothing.
@@ -51,7 +52,8 @@ struct UpNextLoader {
         let upcoming = previewDays.filter(\.isSchoolDay).map(\.day)
 
         let students = DataQueryService(context: context).fetchAllStudents(excludeWithdrawn: true)
-        let children = students.filter { $0.level == .upper }
+        // The upper children, then the adolescents (Math and Geometry on turn days).
+        let children = students.filter { $0.level == .upper } + students.filter { $0.level == .adolescent }
         let childIDs = children.compactMap { $0.id?.uuidString }
         let adolescentIDs = Set(students.filter { $0.level == .adolescent }.compactMap { $0.id?.uuidString })
 
@@ -76,9 +78,7 @@ struct UpNextLoader {
             today: today,
             pastSchoolDays: past,
             upcomingSchoolDays: upcoming,
-            children: children.compactMap { student in
-                student.id.map { UpNextChild(id: $0.uuidString, name: student.shortName) }
-            }.sorted { $0.name < $1.name },
+            children: Self.lineChildren(children),
             lessons: library.lessons,
             strandLessons: library.strandLessons,
             currentStrands: currentStrands(children: childIDs, library: library, given: given, today: today),
@@ -127,7 +127,7 @@ struct UpNextLoader {
 
     /// The line's open plans from `first` through `last` (today's that Up next
     /// wrote are not targets; earlier ones Danny answered "not given" drop
-    /// out), and the adolescent lessons each day that count toward the limit.
+    /// out), and the adolescents' lessons each day outside the line's library.
     func readPlans(
         from first: Date, through last: Date, today: Date, library: Library,
         roster: (line: Set<String>, adolescents: Set<String>)
@@ -142,11 +142,12 @@ struct UpNextLoader {
             let day = calendar.startOfDay(for: when)
             let children = assignment.studentIDs
             let ours = children.filter(roster.line.contains)
-            if ours.isEmpty {
+            guard !ours.isEmpty, !assignment.isGiven else { continue }
+            guard library.lessons[assignment.lessonID] != nil else {
+                // An adolescent lesson outside the line's library: counted only.
                 if children.contains(where: roster.adolescents.contains) { result.otherLessons[day, default: 0] += 1 }
                 continue
             }
-            guard !assignment.isGiven, library.lessons[assignment.lessonID] != nil else { continue }
             var plan = UpNextPlan(id: id, lessonID: assignment.lessonID, day: day, children: ours.sorted())
             plan.half = DayPeriod(scheduledFor: when, using: calendar) == .morning ? .morning : .afternoon
             plan.isTarget = !(day == today && written?.contains(id) == true)
@@ -311,30 +312,6 @@ struct UpNextLoader {
         return context.safeFetch(request).filter { !$0.isDeleted }
     }
 
-    /// Absences, early pickups and co-teacher groups from Schedules. A half
-    /// the guide has a turn in is away for everyone. Returns the days read.
-    @discardableResult
-    func fillAway(_ input: inout UpNextInput, from first: Date, through last: Date) -> [Date: AwayDay] {
-        let days = AwayTimes.days(from: first, through: last, in: context, calendar: calendar)
-        let children = input.children.map(\.id)
-        for (day, away) in days {
-            var absent = Set<String>()
-            var halves: [UpNextHalf: Set<String>] = [:]
-            for clash in away.away(children: children) where clash.block.reason == .absent {
-                absent.formUnion(clash.studentIDs)
-            }
-            for child in children where !absent.contains(child.uppercased()) {
-                let free = Set(away.freeHalves(children: [child]))
-                if !free.contains(.morning) { halves[.morning, default: []].insert(child) }
-                if !free.contains(.afternoon) { halves[.afternoon, default: []].insert(child) }
-            }
-            let key = calendar.startOfDay(for: day)
-            let byID = Dictionary(uniqueKeysWithValues: children.map { ($0.uppercased(), $0) })
-            input.absent[key] = Set(absent.compactMap { byID[$0] })
-            input.away[key] = halves
-        }
-        return days
-    }
 }
 
 // MARK: - Whole class for now

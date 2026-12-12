@@ -88,9 +88,16 @@ struct UpNextWeekGridView: View {
             }
             ForEach(model.lineChildren, id: \.id) { child in
                 GridRow {
-                    Text(child.name).font(.caption).frame(width: 120, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(child.name).font(.caption)
+                        if child.isAdolescent {
+                            Text("Adolescent").font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(width: 120, alignment: .leading)
                     ForEach(UpNextSubject.allCases, id: \.self) { subject in
                         let mode = model.mode(subject)
+                        let cell = model.result?.grid[child.id]?[subject] ?? .pickStrand
                         Button {
                             let pick = UpNextStrandPick(child: child, subject: subject)
                             if mode == .whenReady { markingReady = pick } else { picking = pick }
@@ -104,11 +111,11 @@ struct UpNextWeekGridView: View {
                                     window: schoolDays.count
                                 )
                             } else {
-                                UpNextGridCellView(cell: model.result?.grid[child.id]?[subject] ?? .pickStrand)
+                                UpNextGridCellView(cell: cell)
                             }
                         }
                         .buttonStyle(.plain)
-                        .disabled(mode == .wholeClass)
+                        .disabled(mode == .wholeClass || cell == .notPlanned)
                         .accessibilityLabel("\(child.name), \(subject.title)")
                     }
                 }
@@ -181,6 +188,7 @@ struct UpNextGridCellView: View {
         case .waiting: "Waiting"
         case .nothingReady: "Nothing ready"
         case .wholeClass: "Whole class"
+        case .notPlanned: "Not planned"
         }
     }
 
@@ -190,7 +198,7 @@ struct UpNextGridCellView: View {
         case .today: .white
         case .preview: .blue
         case .notRecorded: .orange
-        case .pickStrand, .waiting, .nothingReady, .wholeClass: .secondary
+        case .pickStrand, .waiting, .nothingReady, .wholeClass, .notPlanned: .secondary
         }
     }
 
@@ -210,7 +218,7 @@ struct UpNextGridCellView: View {
         case .preview: .blue.opacity(0.35)
         case .notRecorded: .orange.opacity(0.5)
         case .pickStrand, .waiting, .nothingReady: .secondary.opacity(0.5)
-        case .wholeClass: .clear
+        case .wholeClass, .notPlanned: .clear
         }
     }
 

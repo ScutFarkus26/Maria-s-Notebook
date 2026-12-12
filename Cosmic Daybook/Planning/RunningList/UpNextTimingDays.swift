@@ -19,14 +19,29 @@ nonisolated enum UpNextTimingDays {
     ///   that nobody teaches and that name no children, as lunch, recess,
     ///   quiet time and specials are kept in "Our class";
     /// - the guide's turns in a room, and whether he is out (`AwayTimes.day`);
+    ///   a turn in the adolescent room is their lesson time (`lessonWindows`),
+    ///   not a stretch he is away;
     /// - the children away for a stretch (a co-teacher's group, leaving early)
     ///   and those absent all day.
-    static func day(from resolved: ScheduleDay, times: UpNextLedger.DayTimes) -> UpNextTimingDay {
-        let away = AwayTimes.day(from: resolved)
+    /// `adolescentIDs` are whom the guide's turn in the adolescent room is for.
+    static func day(
+        from resolved: ScheduleDay, times: UpNextLedger.DayTimes, adolescentIDs: Set<String> = []
+    ) -> UpNextTimingDay {
+        let away = AwayTimes.day(from: resolved, adolescentIDs: adolescentIDs)
         var timing = UpNextTimingDay(day: resolved.day, start: times.start, cleanUp: times.cleanUp)
         timing.classBlocks = classBlocks(resolved)
-        timing.guideBusy = away.turns.map {
-            UpNextBusy(start: $0.startMinute, end: $0.endMinute, title: $0.roomName.isEmpty ? "your turn" : $0.roomName)
+        for turn in away.turns {
+            let busy = UpNextBusy(
+                start: turn.startMinute, end: turn.endMinute, title: turn.roomName.isEmpty ? "your turn" : turn.roomName
+            )
+            if turn.holdsAdolescentLessons {
+                // The adolescents' lesson time: theirs first, the rest free.
+                timing.lessonWindows.append(UpNextBusy(
+                    start: busy.start, end: busy.end, title: busy.title, children: away.adolescentIDs
+                ))
+            } else {
+                timing.guideBusy.append(busy)
+            }
         }
         timing.guideIsOut = away.guideIsOut
         for block in away.blocks {
@@ -88,12 +103,13 @@ nonisolated enum UpNextTimingDays {
         let childrenAway = ScheduleChildrenAway.days(
             from: start, through: lastSchoolDay, in: context, calendar: calendar
         )
+        let adolescentIDs = Set(ScheduleLessonPlan.studentLevels(in: context).filter { $0.value == .adolescent }.keys)
         return schoolDays.map { day in
             let resolved = ScheduleDayResolver.resolve(ScheduleDayResolver.Input(
                 day: day, lanes: timetable.lanes, blocks: timetable.blocks, changes: timetable.changes,
                 isSchoolDay: true, childrenAway: childrenAway[day] ?? [], calendar: calendar
             ))
-            return Self.day(from: resolved, times: ledger.dayTimes(on: day))
+            return Self.day(from: resolved, times: ledger.dayTimes(on: day), adolescentIDs: adolescentIDs)
         }
     }
 }

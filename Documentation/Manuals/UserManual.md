@@ -133,6 +133,8 @@ One card with everything that's waiting on you, one row each with a count and a 
 
 The day's lessons and booked meetings are split in two, in the order you mean to do them. A lesson with a set time sits in its half by its time; everything else sits where you put it. Drag a lesson or a meeting within a half to change the order, or past the **Afternoon** heading to move it to the afternoon (and back). A lesson you've given stays in its place, greyed. Each heading counts its lessons and meetings ("3 lessons, 1 meeting"), and the line under **Morning** says how Up next filled the day.
 
+Up next plans the adolescents too, in Math and Geometry only, on the days you have a turn in the adolescent room: **Settings › Schedules › Add the Adolescents' Math Time** adds Tuesday and Thursday 10:15–11:00, which you can move on the Schedules page. Their lessons go into that time first, with any upper elementary child on the same lesson; one that doesn't fit takes its place in the day like any other. On the week grid they're listed after the upper children, marked **Adolescent**, with their other subjects **Not planned**.
+
 A meeting you book for today lands right after the lesson you're on, and stays where it lands until you move it. When a meeting is next, it is drawn as the **Next** row with a **Start** button (⌘↩); for a group booking, Start asks which child you're meeting first.
 
 ### Also Today

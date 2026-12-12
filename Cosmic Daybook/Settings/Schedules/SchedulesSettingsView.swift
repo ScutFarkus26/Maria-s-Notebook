@@ -25,6 +25,7 @@ struct SchedulesSettingsView: View {
     @State private var length = UpNextLedger.standardLength
     @State private var rows: [UpNextClassDay.WeeklyRow] = []
     @State private var missing: [String] = []
+    @State private var offersAdolescentTurn = false
     @State private var dayChanges: [DayChange] = []
     @State private var pageModel: SchedulesPageModel?
     @State private var addingBlock: BlockRequest?
@@ -158,6 +159,17 @@ struct SchedulesSettingsView: View {
                     + "Change them later on the Schedules page.")
                     .font(.caption2).foregroundStyle(.secondary)
             }
+            if offersAdolescentTurn {
+                Button("Add the Adolescents' Math Time") {
+                    let added = UpNextClassDay.addAdolescentTurn(adolescentIDs: adolescentIDs, in: viewContext)
+                    if added > 0 { save("Add the adolescents' math and geometry time") }
+                    load()
+                }
+                Text("Tuesday and Thursday 10:15–11:00 in the adolescent room, with you teaching. Up next gives "
+                    + "the adolescents their Math and Geometry on those days and fits their lessons in first. "
+                    + "Change it later on the Schedules page.")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -224,11 +236,17 @@ struct SchedulesSettingsView: View {
         let names = SchedulesView.names(dependencies.roster.enrolled)
         rows = UpNextClassDay.weeklyRows(in: viewContext, names: names, on: Date())
         missing = UpNextClassDay.missingStandardBlocks(in: viewContext)
+        offersAdolescentTurn = UpNextClassDay.offersAdolescentTurn(adolescentIDs: adolescentIDs, in: viewContext)
         dayChanges = SchedulesSettingsTime.upcomingChanges(ledger: ledger, from: Date())
         let model = pageModel ?? SchedulesPageModel(context: viewContext, saveCoordinator: saveCoordinator)
         model.studentNames = names
         model.reload()
         pageModel = model
+    }
+
+    /// The enrolled adolescents' ids, for their default lesson time.
+    private var adolescentIDs: [String] {
+        dependencies.roster.enrolled.filter { $0.level == .adolescent }.compactMap { $0.id?.uuidString }
     }
 
     private func save(_ reason: String) {

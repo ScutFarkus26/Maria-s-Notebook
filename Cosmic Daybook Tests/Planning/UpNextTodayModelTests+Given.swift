@@ -69,7 +69,7 @@ extension UpNextTodayModelTests {
     func outsideTheLine() throws {
         let fixture = try seed()
         let dina = CoreDataTestHelpers.seedStudent(
-            in: fixture.context, firstName: "Dina", lastName: "Older", level: .adolescent
+            in: fixture.context, firstName: "Dina", lastName: "Older", level: .lower
         )
         let dinaID = try #require(dina.id)
         let algebra = CoreDataTestHelpers.seedLesson(

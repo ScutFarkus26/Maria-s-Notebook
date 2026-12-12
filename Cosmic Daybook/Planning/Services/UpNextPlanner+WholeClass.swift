@@ -43,8 +43,9 @@ nonisolated extension UpNextPlanner {
         var due = Set<String>()
         for strand in input.wholeClassStrands.sorted() {
             guard let subject = wholeClassSubject(strand), countsTowardDay(subject) else { continue }
+            // The class's card is the upper children's; adolescents aren't on it.
             for child in input.children.map(\.id)
-            where !skipped.contains(child) && !isResting(child: child, subject: subject)
+            where !skipped.contains(child) && !adolescents.contains(child) && !isResting(child: child, subject: subject)
                 && !(subjectDays[child]?[subject] ?? []).contains(date) {
                 guard let lessonID = nextLesson(child: child, strand: strand), !settled.contains(lessonID),
                       !(isToday && notReady(child: child, lessonID: lessonID, today: true, on: date))

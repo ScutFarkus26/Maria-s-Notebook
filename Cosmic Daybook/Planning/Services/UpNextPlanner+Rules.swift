@@ -12,11 +12,13 @@ nonisolated extension UpNextPlanner {
 
     // MARK: Group rules
 
-    /// Children in the same strand whose next lesson is one or two before this one.
+    /// Children in the same strand whose next lesson is one or two before
+    /// this one. Adolescents aren't counted: they come only on turn days, so
+    /// waiting for one would hold a child for days.
     func childrenBehind(lessonID: String, besides: Set<String>, within steps: ClosedRange<Int>) -> [String] {
         guard let lesson = input.lessons[lessonID], let position = positions[lessonID] else { return [] }
         return input.children.map(\.id).filter { child in
-            guard !besides.contains(child),
+            guard !besides.contains(child), !adolescents.contains(child),
                   subject(in: lesson.strand, child: child) != nil,
                   let next = nextLesson(child: child, strand: lesson.strand, asOfDayStart: true),
                   let nextPosition = positions[next] else { return false }

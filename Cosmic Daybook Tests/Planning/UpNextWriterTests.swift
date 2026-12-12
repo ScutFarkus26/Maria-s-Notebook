@@ -56,13 +56,14 @@ struct UpNextWriterTests {
 
     private func id(_ object: CDLesson) -> String { object.id?.uuidString ?? "" }
 
-    @Test("Only upper elementary children are in the line, with the strand of their latest lesson")
+    @Test("Upper elementary children are in the line, then the adolescents, with the strand of their latest lesson")
     func loadsTheLine() throws {
         let fixture = try seed()
         let loaded = loader(fixture).load(today: fixture.today)
 
         #expect(loaded.isSchoolDay)
-        #expect(loaded.input.children.map(\.name) == ["Ava U", "Bea U", "Cai U"])
+        #expect(loaded.input.children.map(\.name) == ["Ava U", "Bea U", "Cai U", "Dina O"])
+        #expect(loaded.input.children.map(\.isAdolescent) == [false, false, false, true])
         let ava = try #require(fixture.children[0].id?.uuidString)
         #expect(loaded.input.currentStrands[ava]?[.math] == [UpNextStrand(area: "Math", sequence: "Fractions")])
         // No Geometry yet: Danny picks it.

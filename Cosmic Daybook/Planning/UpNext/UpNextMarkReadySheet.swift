@@ -102,7 +102,8 @@ struct UpNextMarkReadySheet: View {
 
     private var childrenSection: some View {
         Section("Ready for") {
-            ForEach(model.lineChildren, id: \.id) { option in
+            // Up next plans no When ready subject for the adolescents.
+            ForEach(model.lineChildren.filter { !$0.isAdolescent }, id: \.id) { option in
                 Toggle(option.name, isOn: Binding(
                     get: { children.contains(option.id) },
                     set: { on in if on { children.insert(option.id) } else { children.remove(option.id) } }

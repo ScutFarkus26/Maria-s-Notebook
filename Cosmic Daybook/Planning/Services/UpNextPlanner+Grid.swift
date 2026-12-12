@@ -61,7 +61,9 @@ nonisolated extension UpNextPlanner {
             var row: [UpNextSubject: UpNextGridCell] = [:]
             for subject in UpNextSubject.allCases {
                 let real = realSubjectDays(child: child, subject: subject).filter(window.contains)
-                if let given = real.max() {
+                if !plans(child: child, subject: subject) {
+                    row[subject] = .notPlanned
+                } else if let given = real.max() {
                     row[subject] = .given(given)
                 } else if mode(subject) == .wholeClass {
                     row[subject] = .wholeClass
@@ -97,7 +99,9 @@ nonisolated extension UpNextPlanner {
         var result: [UpNextSubject: [String]] = [:]
         for subject in UpNextSubject.allCases where mode(subject) == .inOrder {
             let children = input.children.filter { child in
-                if isResting(child: child.id, subject: subject) { return false }
+                if isResting(child: child.id, subject: subject) || !plans(child: child.id, subject: subject) {
+                    return false
+                }
                 let given = Set((input.given[child.id] ?? [:]).keys)
                 return !strands(child: child.id, subject: subject).contains { strand in
                     (input.strandLessons[strand] ?? []).contains { !given.contains($0) }

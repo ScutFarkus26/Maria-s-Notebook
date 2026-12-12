@@ -128,7 +128,8 @@ extension MCPNotebookTools {
         var lines = ["Week grid (last five school days):"]
         for child in words.input.children {
             let cells = UpNextSubject.allCases.map { "\($0.title) \(gridWord(result.grid[child.id]?[$0]))" }
-            lines.append("- \(child.name): " + cells.joined(separator: ", "))
+            let name = child.isAdolescent ? "\(child.name) (adolescent)" : child.name
+            lines.append("- \(name): " + cells.joined(separator: ", "))
         }
         return lines
     }
@@ -143,6 +144,7 @@ extension MCPNotebookTools {
         case .waiting: "waiting"
         case .nothingReady: "nothing ready"
         case .wholeClass: "whole class"
+        case .notPlanned: "not planned"
         }
     }
 
