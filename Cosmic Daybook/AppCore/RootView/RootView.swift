@@ -137,8 +137,9 @@ struct RootView: View {
         }
         #endif
         .overlay(alignment: .bottomTrailing) {
-            // Not over Attendance, where it sat on Insights and the tiles.
-            if isQuickCaptureButtonVisible, selectedNavItem != .attendance {
+            // Not over Attendance, where it sat on Insights and the tiles,
+            // nor over Lessons, whose New Lesson is in the toolbar's + menu.
+            if isQuickCaptureButtonVisible, selectedNavItem != .attendance, selectedNavItem.canonical != .lessons {
                 QuickNoteGlassButton(
                     isShowingCommandBar: isPresenting(.commandBar),
                     onNewPresentation: { createPresentationDraft() },

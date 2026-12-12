@@ -88,7 +88,7 @@ struct LibrarySidebarRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             if let systemImage {
                 Image(systemName: systemImage)
                     .foregroundStyle(isNotes ? Color.brown : Color.accentColor)
@@ -97,9 +97,11 @@ struct LibrarySidebarRow: View {
             Text(title)
                 .fontWeight(isArea ? .semibold : .regular)
                 .foregroundStyle(isNotes ? Color.brown : Color.primary)
-                .lineLimit(1)
-                // "Introduction and notes" fits a narrow sidebar whole.
+                // A long strand name wraps to a second line rather than
+                // being cut off; "Introduction and notes" fits whole.
+                .lineLimit(isNotes ? 1 : 2)
                 .minimumScaleFactor(isNotes ? 0.8 : 1)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 6)
             Text(count)
                 .font(AppTheme.ScaledFont.caption)

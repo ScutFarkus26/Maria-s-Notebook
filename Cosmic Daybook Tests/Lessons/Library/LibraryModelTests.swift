@@ -205,7 +205,7 @@ struct LibraryModelTests {
 
     // MARK: - Chips
 
-    @Test("Chips narrow lessons, keep section headings that still have rows, and leave notes alone")
+    @Test("The filter narrows lessons, keeps section headings that still have rows, and leaves notes alone")
     func chips() throws {
         let album = try makeAlbum()
         let model = LibraryModel()
@@ -216,11 +216,11 @@ struct LibraryModelTests {
             content.bands(keeping: chip).map { $0.rows.map(\.lesson.name) }
         }
         #expect(names(nil) == [["Kinds of lines", "Parts of a line"], ["Measuring lines"]])
-        #expect(names(.hasPages) == [["Parts of a line"]])
+        #expect(names(.given) == [["Kinds of lines"]])
+        #expect(names(.notGiven) == [["Parts of a line"], ["Measuring lines"]])
         #expect(names(.noPages) == [["Kinds of lines"], ["Measuring lines"]])
-        #expect(names(.planned) == [["Measuring lines"]])
-        #expect(content.bands(keeping: .planned).map(\.name) == ["Measuring"])
-        #expect(content.bands(keeping: .hasPages).first?.rows.first?.number == 2, "a chip keeps the strand's numbers")
+        #expect(content.bands(keeping: .notGiven).last?.name == "Measuring")
+        #expect(content.bands(keeping: .notGiven).first?.rows.first?.number == 2, "the filter keeps the strand's numbers")
         #expect(content.notes.count == 1)
     }
 
@@ -244,9 +244,9 @@ struct LibraryModelTests {
         }
         #expect(names(.upNext, nil) == ["Kinds of lines", "Parts of a line", "Measuring lines"])
         #expect(names(.noPages, nil) == ["Kinds of lines", "Measuring lines"])
-        #expect(names(.upNext, .planned) == ["Measuring lines"])
-        #expect(names(.noPages, .hasPages).isEmpty)
-        #expect(model.upNextGroups(for: .noPages, chip: .hasPages).isEmpty, "an emptied subject is dropped")
+        #expect(names(.upNext, .given) == ["Kinds of lines"])
+        #expect(names(.noPages, .notGiven) == ["Measuring lines"])
+        #expect(names(.upNext, .noPages) == ["Kinds of lines", "Measuring lines"])
     }
 
     @Test("Reading Up next writes nothing and takes the class's enrolled children only")

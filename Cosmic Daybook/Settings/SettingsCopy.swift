@@ -36,6 +36,7 @@ enum SettingsCopy {
         case appleCalendar
         case tide
         case claudeDesktop
+        case albums
         // Sync and backup, then what sits under its Advanced and troubleshooting
         case iCloud
         case backups
@@ -60,7 +61,7 @@ enum SettingsCopy {
             case .ageIndicators, .quickCapture, .attendanceEmail:
                 return .lookAndFeel
             case .jewishSchool: return .addOns
-            case .appleIntelligence, .siri, .appleCalendar, .tide, .claudeDesktop:
+            case .appleIntelligence, .siri, .appleCalendar, .tide, .claudeDesktop, .albums:
                 return .intelligence
             case .iCloud, .backups, .syncHistory, .backupSchedule, .settingsTransfer, .maintenance, .cleanUp,
                  .libraryCheck:
@@ -86,6 +87,7 @@ enum SettingsCopy {
             case .appleCalendar: return "Apple Calendar events"
             case .tide: return "Tide"
             case .claudeDesktop: return "Claude Desktop"
+            case .albums: return "Albums"
             case .appleIntelligence: return "Apple Intelligence"
             case .siri: return "Siri and Shortcuts"
             case .iCloud: return "iCloud"
@@ -118,6 +120,7 @@ enum SettingsCopy {
             case .tide: return "water.waves"
             case .claudeDesktop: return "desktopcomputer"
             case .appleIntelligence: return "apple.intelligence"
+            case .albums: return "books.vertical.fill"
             case .siri: return "mic.fill"
             case .iCloud: return "icloud.fill"
             case .backups: return "externaldrive.fill"
@@ -174,6 +177,9 @@ enum SettingsCopy {
             case .claudeDesktop:
                 return ["Claude", "MCP", "Anthropic", "Allow Claude Desktop access",
                         ClaudeDesktopFolders.title, ClaudeDesktopFolders.add, "Attach files", "Lesson files"]
+            case .albums:
+                return ["Albums folder", "Choose Albums Folder", "Add Albums Folder", "Remove folder", "PDF",
+                        "Teaching albums", "Keep in iCloud", "Album search", "Read the Albums Again"]
             case .appleIntelligence:
                 return ["AI", "On this device", "On-device", "Private Cloud Compute", "Private Cloud",
                         "Allow Private Cloud Compute"]

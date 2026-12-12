@@ -32,7 +32,7 @@ struct RootDetailContent: View {
                 dailyContent
             case .students, .meetings:
                 studentsContent
-            case .lessons, .teachingAlbums, .planningChecklist, .planningAgenda,
+            case .lessons, .planningChecklist, .planningAgenda,
                  .upNext, .work:
                 curriculumContent
             case .planningCalendar:
@@ -45,7 +45,7 @@ struct RootDetailContent: View {
             case .note, .more, .perpetualCalendar, .orders, .supplies, .logs, .curriculumMap,
                  .progressDashboard, .lessonRecall, .parshaCalendar, .stories, .procedures,
                  .resourceLibrary, .goingOut, .bookClub, .askAI, .parentReports, .planningProjects,
-                 .community, .todos, .thisWeeksParsha, .smallSequencePlanner:
+                 .community, .todos, .thisWeeksParsha, .smallSequencePlanner, .teachingAlbums:
                 EmptyView()
             }
         }
@@ -74,7 +74,6 @@ struct RootDetailContent: View {
     private var curriculumContent: some View {
         switch item {
         case .lessons: LessonsMenuRootView()
-        case .teachingAlbums: AlbumsRootView()
         case .planningChecklist: ClassGridView()
         case .planningAgenda: WorksAgendaView()
         case .upNext: UpNextRunningListView()

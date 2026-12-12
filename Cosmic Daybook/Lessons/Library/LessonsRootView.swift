@@ -56,6 +56,12 @@ struct SequenceRulesItem: Identifiable {
 
 /// Drives the Add Lesson sheet. `source` carries the "insert after" lesson when entry
 /// came from a row's context menu (otherwise nil for a plain "New Lesson" action).
+/// A lesson to open on its Original album tab at a page.
+struct AlbumOpening: Equatable {
+    let lessonID: UUID
+    let page: AlbumPanelPage
+}
+
 struct AddLessonContext: Identifiable {
     let id = UUID()
     let source: CDLesson?
@@ -98,6 +104,14 @@ struct LessonsRootView: View {
     @State var standing: LibraryModel.Standing?
     /// Search results while a search is on.
     @State var searchResults: [CDLesson]?
+    /// Album pages the search found ("In the albums"), and where it looks.
+    @State var albumHits: [LibraryAlbumHit] = []
+    @State var searchScope: LibrarySearchScope = .everywhere
+    /// A lesson to open on its Original album tab at a page (Show in Album,
+    /// an album search result, an album page from elsewhere).
+    @State var albumOpening: AlbumOpening?
+    /// An album page no lesson is linked to, shown alone in the right column.
+    @State var lonePage: AlbumPanelPage?
 
     // MARK: - Scene Storage
     // "Lessons.selectedArea", the old map's area, and "Lessons.showingParshas"
@@ -131,12 +145,11 @@ struct LessonsRootView: View {
 
     var body: some View {
         libraryLayout
-        // Show in Album's page, beside the screen (on its root, see `albumPagePanel`).
-        .albumPagePanel(Binding(get: { appRouter.albumPanelPage }, set: { appRouter.albumPanelPage = $0 }))
         .quickLookPreview($previewURL)
         .modifier(LessonsRootSheets(root: self))
         .task { await handleInitialLoad() }
         .onChange(of: appRouter.pendingLessonID) { openPendingLesson() }
+        .onChange(of: appRouter.albumPageRequest) { openAlbumPageRequest() }
         .onChange(of: appRouter.navigationDestination) { openNewLessonRequest() }
         .onChange(of: windowCreateRequests?.pending) { openNewLessonRequest() }
         // Only while on screen: a TabView keeps this tab alive behind the others.
@@ -149,6 +162,9 @@ struct LessonsRootView: View {
             reloadAll()
         }
         .onChange(of: filterState.debouncedSearchText) { _, text in runSearch(text) }
+        .onChange(of: searchScope) { runSearch(filterState.debouncedSearchText) }
+        // The album pages, found off the main actor; a new query cancels the last.
+        .task(id: albumSearchKey) { await runAlbumSearch() }
         .onChange(of: filterState.searchText) { _, text in searchTextRaw = text }
     }
 

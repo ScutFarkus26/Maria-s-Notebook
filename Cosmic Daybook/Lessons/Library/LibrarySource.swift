@@ -57,37 +57,30 @@ nonisolated enum LibrarySource: Hashable, Sendable {
     }
 }
 
-/// The library's three chips. One at a time; none shows everything.
-/// The old chips (Album, Personal, Stories, Has File, Needs Attention) were
-/// kept only in the screen's own state, never saved, so no saved value needs
-/// mapping.
+/// The library's filter, a segmented control over the list (plan "Lessons
+/// view A + Albums fold"): All (nil), Not given, Given, No pages. The old
+/// chips (Has pages, Planned, and before them Album, Personal, Stories, Has
+/// File, Needs Attention) were kept only in the screen's own state, never
+/// saved, so no saved value needs mapping.
 nonisolated enum LibraryChip: String, CaseIterable, Identifiable, Sendable {
-    case hasPages, noPages, planned
+    case notGiven, given, noPages
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .hasPages: "Has pages"
-        case .noPages: "No pages yet"
-        case .planned: "Planned"
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .hasPages: "paperclip"
-        case .noPages: "doc.badge.ellipsis"
-        case .planned: "calendar"
+        case .notGiven: "Not given"
+        case .given: "Given"
+        case .noPages: "No pages"
         }
     }
 
     /// Whether a lesson with these facts stays on screen.
-    func keeps(hasPages: Bool, isPlanned: Bool) -> Bool {
+    func keeps(hasPages: Bool, hadCount: Int) -> Bool {
         switch self {
-        case .hasPages: hasPages
+        case .notGiven: hadCount == 0
+        case .given: hadCount > 0
         case .noPages: !hasPages
-        case .planned: isPlanned
         }
     }
 }

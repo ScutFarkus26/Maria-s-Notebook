@@ -4,7 +4,8 @@ import CoreData
 // MARK: - Folded Sections
 
 // Below the pages, everything else is folded (plan "Library essentials",
-// Step 5): materials, notes and follow-up work, who has had it, history and
+// Step 5): notes and follow-up work (Materials went with plan "Lessons
+// view A + Albums fold": the pages list them), who has had it, history and
 // files. The rows that repeated the title (Name, Area, Sequence, Source) are
 // gone; the path line above says where the lesson is filed.
 
@@ -12,9 +13,6 @@ extension LessonDetailView {
     @ViewBuilder
     var folds: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.small) {
-            if !lesson.materialsItems.isEmpty {
-                LessonFold("Materials") { bulletList(lesson.materialsItems) }
-            }
             LessonFold("Notes and follow-up work") { notesAndFollowUp }
             if let standing, !lesson.isTeacherNote {
                 LessonFold("Who has had it · \(standing.had.count)") { hadList(standing.had) }

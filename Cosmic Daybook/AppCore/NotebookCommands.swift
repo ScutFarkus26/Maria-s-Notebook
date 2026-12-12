@@ -3,8 +3,8 @@
 //  Cosmic Daybook
 //
 //  The app's menu bar: File import/export, the Classroom and Go menus, and
-//  Help. Key-window-targeted items live in AppCommands.swift and the album
-//  reader's in AlbumsCommands.swift; this composes them in menu order.
+//  Help. Key-window-targeted items live in AppCommands.swift; this composes
+//  them in menu order (the Album menu went with the album reader, 2026-12-11).
 //
 
 import OSLog
@@ -30,10 +30,6 @@ struct NotebookCommands: Commands {
     @FocusedValue(\.quickCapture) private var quickCapture
 
     var body: some Commands {
-        // 0. ALBUM READING COMMANDS
-        // Inert unless an album view is frontmost — see AlbumsCommands.swift.
-        AlbumsCommands()
-
         // 1. STANDARD "NEW" ITEMS (File > New)
         // Key-window-targeted via @FocusedValue — see AppCommands.swift.
         FileNewCommands()

@@ -24,10 +24,10 @@ struct AlbumReadingPositionSaveTests {
     }
 
     private static func reader(_ clock: ManualTestClock) -> AlbumSaveDebouncer<String, ManualTestClock> {
-        AlbumSaveDebouncer<String, ManualTestClock>(delay: AlbumDetailView.positionSaveDelay, clock: clock)
+        AlbumSaveDebouncer<String, ManualTestClock>(delay: AlbumReaderSaves.positionSaveDelay, clock: clock)
     }
 
-    /// A page turn, scheduled as `AlbumDetailView.schedulePositionSave` does.
+    /// A page turn, scheduled as `AlbumPageReader.schedulePositionSave` does.
     private static func turn(to page: Int, _ saves: AlbumSaveDebouncer<String, ManualTestClock>,
                              _ positions: Positions) {
         saves.schedule(album) { positions.written.append(page) }
@@ -35,7 +35,7 @@ struct AlbumReadingPositionSaveTests {
 
     @Test("Page turns write once, 1.5 s after the last, the page the guide settled on")
     func turnsSettleIntoOneWrite() async {
-        #expect(AlbumDetailView.positionSaveDelay == .milliseconds(1500))
+        #expect(AlbumReaderSaves.positionSaveDelay == .milliseconds(1500))
         let clock = ManualTestClock()
         let saves = Self.reader(clock)
         let positions = Positions()

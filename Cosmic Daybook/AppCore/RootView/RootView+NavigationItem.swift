@@ -99,7 +99,10 @@ extension RootView {
             .goingOut: .today,
             .todos: .today,
             // Groups was cut (2026-12-11): an old saved row or link opens Up next.
-            .smallSequencePlanner: .upNext
+            .smallSequencePlanner: .upNext,
+            // Albums folded into Lessons (plan "Lessons view A + Albums
+            // fold", 2026-12-11): each album page is a lesson's Original album tab.
+            .teachingAlbums: .lessons
         ]
 
         /// The destination this item actually shows.

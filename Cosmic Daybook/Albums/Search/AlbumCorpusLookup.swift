@@ -67,7 +67,7 @@ nonisolated enum AlbumCorpusLookup {
     static func emptyResultMessage(for query: String) async -> String {
         let hasAlbums = await MainActor.run { !AlbumLibrary.shared.albums.isEmpty }
         guard hasAlbums else {
-            return "No teaching albums are set up yet. Open Albums in the sidebar and choose "
+            return "No teaching albums are set up yet. In Settings › Albums, choose "
                 + "the folder holding the album PDFs."
         }
         return "Nothing in the teaching albums matched \"\(query)\"."

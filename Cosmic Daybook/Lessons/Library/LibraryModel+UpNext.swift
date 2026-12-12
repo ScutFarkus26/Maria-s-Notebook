@@ -101,7 +101,7 @@ extension LibraryModel {
         upNext.compactMap { group in
             let entries = group.entries.filter { entry in
                 (source != .noPages || !entry.row.hasPages)
-                    && (chip?.keeps(hasPages: entry.row.hasPages, isPlanned: entry.row.isPlanned) ?? true)
+                    && (chip?.keeps(hasPages: entry.row.hasPages, hadCount: entry.row.hadCount) ?? true)
             }
             return entries.isEmpty ? nil : UpNextGroup(subject: group.subject, entries: entries)
         }

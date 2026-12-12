@@ -3,7 +3,8 @@
 // strand's notes pinned under "Read first · not part of any record", then
 // its lessons numbered under their section headings; or this week's Up next
 // lessons by subject; or search results. Arrow keys move the selection (the
-// list's own), Space previews the pages, a drag reorders the strand.
+// list's own), Space previews the pages, a drag reorders the strand (no
+// footer says so since plan "Lessons view A + Albums fold").
 
 import CoreData
 import SwiftUI
@@ -14,10 +15,16 @@ struct LibraryListColumn: View {
     @Binding var chip: LibraryChip?
     /// Search results, when a search is on.
     let searchResults: [CDLesson]?
+    /// Album pages the search found ("In the albums").
+    var albumHits: [LibraryAlbumHit] = []
+    @Binding var searchScope: LibrarySearchScope
+    /// An album page result chosen.
+    var onOpenAlbumHit: (LibraryAlbumHit) -> Void = { _ in }
     let onPreview: () -> Void
     /// A row dragged onto another of its strand: moved, then target.
     let onMove: (UUID, UUID) -> Void
     let rowMenu: (CDLesson) -> AnyView
+    @State private var showsAllAlbumHits = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -25,19 +32,12 @@ struct LibraryListColumn: View {
                 .padding(.horizontal, 14)
                 .padding(.top, 12)
             if searchResults == nil {
-                LessonsFilterChipBar(chip: $chip)
+                LibraryFilterPicker(chip: $chip)
+            } else {
+                scopePicker
             }
             Divider()
             list
-            #if os(macOS)
-            Divider()
-            Text("Arrow keys move · Space previews the pages · drag to reorder")
-                .font(AppTheme.ScaledFont.caption)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-            #endif
         }
     }
 
@@ -54,7 +54,9 @@ struct LibraryListColumn: View {
 
     private var subtitle: String {
         if let searchResults {
-            return searchResults.count == 1 ? "1 lesson found" : "\(searchResults.count) lessons found"
+            let lessons = searchResults.count == 1 ? "1 lesson" : "\(searchResults.count) lessons"
+            let pages = albumHits.count == 1 ? "1 album page" : "\(albumHits.count) album pages"
+            return albumHits.isEmpty ? "\(lessons) found" : "\(lessons) · \(pages) found"
         }
         switch model.source {
         case .upNext: return "What Up next will ask for this week, by subject"
@@ -70,11 +72,7 @@ struct LibraryListColumn: View {
     private var list: some View {
         List(selection: $selection) {
             if let searchResults {
-                ForEach(searchResults, id: \.objectID) { lesson in
-                    LibrarySearchRow(lesson: lesson)
-                        .lessonTag(lesson.id)
-                        .contextMenu { rowMenu(lesson) }
-                }
+                searchSections(searchResults)
             } else {
                 switch model.source {
                 case .upNext, .noPages:
@@ -84,6 +82,7 @@ struct LibraryListColumn: View {
                 }
             }
         }
+        .onChange(of: albumHits.first?.id) { showsAllAlbumHits = false }
         .onKeyPress(.space) {
             guard selection != nil else { return .ignored }
             onPreview()
@@ -95,6 +94,58 @@ struct LibraryListColumn: View {
             }
         }
     }
+
+    // MARK: - Search
+
+    private var scopePicker: some View {
+        Picker("Search in", selection: $searchScope) {
+            ForEach(LibrarySearchScope.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+    }
+
+    /// "Lessons" first, then "In the albums": the page, its album and a snippet.
+    @ViewBuilder
+    private func searchSections(_ lessons: [CDLesson]) -> some View {
+        if !lessons.isEmpty {
+            Section {
+                ForEach(lessons, id: \.objectID) { lesson in
+                    LibrarySearchRow(lesson: lesson)
+                        .lessonTag(lesson.id)
+                        .contextMenu { rowMenu(lesson) }
+                }
+            } header: {
+                LibraryListHeading(title: "Lessons")
+            }
+        }
+        if !albumHits.isEmpty {
+            Section {
+                ForEach(shownAlbumHits) { hit in
+                    Button { onOpenAlbumHit(hit) } label: { LibraryAlbumHitRow(hit: hit) }
+                        .buttonStyle(.plain)
+                        .selectionDisabled()
+                }
+                if albumHits.count > shownAlbumHits.count {
+                    Button("Show all \(albumHits.count) album results") { showsAllAlbumHits = true }
+                        .buttonStyle(.borderless)
+                        .frame(minHeight: 44)
+                        .selectionDisabled()
+                }
+            } header: {
+                LibraryListHeading(title: "In the albums")
+            }
+        }
+    }
+
+    private var shownAlbumHits: [LibraryAlbumHit] {
+        showsAllAlbumHits ? albumHits : Array(albumHits.prefix(Self.albumHitsShown))
+    }
+
+    /// Album results shown before "Show all".
+    private static let albumHitsShown = 8
 
     @ViewBuilder
     private var upNextSections: some View {
@@ -158,7 +209,7 @@ struct LibraryListColumn: View {
     }
 
     private var isEmpty: Bool {
-        if let searchResults { return searchResults.isEmpty }
+        if let searchResults { return searchResults.isEmpty && albumHits.isEmpty }
         switch model.source {
         case .upNext, .noPages: return model.upNextGroups(for: model.source ?? .upNext, chip: chip).isEmpty
         case nil: return true
@@ -179,7 +230,7 @@ struct LibraryListColumn: View {
 
     private var emptyMessage: String {
         if searchResults != nil { return "Try other words." }
-        if chip != nil { return "No lesson here matches “\(chip?.title ?? "")”. Tap the chip again to see them all." }
+        if chip != nil { return "No lesson here is “\(chip?.title ?? "")”. Choose All to see them all." }
         switch model.source {
         case .upNext: return "Up next has no lessons for the class this week."
         case .noPages: return "Every lesson up next this week has pages."
@@ -201,6 +252,37 @@ private extension View {
         } else {
             selectionDisabled()
         }
+    }
+}
+
+/// An album page a search found: "Math Part 1, p. 175 · The Decanomial" and
+/// a snippet of the page.
+struct LibraryAlbumHitRow: View {
+    let hit: LibraryAlbumHit
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(hit.place)
+                .font(AppTheme.ScaledFont.callout)
+                .fontWeight(.medium)
+                .lineLimit(2)
+            if !hit.hit.snippet.isEmpty {
+                Text(hit.hit.snippet)
+                    .font(AppTheme.ScaledFont.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            if hit.lessonID == nil {
+                Text("Not a lesson in your library")
+                    .font(AppTheme.ScaledFont.caption)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }
 

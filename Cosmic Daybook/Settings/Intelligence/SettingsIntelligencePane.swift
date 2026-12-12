@@ -37,6 +37,11 @@ struct SettingsIntelligencePane: View {
                     .frame(maxWidth: .infinity)
             }
 
+            SettingsGroup(.albums, footer: "Your teaching albums, read and searched in Lessons.") {
+                AlbumsSettingsView()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             #if os(macOS)
             SettingsGroup(.claudeDesktop) {
                 ClaudeDesktopSettingsView()

@@ -1,10 +1,11 @@
 // LessonPageHeader.swift
-// The top of a lesson's page (mockup board 1): "Geometry › Lines › 3 of 3"
-// with ‹ › through the strand, "Before this: …", the name, and who it is
-// next for with Give, then "Read first: <note>" when the strand opens with
-// notes. A note for you (board 7) reads "NOTE FOR YOU", its path, and the
-// lessons it comes before; it has no Give and no counts. Plain views, so a
-// picture can draw them.
+// The top of a lesson's page (plan "Lessons view A + Albums fold"): the
+// name, a quiet nickname field, one line saying whether it has been given
+// and whether it is on Up next, with Give…, then "Read first: <note>" when
+// the strand opens with notes. The ‹ › steps through the strand are in the
+// window's toolbar (`LessonDetailView`). A note for you (board 7) reads
+// "NOTE FOR YOU", its path, and the lessons it comes before; it has no Give
+// and no counts. Plain views, so a picture can draw them.
 
 import CoreData
 import SwiftUI
@@ -19,15 +20,13 @@ struct LessonPageHeader: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.compact) {
             if lesson.isTeacherNote {
                 noteLine
-            } else if let standing {
-                pathLine(standing)
             }
             Text(LibraryLessonRow.name(lesson))
                 .font(AppTheme.ScaledFont.titleXLarge)
                 .fontWeight(.bold)
                 .fixedSize(horizontal: false, vertical: true)
             if !lesson.isTeacherNote {
-                LessonNicknameLine(lesson: lesson)
+                LessonNicknameField(lesson: lesson)
             }
             if lesson.isTeacherNote {
                 Text(noteReadBefore)
@@ -40,87 +39,51 @@ struct LessonPageHeader: View {
         }
     }
 
-    // MARK: - Path
-
-    private func pathLine(_ standing: LibraryModel.Standing) -> some View {
-        HStack(spacing: 8) {
-            stepButton("chevron.left", to: standing.previous, label: "Previous lesson in strand")
-                .keyboardShortcut("[", modifiers: .command)
-            pathText(standing)
-            stepButton("chevron.right", to: standing.next, label: "Next lesson in strand")
-                .keyboardShortcut("]", modifiers: .command)
-            Spacer(minLength: 8)
-            if let previous = standing.previous {
-                HStack(spacing: 4) {
-                    Text("Before this:").foregroundStyle(.secondary)
-                    Button(LibraryLessonRow.name(previous)) { onOpen?(previous) }
-                        .buttonStyle(.borderless)
-                        .disabled(onOpen == nil)
-                }
-                .lineLimit(1)
-            }
-        }
-        .font(AppTheme.ScaledFont.caption)
-    }
-
-    /// "Geometry › Lines › 3 of 3", the place in bold.
-    private func pathText(_ standing: LibraryModel.Standing) -> Text {
-        let path = Text(standing.path).foregroundStyle(.secondary)
-        guard let place = standing.place else { return path }
-        return Text("\(path)\(Text(" › ").foregroundStyle(.secondary))\(Text(place).fontWeight(.semibold))")
-    }
-
-    private func stepButton(_ systemImage: String, to lesson: CDLesson?, label: String) -> some View {
-        Button {
-            if let lesson { onOpen?(lesson) }
-        } label: {
-            Image(systemName: systemImage)
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .disabled(lesson == nil || onOpen == nil)
-        .accessibilityLabel(label)
-        .help(label)
-    }
-
     // MARK: - Who it is for
 
     private var standingCard: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(Text(nextLine).fontWeight(.semibold))\(Text(dayLine).foregroundStyle(.secondary))")
-                    .font(AppTheme.ScaledFont.body)
-                if let standing {
-                    Text("Had it: \(standing.had.count) · Not yet ready: \(standing.notYetCount)")
-                        .font(AppTheme.ScaledFont.caption)
-                        .foregroundStyle(.secondary)
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                standingText
+                Spacer(minLength: 8)
+                giveButton
             }
-            Spacer(minLength: 8)
-            if let onGive, lesson.isGivable {
-                Button(standing?.nextFor.isEmpty == false ? "Give now" : "Give…") { onGive(lesson) }
-                    .buttonStyle(.bordered)
-                    .help(standing?.nextFor.isEmpty == false
-                          ? "Open the lesson for the children it is next for"
-                          : "Choose children and plan this lesson")
+            VStack(alignment: .leading, spacing: 8) {
+                standingText
+                giveButton
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(.background, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.12)))
     }
 
-    /// "Next for Ari, Lena, Tova", or plainly that Up next hasn't it this week.
-    private var nextLine: String {
-        guard let names = standing?.nextFor, !names.isEmpty else { return "Not on Up next this week" }
-        return "Next for " + ListFormatter.localizedString(byJoining: names)
+    private var standingText: some View {
+        Text(standingLine)
+            .font(AppTheme.ScaledFont.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// " · on Thursday's line".
-    private var dayLine: String {
-        guard let day = standing?.nextDay, standing?.nextFor.isEmpty == false else { return "" }
-        return " · on \(Self.dayName(day))'s line"
+    // "Add to Up next" is left out: Up next is worked out from each child's
+    // place in the strand, and there is no action that puts one lesson on it.
+    @ViewBuilder
+    private var giveButton: some View {
+        if let onGive, lesson.isGivable {
+            Button("Give…") { onGive(lesson) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .help(standing?.nextFor.isEmpty == false
+                      ? "Open the lesson for the children it is next for"
+                      : "Choose children and plan this lesson")
+        }
+    }
+
+    /// "Not given yet · not on Up next", or "Had by 4 · on Up next for Ari and Lena, Thursday".
+    var standingLine: String {
+        let hadCount = standing?.had.count ?? 0
+        let given = hadCount == 0 ? "Not given yet" : "Had by \(hadCount)"
+        guard let names = standing?.nextFor, !names.isEmpty else { return given + " · not on Up next" }
+        var next = "on Up next for " + ListFormatter.localizedString(byJoining: names)
+        if let day = standing?.nextDay { next += ", " + Self.dayName(day) }
+        return given + " · " + next
     }
 
     /// "today", "tomorrow" or the weekday.

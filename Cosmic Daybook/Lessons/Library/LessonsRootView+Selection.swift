@@ -30,6 +30,7 @@ extension LessonsRootView {
             filterState.searchText = savedSearch
         }
         openPendingLesson()
+        openAlbumPageRequest()
         openNewLessonRequest()
     }
 
@@ -71,6 +72,8 @@ extension LessonsRootView {
     }
 
     func selectLesson(_ id: UUID?) {
+        if id != nil { lonePage = nil }
+        if albumOpening?.lessonID != id { albumOpening = nil }
         guard model.selectedLessonID != id else { return }
         model.selectedLessonID = id
         selectedLessonRaw = id?.uuidString ?? ""
@@ -84,6 +87,7 @@ extension LessonsRootView {
 
     /// Opens `lesson` in its strand (or its album's notes) with it selected.
     func reveal(_ lesson: CDLesson) {
+        lonePage = nil
         let area = lesson.area.trimmed()
         guard !area.isEmpty else {
             model.selectedLessonID = lesson.id
@@ -124,22 +128,49 @@ extension LessonsRootView {
             searchResults = nil
             return
         }
-        searchResults = LessonsViewModel().filteredLessons(
+        let found = LessonsViewModel().filteredLessons(
             viewContext: viewContext, sourceFilter: nil, personalKindFilter: nil,
             searchText: query, selectedArea: nil, selectedSequence: nil, allLessons: lessons
         ).uniqueByID
+        searchResults = LibraryAlbumSearch.lessons(found, scope: searchScope, source: model.source)
+    }
+
+    /// What the album search depends on: a new one cancels the last.
+    var albumSearchKey: String {
+        let state = AlbumLibrary.shared.state == .ready ? "ready" : "not"
+        return "\(filterState.debouncedSearchText)|\(searchScope.rawValue)|\(state)"
+    }
+
+    /// "In the albums": album pages matching the search, after a short settle.
+    func runAlbumSearch() async {
+        let query = filterState.debouncedSearchText
+        guard query.trimmed().count >= 2 else {
+            albumHits = []
+            return
+        }
+        let hits = await LibraryAlbumSearch.search(
+            query, scope: searchScope, source: model.source, lessons: lessons, library: AlbumLibrary.shared
+        )
+        guard !Task.isCancelled else { return }
+        albumHits = hits
+    }
+
+    /// An album search result: its lesson on the Original album tab, or the
+    /// page alone when no lesson is linked to it.
+    func openAlbumHit(_ hit: LibraryAlbumHit) {
+        openAlbumPage(albumID: hit.hit.albumID, pageIndex: hit.hit.pageIndex, lessonID: hit.lessonID)
     }
 
     // MARK: - Space
 
-    /// Quick Look of the open lesson's pages; the album page in the side
-    /// panel when it has none.
+    /// Quick Look of the open lesson's pages; its Original album tab when it
+    /// has none.
     func previewSelectedPages() {
         guard let lesson = selectedLesson else { return }
         if let url = LessonPlanDocument.fileURL(for: lesson) {
             Task { previewURL = await UbiquitousFile.localURL(for: url) }
-        } else if let page = AlbumPanelPage(lesson: lesson) {
-            appRouter.albumPanelPage = page
+        } else if let page = AlbumPanelPage(lesson: lesson), let id = lesson.id {
+            albumOpening = AlbumOpening(lessonID: id, page: page)
         } else {
             ToastService.shared.show("This lesson has no pages yet.", type: .info, duration: 3)
         }

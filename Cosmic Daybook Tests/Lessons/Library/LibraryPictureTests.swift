@@ -152,7 +152,7 @@ struct LibraryPictureTests {
             )
             .padding(.horizontal, 14)
             .padding(.top, 12)
-            LessonsFilterChipBar(chip: .constant(nil)).chips.padding(.horizontal, 14).padding(.vertical, 8)
+            LibraryFilterPicker(chip: .constant(nil))
             Divider()
             VStack(alignment: .leading, spacing: 6) {
                 if let notes = content?.notes, !notes.isEmpty {
@@ -184,7 +184,7 @@ struct LibraryPictureTests {
             LibraryListTitle(title: "Up next", subtitle: "What the rotation will ask for this week, by subject")
                 .padding(.horizontal, 14)
                 .padding(.top, 12)
-            LessonsFilterChipBar(chip: .constant(nil)).chips.padding(.horizontal, 14).padding(.vertical, 8)
+            LibraryFilterPicker(chip: .constant(nil))
             Divider()
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(model.upNextGroups(for: .upNext, chip: nil)) { group in

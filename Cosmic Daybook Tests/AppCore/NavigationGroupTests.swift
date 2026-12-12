@@ -80,7 +80,7 @@ struct NavigationGroupTests {
         #expect(rows[.planning] == [.upNext, .work, .planningAgenda,
                                     .planningChecklist, .planningCalendar])
         #expect(rows[.classroom] == [.schedules])
-        #expect(rows[.library] == [.lessons, .teachingAlbums])
+        #expect(rows[.library] == [.lessons])
         #expect(rows[.system] == [.settings])
     }
 

@@ -81,11 +81,11 @@ struct RootAdaptiveTabs: View {
     }
 
     /// Pages whose root view already holds its own `NavigationStack` (or, for
-    /// Students, Albums and Lessons, a split view that collapses to one); a second one
+    /// Students and Lessons, a split view that collapses to one); a second one
     /// around them would nest stacks. Behind More they leave theirs out and
     /// push into `RootMoreTab`'s instead.
     static let pagesWithOwnStack: Set<RootView.NavigationItem> = [
-        .today, .students, .attendance, .teachingAlbums, .lessons,
+        .today, .students, .attendance, .lessons,
         .settings, .meetings
     ]
 

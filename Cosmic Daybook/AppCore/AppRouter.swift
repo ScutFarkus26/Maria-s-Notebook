@@ -53,18 +53,23 @@ final class AppRouter {
         }
     }
     
-    /// A one-shot request to open one page of one teaching album.
+    /// A one-shot request to open one page of one teaching album, in
+    /// Lessons: the lesson linked to it on its Original album tab, or the
+    /// page alone when no lesson is (plan "Lessons view A + Albums fold").
     struct AlbumPageRequest: Identifiable, Equatable {
         let id: UUID
         let albumID: String
         let pageIndex: Int
         let highlight: String?
+        /// The lesson to open, when the request came from one (Show in Album).
+        let lessonID: UUID?
 
-        init(id: UUID = UUID(), albumID: String, pageIndex: Int, highlight: String? = nil) {
+        init(id: UUID = UUID(), albumID: String, pageIndex: Int, highlight: String? = nil, lessonID: UUID? = nil) {
             self.id = id
             self.albumID = albumID
             self.pageIndex = pageIndex
             self.highlight = highlight
+            self.lessonID = lessonID
         }
     }
 
@@ -126,9 +131,8 @@ final class AppRouter {
     /// `consumeScreenLanding(where:)`.
     var screenLanding: ScreenLanding?
 
-    /// One-shot request to open a page of a teaching album. `AlbumsRootView`
-    /// consumes it into its own `AlbumsNavModel`, which is per-surface and so
-    /// can't be reached from outside the Albums section.
+    /// One-shot request to open a page of a teaching album, consumed by
+    /// `LessonsRootView` (the Albums section folded into Lessons).
     var albumPageRequest: AlbumPageRequest?
 
     /// One-shot request to open one lesson's detail pane, consumed by
@@ -251,23 +255,19 @@ final class AppRouter {
         navigateToLessonsAndWork(.attention, preferredKind: .presentations)
     }
 
-    /// Opens the Albums section at a specific page of a specific album.
-    /// Used by the "Open in Album" action on a linked lesson.
-    func navigateToAlbumPage(albumID: String, pageIndex: Int, highlight: String? = nil) {
+    /// Opens Lessons at a page of an album: the lesson linked to that page on
+    /// its Original album tab, or the page alone when no lesson is. Used by
+    /// Show in Album, a lesson's Album row and Handoff.
+    func navigateToAlbumPage(albumID: String, pageIndex: Int, highlight: String? = nil, lessonID: UUID? = nil) {
         albumPageRequest = AlbumPageRequest(albumID: albumID, pageIndex: pageIndex,
-                                            highlight: highlight)
-        selectedNavItem = .teachingAlbums
+                                            highlight: highlight, lessonID: lessonID)
+        selectedNavItem = .lessons
     }
 
     func consumeAlbumPageRequest() -> AlbumPageRequest? {
         defer { albumPageRequest = nil }
         return albumPageRequest
     }
-
-    /// The album page the Lessons screen shows in its side panel
-    /// (`albumPagePanel`): Show in Album from a lesson's context menu, which
-    /// reads no environment, opens it here instead of leaving for Albums.
-    var albumPanelPage: AlbumPanelPage?
 
     /// Opens the Lessons section with one lesson's detail pane showing.
     func navigateToLesson(_ lessonID: UUID) {
