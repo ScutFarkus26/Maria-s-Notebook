@@ -14,7 +14,7 @@ enum QuickNoteButtonPress {
     }
 
     /// Whether letting go with the finger at `translation` is a tap, which
-    /// opens quick capture. `hasMoved` is whether this press dragged the button.
+    /// opens a new note. `hasMoved` is whether this press dragged the button.
     /// Anything under the long-press slop is a tap: a finger drifts a point or
     /// two on its own, and that used to move the button instead (bug hunt
     /// 2026-10-17 #34).

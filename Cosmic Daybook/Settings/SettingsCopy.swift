@@ -30,8 +30,7 @@ enum SettingsCopy {
         case attendanceEmail
         // Add-ons
         case jewishSchool
-        // Intelligence, then its connections
-        case appleIntelligence
+        // Connections
         case siri
         case appleCalendar
         case tide
@@ -60,7 +59,7 @@ enum SettingsCopy {
             case .ageIndicators, .quickCapture, .attendanceEmail:
                 return .lookAndFeel
             case .jewishSchool: return .addOns
-            case .appleIntelligence, .siri, .appleCalendar, .tide, .claudeDesktop:
+            case .siri, .appleCalendar, .tide, .claudeDesktop:
                 return .intelligence
             case .iCloud, .backups, .syncHistory, .backupSchedule, .settingsTransfer, .maintenance, .cleanUp,
                  .libraryCheck:
@@ -86,7 +85,6 @@ enum SettingsCopy {
             case .appleCalendar: return "Apple Calendar events"
             case .tide: return "Tide"
             case .claudeDesktop: return "Claude Desktop"
-            case .appleIntelligence: return "Apple Intelligence"
             case .siri: return "Siri and Shortcuts"
             case .iCloud: return "iCloud"
             case .backups: return "Backups"
@@ -117,7 +115,6 @@ enum SettingsCopy {
             case .appleCalendar: return "calendar.day.timeline.left"
             case .tide: return "water.waves"
             case .claudeDesktop: return "desktopcomputer"
-            case .appleIntelligence: return "apple.intelligence"
             case .siri: return "mic.fill"
             case .iCloud: return "icloud.fill"
             case .backups: return "externaldrive.fill"
@@ -174,9 +171,6 @@ enum SettingsCopy {
             case .claudeDesktop:
                 return ["Claude", "MCP", "Anthropic", "Allow Claude Desktop access",
                         ClaudeDesktopFolders.title, ClaudeDesktopFolders.add, "Attach files", "Lesson files"]
-            case .appleIntelligence:
-                return ["AI", "On this device", "On-device", "Private Cloud Compute", "Private Cloud",
-                        "Allow Private Cloud Compute"]
             case .siri:
                 return ["Siri", "Shortcuts", "Voice", "Attendance by voice", "Undo attendance",
                         "Log an observation", "Mark presented"]

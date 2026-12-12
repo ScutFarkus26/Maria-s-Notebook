@@ -300,6 +300,7 @@ nonisolated struct CloudExportListener: Sendable {
             continuation.finish()
             return CloudExportListener(results: results, waits: false) {}
         }
+        // Its own observer, not `CloudKitEventStream`: tests give their own center and name.
         let observer = center.addObserver(forName: name, object: nil, queue: nil) { note in
             if let finished = result(note) { continuation.yield(finished) }
         }

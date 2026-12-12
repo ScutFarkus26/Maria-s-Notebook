@@ -237,32 +237,6 @@ enum AppErrorMessages {
         return "Couldn't add the \(fileType). Make sure it's the right kind of file and try again."
     }
 
-    // No AI in the assistant's companion app, and LocalModelError lives with
-    // the model clients it doesn't build.
-    #if !ASSISTANT_APP
-
-    /// The message for an Apple Intelligence feature's failure. Apple
-    /// Intelligence's own errors speak for themselves; an app-defined error
-    /// (a student who isn't there any more) speaks for itself too; anything
-    /// else gets the caller's `fallback`, never raw text.
-    static func aiMessage(
-        for error: Error,
-        fallback: String = AppleIntelligenceMessages.fallback
-    ) -> String {
-        if let localError = error as? LocalModelError {
-            return localError.errorDescription ?? fallback
-        }
-        if let modelMessage = AppleIntelligenceMessages.message(forAny: error, fallback: fallback) {
-            return modelMessage
-        }
-        if (error as NSError).domain == NSURLErrorDomain {
-            return userMessage(for: error, context: "reaching Apple Intelligence")
-        }
-        return appDefinedDescription(of: error) ?? fallback
-    }
-
-    #endif
-
     /// User-friendly message for backup export/restore failures. The backup
     /// errors are app-defined and already plain, so they speak for themselves;
     /// file errors are translated; anything else is the general sentence.

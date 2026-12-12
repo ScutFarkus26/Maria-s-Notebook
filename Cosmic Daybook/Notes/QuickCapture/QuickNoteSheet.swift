@@ -284,7 +284,7 @@ struct QuickNoteSheet: View {
 
                         Spacer()
 
-                        // Apple Intelligence / Magic Menu
+                        // Writing tools (Format Names)
                         aiMenuButton(students: students)
 
                         // Attachments
@@ -323,16 +323,6 @@ struct QuickNoteSheet: View {
             }
         }
         .onChange(of: viewModel.selectedPhotoItem) { _, newItem in viewModel.loadPhoto(newItem) }
-        .alert("Apple Intelligence Couldn't Help", isPresented: Binding(
-            get: { viewModel.aiError != nil },
-            set: { if !$0 { viewModel.aiError = nil } }
-        )) {
-            Button("OK") { viewModel.aiError = nil }
-        } message: {
-            if let error = viewModel.aiError {
-                Text(error)
-            }
-        }
     }
     #endif
 
@@ -458,16 +448,6 @@ struct QuickNoteSheet: View {
                 }
                 #endif
             }
-            .alert("Apple Intelligence Couldn't Help", isPresented: Binding(
-                get: { viewModel.aiError != nil },
-                set: { if !$0 { viewModel.aiError = nil } }
-            )) {
-                Button("OK") { viewModel.aiError = nil }
-            } message: {
-                if let error = viewModel.aiError {
-                    Text(error)
-                }
-            }
         }
         .onChange(of: viewModel.selectedPhotoItem) { _, newItem in viewModel.loadPhoto(newItem) }
     }
@@ -577,17 +557,8 @@ struct QuickNoteSheet: View {
 
     @ViewBuilder
     private func aiMenuButton(students: [CDStudent]) -> some View {
-        #if ENABLE_FOUNDATION_MODELS
-        QuickNoteAIMenuButton(
-            onFormatNames: { viewModel.formatNamesLocally(students: students) },
-            onFixGrammar: { viewModel.runAI(instruction: AIPrompts.fixGrammar) },
-            onProfessionalTone: { viewModel.runAI(instruction: AIPrompts.professionalTone) },
-            onExpandNote: { viewModel.runAI(instruction: AIPrompts.expandNote) }
-        )
-        #else
         QuickNoteAIMenuButton(
             onFormatNames: { viewModel.formatNamesLocally(students: students) }
         )
-        #endif
     }
 }

@@ -233,41 +233,6 @@ public enum PhotoStorageService {
         return CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary)
     }
 
-    /// Loads a downsampled CGImage suitable for on-device AI analysis.
-    /// Platform-independent; capped at `maxPixelSize` on the long edge to keep
-    /// token cost and latency reasonable. Upright, as `downsampledCGImage` is.
-    nonisolated public static func loadCGImageForAI(
-        filename: String, maxPixelSize: CGFloat = 1_024
-    ) -> CGImage? {
-        guard let fileURL = photoURL(for: filename),
-              let imageSource = CGImageSourceCreateWithURL(fileURL as CFURL, nil) else {
-            return nil
-        }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
-        ]
-        return CGImageSourceCreateThumbnailAtIndex(imageSource, 0, options as CFDictionary)
-    }
-
-    /// The note photo `filename` for Apple Intelligence (`loadCGImageForAI`),
-    /// read off the main thread once it is on this device: `download` (by
-    /// default `downloadIfNeeded`) first brings a photo taken on another
-    /// device that is still in iCloud. Nil when it never arrives. Describe
-    /// Photo and Suggest Tags used to read the file on the main thread without
-    /// waiting, and found nothing there.
-    @concurrent
-    nonisolated static func imageForAI(
-        filename: String,
-        maxPixelSize: CGFloat = 1_024,
-        download: @Sendable (String) async -> Void = { await downloadIfNeeded(filename: $0) }
-    ) async -> CGImage? {
-        await download(filename)
-        return loadCGImageForAI(filename: filename, maxPixelSize: maxPixelSize)
-    }
-
     /// Deletes the photo named `filename` wherever it is: from iCloud (a
     /// coordinated delete, which removes it from every device) and from the
     /// local folder.

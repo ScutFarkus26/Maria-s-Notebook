@@ -57,19 +57,6 @@ extension UnifiedNoteEditor {
                 .font(AppTheme.ScaledFont.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             Spacer()
-#if ENABLE_FOUNDATION_MODELS && canImport(FoundationModels)
-            if !bodyText.trimmed().isEmpty || imagePath != nil {
-                Button {
-                    Task { await suggestTagsAndScope() }
-                } label: {
-                    HStack(spacing: AppTheme.Spacing.xsmall) {
-                        Image(systemName: "wand.and.stars")
-                        Text(isSuggesting ? "Suggesting…" : "Suggest Tags")
-                    }
-                }
-                .disabled(isSuggesting)
-            }
-#endif
         }
     }
 
@@ -192,9 +179,6 @@ extension UnifiedNoteEditor {
             #endif
             photoPickerButton
             photoPreview
-            #if ENABLE_FOUNDATION_MODELS && canImport(FoundationModels)
-            describePhotoButton  // defined in NoteEditorAISuggestion.swift
-            #endif
             Spacer()
         }
     }

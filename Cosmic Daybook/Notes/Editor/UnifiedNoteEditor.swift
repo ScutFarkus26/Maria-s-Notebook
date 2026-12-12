@@ -8,7 +8,6 @@
 // - NoteEditorStudentSelection.swift - CDStudent selection UI (surfacing banner, student picker)
 // - NoteEditorHelpers.swift - Helper methods and computed properties
 // - NoteEditorSaveLogic.swift - Save functionality and relationship mapping
-// - NoteEditorAISuggestion.swift - AI suggestion functionality
 // - SmartTextEditor.swift - Smart text editor component
 
 import SwiftUI
@@ -20,21 +19,6 @@ import AppKit
 #else
 import UIKit
 import AVFoundation
-#endif
-
-#if ENABLE_FOUNDATION_MODELS && canImport(FoundationModels)
-import FoundationModels
-
-@available(macOS 26.0, *)
-@Generable(description: "Tag suggestions for a classroom note")
-struct NoteTagSuggestion {
-    // swiftlint:disable:next line_length
-    @Guide(description: "Suggested tag names, e.g. Academic, Behavioral, Social, Emotional, Health, Attendance, or any relevant custom tag")
-    var suggestedTags: [String]
-
-    @Guide(description: "Student names mentioned in the note; empty means all students")
-    var studentIdentifiers: [String]
-}
 #endif
 
 /// A unified note editor that works for all note types in the app
@@ -92,15 +76,6 @@ struct UnifiedNoteEditor: View {
     /// Tracks the original image path when editing an existing note, for cleanup when image changes
     @State var originalImagePath: String?
 
-    #if ENABLE_FOUNDATION_MODELS && canImport(FoundationModels)
-    @State var isSuggesting: Bool = false
-    @State var isDescribingPhoto: Bool = false
-    @State var showingSuggestionSheet: Bool = false
-    @State var proposedTags: [String] = []
-    @State var proposedStudentIDs: [UUID] = []
-    @State var suggestionError: String?
-    #endif
-
     @State var aiTriggerCounter: Int = 0
 
     /// The note's text when the editor opened ("" for a new note): what
@@ -131,37 +106,6 @@ struct UnifiedNoteEditor: View {
             iOSLayout
             #endif
         }
-#if ENABLE_FOUNDATION_MODELS && canImport(FoundationModels)
-        .sheet(isPresented: $showingSuggestionSheet) {
-            SuggestionPreviewSheet(
-                proposedTags: proposedTags,
-                proposedStudentIDs: proposedStudentIDs,
-                allStudents: students,
-                onApply: { appliedTags in
-                    // Merge suggested tags with existing, avoiding duplicates
-                    for tag in appliedTags where !self.tags.contains(tag) {
-                        self.tags.append(tag)
-                    }
-                    // Adds the children it named to hers; it used to replace them.
-                    chooseStudents(selectedStudentIDs.union(proposedStudentIDs))
-                    showingSuggestionSheet = false
-                },
-                onCancel: {
-                    showingSuggestionSheet = false
-                }
-            )
-        }
-        .alert("Apple Intelligence Couldn't Help", isPresented: Binding(
-            get: { suggestionError != nil },
-            set: { if !$0 { suggestionError = nil } }
-        )) {
-            Button("OK") { suggestionError = nil }
-        } message: {
-            if let error = suggestionError {
-                Text(error)
-            }
-        }
-#endif
         .onAppear {
             setupInitialState()
             openedBodyText = bodyText

@@ -12,7 +12,6 @@ struct AlbumsRootView: View {
     @Environment(\.managedObjectContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @State private var nav = AlbumsNavModel()
-    @State private var intelligence = AlbumIntelligence()
     /// The iPhone More tab's stack. A split view can't sit inside a stack, so
     /// there the list is a page of its own and each section pushes onto it.
     @Environment(\.navigationPush) private var enclosingPush
@@ -68,10 +67,8 @@ struct AlbumsRootView: View {
             }
         }
         .environment(nav)
-        .environment(intelligence)
         .task {
             library.bootstrapIfNeeded()
-            intelligence.refreshAvailability()
             // The library may already be loaded from an earlier visit, in
             // which case no state change will arrive to trigger these.
             library.repairAlbumIdentities(in: context)
@@ -132,8 +129,6 @@ struct AlbumsRootView: View {
             AlbumsLibraryView()
         case .search:
             AlbumsSearchView()
-        case .ask:
-            AlbumsAskView()
         case .bookmarks:
             AlbumBookmarksView()
         case .notes:

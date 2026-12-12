@@ -13,6 +13,7 @@ nonisolated final class ClassroomShareExportActivity: @unchecked Sendable {
     private var observer: (any NSObjectProtocol)?
 
     init(storeIdentifier: String?) {
+        // Its own observer, not `CloudKitEventStream`: made off the main actor, it records on CloudKit's queue.
         observer = NotificationCenter.default.addObserver(
             forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: nil
         ) { [weak self] note in

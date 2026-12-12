@@ -2,7 +2,7 @@
 // The reading screen for one album: PDF viewer with the outline sidebar
 // (Mac) or Contents sheet (iOS), find-in-album bar, thumbnail strip,
 // bookmarks, per-page notes, text highlighting, Pencil markup (iOS),
-// Related Lessons, lesson summaries, PDF export, go-to-page, and printing.
+// Related Lessons, PDF export, go-to-page, and printing.
 // Exposes AlbumFocusActions so the macOS menu bar drives all of it, and
 // saves/restores the reading position that syncs across devices.
 
@@ -10,12 +10,10 @@ import CoreData
 import SwiftUI
 import PDFKit
 import UniformTypeIdentifiers
-import OSLog
 
 struct AlbumDetailView: View {
     @Environment(AlbumLibrary.self) private var library
     @Environment(AlbumsNavModel.self) private var nav
-    @Environment(AlbumIntelligence.self) private var intelligence
     @Environment(\.managedObjectContext) var context
     @Environment(\.openWindow) private var openWindow
     #if os(iOS)
@@ -50,7 +48,9 @@ struct AlbumDetailView: View {
     @State private var showGoToPage = false
     @State private var goToPageText = ""
     @State private var showThumbnails = false
+    #if os(iOS)
     @State var activeSheet: ActiveSheet?
+    #endif
     @State private var didRestorePosition = false
 
     // Reading-position persistence. Both writes are debounced: flipping
@@ -152,9 +152,11 @@ struct AlbumDetailView: View {
             } message: {
                 Text("Enter a page from 1 to \(album.pageCount).")
             }
+            #if os(iOS)
             .sheet(item: $activeSheet) { sheet in
                 sheetContent(for: sheet)
             }
+            #endif
             .fileExporter(isPresented: $showExporter, document: exportDocument,
                           contentType: .pdf, defaultFilename: exportFilename) { _ in }
     }
@@ -369,7 +371,6 @@ struct AlbumDetailView: View {
         ToolbarItem(id: "notes") { notesButton }
         ToolbarItem(id: "related") { relatedButton }
         ToolbarItem(id: "notebook-lesson") { notebookLessonButton }
-        ToolbarItem(id: "summarize") { summarizeButton }
     }
 
     /// Hidden until the guide adds them from Customize Toolbar.
@@ -421,7 +422,6 @@ struct AlbumDetailView: View {
         }
         ToolbarItem { bookmarkButton }
         ToolbarItem { notesButton }
-        ToolbarItem { summarizeButton }
         ToolbarItem {
             Menu {
                 Button { openFind() } label: {
@@ -539,18 +539,6 @@ struct AlbumDetailView: View {
         }
     }
 
-    private var summarizeButton: some View {
-        Button {
-            summarizeCurrentLesson()
-        } label: {
-            Label("Summarize Lesson", systemImage: "sparkles")
-        }
-        .disabled(!intelligence.isAvailable || !library.indexReady)
-        .help(intelligence.isAvailable
-              ? "Summarize this lesson with Apple Intelligence"
-              : (intelligence.unavailableExplanation ?? "Unavailable"))
-    }
-
     // MARK: State helpers
 
     private var isBookmarked: Bool {
@@ -664,29 +652,4 @@ struct AlbumDetailView: View {
         exportDocument = PDFExportDocument(data: data)
         showExporter = true
     }
-
-    // MARK: Summaries
-
-    private func summarizeCurrentLesson() {
-        guard let lesson = currentLesson else { return }
-        let range = album.lessonRange(forPage: currentPage)
-        let text = range.compactMap { library.text(albumID: album.id, pageIndex: $0) }
-            .joined(separator: "\n")
-        let state = AlbumSummaryState(lesson: lesson)
-        // Presenting from the button action lands inside AppKit's toolbar layout
-        // pass; hop to the next main-actor turn so the bar finishes measuring first.
-        Task {
-            activeSheet = .summary(state)
-            do {
-                state.result = try await intelligence.summarize(
-                    lessonTitle: lesson.title, albumTitle: album.title, text: text)
-            } catch {
-                Logger.albums.warning("Summary failed: \(error.localizedDescription, privacy: .public)")
-                state.error = AppErrorMessages.aiMessage(
-                    for: error, fallback: "Couldn't summarize this lesson. Try again."
-                )
-            }
-        }
-    }
-
 }

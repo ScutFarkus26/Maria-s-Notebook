@@ -28,8 +28,6 @@ final class QuickCaptureActions {
         let recordPractice: () -> Void
         let newTodo: () -> Void
         let newNote: () -> Void
-        /// The command bar; Today's `+` menu offers it beside the five.
-        var openCommandBar: () -> Void = {}
         /// File › New Lesson… / New Student… and the
         /// sidebar's menus: this window goes to Lessons or Students and opens
         /// the sheet there, never another window (`WindowCreateRequests`).
@@ -63,7 +61,6 @@ final class QuickCaptureActions {
     func recordPractice() { handlers?.recordPractice() }
     func newTodo() { handlers?.newTodo() }
     func newNote() { handlers?.newNote() }
-    func openCommandBar() { handlers?.openCommandBar() }
     func newLesson() { handlers?.newLesson() }
     func newStudent() { handlers?.newStudent() }
     func printTomorrowsPages() { handlers?.printTomorrowsPages() }

@@ -16,7 +16,6 @@ import SwiftUI
 import CoreData
 import OSLog
 #if !os(macOS)
-import TipKit
 #endif
 
 // Top-level container that manages app-wide navigation between Students, Albums, Planning, Today, Logs, and Settings.
@@ -28,7 +27,6 @@ struct RootView: View {
 
     // MARK: - Storage
     @SceneStorage("RootView.selectedNavItem") private var selectedNavItemRaw: String?
-    @SceneStorage("RootView.selectedTab") private var selectedTabRaw: String?
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.appRouter) var appRouter
     @Environment(\.dependencies) var dependencies
@@ -39,7 +37,6 @@ struct RootView: View {
     #endif
     #if !os(macOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    private let quickNoteTip = QuickNoteTip()
     #endif
     @State var activeSheet: ActiveSheet?
     @State private var focusedSearchAction = FocusedSearchAction()
@@ -53,15 +50,11 @@ struct RootView: View {
     // MARK: - Computed
     /// The section this window opens on: a request made before it existed
     /// first, else the saved selection, migrated by `NavigationSelectionRestorer`
-    /// (retired raw values, the legacy `Tab` enum, aliased cases). A restore
+    /// (retired raw values, aliased cases). A restore
     /// that lands on the Lessons & Work workspace also carries which lens to open.
     private func launchNavItem() -> NavigationItem {
         let resolution = NavigationSelectionRestorer.launchSelection(pending: appRouter.takePendingNavItem()) {
-            NavigationSelectionRestorer.resolve(
-                navItemRaw: selectedNavItemRaw,
-                legacyTabRaw: selectedTabRaw,
-                planningModeRaw: UserDefaults.standard.string(forKey: UserDefaultsKeys.planningRootViewMode)
-            )
+            NavigationSelectionRestorer.resolve(navItemRaw: selectedNavItemRaw)
         }
         if let scope = resolution.lessonsAndWorkScope {
             appRouter.lessonsAndWorkRequest = .init(scope: scope)
@@ -129,18 +122,10 @@ struct RootView: View {
         #endif
         .saveErrorAlert()
         .toastOverlay(dependencies.toastService)
-        #if !os(macOS)
-        .overlay(alignment: .bottom) {
-            TipView(quickNoteTip, arrowEdge: .bottom)
-                .padding(.horizontal, 24)
-                .padding(.bottom, 80)
-        }
-        #endif
         .overlay(alignment: .bottomTrailing) {
             // Not over Attendance, where it sat on Insights and the tiles.
             if isQuickCaptureButtonVisible, selectedNavItem != .attendance {
                 QuickNoteGlassButton(
-                    isShowingCommandBar: isPresenting(.commandBar),
                     onNewPresentation: { createPresentationDraft() },
                     isShowingWorkItemSheet: isPresenting(.newWorkItem(lessonID: nil, studentIDs: [])),
                     onRecordPractice: {

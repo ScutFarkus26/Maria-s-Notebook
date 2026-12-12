@@ -12,7 +12,6 @@ struct AlbumWindowHost: View {
     @Environment(AlbumLibrary.self) private var library
     @Environment(\.managedObjectContext) private var context
     @State private var nav = AlbumsNavModel(isAlbumWindow: true)
-    @State private var intelligence = AlbumIntelligence()
 
     private var parsed: (id: String, page: Int?)? {
         guard let albumID else { return nil }
@@ -54,10 +53,8 @@ struct AlbumWindowHost: View {
         }
         .frame(minWidth: 500, minHeight: 400)
         .environment(nav)
-        .environment(intelligence)
         .task {
             library.bootstrapIfNeeded()
-            intelligence.refreshAvailability()
             library.repairAlbumIdentities(in: context)
         }
         // A renamed or moved PDF keeps its annotations here too, as in the

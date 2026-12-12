@@ -28,8 +28,6 @@ struct AlbumsSidebar: View {
                     .tag(AlbumsSidebarItem.library)
                 Label("Search", systemImage: "magnifyingglass")
                     .tag(AlbumsSidebarItem.search)
-                Label("Ask the Albums", systemImage: "sparkles")
-                    .tag(AlbumsSidebarItem.ask)
                 Label("Bookmarks", systemImage: "bookmark.fill")
                     .badge(bookmarks.count)
                     .tag(AlbumsSidebarItem.bookmarks)

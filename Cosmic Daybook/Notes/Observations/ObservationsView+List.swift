@@ -31,23 +31,7 @@ extension ObservationsView {
     func observationRow(for item: UnifiedObservationItem) -> some View {
         row(for: item)
             .contentShape(Rectangle())
-            .overlay(alignment: .trailing) {
-                if isSelecting {
-                    Image(systemName: selectedItemIDs.contains(item.id) ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(selectedItemIDs.contains(item.id) ? Color.accentColor : .secondary)
-                }
-            }
-            .onTapGesture {
-                if isSelecting {
-                    if selectedItemIDs.contains(item.id) {
-                        selectedItemIDs.remove(item.id)
-                    } else {
-                        selectedItemIDs.insert(item.id)
-                    }
-                } else {
-                    editItem(item)
-                }
-            }
+            .onTapGesture { editItem(item) }
     }
 
     // MARK: - Row Content

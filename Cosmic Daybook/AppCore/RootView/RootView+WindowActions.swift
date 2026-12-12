@@ -16,7 +16,6 @@ extension RootView {
             recordPractice: { activeSheet = .recordPractice },
             newTodo: { activeSheet = .newTodo(initialTitle: "") },
             newNote: { activeSheet = .quickNote(QuickNoteParams()) },
-            openCommandBar: { activeSheet = .commandBar },
             newLesson: { askInThisWindow(.newLesson(defaultArea: nil, defaultSequence: nil)) },
             newStudent: { askInThisWindow(.newStudent) },
             printTomorrowsPages: { Task { await NextDayPages.printAndTell(context: dependencies.viewContext) } },

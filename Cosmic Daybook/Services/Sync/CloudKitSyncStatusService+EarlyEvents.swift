@@ -119,6 +119,7 @@ extension CloudKitSyncStatusService {
             = CloudKitEventValues.init(notification:)
     ) {
         guard cloudKitEventObserver == nil else { return }
+        // Its own observer, not `CloudKitEventStream`: tests post on their own center, with no real event.
         cloudKitEventObserver = center.addObserver(
             forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: .main
         ) { [weak self] note in

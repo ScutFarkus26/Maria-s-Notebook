@@ -1,6 +1,6 @@
 import Foundation
 
-/// A stable pointer back to a classroom record used by an AI-assisted feature.
+/// A stable pointer back to a classroom record (Claude's missing-observation read).
 enum EvidenceEntityKind: String, Codable, Sendable {
     case note
     case presentation

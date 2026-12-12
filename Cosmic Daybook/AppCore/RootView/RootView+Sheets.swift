@@ -6,20 +6,17 @@ import OSLog
 extension RootView {
 
     /// The one sheet the root can show at a time. What used to sit beside a
-    /// Bool (the command bar's pre-filled lesson, students, and todo title)
-    /// rides along as an associated value, so nothing needs resetting on
-    /// dismiss. The two store-driven alerts keep their own bindings.
+    /// Bool (a pre-filled lesson, students, or todo title) rides along as an
+    /// associated value, so nothing needs resetting on dismiss. The two
+    /// store-driven alerts keep their own bindings.
     enum ActiveSheet: Identifiable {
         case presentationDraft(UUID)
         case newWorkItem(lessonID: UUID?, studentIDs: Set<UUID>)
         case workDetail(UUID)
         case recordPractice
-        /// Record Practice opened from the command bar, on what it understood.
-        case recordPracticeFor(lessonID: UUID?, studentIDs: Set<UUID>)
         case newTodo(initialTitle: String)
         case search
         case quickNote(QuickNoteParams)
-        case commandBar
 
         var id: String {
             switch self {
@@ -27,11 +24,9 @@ extension RootView {
             case .newWorkItem: return "newWorkItem"
             case .workDetail(let id): return "workDetail_\(id.uuidString)"
             case .recordPractice: return "recordPractice"
-            case .recordPracticeFor: return "recordPracticeFor"
             case .newTodo: return "newTodo"
             case .search: return "search"
             case .quickNote(let params): return "quickNote_\(params.id.uuidString)"
-            case .commandBar: return "commandBar"
             }
         }
     }
@@ -72,9 +67,6 @@ extension RootView {
         case .recordPractice:
             RecordPracticeSheet()
                 .largeSheetSizing()
-        case .recordPracticeFor(let lessonID, let studentIDs):
-            RecordPracticeSheet(lessonID: lessonID, studentIDs: studentIDs)
-                .largeSheetSizing()
         case .newTodo(let initialTitle):
             newTodoSheet(initialTitle: initialTitle)
         case .search:
@@ -85,8 +77,6 @@ extension RootView {
                 initialBodyText: params.bodyText,
                 initialTags: params.tags
             )
-        case .commandBar:
-            commandBarSheet
         }
     }
 
@@ -103,20 +93,6 @@ extension RootView {
                     }
                 }
         }
-    }
-
-    private var commandBarSheet: some View {
-        CommandBarSheet(
-            onWorkItem: { lessonID, studentIDs in
-                activeSheet = .newWorkItem(lessonID: lessonID, studentIDs: studentIDs)
-            },
-            onPractice: { lessonID, studentIDs in
-                activeSheet = .recordPracticeFor(lessonID: lessonID, studentIDs: studentIDs)
-            },
-            onTodo: { titleText in
-                activeSheet = .newTodo(initialTitle: titleText)
-            }
-        )
     }
 
     /// Delay slightly to allow the sheet dismiss animation to complete.
