@@ -1,6 +1,6 @@
 # Up next: children first
 
-> **Working on it.** (started 2026-12-11 on branch `no-rotation-wait`)
+> **Done 2026-12-11** (230095459).
 > In short: Up next serves the child who has waited longest, makes even groups, keeps one lesson per child per half day, and drops the five-day wait in a strand.
 
 Asked for by Danny on 2026-12-11 (over Remote Control, through the project's coordinator). Built on branch `no-rotation-wait`, stacked on `adolescents-up-next`. No schema change.

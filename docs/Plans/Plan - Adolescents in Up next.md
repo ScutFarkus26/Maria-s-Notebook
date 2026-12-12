@@ -1,6 +1,6 @@
 # Adolescents in Up next
 
-> **Working on it.** (started 2026-12-11 on branch `adolescents-up-next`, stacked on `strand-album-order`)
+> **Done 2026-12-11** (230095459).
 > In short: the six adolescents join Up next for Math and Geometry, on strands like everyone else, with their lessons going first into Danny's adolescent time (Tuesday and Thursday 10:15–11:00 by default) and flowing like any other lesson when they don't fit.
 
 ## What Danny asked (2026-12-11)
