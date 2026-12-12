@@ -32,9 +32,10 @@ struct RootSidebar: View {
 extension RootSidebar {
     #if os(macOS)
     /// Sidebar style B (2026-12-12): "Daily" over Today, Up next, Work;
-    /// "Class" over Students, Lessons; Settings pinned to the bottom under the
-    /// class and school-year menus. The rows stay the list's own selection,
-    /// so ↑/↓ and VoiceOver work as in any sidebar; the selected row draws a
+    /// "Classroom" over Students, Lessons; the Coming up panel below them;
+    /// Settings pinned to the bottom under the class and school-year menus.
+    /// The rows stay the list's own selection, so ↑/↓ and VoiceOver work as
+    /// in any sidebar; the selected row draws a
     /// white card, and the list's highlight is tinted the card color to match
     /// instead of the accent fill.
     var macOSSidebar: some View {
@@ -52,6 +53,12 @@ extension RootSidebar {
                 // Headed sidebar sections would otherwise fold on a click.
                 .collapsible(false)
             }
+            // Coming up, set apart from the rows: no tag, so the arrow keys
+            // and the selection pass it by.
+            SidebarComingUpPanel { selection = .settings }
+                .listRowInsets(EdgeInsets(top: 30, leading: 4, bottom: 4, trailing: 4))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
         }
         .listStyle(.sidebar)
         // The selection highlight in the card color, under the row's own card.

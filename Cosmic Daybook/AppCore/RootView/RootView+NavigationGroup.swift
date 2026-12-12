@@ -19,12 +19,12 @@ extension RootView {
         let items: [NavigationItem]
 
         /// The small heading the sidebars show above the group (sidebar style
-        /// B, 2026-12-12): Daily, Class. The system group has none: its one
+        /// B, 2026-12-12): Daily, Classroom. The system group has none: its one
         /// row, Settings, is pinned to the bottom of the sidebar.
         var sidebarHeading: String? {
             switch id {
             case .today: "Daily"
-            case .children: "Class"
+            case .children: "Classroom"
             case .system: nil
             }
         }
