@@ -268,20 +268,29 @@ struct TodayView: View {
             attendanceStrip
                 .padding(.horizontal, 16)
 
-            if isAttendanceExpanded {
-                AttendanceExpandedView(
-                    date: viewModel.date,
-                    isNonSchoolDay: isNonSchoolDaySync(viewModel.date),
-                    onChange: { viewModel.reload() },
-                    onToast: { message in toast(message) }
-                )
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .transition(.move(edge: .top).combined(with: .opacity))
+            // Unrolls down from the band and rolls back up into it: the panel
+            // moves within a clipped box that starts at the band's lower edge,
+            // so it never slides over the band from the top of the window.
+            VStack(spacing: 0) {
+                if isAttendanceExpanded {
+                    AttendanceExpandedView(
+                        date: viewModel.date,
+                        isNonSchoolDay: isNonSchoolDaySync(viewModel.date),
+                        onChange: { viewModel.reload() },
+                        onToast: { message in toast(message) },
+                        fitsContent: true
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top))
+                }
             }
+            .clipped()
         }
         .padding(.top, 10)
         .padding(.bottom, isAttendanceExpanded ? 8 : 10)
+        // The whole class shows before the lessons below take what's left.
+        .layoutPriority(1)
     }
 
     // `listContent` and the macOS two-column layout live in

@@ -21,6 +21,8 @@ struct AttendanceExpandedView: View {
     /// The Attendance screen puts View, the lock and More in its toolbar;
     /// inside Today they sit at the band's edge.
     var hostsToolbar = false
+    /// Today's panel on the Mac: as tall as the whole class (`AttendanceGrid.fitsContent`).
+    var fitsContent = false
 
     @Environment(\.managedObjectContext) var viewContext
     @Environment(\.horizontalSizeClass) var hSizeClass
@@ -149,9 +151,10 @@ struct AttendanceExpandedView: View {
                 }
             ),
             onStepDay: onStepDay,
-            names: classroomNames
+            names: classroomNames,
+            fitsContent: fitsContent
         )
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: fitsContent ? nil : .infinity)
     }
 
     /// Saves a change to the roll and tells the host screen.
@@ -176,7 +179,7 @@ struct AttendanceExpandedView: View {
 
             hintFooter
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: fitsContent ? nil : .infinity)
         // Faintly amber once arrival closes, as on the Daybook Assistant.
         .background {
             if !isCompact, viewModel.phase == .late, !viewModel.isFuture {

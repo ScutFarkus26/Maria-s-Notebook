@@ -31,6 +31,9 @@ struct AttendanceGrid: View {
     /// The names people set for themselves (`ClassroomNames`): an
     /// assistant's current name on her marks, old ones included.
     var names = ClassroomNames.Snapshot()
+    /// Today's panel on the Mac: as tall as the whole class, scrolling only
+    /// when the window is shorter than that.
+    var fitsContent = false
 
     /// Group by Level, from the View menu; synced across the guide's devices.
     static let groupsByLevelKey = "Attendance.groupsByLevel"
@@ -47,6 +50,7 @@ struct AttendanceGrid: View {
     @FocusState private var isFocused: Bool
     /// How many tiles fit across, for the up and down arrows.
     @State private var columnCount = 1
+    @State private var contentHeight: CGFloat = 0
     /// Type-to-jump: what's been typed, and when the last key came.
     @State private var typed = ""
     @State private var typedAt = Date.distantPast
@@ -194,7 +198,9 @@ struct AttendanceGrid: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                 columnCount = max(1, Int((width + Self.spacing) / (Self.minimumTileWidth + Self.spacing)))
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
+        .frame(maxHeight: fitsContent && contentHeight > 0 ? contentHeight : .infinity)
         .scrollIndicators(.automatic)
         .focusable()
         .focusEffectDisabled()
