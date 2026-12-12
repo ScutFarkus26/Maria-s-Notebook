@@ -1,7 +1,7 @@
+# Plan - Lessons view A + Albums fold
+
 > **Working on it.**
 > In short: the Lessons library gets Danny's "Option A" polish, and the Albums section folds into it: an album is read in a lesson's Original album tab and searched from the Lessons search field.
-
-# Plan - Lessons view A + Albums fold
 
 Approved by Danny on 2026-12-11 ("ok, apply these changes"), from the mockups' boards MacA, iPadA, AlbumsMap, MacA2, MacA3 and iPadA2. Built on branch `lessons-albums-fold`. Only compile checks ran here; the shared merge, the full test suite and TestFlight are done by the "Make Up next a running list" thread.
 
