@@ -153,6 +153,8 @@ struct UpNextRunningListView: View {
     private func setUp() {
         guard !didSetUp else { return }
         didSetUp = true
+        // On a weekend or holiday the list shows the next school day onward.
+        model.looksAheadOnDaysOff = true
         if isSampleClassroom { model.useSampleClass() }
         reload()
     }

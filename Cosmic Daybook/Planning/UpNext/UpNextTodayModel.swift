@@ -79,6 +79,13 @@ final class UpNextTodayModel {
     @ObservationIgnored var calendar: Calendar = AppCalendar.shared
     /// Whether this device adds picks to the calendar (the Mac only).
     @ObservationIgnored var writesPicks = UpNextWriter.writesOnThisDevice
+    /// Whether a day off (a weekend, a holiday) shows the next school day's
+    /// plan instead of nothing: the Up next page's list only, never Today.
+    /// A day ahead is read, never written.
+    @ObservationIgnored var looksAheadOnDaysOff = false
+    /// The day off a look-ahead was read on, so a later `refresh` reads from
+    /// it again rather than from the school day ahead (which would write).
+    @ObservationIgnored private var readOnDayOff: Date?
 
     nonisolated static let waitingOnMacLine = "Today's picks are added on your Mac. Open Cosmic Daybook there."
 
@@ -125,10 +132,18 @@ final class UpNextTodayModel {
     /// Reads the line for `now`'s day (by default the day it already shows),
     /// writes today's picks if they haven't been, and rebuilds everything shown.
     func refresh(context: NSManagedObjectContext, now: Date? = nil) {
-        let now = now ?? loaded?.input.today ?? Date()
+        let now = now ?? readOnDayOff ?? loaded?.input.today ?? Date()
         let ledger = ledger.withRecords(in: context)
         let loader = UpNextLoader(context: context, ledger: ledger, calendar: calendar)
         var loaded = loader.load(today: now)
+        readOnDayOff = nil
+        if !loaded.isSchoolDay, looksAheadOnDaysOff, let ahead = nextSchoolDay(after: now, context: context) {
+            loaded = loader.load(today: ahead)
+            readOnDayOff = now
+        }
+        let isDayAhead = readOnDayOff != nil
+        // Picks are added on the day itself, never from a day off.
+        let writesPicks = writesPicks && !isDayAhead
         guard loaded.isSchoolDay, !loaded.input.children.isEmpty else {
             isActive = false
             cards = []
@@ -141,8 +156,10 @@ final class UpNextTodayModel {
         let writer = UpNextWriter(context: context, ledger: ledger, calendar: calendar, writesPicks: writesPicks)
         // A device that doesn't write shows only what is on the calendar, so
         // no card stands for a plan that isn't there.
-        waitingOnMac = !writesPicks && ledger.written(on: loaded.input.today) == nil ? Self.waitingOnMacLine : nil
-        if !writesPicks { loaded.input.todayWritten = true }
+        // A day ahead is a preview on every device: the engine plans it in full.
+        waitingOnMac = !isDayAhead && !writesPicks && ledger.written(on: loaded.input.today) == nil
+            ? Self.waitingOnMacLine : nil
+        if !writesPicks, !isDayAhead { loaded.input.todayWritten = true }
         var result = UpNextEngine.plan(loaded.input)
         if writer.needsWrite(loaded) {
             // Today's picks are added from the list as it stands before the write.
@@ -164,6 +181,17 @@ final class UpNextTodayModel {
         lessonNames = loaded.input.lessons.mapValues(\.name)
         isActive = true
         rebuild(result: result, loaded: loaded, context: context)
+    }
+
+    /// The first school day after `day`, within three weeks.
+    private func nextSchoolDay(after day: Date, context: NSManagedObjectContext) -> Date? {
+        var cursor = calendar.startOfDay(for: day)
+        for _ in 0..<21 {
+            guard let next = calendar.date(byAdding: .day, value: 1, to: cursor) else { return nil }
+            cursor = next
+            if SchoolDayChecker.isSchoolDay(cursor, using: context) { return cursor }
+        }
+        return nil
     }
 
     private func rebuild(result: UpNextResult, loaded: UpNextLoader.Loaded, context: NSManagedObjectContext) {
