@@ -62,3 +62,25 @@ struct UpNextPairsTests {
         #expect(ledger.swaps.count == 2)
     }
 }
+
+@Suite("Up next: big groups go first")
+struct UpNextBigGroupFirstTests {
+
+    @Test("A Geography lesson most of the class is due for is one group the same day")
+    func geographyTogether() throws {
+        let names = ["Ava", "Bea", "Cai", "Dov", "Eli", "Fay"]
+        var fixture = UpNextFixture(children: names)
+        fixture.strand("Math", "Fractions", count: 3)
+        fixture.strand("Geography", "Maps", count: 3)
+        for child in names {
+            fixture.current(child, .math, "Fractions")
+            fixture.current(child, .geography, "Maps")
+        }
+
+        let result = UpNextEngine.plan(fixture.input)
+
+        let maps = result.today.picks.filter { $0.lessonID == "Maps-1" }
+        #expect(maps.count == 1)
+        #expect(Set(maps.first?.children ?? []) == Set(names))
+    }
+}

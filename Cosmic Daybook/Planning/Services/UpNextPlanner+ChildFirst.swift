@@ -30,6 +30,9 @@ nonisolated extension UpNextPlanner {
     static let aboutAsLong: TimeInterval = 3 * 86_400
     /// A strand untouched this long misses its weekly check.
     static let week: TimeInterval = 7 * 86_400
+    /// A Biology, Geography or History lesson this many children are due for
+    /// is planned first, as one big group.
+    static let bigGroupLeast = 3
 
     /// Picks lessons for the children not in `busy` until none is left,
     /// adding each pick's children to `busy`.
@@ -46,6 +49,19 @@ nonisolated extension UpNextPlanner {
             // One big group: it is each child's lesson, so a child who already has one sits it out.
             let free = members.filter { !busy.contains($0.child) }
             guard let chosen = decide(lessonID: lessonID, members: free, missing: missing, at: index, day: &day)
+            else { continue }
+            add(chosen, lessonID: lessonID, second: second, busy: &busy, day: &day)
+        }
+        // Biology, Geography and History are one big group (2026-12-11): a
+        // lesson three or more children are due for goes next, for all of them
+        // at once, so the class isn't split over days by who was free first.
+        while let (lessonID, members) = candidateGroups(at: index, busy: busy, settled: settled)
+            .filter({ $0.value.first?.subject.isBigGroup == true && !isWholeClass($0.key) })
+            .map({ ($0.key, $0.value.filter { !busy.contains($0.child) }) })
+            .filter({ $0.1.count >= Self.bigGroupLeast })
+            .max(by: { $0.1.count == $1.1.count ? $0.0 > $1.0 : $0.1.count < $1.1.count }) {
+            settled.insert(lessonID)
+            guard let chosen = decide(lessonID: lessonID, members: members, missing: missing, at: index, day: &day)
             else { continue }
             add(chosen, lessonID: lessonID, second: second, busy: &busy, day: &day)
         }
