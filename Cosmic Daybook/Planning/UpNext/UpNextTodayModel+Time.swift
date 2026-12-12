@@ -21,22 +21,16 @@ extension UpNextTodayModel {
     }
 
     /// Today's unwritten picks that the running list places on today.
-    func fittingToday(
-        _ result: UpNextResult, loaded: UpNextLoader.Loaded, context: NSManagedObjectContext, now: Date
-    ) -> Set<String> {
-        let list = runningList(result, loaded: loaded, context: context, now: now)
-        return Set(list.rows.filter { $0.timed.dayIndex == 0 && $0.planID == nil }.map(\.token.text))
+    func fittingToday(_ list: UpNextRunningList) -> Set<String> {
+        Set(list.rows.filter { $0.timed.dayIndex == 0 && $0.planID == nil }.map(\.token.text))
     }
 
     /// "No time today for Ora and Lucy; they go first Monday.": children Up
     /// next picked a lesson for today who have none that fits today. Empty
     /// when everyone has one.
-    func missingOutLine(
-        _ result: UpNextResult, loaded: UpNextLoader.Loaded, context: NSManagedObjectContext, now: Date
-    ) -> String {
+    func missingOutLine(_ result: UpNextResult, loaded: UpNextLoader.Loaded, list: UpNextRunningList) -> String {
         let picked = Set(result.today.picks.filter { !$0.isGiven && !$0.isWholeClass }.flatMap(\.children))
         guard !picked.isEmpty else { return "" }
-        let list = runningList(result, loaded: loaded, context: context, now: now)
         let placed = Set(list.rows.filter { $0.timed.dayIndex == 0 }.flatMap(\.children))
         let out = picked.filter { !placed.contains($0.uppercased()) }.compactMap { names[$0] }.sorted()
         guard !out.isEmpty else { return "" }
@@ -46,12 +40,9 @@ extension UpNextTodayModel {
     }
 
     /// Lessons on today's calendar, not given, that don't fit before clean-up.
-    func countNotFitting(
-        _ result: UpNextResult, loaded: UpNextLoader.Loaded, context: NSManagedObjectContext, now: Date
-    ) -> Int {
+    func countNotFitting(_ result: UpNextResult, list: UpNextRunningList) -> Int {
         let planned = Set(result.today.picks.filter { $0.planID != nil && !$0.isGiven }.map(Self.token))
         guard !planned.isEmpty else { return 0 }
-        let list = runningList(result, loaded: loaded, context: context, now: now)
         return list.rows.filter { row in
             guard planned.contains(row.token.text), !row.isGiven, row.timed.dayIndex != 0 else { return false }
             // The first one past clean-up says so; the ones after it follow it
@@ -63,7 +54,9 @@ extension UpNextTodayModel {
         }.count
     }
 
-    private func runningList(
+    /// The running list for a result; a refresh builds it once and hands it
+    /// to the three helpers above.
+    func runningList(
         _ result: UpNextResult, loaded: UpNextLoader.Loaded, context: NSManagedObjectContext, now: Date
     ) -> UpNextRunningList {
         UpNextRunningListBuilder.build(

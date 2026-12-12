@@ -145,15 +145,18 @@ final class UpNextTodayModel {
         if !writesPicks { loaded.input.todayWritten = true }
         var result = UpNextEngine.plan(loaded.input)
         if writer.needsWrite(loaded) {
-            let fitting = fittingToday(result, loaded: loaded, context: context, now: now)
+            // Today's picks are added from the list as it stands before the write.
+            let fitting = fittingToday(runningList(result, loaded: loaded, context: context, now: now))
             if writer.writeToday(result, loaded: loaded, fits: { fitting.contains(Self.token($0)) }) != nil {
                 loaded = loader.load(today: now)
                 result = UpNextEngine.plan(loaded.input)
             }
         }
-        notFittingToday = countNotFitting(result, loaded: loaded, context: context, now: now)
+        // One running list for the settled result serves both lines below.
+        let list = runningList(result, loaded: loaded, context: context, now: now)
+        notFittingToday = countNotFitting(result, list: list)
         names = Dictionary(loaded.input.children.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        missingOut = missingOutLine(result, loaded: loaded, context: context, now: now)
+        missingOut = missingOutLine(result, loaded: loaded, list: list)
         self.loaded = loaded
         self.result = result
         names = Dictionary(loaded.input.children.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
