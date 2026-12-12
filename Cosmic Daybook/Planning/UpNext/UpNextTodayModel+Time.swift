@@ -29,7 +29,7 @@ extension UpNextTodayModel {
     /// next picked a lesson for today who have none that fits today. Empty
     /// when everyone has one.
     func missingOutLine(_ result: UpNextResult, loaded: UpNextLoader.Loaded, list: UpNextRunningList) -> String {
-        let picked = Set(result.today.picks.filter { !$0.isGiven && !$0.isWholeClass }.flatMap(\.children))
+        let picked = Set(result.today.picks.filter { !$0.isGiven }.flatMap(\.children))
         guard !picked.isEmpty else { return "" }
         let placed = Set(list.rows.filter { $0.timed.dayIndex == 0 }.flatMap(\.children))
         let out = picked.filter { !placed.contains($0.uppercased()) }.compactMap { names[$0] }.sorted()

@@ -50,13 +50,17 @@ final class StudentUpNextCache {
     private var preferencesGeneration = 0
     /// How many plans were computed, for tests.
     private(set) var computeCount = 0
-    private var preferencesObserver: NSObjectProtocol?
+    private var observers: [NSObjectProtocol] = []
 
     init() {
-        preferencesObserver = NotificationCenter.default.addObserver(
-            forName: .syncedPreferencesDidChange, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.preferencesGeneration += 1 }
+        // Marks arriving from another device, and the ledger's own key-value
+        // writes here (Not today, resting, sent back), which no save announces.
+        for name in [Notification.Name.syncedPreferencesDidChange, UpNextLedger.didWrite] {
+            observers.append(NotificationCenter.default.addObserver(
+                forName: name, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.preferencesGeneration += 1 }
+            })
         }
     }
 

@@ -38,9 +38,17 @@ struct UpNextLedger {
     static var synced: UpNextLedger {
         UpNextLedger(
             read: { key in SyncedPreferencesStore.shared.get(key: key) as? [String] ?? [] },
-            write: { key, value in SyncedPreferencesStore.shared.set(value, forKey: key) }
+            write: { key, value in
+                SyncedPreferencesStore.shared.set(value, forKey: key)
+                // Key-value writes on this device announce nothing else; the
+                // student column's cached plan (StudentUpNextCache) listens.
+                NotificationCenter.default.post(name: didWrite, object: nil)
+            }
         )
     }
+
+    /// Posted after the app's own ledger writes a key on this device.
+    nonisolated static let didWrite = Notification.Name("UpNextLedgerDidWrite")
 
     /// A ledger kept in memory, for tests and previews.
     static func inMemory() -> UpNextLedger {
