@@ -296,10 +296,12 @@ enum MigrationRunner {
         // it saves on its own (see UpNextMarkRecordsPass).
         UpNextMarkRecordsPass.runIfDue(using: context, seeds: markSeeds, firstDownloadPending: firstDownloadArmed)
         // Every launch outside the first download, each saving on its own: work rows with no
-        // assignment get one (WorkAssignmentFill, after the repair above, which it reads), retired
-        // practice sessions become practice check-ins, and lesson-order ties and year plans are put right.
+        // assignment get one (WorkAssignmentFill, after the repair above, which it reads), and
+        // lesson-order ties and year plans are put right.
         runDomainFills(using: context, firstDownloadPending: firstDownloadPending) // + guardian people
-        if !firstDownloadPending { PracticeCheckInCopy.runAndSave(in: context) }
+        // Retired practice sessions become practice check-ins, once per device and after each
+        // restore; it saves on its own (see PracticeCheckInCopy).
+        PracticeCheckInCopy.runIfDue(in: context, firstDownloadPending: firstDownloadArmed)
         if !firstDownloadPending { YearPlanEntryRepair.repairAllAndSave(in: context) }
         return results
     }

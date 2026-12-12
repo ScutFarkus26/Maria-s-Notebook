@@ -108,6 +108,14 @@ nonisolated extension UserDefaultsKeys {
         CloudKitEnvironment.scoped("DataMigrations.workOutcomeMergeDone")
     }
 
+    /// Set once the retired practice sessions have been copied into check-ins and saved on
+    /// this device outside the first download (`PracticeCheckInCopy.runIfDue`, 2026-12-11:
+    /// nothing writes a practice session since Simplify round two). Per store environment;
+    /// every restore clears it, and so does Reset Local Cache.
+    static var practiceCheckInCopyDone: String {
+        CloudKitEnvironment.scoped("DataMigrations.practiceCheckInCopyDone")
+    }
+
     /// When the launch pass's integrity repairs (orphaned students on lessons, a pass
     /// over the whole table) last finished on this device; they run again once it is
     /// seven days old (`MigrationRunner.integrityRepairsDue`). Per store environment;

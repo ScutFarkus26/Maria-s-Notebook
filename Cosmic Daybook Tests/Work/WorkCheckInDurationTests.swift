@@ -204,4 +204,52 @@ struct WorkCheckInDurationTests {
         #expect(checkIns(in: room.context).count == 2)
         #expect(PracticeCheckInCopy.run(in: room.context) == .init())
     }
+
+    // MARK: - Once per device
+
+    @Test("The launch copies once; a restore and a Re-download make it look again")
+    func launchCopiesOncePerDevice() throws {
+        let suiteName = "WorkCheckInDurationTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let room = try makeRoom()
+        let copy = {
+            PracticeCheckInCopy.runIfDue(in: room.context, firstDownloadPending: false, defaults: defaults)
+        }
+
+        // Not during the first download, and not counted done.
+        #expect(PracticeCheckInCopy.runIfDue(in: room.context, firstDownloadPending: true, defaults: defaults) == nil)
+        #expect(checkIns(in: room.context).isEmpty)
+
+        #expect(copy() == .init(copied: 2, notesRelinked: 1))
+        #expect(defaults.bool(forKey: UserDefaultsKeys.practiceCheckInCopyDone))
+
+        // A copied check-in deleted after that stays deleted on later launches...
+        let deleted = try #require(checkIns(in: room.context).first)
+        room.context.delete(deleted)
+        #expect(CoreDataTestHelpers.save(room.context))
+        #expect(copy() == nil)
+        #expect(checkIns(in: room.context).count == 1)
+
+        // ...until a restore or a Re-download makes the launch look again.
+        #expect(BackupService.launchRepairFlagsClearedByRestore.contains(UserDefaultsKeys.practiceCheckInCopyDone))
+        BackupService.forgetLaunchRepairsDone(in: defaults)
+        #expect(copy() == .init(copied: 1, notesRelinked: 0))
+        CoreDataStack.clearLocalCacheResetFlags(in: defaults)
+        #expect(copy() == .init())
+        #expect(checkIns(in: room.context).count == 2)
+    }
+
+    @Test("A launch whose earlier steps left unsaved changes doesn't copy or count done")
+    func launchCopyWaitsOnUnsavedChanges() throws {
+        let suiteName = "WorkCheckInDurationTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let room = try makeRoom()
+        CoreDataTestHelpers.seedNote(in: room.context, body: "Left unsaved by an earlier step.")
+
+        #expect(PracticeCheckInCopy.runIfDue(in: room.context, firstDownloadPending: false, defaults: defaults) == nil)
+        #expect(!defaults.bool(forKey: UserDefaultsKeys.practiceCheckInCopyDone))
+        #expect(checkIns(in: room.context).isEmpty)
+    }
 }

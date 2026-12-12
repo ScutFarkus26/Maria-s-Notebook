@@ -129,6 +129,9 @@ extension BackupService {
     /// - the attendance note move and the completion outcome merge
     ///   (`MigrationRunner.legacyPassesDue`): a backup carries a note's
     ///   `attendanceRecordID`, and an older backup's outcome restores as it is.
+    /// - the practice sessions' copy (`PracticeCheckInCopy.runIfDue`): the
+    ///   restore runs the copy itself, but one it couldn't save is left to
+    ///   the next launch.
     ///
     /// The other one-time repairs aren't here: the importer itself files each
     /// session under its project, `Reminder` rows aren't restored, and a note
@@ -138,7 +141,7 @@ extension BackupService {
             UserDefaultsKeys.projectWorkContextTypeDone, UserDefaultsKeys.remadePagesStarsDone,
             UserDefaultsKeys.strandRecordsDone, UserDefaultsKeys.pagesSlotMoveDone,
             UserDefaultsKeys.upNextMarkRecordsDone, UserDefaultsKeys.attendanceNoteMoveDone,
-            UserDefaultsKeys.workOutcomeMergeDone
+            UserDefaultsKeys.workOutcomeMergeDone, UserDefaultsKeys.practiceCheckInCopyDone
         ]
     }
 
