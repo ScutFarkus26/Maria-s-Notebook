@@ -8,12 +8,14 @@ import Testing
 @Suite("Settings catalog")
 struct SettingsCatalogTests {
 
-    @Test("Eight categories, each with at least one card")
+    @Test("Nine categories, each with at least one card but the full-page calendar")
     func everyCategoryHasCards() {
         #expect(SettingsCategory.allCases == [
-            .schoolYear, .upNext, .schedules, .classroom, .lookAndFeel, .addOns, .syncBackup, .intelligence
+            .schoolYear, .schoolCalendar, .upNext, .schedules, .classroom, .lookAndFeel, .addOns, .syncBackup,
+            .intelligence
         ])
-        for category in SettingsCategory.allCases {
+        #expect(SettingsCategory.allCases.filter(\.isFullPage) == [.schoolCalendar])
+        for category in SettingsCategory.allCases where !category.isFullPage {
             #expect(!category.groups.isEmpty, "\(category) has no cards")
         }
     }

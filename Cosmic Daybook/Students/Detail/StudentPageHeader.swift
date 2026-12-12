@@ -75,7 +75,7 @@ struct StudentPageHeader: View {
     private var actions: some View {
         HStack(spacing: 8) {
             Button(action: onLogObservation) {
-                Label("Log observation", systemImage: "square.and.pencil")
+                Label("Add a note", systemImage: "square.and.pencil")
             }
             if let onGiveLesson {
                 Button(action: onGiveLesson) {

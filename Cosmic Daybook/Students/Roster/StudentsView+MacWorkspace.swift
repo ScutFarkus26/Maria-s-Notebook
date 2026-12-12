@@ -68,6 +68,24 @@ extension StudentsView {
 
             Divider()
 
+            if !isShowingFormerStudents {
+                Button {
+                    selectedStudentID = WholeClassView.selectionID
+                } label: {
+                    HStack {
+                        WholeClassRow()
+                        Image(systemName: "chevron.right")
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
+                }
+                .buttonStyle(.plain)
+
+                Divider()
+            }
+
             if isShowingFormerStudents {
                 FormerStudentsTableView(students: snapshot.former, selectedStudentID: $selectedStudentID)
             } else {

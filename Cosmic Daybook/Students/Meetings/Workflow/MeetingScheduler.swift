@@ -184,6 +184,11 @@ enum MeetingScheduler {
     /// group's meeting when the guide books a child's individual one. A group
     /// booking the others have all left (completed, #27) is hers alone, so it
     /// counts when she has no individual one, rather than gaining a twin.
+    /// Her own booked meeting, if she has one (the child's Meetings card).
+    static func booking(studentID: UUID, context: NSManagedObjectContext) -> CDScheduledMeeting? {
+        individualBooking(studentID: studentID, context: context)
+    }
+
     private static func individualBooking(
         studentID: UUID, context: NSManagedObjectContext
     ) -> CDScheduledMeeting? {

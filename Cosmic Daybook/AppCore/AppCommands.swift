@@ -36,9 +36,8 @@ final class QuickCaptureActions {
         /// File > Print Tomorrow's Pages, from this window's notebook.
         var printTomorrowsPages: () -> Void = {}
         /// The Go menu: this window switches section, never another window
-        /// (`WindowSectionRequests`). Lessons & Work takes the lens to open on.
+        /// (`WindowSectionRequests`).
         var goTo: (RootView.NavigationItem) -> Void = { _ in }
-        var openLessonsAndWork: (AppRouter.LessonsAndWorkRequest) -> Void = { _ in }
         /// The Classroom menu: switches, asking in this window first while a
         /// sheet or detail window is open (`RootView.requestClassroomSwitch`).
         var switchClassroom: (ClassroomWorkspace) -> Void = { _ in }
@@ -65,9 +64,6 @@ final class QuickCaptureActions {
     func newStudent() { handlers?.newStudent() }
     func printTomorrowsPages() { handlers?.printTomorrowsPages() }
     func go(to item: RootView.NavigationItem) { handlers?.goTo(item) }
-    func openLessonsAndWork(_ request: AppRouter.LessonsAndWorkRequest) {
-        handlers?.openLessonsAndWork(request)
-    }
     func switchClassroom(to workspace: ClassroomWorkspace) { handlers?.switchClassroom(workspace) }
     func continueHandoff(to destination: Handoff.Destination) { handlers?.continueHandoff(destination) }
     func openLink(_ target: NotebookLink.Target) { handlers?.openLink(target) }

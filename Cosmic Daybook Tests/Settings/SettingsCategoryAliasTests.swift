@@ -23,10 +23,14 @@ struct SettingsCategoryAliasTests {
         #expect(SettingsCategory(storedValue: stored) == category)
     }
 
-    @Test("The eight raw values are the saved ones, never renamed")
+    @Test("The nine raw values are the saved ones, never renamed")
     func rawValuesArePinned() {
         #expect(SettingsCategory.allCases.map(\.rawValue)
-            == ["schoolYear", "upNext", "schedules", "classroom", "lookAndFeel", "addOns", "syncBackup", "intelligence"])
+            == ["schoolYear", "schoolCalendar", "upNext", "schedules", "classroom", "lookAndFeel", "addOns",
+                "syncBackup", "intelligence"])
+        // The landings Calendar and Schedules use name real categories.
+        #expect(SettingsCategory(rawValue: SettingsLanding.schoolCalendar.rawValue) == .schoolCalendar)
+        #expect(SettingsCategory(rawValue: SettingsLanding.schedules.rawValue) == .schedules)
         for category in SettingsCategory.allCases {
             #expect(SettingsCategory(storedValue: category.rawValue) == category)
         }

@@ -24,6 +24,7 @@ struct SettingsCategoryIcon: View {
     static func tint(for category: SettingsCategory) -> Color {
         switch category {
         case .schoolYear: return .red
+        case .schoolCalendar: return .yellow
         case .upNext: return .purple
         case .schedules: return .teal
         case .classroom: return .green

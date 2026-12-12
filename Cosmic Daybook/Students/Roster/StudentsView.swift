@@ -70,7 +70,11 @@ struct StudentsView: View {
         let snapshot = makeSnapshot()
         Group {
             #if os(macOS)
-            macWorkspace(snapshot)
+            if isWholeClassOpen {
+                WholeClassView(onBack: { selectedStudentID = nil })
+            } else {
+                macWorkspace(snapshot)
+            }
             #else
             NavigationSplitView(columnVisibility: $columnVisibility) {
                 sidebarColumn(snapshot)
@@ -103,6 +107,12 @@ struct StudentsView: View {
             handleNavigationDestinationChange(destination)
         }
         .onChange(of: windowCreateRequests?.pending) { handleWindowCreateRequest() }
+        // Whole class asked for from elsewhere: the Go menu, an old Notes or
+        // Class Grid row, Show in Checklist.
+        .onChange(of: appRouter.screenLanding, initial: true) { _, _ in takeWholeClassLanding() }
+        #if os(iOS)
+        .onChange(of: selectedStudentID) { _, _ in wholeClassSelectionChanged() }
+        #endif
         .onAppear {
             repairManualOrder()
             refreshSignals()
@@ -134,9 +144,20 @@ struct StudentsView: View {
         return dependencies.roster.student(id: id)
     }
 
+    /// True while the Whole class page is open in place of a child.
+    var isWholeClassOpen: Bool { selectedStudentID == WholeClassView.selectionID }
+
     @ViewBuilder
     private var detailColumn: some View {
-        if let student = selectedStudent {
+        if isWholeClassOpen {
+            #if os(iOS)
+            // The iPad gives the page the whole width, with its own way back.
+            let back: (() -> Void)? = horizontalSizeClass == .regular ? { selectedStudentID = nil } : nil
+            WholeClassView(onBack: back)
+            #else
+            WholeClassView()
+            #endif
+        } else if let student = selectedStudent {
             studentRecord(student)
                 .navigationTitle(student.fullName)
                 .inlineNavigationTitle()
@@ -265,6 +286,26 @@ extension StudentsView {
         case .newLesson, .endOfDaySweep, nil: break
         }
     }
+
+    /// Opens the Whole class page on the tab a landing names.
+    private func takeWholeClassLanding() {
+        guard let tab = appRouter.consumeScreenLanding(where: { landing -> WholeClassTab?? in
+            if case .wholeClass(let tab) = landing { return .some(tab) }
+            return nil
+        }) else { return }
+        if let tab {
+            UserDefaults.standard.set(tab.rawValue, forKey: UserDefaultsKeys.wholeClassTab)
+        }
+        selectedStudentID = WholeClassView.selectionID
+    }
+
+    #if os(iOS)
+    /// The iPad's Whole class takes the whole width while it is open.
+    func wholeClassSelectionChanged() {
+        guard horizontalSizeClass == .regular else { return }
+        columnVisibility = isWholeClassOpen ? .detailOnly : .all
+    }
+    #endif
 
     private func handleNavigationDestinationChange(_ destination: AppRouter.NavigationDestination?) {
         guard let destination else { return }

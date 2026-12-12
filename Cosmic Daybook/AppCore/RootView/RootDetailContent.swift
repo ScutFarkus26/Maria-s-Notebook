@@ -30,22 +30,19 @@ struct RootDetailContent: View {
             switch item {
             case .today, .attendance:
                 dailyContent
-            case .students, .meetings:
-                studentsContent
-            case .lessons, .planningChecklist, .planningAgenda,
-                 .upNext, .work:
+            case .students:
+                StudentsView()
+            case .lessons, .upNext, .work:
                 curriculumContent
-            case .planningCalendar:
-                PlanningCalendarView()
-            case .schedules:
-                SchedulesView()
-            case .notes, .settings:
-                toolsContent
+            case .settings:
+                SettingsView()
             // Aliases: `item` is canonical, so these never get here.
             case .note, .more, .perpetualCalendar, .orders, .supplies, .logs, .curriculumMap,
                  .progressDashboard, .lessonRecall, .parshaCalendar, .stories, .procedures,
                  .resourceLibrary, .goingOut, .bookClub, .askAI, .parentReports, .planningProjects,
-                 .community, .todos, .thisWeeksParsha, .smallSequencePlanner, .teachingAlbums:
+                 .community, .todos, .thisWeeksParsha, .smallSequencePlanner, .teachingAlbums,
+                 .meetings, .notes, .planningChecklist, .planningCalendar, .schedules,
+                 .planningAgenda, .wholeClass:
                 EmptyView()
             }
         }
@@ -62,31 +59,12 @@ struct RootDetailContent: View {
     }
 
     @ViewBuilder
-    private var studentsContent: some View {
-        switch item {
-        case .students: StudentsView()
-        case .meetings: MeetingsWorkflowView()
-        default: EmptyView()
-        }
-    }
-
-    @ViewBuilder
     private var curriculumContent: some View {
         switch item {
         case .lessons: LessonsMenuRootView()
-        case .planningChecklist: ClassGridView()
-        case .planningAgenda: WorksAgendaView()
         case .upNext: UpNextRunningListView()
         case .work: WorksAgendaView(pinnedKind: .work)
         default: EmptyView()
-        }
-    }
-
-    private var toolsContent: AnyView {
-        switch item {
-        case .notes: AnyView(ObservationsView())
-        case .settings: AnyView(SettingsView())
-        default: AnyView(EmptyView())
         }
     }
 

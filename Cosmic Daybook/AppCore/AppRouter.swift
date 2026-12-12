@@ -211,13 +211,8 @@ final class AppRouter {
 
     /// Navigate to a specific navigation item
     func navigateTo(_ item: RootView.NavigationItem) {
-        switch item {
-        case .planningAgenda:
-            navigateToLessonsAndWork(.toSchedule)
-        default:
-            if let landing = item.landing { screenLanding = landing }
-            selectedNavItem = item
-        }
+        if let landing = item.landing { screenLanding = landing }
+        selectedNavItem = item
     }
 
     /// Takes the pending landing when it's one this screen answers, leaving
@@ -236,13 +231,21 @@ final class AppRouter {
         workID: UUID? = nil,
         preferredKind: WorkspaceKind? = nil
     ) {
+        // Lessons & Work was cut (slim sidebar, 2026-12-12): a route about a
+        // lesson opens Up next, one about work opens the Work page on it.
+        let isAboutLessons = workID == nil
+            && (presentationID != nil || (preferredKind != nil && preferredKind != .work))
+        guard !isAboutLessons else {
+            selectedNavItem = .upNext
+            return
+        }
         lessonsAndWorkRequest = LessonsAndWorkRequest(
             scope: scope,
             presentationID: presentationID,
             workID: workID,
-            preferredKind: preferredKind
+            preferredKind: .work
         )
-        selectedNavItem = .planningAgenda
+        selectedNavItem = .work
     }
 
     func consumeLessonsAndWorkRequest() -> LessonsAndWorkRequest? {
@@ -284,7 +287,7 @@ final class AppRouter {
     func navigateToChecklist(area: String, sequence: String? = nil) {
         checklistFilterArea = area
         checklistFilterSequence = sequence
-        selectedNavItem = .planningChecklist
+        navigateTo(.planningChecklist)
     }
 
     /// Opens the Checklist on one lesson's row. Used by "Show in Checklist" on
@@ -292,7 +295,7 @@ final class AppRouter {
     /// the grid.
     func navigateToChecklist(lessonID: UUID, area: String) {
         checklistLessonRequest = ChecklistLessonRequest(lessonID: lessonID, area: area)
-        selectedNavItem = .planningChecklist
+        navigateTo(.planningChecklist)
     }
 
     func consumeChecklistLessonRequest() -> ChecklistLessonRequest? {

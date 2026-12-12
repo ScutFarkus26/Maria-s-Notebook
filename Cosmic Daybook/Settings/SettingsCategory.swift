@@ -8,6 +8,8 @@ import Foundation
 /// value, so a retired one is read through `init(storedValue:)`, never renamed.
 enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     case schoolYear
+    /// The year-at-a-glance calendar, the sidebar's Calendar until 2026-12-12.
+    case schoolCalendar
     case upNext
     case schedules
     case classroom
@@ -65,7 +67,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
 
     var section: Section {
         switch self {
-        case .schoolYear, .upNext, .schedules, .classroom, .lookAndFeel, .addOns: return .yourClassroom
+        case .schoolYear, .schoolCalendar, .upNext, .schedules, .classroom, .lookAndFeel, .addOns:
+            return .yourClassroom
         case .syncBackup, .intelligence: return .beyondTheNotebook
         }
     }
@@ -75,6 +78,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     var displayName: String {
         switch self {
         case .schoolYear: return "School year"
+        case .schoolCalendar: return "School calendar"
         case .upNext: return "Up next"
         case .schedules: return "Schedules"
         case .classroom: return "Classroom"
@@ -88,8 +92,9 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     var subtitle: String {
         switch self {
         case .schoolYear: return "Days off, year start, rollover"
+        case .schoolCalendar: return "The year at a glance, events, notes"
         case .upNext: return "Notes for Claude, subjects, the rules"
-        case .schedules: return "The school day, weekly blocks"
+        case .schedules: return "The week's schedules, the school day, blocks"
         case .classroom: return "Sharing with your assistant"
         case .lookAndFeel: return "Age colors, quick capture, messages"
         case .addOns: return "Jewish school"
@@ -107,6 +112,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     var icon: String {
         switch self {
         case .schoolYear: return "calendar"
+        case .schoolCalendar: return "calendar.day.timeline.leading"
         case .upNext: return "list.number"
         case .schedules: return "clock"
         case .classroom: return "person.2.fill"
@@ -135,4 +141,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     }
 
     static var visibleCategories: [SettingsCategory] { allCases }
+
+    /// A category whose pane is a whole page, shown without the panes' scroll
+    /// view and card width: the calendar fills it.
+    var isFullPage: Bool { self == .schoolCalendar }
 }

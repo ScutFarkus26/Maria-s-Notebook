@@ -70,7 +70,7 @@ struct AppRouterFix1011R {
         var savedWasRead = false
         let resolution = Restorer.launchSelection(pending: .attendance) {
             savedWasRead = true
-            return RootView.NavigationSelectionResolution(item: .planningAgenda, lessonsAndWorkScope: .toSchedule)
+            return RootView.NavigationSelectionResolution(item: .upNext)
         }
         #expect(resolution == RootView.NavigationSelectionResolution(item: .attendance))
         // Reading the saved selection can queue a Lessons & Work lens, which
@@ -80,7 +80,7 @@ struct AppRouterFix1011R {
 
     @Test("With nothing pending, the saved section is restored as before")
     func savedSelectionWithoutPending() {
-        let saved = RootView.NavigationSelectionResolution(item: .planningAgenda, lessonsAndWorkScope: .attention)
+        let saved = RootView.NavigationSelectionResolution(item: .work)
         #expect(Restorer.launchSelection(pending: nil) { saved } == saved)
     }
 
@@ -89,7 +89,7 @@ struct AppRouterFix1011R {
         let resolution = Restorer.launchSelection(pending: .logs) {
             RootView.NavigationSelectionResolution(item: .today)
         }
-        #expect(resolution.item == .notes)
+        #expect(resolution.item == .students)
     }
 
     @Test("The router hands over a pending section once, so the same request later switches again")

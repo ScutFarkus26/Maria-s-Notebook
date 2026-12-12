@@ -36,14 +36,11 @@ final class WindowSectionRequests {
 
     /// Where going to `item` takes a window, the same way
     /// `AppRouter.navigateTo` does: an aliased section opens its canonical
-    /// one, and Lessons & Work opens on To Schedule.
+    /// one, on the view it names (Whole class opens Students on that page).
     static func route(
         to item: RootView.NavigationItem
-    ) -> (section: RootView.NavigationItem, lessonsAndWork: AppRouter.LessonsAndWorkRequest?) {
-        if item == .planningAgenda {
-            return (.planningAgenda, AppRouter.LessonsAndWorkRequest(scope: .toSchedule))
-        }
-        return (item.canonical, nil)
+    ) -> (section: RootView.NavigationItem, landing: ScreenLanding?) {
+        (item.canonical, item.landing)
     }
 }
 

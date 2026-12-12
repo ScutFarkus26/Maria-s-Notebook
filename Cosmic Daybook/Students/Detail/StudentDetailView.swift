@@ -73,7 +73,8 @@ struct StudentDetailView: View {
                 selectedWorkID: $selectedWorkID,
                 lessonsByID: workLessons,
                 onWorkChanged: { refreshWorkCache() },
-                onNotReady: notReadyAction
+                onNotReady: notReadyAction,
+                onMeetNow: startMeeting
             )
         case .learning:
             StudentLearningTab(
