@@ -157,4 +157,45 @@ struct StudentUpNextTests {
         )
         #expect(one == answers[try #require(bea.id)])
     }
+
+    // MARK: - The cached plan
+
+    @Test("A second call reuses the plan; a change to a lesson assignment resets it; answers match an uncached run")
+    func planIsCachedPerContext() throws {
+        let fixture = try seed()
+        let cache = StudentUpNextCache.shared
+        cache.reset()
+        let ids = Set(fixture.children.compactMap(\.id))
+        let settings = UpNextSettings()
+        func ask() -> [UUID: StudentUpNext.NextLesson] {
+            StudentUpNext.nextLessons(for: ids, in: fixture.context, today: fixture.today, settings: settings)
+        }
+
+        let base = cache.computeCount
+        let first = ask()
+        #expect(cache.computeCount == base + 1)
+        #expect(ask() == first)
+        let avaID = try #require(fixture.children[0].id)
+        #expect(StudentUpNext.nextLesson(
+            for: avaID, in: fixture.context, today: fixture.today, settings: settings
+        ) == first[avaID])
+        #expect(cache.computeCount == base + 1, "the second and third calls reused the plan")
+        #expect(first[avaID]?.lessonName == "Fractions 2")
+
+        // A plan for another day: a change to a lesson assignment.
+        try plan(fixture.fractions[1], for: [fixture.children[0]], on: "2026-12-02", in: fixture.context)
+        #expect(CoreDataTestHelpers.save(fixture.context))
+        let second = ask()
+        #expect(cache.computeCount == base + 2, "the saved plan reset the cache")
+        let fresh = StudentUpNext.nextLessons(
+            for: ids, in: fixture.context, today: fixture.today, ledger: .synced, settings: settings
+        )
+        #expect(second == fresh, "cached answers equal an uncached run")
+
+        // Another day starts a new plan.
+        _ = StudentUpNext.nextLessons(
+            for: ids, in: fixture.context, today: try CoreDataTestHelpers.day("2026-12-01"), settings: settings
+        )
+        #expect(cache.computeCount == base + 3)
+    }
 }
