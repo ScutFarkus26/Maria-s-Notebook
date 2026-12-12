@@ -113,8 +113,8 @@ struct CalendarGridView<DayContent: View, HeaderTrailing: View>: View {
         }
     }
 
-    private static let minRowHeight: CGFloat = 16
-    private static let fitVerticalPadding: CGFloat = 8
+    private static var minRowHeight: CGFloat { 16 }
+    private static var fitVerticalPadding: CGFloat { 8 }
 
     private func fitMonthColumn(_ monthID: MonthID, headerHeight: CGFloat, rowHeight: CGFloat) -> some View {
         let days = daysInMonth(monthID)
