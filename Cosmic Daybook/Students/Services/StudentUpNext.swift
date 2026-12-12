@@ -53,19 +53,16 @@ enum StudentUpNext {
         in context: NSManagedObjectContext,
         today: Date = Date(),
         readsUpNext: Bool = true,
-        ledger: UpNextLedger = .synced,
+        ledger: UpNextLedger? = nil,
         settings: UpNextSettings = UpNextSettingsStore.current,
         calendar: Calendar = AppCalendar.shared
     ) -> [UUID: NextLesson] {
         guard !studentIDs.isEmpty else { return [:] }
         var line: [String: LinePick] = [:]
         if readsUpNext {
-            let loaded = UpNextLoader(context: context, ledger: ledger, calendar: calendar)
-                .load(today: today, settings: settings)
+            let plan = linePlan(in: context, today: today, ledger: ledger, settings: settings, calendar: calendar)
             let wanted = Set(studentIDs.map(\.uuidString))
-            if loaded.isSchoolDay, loaded.input.children.contains(where: { wanted.contains($0.id) }) {
-                line = linePicks(in: UpNextEngine.plan(loaded.input), isSchoolDay: true)
-            }
+            if plan.isSchoolDay, !plan.childIDs.isDisjoint(with: wanted) { line = plan.line }
         }
         let planned = earliestPlans(for: studentIDs, in: context)
         var plansByID: [String: CDLessonAssignment] = [:]
@@ -100,6 +97,27 @@ enum StudentUpNext {
         return result
     }
 
+    /// The whole roster's place in the line. The app's own ledger (`ledger`
+    /// nil) shares one plan per context (`StudentUpNextCache`); a ledger passed
+    /// in (tests, the Sample Class) is read fresh every time.
+    private static func linePlan(
+        in context: NSManagedObjectContext, today: Date, ledger: UpNextLedger?, settings: UpNextSettings,
+        calendar: Calendar
+    ) -> StudentUpNextCache.Plan {
+        func compute() -> StudentUpNextCache.Plan {
+            let loaded = UpNextLoader(context: context, ledger: ledger ?? .synced, calendar: calendar)
+                .load(today: today, settings: settings)
+            let ids = Set(loaded.input.children.map(\.id))
+            let line = loaded.isSchoolDay && !ids.isEmpty
+                ? linePicks(in: UpNextEngine.plan(loaded.input), isSchoolDay: true) : [:]
+            return StudentUpNextCache.Plan(childIDs: ids, isSchoolDay: loaded.isSchoolDay, line: line)
+        }
+        guard ledger == nil else { return compute() }
+        return StudentUpNextCache.shared.plan(
+            in: context, today: today, settings: settings, calendar: calendar, compute: compute
+        )
+    }
+
     /// A child's answer before her lesson is read.
     private struct Answer {
         let lessonID: UUID
@@ -114,7 +132,7 @@ enum StudentUpNext {
         in context: NSManagedObjectContext,
         today: Date = Date(),
         readsUpNext: Bool = true,
-        ledger: UpNextLedger = .synced,
+        ledger: UpNextLedger? = nil,
         settings: UpNextSettings = UpNextSettingsStore.current,
         calendar: Calendar = AppCalendar.shared
     ) -> NextLesson? {
