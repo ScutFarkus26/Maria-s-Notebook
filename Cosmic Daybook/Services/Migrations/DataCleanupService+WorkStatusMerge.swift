@@ -3,10 +3,11 @@
 //  Cosmic Daybook
 //
 //  Launch-time fold of the retired completion outcome into `WorkStatus`
-//  (2026-09-15). Deliberately not flag-gated: a device that has not updated
-//  yet, an initial CloudKit sync still arriving, or a restored backup can
-//  deliver a `complete` + outcome row long after a first pass ran, and the
-//  read matches nothing on a store that is already merged.
+//  (2026-09-15). Until 2026-12-11 it ran every launch, for a device that had
+//  not updated yet or a first download still arriving. Every device has long
+//  since updated, so it now runs once per device outside the first download,
+//  and again after each restore, since an older backup's outcome restores as
+//  it is (`MigrationRunner.legacyPassesDue`).
 //
 //  Since 2026-10-05 the outcome is cleared once folded, and wherever an
 //  earlier build left it. Left in place, it folded again: a row folded to

@@ -123,8 +123,9 @@ nonisolated enum DataMigrations {
     }
 
     /// Fold the retired `completionOutcomeRaw` into `statusRaw` on rows that
-    /// still carry the pair, and clear it wherever it is left. Cheap and
-    /// idempotent, so it runs every launch.
+    /// still carry the pair, and clear it wherever it is left. Idempotent;
+    /// the launch runs it once per device and after each restore
+    /// (`MigrationRunner.legacyPassesDue`).
     @discardableResult
     static func mergeWorkCompletionOutcomes(using context: NSManagedObjectContext) -> Int {
         DataCleanupService.mergeWorkCompletionOutcomes(using: context)

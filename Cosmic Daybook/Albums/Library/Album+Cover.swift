@@ -12,11 +12,19 @@ extension Album {
     /// here and decoded again on the main actor, which kept the encoded bytes
     /// beside the pixels for as long as the cover was held.
     nonisolated static func renderCover(url: URL) -> CGImage? {
-        guard let doc = PDFDocument(url: url), let page = doc.page(at: 0) else { return nil }
+        renderPage(url: url, pageIndex: 0, size: CGSize(width: 420, height: 560))
+    }
+
+    /// Renders page `pageIndex` of the PDF at `url` into `size` and hands back
+    /// the bitmap PDFKit drew, as for the cover; nil when the file can't be
+    /// opened or has no such page. Opens the PDF for this render alone, so it
+    /// can run off the main actor (a lesson's album page thumbnails use it too).
+    nonisolated static func renderPage(url: URL, pageIndex: Int, size: CGSize) -> CGImage? {
+        guard let doc = PDFDocument(url: url), let page = doc.page(at: pageIndex) else { return nil }
         // A page holds its document weakly, and PDFKit draws nothing for a
         // page whose document is gone: keep it open until the render is done.
         let image = withExtendedLifetime(doc) {
-            page.thumbnail(of: CGSize(width: 420, height: 560), for: .mediaBox)
+            page.thumbnail(of: size, for: .mediaBox)
         }
         #if os(macOS)
         // PDFKit draws at the screen's scale; the TIFF held one pixel per

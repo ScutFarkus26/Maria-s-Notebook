@@ -6,10 +6,11 @@ import CoreData
 ///
 /// Until schema 8 the attendance screen's note was a private Note linked by
 /// `attendanceRecordID`, which an assistant's device can never see. The note now
-/// lives on the record itself (`CDAttendanceRecord.note`). Each launch carries
-/// any linked Note over and deletes it — including one an older build on
-/// another device writes before it updates — so the pass stays until every
-/// device runs schema 8. A Note whose record is gone is left alone.
+/// lives on the record itself (`CDAttendanceRecord.note`). The launch carries
+/// any linked Note over and deletes it, once per device and again after each
+/// restore (`MigrationRunner.legacyPassesDue`; every launch until 2026-12-11,
+/// while devices still ran builds older than schema 8). A Note whose record is
+/// gone is left alone.
 ///
 /// Only a note that is text alone moves (2026-10-05). Those notes came from the
 /// general note editor, so some carry a photo, a link to a work, lesson or

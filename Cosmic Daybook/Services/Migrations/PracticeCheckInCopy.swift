@@ -14,18 +14,22 @@ import OSLog
 /// deletion, or an older build) can't take a note that now belongs to a
 /// check-in. Nothing here deletes a session: the rows stay, for older builds.
 ///
-/// It runs on every launch (`MigrationRunner`'s launch sweep) and after every
-/// restore (`BackupService`), so a session that arrives later from a device
-/// still on an older build is copied too, and a Replace restore of an older
-/// backup (which clears check-ins and skips practice sessions) gets its
-/// copies back at once.
+/// It runs once per device from the launch sweep, outside the first download
+/// (`runIfDue`), and after every restore (`BackupService`), so a Replace
+/// restore of an older backup (which clears check-ins and skips practice
+/// sessions) gets its copies back at once; a restore also makes the launch
+/// look again. Until 2026-12-11 it ran every launch, for sessions still
+/// arriving from devices on an older build; none writes one any more, and the
+/// sessions are never deleted, so every launch fetched them all to find each
+/// copy already made.
 ///
 /// What it has done is told by the ids: each check-in's id, and its note's,
 /// is worked out from the session's id and the work's (`derivedID`), so a
 /// session whose check-in is already here is left alone. The same ids on two
 /// devices that both copied are one record to the launch dedup, and a backup
-/// made after the copy restores them without a second copy. A check-in she
-/// deletes comes back on the next launch while its session is here.
+/// made after the copy restores them without a second copy. A copied check-in
+/// she deletes stays deleted until the next restore or Re-download (it came
+/// back on the next launch while the copy ran every launch).
 enum PracticeCheckInCopy {
     nonisolated private static let logger = Logger.migration
 
@@ -103,6 +107,25 @@ enum PracticeCheckInCopy {
             logger.error("Practice sessions couldn't be saved as check-ins; they're tried again next launch")
             return nil
         }
+        return outcome
+    }
+
+    /// `runAndSave`, once per device, from the launch sweep: never while the
+    /// first download from iCloud is under way (`FirstDownloadGate`; sessions
+    /// and their works may still be on their way down). The done flag
+    /// (`UserDefaultsKeys.practiceCheckInCopyDone`) is set only once a run has
+    /// saved, or found nothing to do; a restore and Re-download clear it.
+    /// Returns what it did, or nil when it didn't run or couldn't save.
+    @discardableResult
+    nonisolated static func runIfDue(
+        in context: NSManagedObjectContext,
+        firstDownloadPending: Bool,
+        defaults: UserDefaults = .standard
+    ) -> Outcome? {
+        let flag = UserDefaultsKeys.practiceCheckInCopyDone
+        guard !firstDownloadPending, !defaults.bool(forKey: flag),
+              let outcome = runAndSave(in: context) else { return nil }
+        defaults.set(true, forKey: flag)
         return outcome
     }
 
