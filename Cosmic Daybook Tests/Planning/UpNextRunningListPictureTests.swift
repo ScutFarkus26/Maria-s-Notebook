@@ -15,15 +15,23 @@ struct UpNextRunningListPictureTests {
     private func fixture() throws -> UpNextRunningList {
         let monday = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 14)))
         let now = try #require(calendar.date(byAdding: .minute, value: 9 * 60 + 40, to: monday))
-        let names = ["A": "Maya S", "B": "Theo R", "C": "Dalia K", "D": "Noa B", "E": "Leah M", "F": "Ari P"]
+        let names = [
+            "A": "Maya S", "B": "Theo R", "C": "Dalia K", "D": "Noa B", "E": "Leah M", "F": "Ari P",
+            "G": "Zahava W", "H": "Leiba A"
+        ]
         let lunch = [
             UpNextBusy(start: 690, end: 750, title: "Lunch"), UpNextBusy(start: 750, end: 780, title: "Recess"),
             UpNextBusy(start: 780, end: 810, title: "Quiet time")
         ]
-        let kodesh = UpNextBusy(start: 600, end: 660, title: "Kodesh", children: ["C", "D"])
+        // As Danny's Tuesday runs: short groups, six in Book Club, two at once.
+        let kodesh = UpNextBusy(start: 600, end: 625, title: "Kodesh group", children: ["C", "D", "G"])
+        let bookClub = UpNextBusy(
+            start: 615, end: 645, title: "Book Club: A Little Princess", children: ["A", "B", "E", "F", "G", "H"]
+        )
+        let kodeshLater = UpNextBusy(start: 650, end: 680, title: "Kodesh group", children: ["E", "H"])
         let days = (0..<4).compactMap { offset in
             calendar.date(byAdding: .day, value: offset, to: monday).map {
-                UpNextTimingDay(day: $0, start: 525, cleanUp: 915, classBlocks: lunch, childrenBusy: [kodesh])
+                UpNextTimingDay(day: $0, start: 525, cleanUp: 915, classBlocks: lunch, childrenBusy: [kodesh, bookClub, kodeshLater])
             }
         }
         let ledger = UpNextLedger.inMemory()
@@ -90,8 +98,12 @@ struct UpNextRunningListPictureTests {
             let data = try #require(LessonTimePictures.png(rows, scheme: scheme, width: 744))
             try save(data, "List - iPad mini - \(scheme == .light ? "light" : "dark")")
         }
-        let columns = UpNextRunningCalendarDays(list: list, today: today, columnWidth: (1133 - 16) / 3.35).padding(8)
-        try save(try #require(LessonTimePictures.png(columns, scheme: .light)), "Calendar - iPad mini")
+        for (width, name) in [(1133.0, "sideways"), (744.0, "upright")] {
+            let columns = UpNextRunningCalendarDays(
+                list: list, today: today, columnWidth: max((width - 16) / 3.35, 220)
+            ).padding(8)
+            try save(try #require(LessonTimePictures.png(columns, scheme: .light)), "Calendar - iPad mini \(name)")
+        }
         let sheet = UpNextDaySheetPage(list: list, today: today)
         try save(try #require(LessonTimePictures.png(sheet, scheme: .light, background: .white)), "Day sheet")
         #expect(list.rows.count == 13)

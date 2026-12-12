@@ -235,7 +235,23 @@ extension UpNextRunningListBuilder {
         }
         let days = UpNextTimingDays.days(from: now, count: 5, ledger: ledger, in: context)
         var list = build(picks: picks, ledger: ledger, days: days, now: now, calendar: calendar)
-        list.names = names
+        list.names = names.merging(groupNames(days, known: names, context: context)) { first, _ in first }
         return list
+    }
+
+    /// The names of children in the days' groups (Kodesh, Book Club) who
+    /// aren't on the line, such as adolescents, for the Calendar's groups lane.
+    @MainActor
+    private static func groupNames(
+        _ days: [UpNextTimingDay], known: [String: String], context: NSManagedObjectContext
+    ) -> [String: String] {
+        let missing = Set(days.flatMap(\.childrenBusy).flatMap(\.children)).subtracting(known.keys)
+        guard !missing.isEmpty else { return [:] }
+        var found: [String: String] = [:]
+        for student in DataQueryService(context: context).fetchAllStudents(excludeWithdrawn: false) {
+            guard let id = student.id?.uuidString.uppercased(), missing.contains(id) else { continue }
+            found[id] = student.shortName
+        }
+        return found
     }
 }

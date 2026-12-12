@@ -3,7 +3,8 @@
 // list", step 4). Calendar: the school days side by side, three and the
 // start of a fourth, scrolling sideways; each day runs from its start to
 // clean-up with the class's blocks in gray, the lessons at their times, and
-// a narrow lane beside it for the children's groups (Kodesh). Children: each
+// a lane beside it for the children's groups (Kodesh, Book Club), each
+// naming who is in it, side by side where they overlap. Children: each
 // child's lessons ahead, by day and time.
 
 import SwiftUI
@@ -36,7 +37,11 @@ struct UpNextRunningCalendarDays: View {
     var onOpen: ((UpNextRunningRow) -> Void)?
 
     static let pointsPerMinute: CGFloat = 1.5
-    static let laneWidth: CGFloat = 58
+    /// The groups lane: about a third of the column, wide enough for a title
+    /// and a few first names.
+    static func laneWidth(for columnWidth: CGFloat) -> CGFloat {
+        min(max(columnWidth * 0.36, 84), 130)
+    }
 
     private var firstMinute: Int { list.days.map(\.start).min() ?? 525 }
     private var lastMinute: Int { (list.days.map(\.cleanUp).max() ?? 915) + 30 }
@@ -66,25 +71,30 @@ struct UpNextRunningCalendarDays: View {
                         lessonBox(row)
                     }
                 }
-                .frame(width: width - Self.laneWidth - 4, height: height)
-                ZStack(alignment: .topLeading) {
-                    Color.secondary.opacity(0.03)
-                    ForEach(Array(groups(day).enumerated()), id: \.offset) { _, block in
-                        blockBox(block.title, start: block.start, end: block.end, tint: .indigo)
-                    }
-                }
-                .frame(width: Self.laneWidth, height: height)
-                .accessibilityLabel("Children's groups")
+                .frame(width: width - Self.laneWidth(for: width) - 4, height: height)
+                groupsLane(day, width: Self.laneWidth(for: width))
             }
             .clipShape(RoundedRectangle(cornerRadius: 6))
         }
         .frame(width: width, alignment: .leading)
     }
 
-    /// The children's groups that day, each once (a group lists every child).
-    private func groups(_ day: UpNextTimingDay) -> [UpNextBusy] {
-        var seen = Set<String>()
-        return day.childrenBusy.filter { seen.insert("\($0.title)|\($0.start)|\($0.end)").inserted }
+    /// The children's groups that day, each naming who is in it; one that
+    /// starts while another still shows goes just below it.
+    private func groupsLane(_ day: UpNextTimingDay, width: CGFloat) -> some View {
+        UpNextGroupsLaneLayout {
+            ForEach(Array(UpNextCalendarGroups.layout(day.childrenBusy).enumerated()), id: \.offset) { _, group in
+                UpNextCalendarGroupBox(
+                    group: group, names: group.names(list.names),
+                    minHeight: max(CGFloat(group.end - group.start) * Self.pointsPerMinute, 14)
+                )
+                .layoutValue(key: UpNextGroupTime.self, value: y(group.start))
+            }
+        }
+        .frame(width: width, height: height, alignment: .topLeading)
+        .background(Color.secondary.opacity(0.03))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Children's groups")
     }
 
     private var height: CGFloat { CGFloat(lastMinute - firstMinute) * Self.pointsPerMinute }
@@ -123,6 +133,57 @@ struct UpNextRunningCalendarDays: View {
         .accessibilityElement(children: .combine)
         .upNextOpensOnTap(onOpen.map { open in { open(row) } })
         .offset(y: y(row.timed.start))
+    }
+}
+
+/// One group in the Calendar's groups lane: its title and who is in it, as
+/// many names as fit; a click or tap shows them all with the time.
+private struct UpNextCalendarGroupBox: View {
+    let group: UpNextCalendarGroup
+    let names: [String]
+    /// Its time's height: the box is at least this tall, taller when its names need it.
+    let minHeight: CGFloat
+    @State private var showsAll = false
+
+    private var time: String {
+        "\(UpNextRunningWords.time(group.start))–\(UpNextRunningWords.time(group.end))"
+    }
+
+    /// "Book Club: A Little Princess" reads "Book Club" in the box; the
+    /// popover has it whole.
+    private var shortTitle: String {
+        let head = group.title.split(separator: ":").first.map(String.init) ?? group.title
+        return head.prefix(1).uppercased() + head.dropFirst()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(shortTitle)
+                .font(AppTheme.ScaledFont.captionSmall.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            Text(names.joined(separator: ", "))
+                .font(AppTheme.ScaledFont.captionSmall)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(3)
+        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+        .background(Color.indigo.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
+        .contentShape(Rectangle())
+        .onTapGesture { showsAll = true }
+        .help("\(group.title), \(time): \(names.joined(separator: ", "))")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(group.title), \(time), \(names.joined(separator: ", "))")
+        .accessibilityAddTraits(.isButton)
+        .popover(isPresented: $showsAll) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(group.title).font(.headline)
+                Text(time).font(.subheadline).foregroundStyle(.secondary)
+                ForEach(names, id: \.self) { Text($0) }
+            }
+            .padding()
+            .presentationCompactAdaptation(.popover)
+        }
     }
 }
 
