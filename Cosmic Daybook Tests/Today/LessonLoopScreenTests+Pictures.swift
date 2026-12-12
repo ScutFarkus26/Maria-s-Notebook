@@ -60,7 +60,7 @@ extension LessonLoopScreenTests {
                 presentationID: UUID(), lessonName: "Stamp Game Addition",
                 childrenLine: "Maya S and Theo L", status: "Given today"
             ),
-            onSave: { _ in true },
+            onSave: { _, _ in true },
             onCancel: {}
         )
     }

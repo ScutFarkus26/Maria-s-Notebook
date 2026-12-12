@@ -59,8 +59,8 @@ private struct LessonQuickNoteWindowHost: View {
            let subject = LessonQuickNoteSubject(presentation, context: viewContext) {
             LessonQuickNoteForm(
                 subject: subject,
-                onSave: { text in
-                    let saved = LessonQuickNote.save(text: text, presentationID: id, context: viewContext)
+                onSave: { text, flag in
+                    let saved = LessonQuickNote.save(text: text, presentationID: id, flag: flag, context: viewContext)
                     if saved { dismissWindow(id: LessonQuickNote.windowID) }
                     return saved
                 },

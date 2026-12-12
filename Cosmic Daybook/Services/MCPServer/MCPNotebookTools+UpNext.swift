@@ -21,6 +21,7 @@ extension MCPNotebookTools {
     static func upNextTools(context: @escaping MCPContextProvider) -> [MCPToolDefinition] {
         [
             upNextTool(context: context), setTargetTool(context: context), markReadyTool(context: context),
+            presentAgainTool(context: context), keepTogetherTool(context: context),
             setStrandTool(context: context)
         ] + runningListTools(context: context)
     }
@@ -304,6 +305,133 @@ extension MCPNotebookTools {
             return lines.joined(separator: " ")
         } catch {
             throw MCPToolError((error as? LocalizedError)?.errorDescription ?? "Couldn't mark the lesson ready.")
+        }
+    }
+
+    // MARK: - present_again
+
+    static func presentAgainTool(context: @escaping MCPContextProvider) -> MCPToolDefinition {
+        MCPToolDefinition(
+            name: "present_again",
+            title: "Present a Lesson Again",
+            description: "Flag a lesson to present again to some children, as Present again or Struggling: "
+                + "Up next offers it to them first in its subject, ahead of their next lesson, until it is "
+                + "given to them again. clear: true takes the flag off.",
+            inputSchema: [
+                "type": "object",
+                "properties": [
+                    "lesson": ["type": "string", "description": "Lesson id or name"],
+                    "students": [
+                        "type": "array", "items": ["type": "string"],
+                        "description": "Children's names (full, short or first)"
+                    ],
+                    "struggling": ["type": "boolean", "description": "Flag it as Struggling (default false)"],
+                    "clear": ["type": "boolean", "description": "Take the flag off instead (default false)"]
+                ],
+                "required": ["lesson", "students"]
+            ],
+            annotations: .write,
+            handler: { arguments in try presentAgain(arguments, in: context()) }
+        )
+    }
+
+    private static func presentAgain(
+        _ arguments: [String: JSONValue], in modelContext: NSManagedObjectContext
+    ) throws -> String {
+        let lesson = try resolveLessonReference(try requireString(arguments, "lesson"), in: modelContext)
+        let students = try stringArrayArgument(arguments, "students").map {
+            try resolveStudent(named: $0, in: modelContext)
+        }
+        guard let lessonID = lesson.id, !students.isEmpty else {
+            throw MCPToolError("Give a saved lesson and at least one child.")
+        }
+        let struggling = arguments["struggling"]?.boolValue ?? false
+        let clear = arguments["clear"]?.boolValue ?? false
+        let ledger = UpNextLedger.synced.withRecords(in: modelContext)
+        let today = AppCalendar.startOfDay(Date())
+        for student in students {
+            guard let id = student.id else { continue }
+            ledger.setPresentAgain(
+                !clear, childID: id.uuidString, lessonID: lessonID.uuidString, on: today, struggling: struggling
+            )
+        }
+        guard !modelContext.hasChanges || modelContext.safeSave() else {
+            throw MCPToolError("The change could not be saved.")
+        }
+        let names = students.map(\.shortName).joined(separator: ", ")
+        if clear { return "\(lesson.name) is no longer flagged to present again for \(names)." }
+        return "\(lesson.name) is flagged \(struggling ? "Struggling" : "Present again") for \(names): "
+            + "Up next offers it to them first until it is given again."
+    }
+
+    // MARK: - keep_together
+
+    static func keepTogetherTool(context: @escaping MCPContextProvider) -> MCPToolDefinition {
+        MCPToolDefinition(
+            name: "keep_together",
+            title: "Keep Children Together or Apart",
+            description: "Danny's keep together / keep apart pairs, read by Up next when it forms groups: two "
+                + "kept apart are never in one group, two kept together go in the same group when a lesson is "
+                + "split. Give two students and how (together, apart, or clear to remove the pair). With no "
+                + "students, lists the pairs and the changes Danny made by hand to Up next's groups lately.",
+            inputSchema: [
+                "type": "object",
+                "properties": [
+                    "students": [
+                        "type": "array", "items": ["type": "string"],
+                        "description": "Exactly two children's names, or none to list"
+                    ],
+                    "how": ["type": "string", "enum": ["together", "apart", "clear"]]
+                ]
+            ],
+            annotations: .write,
+            handler: { arguments in try keepTogether(arguments, in: context()) }
+        )
+    }
+
+    private static func keepTogether(
+        _ arguments: [String: JSONValue], in modelContext: NSManagedObjectContext
+    ) throws -> String {
+        let ledger = UpNextLedger.synced.withRecords(in: modelContext)
+        let students = try stringArrayArgument(arguments, "students").map {
+            try resolveStudent(named: $0, in: modelContext)
+        }
+        let all = DataQueryService(context: modelContext).fetchAllStudents(excludeWithdrawn: false)
+        let names = Dictionary(
+            all.compactMap { student in student.id.map { ($0.uuidString.uppercased(), student.shortName) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let name = { (id: String) in names[id.uppercased()] ?? "A child" }
+        guard !students.isEmpty else {
+            var lines = ledger.pairs.map { "\(name($0.first)) and \(name($0.second)): \($0.kind.title.lowercased())." }
+            if lines.isEmpty { lines.append("No pairs set.") }
+            let swaps = ledger.swaps.suffix(20)
+            if !swaps.isEmpty {
+                lines.append("Changes to Up next's groups by hand, latest last:")
+                lines += swaps.map {
+                    "\(UpNextLedger.dayString($0.day)): \(name($0.childID)) \($0.added ? "added to" : "taken off") "
+                        + "a group [presentation id=\($0.planID)]"
+                }
+            }
+            return lines.joined(separator: "\n")
+        }
+        guard students.count == 2, let one = students[0].id, let other = students[1].id, one != other else {
+            throw MCPToolError("Give exactly two different children.")
+        }
+        let how = arguments["how"]?.stringValue ?? "apart"
+        let pair = UpNextPair(how == "together" ? .together : .apart, one.uuidString, other.uuidString)
+        guard ["together", "apart", "clear"].contains(how) else {
+            throw MCPToolError("how is together, apart or clear.")
+        }
+        ledger.setPair(pair, on: how != "clear")
+        guard !modelContext.hasChanges || modelContext.safeSave() else {
+            throw MCPToolError("The change could not be saved.")
+        }
+        let both = "\(students[0].shortName) and \(students[1].shortName)"
+        switch how {
+        case "clear": return "\(both) are no longer kept together or apart."
+        case "together": return "\(both) are kept together: in the same group when a lesson is split."
+        default: return "\(both) are kept apart: never in one group."
         }
     }
 }

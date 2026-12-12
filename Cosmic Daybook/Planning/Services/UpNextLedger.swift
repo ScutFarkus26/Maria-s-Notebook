@@ -75,6 +75,7 @@ struct UpNextLedger {
     private static let returnedKey = keyPrefix + "returned"
     private static let restingKey = keyPrefix + "resting"
     nonisolated static let countsAsKey = keyPrefix + "countsAs"
+    nonisolated static let presentAgainKey = keyPrefix + "presentAgain"
 
     // MARK: - Strands
 
@@ -185,6 +186,31 @@ struct UpNextLedger {
         let entries = read(key)
         let kept = entries.filter { !$0.hasPrefix(lessonID + "|") }
         if kept.count != entries.count { write(key, kept.isEmpty ? nil : kept) }
+    }
+
+    // MARK: - Present again
+
+    /// child → lesson → her Present again flag. Entries are
+    /// "child|lesson|day|again" or "…|struggling"; the newest day wins.
+    func presentAgain() -> [String: [String: UpNextPresentAgain]] {
+        var flags: [String: [String: UpNextPresentAgain]] = [:]
+        for entry in read(Self.presentAgainKey) {
+            let parts = entry.split(separator: "|").map(String.init)
+            guard parts.count == 4, let day = Self.day(from: parts[2]) else { continue }
+            let flag = UpNextPresentAgain(since: day, struggling: parts[3] == "struggling")
+            if let old = flags[parts[0]]?[parts[1]], old.since > day { continue }
+            flags[parts[0], default: [:]][parts[1]] = flag
+        }
+        return flags
+    }
+
+    /// Flags (or clears) a lesson to present to her again.
+    func setPresentAgain(_ on: Bool, childID: String, lessonID: String, on day: Date, struggling: Bool = false) {
+        let key = Self.presentAgainKey
+        let entries = read(key)
+        var kept = entries.filter { !$0.hasPrefix("\(childID)|\(lessonID)|") }
+        if on { kept.append("\(childID)|\(lessonID)|\(Self.dayString(day))|\(struggling ? "struggling" : "again")") }
+        if kept != entries { write(key, kept.isEmpty ? nil : kept) }
     }
 
     func notToday(on day: Date) -> Set<String> { Set(read(Self.notTodayKey(day))) }

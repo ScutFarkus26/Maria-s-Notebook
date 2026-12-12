@@ -23,6 +23,19 @@ enum LessonQuickNote {
     /// The Mac window's scene id.
     static let windowID = "quick-note"
 
+    /// A note's Up next flag for the lesson's children.
+    enum Flag: String, CaseIterable, Identifiable {
+        case none, again, struggling
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .none: "No flag"
+            case .again: "Present again"
+            case .struggling: "Struggling"
+            }
+        }
+    }
+
     /// Saves `text` as a quick note on the presentation with `presentationID`
     /// (`QuickNote.save`).
     ///
@@ -32,11 +45,24 @@ enum LessonQuickNote {
     static func save(
         text: String,
         presentationID: UUID,
+        flag: Flag = .none,
         context: NSManagedObjectContext,
-        now: Date = Date()
+        now: Date = Date(),
+        ledger: UpNextLedger = .synced
     ) -> Bool {
         guard let presentation = context.object(CDLessonAssignment.self, id: presentationID),
               !presentation.isDeleted else { return false }
+        if flag != .none {
+            // Written with the note's save: the flag's record rides along.
+            let ledger = ledger.withRecords(in: context)
+            let day = AppCalendar.startOfDay(now)
+            for child in presentation.resolvedStudentIDs {
+                ledger.setPresentAgain(
+                    true, childID: child.uuidString, lessonID: presentation.resolvedLessonID.uuidString,
+                    on: day, struggling: flag == .struggling
+                )
+            }
+        }
         return QuickNote.save(text: text, presentation: presentation, context: context, now: now) != nil
     }
 

@@ -232,6 +232,11 @@ nonisolated struct UpNextInput: Sendable {
     /// (`UpNextPlanner.practiceStaleDays`): checked before her next lesson
     /// in that strand.
     var stalePractice: [String: Set<String>] = [:]
+    /// child → lesson → her Present again (or Struggling) flag: the lesson is
+    /// offered again first, until it is given to her again.
+    var presentAgain: [String: [String: UpNextPresentAgain]] = [:]
+    /// Danny's keep together / keep apart pairs, read when groups form.
+    var pairs: [UpNextPair] = []
     /// "child|lesson" → the day a lone child was first held for a group.
     var heldSince: [String: Date] = [:]
     /// "lesson|children" → the days that group was moved a day.
@@ -344,4 +349,13 @@ nonisolated struct UpNextResult: Sendable {
     /// subject → children with no strand to take a lesson from.
     var noStrand: [UpNextSubject: [String]]
     var flags: [UpNextFlag]
+}
+
+/// Danny's "Present again" on a lesson for a child (pass 2, 2026-12-11), from
+/// a note, Not ready or Claude: the lesson comes back first in its subject.
+nonisolated struct UpNextPresentAgain: Sendable, Hashable {
+    /// The day it was flagged: a giving on or after it answers it.
+    let since: Date
+    /// Flagged as Struggling rather than a plain Present again.
+    let struggling: Bool
 }

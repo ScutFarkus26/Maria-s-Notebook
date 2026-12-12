@@ -152,6 +152,7 @@ final class UpNextTodayModel {
                 result = UpNextEngine.plan(loaded.input)
             }
         }
+        if writesPicks { noteSwaps(loaded: loaded, ledger: ledger, context: context) }
         // One running list for the settled result serves both lines below.
         let list = runningList(result, loaded: loaded, context: context, now: now)
         notFittingToday = countNotFitting(result, list: list)

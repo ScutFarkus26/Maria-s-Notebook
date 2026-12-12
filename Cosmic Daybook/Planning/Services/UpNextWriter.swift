@@ -65,6 +65,7 @@ struct UpNextWriter {
         let returned = ledger.returnedPlans
         var written: [String] = []
         var touched: [CDLessonAssignment] = []
+        var groups: [String: [String]] = [:]
         for pick in result.today.picks where pick.planID == nil && !pick.isGiven && fits(pick) {
             guard let lessonUUID = UUID(uuidString: pick.lessonID) else { continue }
             let students = pick.children.compactMap(UUID.init(uuidString:))
@@ -84,6 +85,7 @@ struct UpNextWriter {
             YearPlanPromotionService.promoteMatchingEntries(into: assignment, scheduledFor: today, context: context)
             if let id = assignment.id?.uuidString {
                 written.append(id)
+                groups[id] = assignment.resolvedStudentIDs.map(\.uuidString)
                 if ledger.returnedPlans.contains(id) { ledger.setReturned(false, planID: id) }
             }
             touched.append(assignment)
@@ -97,6 +99,7 @@ struct UpNextWriter {
         let marks = ledger.withRecords(in: context)
         marks.recordHolds(result.today.held, postponed: result.today.postponed, on: today)
         marks.setWritten(written, on: today)
+        marks.recordWrittenGroups(groups, on: today)
         if context.hasChanges, !context.safeSave() {
             Self.logger.error("Up next: today's marks could not be saved as records")
         }

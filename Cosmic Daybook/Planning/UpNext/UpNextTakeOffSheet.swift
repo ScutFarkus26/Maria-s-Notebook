@@ -18,6 +18,7 @@ struct UpNextTakeOffSheet: View {
     @Environment(\.managedObjectContext) private var viewContext
     @State private var chosen: Set<String> = []
     @State private var failure: String?
+    @State private var struggling = false
 
     var body: some View {
         NavigationStack {
@@ -37,6 +38,13 @@ struct UpNextTakeOffSheet: View {
                             + "After two days not ready, the others go ahead without her. "
                             + "Her practice stays open."
                          : "She's skipped today, deep in her work. It doesn't count as not ready.")
+                }
+                if request.notReady {
+                    Section {
+                        Toggle("Struggling: present it again", isOn: $struggling)
+                    } footer: {
+                        Text("Up next brings this lesson back first for her until it's given again.")
+                    }
                 }
                 if let failure {
                     Text(failure).foregroundStyle(.red).font(.caption)
@@ -61,7 +69,9 @@ struct UpNextTakeOffSheet: View {
 
     private func apply() {
         do {
-            try model.takeOff(chosen, from: request.card, notReady: request.notReady, context: viewContext)
+            try model.takeOff(
+                chosen, from: request.card, notReady: request.notReady, struggling: struggling, context: viewContext
+            )
             onClose()
         } catch {
             failure = (error as? LocalizedError)?.errorDescription ?? "Couldn't save the change. Try again."

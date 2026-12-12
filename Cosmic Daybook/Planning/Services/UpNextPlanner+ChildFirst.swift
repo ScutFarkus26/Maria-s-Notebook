@@ -76,7 +76,8 @@ nonisolated extension UpNextPlanner {
                 member.child != lead && (missing.contains(member.child) || !outTomorrow.contains(member.child))
             }
             guard let chosen = decide(
-                lessonID: choice.lessonID, members: [choice] + joiners, missing: missing, at: index, day: &day
+                lessonID: choice.lessonID, members: keepingApart([choice] + joiners), missing: missing,
+                at: index, day: &day
             ) else { continue }
             for group in evenGroups(chosen) {
                 add(group, lessonID: choice.lessonID, second: second, busy: &busy, day: &day)
@@ -96,6 +97,9 @@ nonisolated extension UpNextPlanner {
         day.picks.append(pick)
         // Every lesson is the child's lesson, a whole-class card included (2026-12-11).
         busy.formUnion(pick.children)
+        for child in pick.children where isPresentAgain(child: child, lessonID: lessonID) {
+            presentedAgain.insert(UpNextEngine.holdKey(childID: child, lessonID: lessonID))
+        }
         record(children: pick.children, lessonID: lessonID, subject: pick.subject, on: day.day)
     }
 
@@ -171,7 +175,69 @@ nonisolated extension UpNextPlanner {
             groups.append(Array(members[start..<(start + size)]))
             start += size
         }
+        return honoringPairs(groups)
+    }
+
+    // MARK: Keep together, keep apart
+
+    /// How many of Danny's pairs `groups` break: two kept apart in one
+    /// group, or two kept together in different ones.
+    func pairsBroken(_ groups: [[Candidate]]) -> Int {
+        guard !input.pairs.isEmpty else { return 0 }
+        var groupOf: [String: Int] = [:]
+        for (index, group) in groups.enumerated() {
+            for member in group { groupOf[member.child] = index }
+        }
+        return input.pairs.filter { pair in
+            guard let one = groupOf[pair.first], let other = groupOf[pair.second] else { return false }
+            return pair.kind == .apart ? one == other : one != other
+        }.count
+    }
+
+    /// Even groups with children swapped between them, one swap at a time,
+    /// while a swap breaks fewer of Danny's pairs. Sizes never change.
+    func honoringPairs(_ groups: [[Candidate]]) -> [[Candidate]] {
+        var groups = groups
+        var broken = pairsBroken(groups)
+        var improved = broken > 0
+        while improved {
+            improved = false
+            search: for left in groups.indices {
+                for right in groups.indices where right > left {
+                    for one in groups[left].indices {
+                        for other in groups[right].indices {
+                            var trial = groups
+                            (trial[left][one], trial[right][other]) = (groups[right][other], groups[left][one])
+                            let count = pairsBroken(trial)
+                            if count < broken {
+                                groups = trial
+                                broken = count
+                                improved = broken > 0
+                                break search
+                            }
+                        }
+                    }
+                }
+            }
+        }
         return groups
+    }
+
+    /// One group (not split, not a big group): a child kept apart from
+    /// someone already in it waits for this lesson another day. In order, so
+    /// the lead and the longest-waiting stay.
+    func keepingApart(_ members: [Candidate]) -> [Candidate] {
+        let apart = input.pairs.filter { $0.kind == .apart }
+        guard !apart.isEmpty, let first = members.first, !first.subject.isBigGroup, !isWholeClass(first.lessonID),
+              members.count <= max(1, input.settings.largestGroup) else { return members }
+        var kept: [Candidate] = []
+        for member in members {
+            let clash = kept.contains { other in
+                apart.contains { $0.key == UpNextPair(.apart, member.child, other.child).key }
+            }
+            if !clash { kept.append(member) }
+        }
+        return kept
     }
 
     /// How long the lesson's strand has waited for her: since her last

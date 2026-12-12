@@ -52,6 +52,8 @@ struct UpNextSettingsView: View {
             Divider()
             UpNextStrandSwitches()
             Divider()
+            UpNextPairsSettings()
+            Divider()
             lessonMarks
         }
         .onAppear {

@@ -133,6 +133,9 @@ struct UpNextLoader {
         input.notToday = ledger.notToday(on: today)
         input.resting = ledger.resting(on: today)
         input.notReady = Dictionary(uniqueKeysWithValues: childIDs.map { ($0, ledger.notReady(for: $0)) })
+        let flags = ledger.presentAgain()
+        input.presentAgain = flags.filter { childIDs.contains($0.key) }
+        input.pairs = ledger.pairs
         input.heldSince = ledger.heldSince
         input.postponed = ledger.postponed
         input.todayWritten = ledger.written(on: today) != nil && !ledger.topUpRequested(on: today)

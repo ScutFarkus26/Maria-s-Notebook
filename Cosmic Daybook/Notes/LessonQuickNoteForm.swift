@@ -50,10 +50,12 @@ struct LessonQuickNoteSubject: Equatable {
 struct LessonQuickNoteForm: View {
     let subject: LessonQuickNoteSubject
     /// Saves the text; false shows "Couldn't save" and keeps what was typed.
-    let onSave: (String) -> Bool
+    /// The text, and the Present again flag for the lesson's children.
+    let onSave: (String, LessonQuickNote.Flag) -> Bool
     let onCancel: () -> Void
 
     @State private var text = ""
+    @State private var flag = LessonQuickNote.Flag.none
     @State private var saveFailed = false
     @FocusState private var isFieldFocused: Bool
 
@@ -73,6 +75,11 @@ struct LessonQuickNoteForm: View {
                     .font(AppTheme.ScaledFont.caption)
                     .foregroundStyle(.red)
             }
+            Picker("Up next", selection: $flag) {
+                ForEach(LessonQuickNote.Flag.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .help("Present again or Struggling brings this lesson back first for these children")
             Text("Marked “to fill in”, so the end-of-day chat asks you for the rest.")
                 .font(AppTheme.ScaledFont.caption)
                 .foregroundStyle(.secondary)
@@ -113,8 +120,9 @@ struct LessonQuickNoteForm: View {
 
     private func save() {
         guard canSave else { return }
-        if onSave(text) {
+        if onSave(text, flag) {
             text = ""
+            flag = .none
             saveFailed = false
         } else {
             saveFailed = true
@@ -135,9 +143,9 @@ struct LessonQuickNoteSheet: View {
                let subject = LessonQuickNoteSubject(presentation, context: viewContext) {
                 LessonQuickNoteForm(
                     subject: subject,
-                    onSave: { text in
+                    onSave: { text, flag in
                         let saved = LessonQuickNote.save(
-                            text: text, presentationID: presentationID, context: viewContext
+                            text: text, presentationID: presentationID, flag: flag, context: viewContext
                         )
                         if saved { onDone() }
                         return saved

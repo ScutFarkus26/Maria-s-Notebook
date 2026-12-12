@@ -122,6 +122,8 @@ nonisolated struct UpNextPlanner {
     var strandDays: [String: [UpNextStrand: [Date]]] = [:]
     /// child → lessons she has had (real and simulated).
     var had: [String: Set<String>] = [:]
+    /// "child|lesson": Present again flags already given again on the line.
+    var presentedAgain: Set<String> = []
     /// `had` as the current day began: who is behind is judged on it, so a
     /// pick earlier in the same day never changes it.
     var dayStartHad: [String: Set<String>] = [:]
@@ -249,6 +251,12 @@ nonisolated struct UpNextPlanner {
             for child in pick.children.sorted() {
                 let wasNotReady = notReady(child: child, lessonID: pick.lessonID, today: false, on: day.day)
                 let practiceStale = before.map { input.stalePractice[child]?.contains($0) == true } ?? false
+                if let flag = input.presentAgain[child]?[pick.lessonID],
+                   !(input.given[child]?[pick.lessonID] ?? []).contains(where: { $0 >= flag.since }) {
+                    let line = "\(names[child] ?? "She") gets it again"
+                        + (flag.struggling ? ": she was struggling with it." : ".")
+                    if !day.picks[index].notes.contains(line) { day.picks[index].notes.append(line) }
+                }
                 guard wasNotReady || practiceStale else { continue }
                 let line = "Check \(names[child] ?? "she") is ready for \(lesson)."
                 guard !day.picks[index].readyChecks.contains(line) else { continue }
@@ -382,7 +390,8 @@ nonisolated struct UpNextPlanner {
                     else { continue }
                     groups[lessonID, default: []].append(Candidate(
                         child: child, lessonID: lessonID, subject: subject,
-                        firstForLesson: notReady(child: child, lessonID: lessonID, today: false, on: date),
+                        firstForLesson: notReady(child: child, lessonID: lessonID, today: false, on: date)
+                            || isPresentAgain(child: child, lessonID: lessonID),
                         lastAnyDay: lastAny,
                         lastSubjectDay: lastDay(subjectDays[child]?[subject], before: date)
                     ))
@@ -399,6 +408,29 @@ nonisolated struct UpNextPlanner {
     /// order"), or those marked ready for her she hasn't had and that aren't
     /// already planned ("When ready").
     func offered(child: String, subject: UpNextSubject) -> [String] {
+        let again = presentAgain(child: child, subject: subject)
+        return again + ownOffered(child: child, subject: subject).filter { !again.contains($0) }
+    }
+
+    /// Lessons flagged Present again (or Struggling) for her in the subject,
+    /// not given again since: offered first, whether she had them or not.
+    func presentAgain(child: String, subject: UpNextSubject) -> [String] {
+        let planned = Set(input.plans.filter { $0.children.contains(child) }.map(\.lessonID))
+        return (input.presentAgain[child] ?? [:]).keys.filter { lessonID in
+            input.lessons[lessonID]?.subject == subject && !planned.contains(lessonID)
+                && isPresentAgain(child: child, lessonID: lessonID)
+        }.sorted()
+    }
+
+    /// Whether her Present again flag on the lesson still stands: set, and
+    /// the lesson not given to her since (on the record or on the line).
+    func isPresentAgain(child: String, lessonID: String) -> Bool {
+        guard let flag = input.presentAgain[child]?[lessonID],
+              !presentedAgain.contains(UpNextEngine.holdKey(childID: child, lessonID: lessonID)) else { return false }
+        return !(input.given[child]?[lessonID] ?? []).contains { $0 >= flag.since }
+    }
+
+    func ownOffered(child: String, subject: UpNextSubject) -> [String] {
         switch mode(subject) {
         case .wholeClass:
             return []

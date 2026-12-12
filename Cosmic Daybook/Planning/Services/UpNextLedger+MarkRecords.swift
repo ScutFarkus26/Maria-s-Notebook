@@ -22,7 +22,7 @@ extension UpNextLedger {
     /// The keys kept as records, and the prefixes of the per-child and
     /// per-day ones.
     nonisolated static var recordKeys: Set<String> {
-        Set([heldKey, postponedKey, notGivenKey, countsAsKey]).union(runningListKeys)
+        Set([heldKey, postponedKey, notGivenKey, countsAsKey, presentAgainKey, pairsKey, wroteGroupsKey, swapsKey]).union(runningListKeys)
     }
     nonisolated static var recordKeyPrefixes: [String] { [notReadyKeyPrefix, writtenKeyPrefix] }
 

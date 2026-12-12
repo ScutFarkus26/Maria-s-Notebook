@@ -280,8 +280,8 @@ extension UpNextTodayModel {
     /// reads the child's next lesson itself (the student page), so the line
     /// isn't run twice.
     func takeOff(
-        _ children: Set<String>, from card: Card, notReady: Bool, context: NSManagedObjectContext,
-        refreshes: Bool = true
+        _ children: Set<String>, from card: Card, notReady: Bool, struggling: Bool = false,
+        context: NSManagedObjectContext, refreshes: Bool = true
     ) throws {
         guard let today, !children.isEmpty else { return }
         let ledger = ledger.withRecords(in: context)
@@ -289,6 +289,9 @@ extension UpNextTodayModel {
         for child in children {
             if notReady {
                 ledger.markNotReady(childID: child, lessonID: lessonID, on: today)
+                if struggling {
+                    ledger.setPresentAgain(true, childID: child, lessonID: lessonID, on: today, struggling: true)
+                }
                 UpNextYearPlanFollow.follow(
                     childID: child, lessonID: lessonID, on: today, notReady: true, in: context
                 )
@@ -389,5 +392,23 @@ extension UpNextTodayModel {
         return picks.first { $0.planID.map { planIDs.contains($0.uppercased()) } ?? false }?.readyChecks
             ?? picks.first { $0.lessonID.uppercased() == given.lessonID.uppercased() }?.readyChecks
             ?? []
+    }
+}
+
+extension UpNextTodayModel {
+
+    /// Notes Danny's own changes to the groups the morning write made: a
+    /// child added, or one taken off who wasn't absent, not ready or not today.
+    func noteSwaps(loaded: UpNextLoader.Loaded, ledger: UpNextLedger, context: NSManagedObjectContext) {
+        let input = loaded.input
+        let today = input.today
+        let plans = Dictionary(
+            input.plans.filter { $0.day == today }.map { ($0.id.uppercased(), Set($0.children)) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let notReadyToday = Set(input.notReady.filter { $0.value.values.contains { $0.contains(today) } }.keys)
+        let ignoring = (input.absent[today] ?? []).union(input.notToday).union(notReadyToday)
+        guard !ledger.recordSwaps(now: plans, ignoring: ignoring, on: today).isEmpty, context.hasChanges else { return }
+        _ = context.safeSave()
     }
 }
