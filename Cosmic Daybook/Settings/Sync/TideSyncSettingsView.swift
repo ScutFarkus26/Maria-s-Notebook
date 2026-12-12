@@ -90,7 +90,8 @@ struct TideSyncSettingsView: View {
                 .font(.subheadline.weight(.semibold))
             HStack {
                 TextField("Paste the address from Tide's Settings › Claude", text: $addressText)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
                     .autocorrectionDisabled()
                     .onSubmit(connect)
                 Button("Connect", action: connect)

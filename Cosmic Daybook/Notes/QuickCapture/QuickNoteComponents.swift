@@ -114,64 +114,14 @@ struct SuggestionsBar: View {
     }
 }
 
-// MARK: - AI Menu Button
+// MARK: - Writing Tools Menu Button
 
 struct QuickNoteAIMenuButton: View {
     let onFormatNames: () -> Void
     @State private var pulseTrigger = false // flipped on appear: two pulses, then still
-    #if ENABLE_FOUNDATION_MODELS
-    let onFixGrammar: (() -> Void)?
-    let onProfessionalTone: (() -> Void)?
-    let onExpandNote: (() -> Void)?
-    init(
-        onFormatNames: @escaping () -> Void,
-        onFixGrammar: (() -> Void)? = nil,
-        onProfessionalTone: (() -> Void)? = nil,
-        onExpandNote: (() -> Void)? = nil
-    ) {
-        self.onFormatNames = onFormatNames
-        self.onFixGrammar = onFixGrammar
-        self.onProfessionalTone = onProfessionalTone
-        self.onExpandNote = onExpandNote
-    }
-    #else
-    init(onFormatNames: @escaping () -> Void) {
-        self.onFormatNames = onFormatNames
-    }
-    #endif
     var body: some View {
         Menu {
             Section("Writing Tools") {
-                #if ENABLE_FOUNDATION_MODELS
-                if let onFixGrammar {
-                    Button(action: onFixGrammar) {
-                        Label {
-                            Text("Fix Grammar")
-                        } icon: {
-                            Image(systemName: "textformat.abc")
-                        }
-                    }
-                }
-                if let onProfessionalTone {
-                    Button(action: onProfessionalTone) {
-                        Label {
-                            Text("Professional Tone")
-                        } icon: {
-                            Image(systemName: "briefcase")
-                        }
-                    }
-                }
-                if let onExpandNote {
-                    Button(action: onExpandNote) {
-                        Label {
-                            Text("Expand Note")
-                        } icon: {
-                            Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        }
-                    }
-                }
-                #endif
-                
                 // Logic-Based (Not AI) - Always Available and Deterministic
                 Button(action: onFormatNames) {
                     Label {
@@ -324,7 +274,8 @@ struct QuickNoteLessonPicker: View {
         VStack(spacing: 0) {
             HStack {
                 TextField("Search lessons...", text: $searchText)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
                 if !searchText.isEmpty {
                     Button { searchText = "" } label: {
                         Image(systemName: SFSymbol.Action.xmarkCircleFill)

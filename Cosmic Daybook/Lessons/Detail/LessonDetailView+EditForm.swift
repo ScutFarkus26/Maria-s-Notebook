@@ -8,7 +8,8 @@ extension LessonDetailView {
     var editForm: some View {
         VStack(spacing: AppTheme.Spacing.compact + 2) {
             TextField("Lesson Name", text: $draft.name)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
             HStack(alignment: .top) {
                 ComboBoxField(title: "Area", text: $draft.area, options: existingAreas)
                 ComboBoxField(title: "Sequence", text: $draft.sequence, options: existingSequences)
@@ -76,7 +77,8 @@ extension LessonDetailView {
             }
 
             TextField("Age Range (e.g., 6+, 3-6)", text: $draft.ageRange)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
 
             VStack(alignment: .leading, spacing: AppTheme.Spacing.verySmall) {
                 Text("Purpose / Learning Objective")

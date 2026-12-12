@@ -308,7 +308,8 @@ struct StudentNotesTimelineList: View {
     private var quickNoteBar: some View {
         HStack(spacing: 10) {
             TextField("Add a note...", text: $newNoteText)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
 
             Button(action: addNote) {
                 Image(systemName: "paperplane.fill")

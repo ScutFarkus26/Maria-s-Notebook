@@ -213,7 +213,8 @@ public struct BulkLessonsEntryView: View {
                 .font(AppTheme.ScaledFont.captionSemibold)
             Divider().frame(height: 16)
             TextField("Area", text: $quickArea)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .frame(width: 180)
             Button("Selected") { applyFill(.area, value: quickArea, toSelected: true) }
                 .buttonStyle(.bordered)
@@ -221,7 +222,8 @@ public struct BulkLessonsEntryView: View {
                 .buttonStyle(.bordered)
             Divider().frame(height: 16)
             TextField("Sequence", text: $quickSequence)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .frame(width: 160)
             Button("Selected") { applyFill(.sequence, value: quickSequence, toSelected: true) }
                 .buttonStyle(.bordered)
@@ -299,23 +301,28 @@ public struct BulkLessonsEntryView: View {
 
             TextField("Lesson Name",
                       text: $rows.element(id: rowID, default: "", \.name))
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .frame(width: widths[0], alignment: .leading)
             TextField("Area",
                       text: $rows.element(id: rowID, default: "", \.area))
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .frame(width: widths[1], alignment: .leading)
             TextField("Sequence",
                       text: $rows.element(id: rowID, default: "", \.sequence))
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .frame(width: widths[2], alignment: .leading)
             TextField("Section",
                       text: $rows.element(id: rowID, default: "", \.section))
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .frame(width: widths[3], alignment: .leading)
             TextField("Write Up",
                       text: $rows.element(id: rowID, default: "", \.writeUp))
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .frame(width: widths[4], alignment: .leading)
         }
     }

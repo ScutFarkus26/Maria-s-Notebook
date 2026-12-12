@@ -23,7 +23,8 @@ struct AttendanceParentLockerSettings: View {
                 "School's ParentLocker address", stacksWhenCompact: true, stacksWhenNarrow: false
             ) { _ in
                 TextField(AttendanceEmailLog.defaultParentLockerSite, text: $site)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
                     .autocorrectionDisabled(true)
                     .onSubmit(commitSite)
                     #if os(iOS)

@@ -146,7 +146,8 @@ struct SchedulePresentationSheet: View {
             }
 
             TextField("Search students...", text: $studentSearchText)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
 
             if !selectedStudentIDs.isEmpty {
                 selectedStudentChips

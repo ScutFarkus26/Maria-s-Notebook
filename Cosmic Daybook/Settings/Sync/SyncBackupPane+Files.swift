@@ -20,7 +20,7 @@ extension SyncBackupForm {
             .fileExporter(
                 isPresented: $showingExporter,
                 document: viewModel.exportFileURL.map { BackupPackageDocument(fileURL: $0) },
-                contentTypes: [UTType(exportedAs: "com.cosmic-daybook.backup")],
+                contentType: UTType(exportedAs: "com.cosmic-daybook.backup"),
                 defaultFilename: viewModel.exportFileURL?.deletingPathExtension().lastPathComponent
                     ?? viewModel.defaultBackupFilename(),
                 onCompletion: { viewModel.fileExporterFinished($0) },

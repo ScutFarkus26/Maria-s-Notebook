@@ -32,7 +32,8 @@ struct LessonPopoverSearchField<Candidates: View>: View {
 
     var body: some View {
         TextField("Search lessons...", text: $text)
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.bordered)
+            .textInputBorderShape(.roundedRectangle)
             .focused(isFocused)
             .onChange(of: text) { _, newValue in
                 if !newValue.trimmed().isEmpty {

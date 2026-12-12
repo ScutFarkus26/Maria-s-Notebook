@@ -66,7 +66,8 @@ struct UpNextSettingsView: View {
                 + "gives, plans or counts it.")
                 .font(.caption2).foregroundStyle(.secondary)
             TextField("Find a lesson", text: $search)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
             let shown = marks.lessons.filter {
                 search.isEmpty ? marks.isMarked($0.id) : $0.name.localizedCaseInsensitiveContains(search)
             }

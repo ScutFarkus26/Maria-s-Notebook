@@ -49,7 +49,8 @@ struct LessonSearchField: View {
     
     var body: some View {
         TextField("What lesson?", text: $searchText)
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.bordered)
+            .textInputBorderShape(.roundedRectangle)
             .focused($textFocused)
             .onChange(of: searchText) { _, newValue in
                 // Keep the popover visible while typing

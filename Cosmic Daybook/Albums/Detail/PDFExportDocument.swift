@@ -4,20 +4,18 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-nonisolated struct PDFExportDocument: FileDocument {
-    static let readableContentTypes: [UTType] = [.pdf]
+final class PDFExportDocument: WritableDocument {
+    static let writableContentTypes: [UTType] = [.pdf]
 
-    var data: Data
+    let data: Data
 
     init(data: Data) {
         self.data = data
     }
 
-    init(configuration: ReadConfiguration) throws {
-        data = configuration.file.regularFileContents ?? Data()
+    nonisolated func writer(configuration: sending WriteConfiguration) -> sending FileWrapperDocumentWriter<Data> {
+        FileWrapperDocumentWriter(configuration) { data, _ in FileWrapper(regularFileWithContents: data) }
     }
 
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
-    }
+    func snapshot(contentType: UTType) async throws -> Data { data }
 }

@@ -61,7 +61,8 @@ struct AlbumPageNotesPanel: View {
             }
             TextField("Add a note for this page…", text: $draft, axis: .vertical)
                 .lineLimit(3...6)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .onSubmit(saveDraft)
             HStack {
                 Spacer()

@@ -187,7 +187,8 @@ struct ClassroomMembersSheet: View {
 
     private var addressField: some View {
         TextField("Email or phone number", text: $address)
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.bordered)
+            .textInputBorderShape(.roundedRectangle)
             .onSubmit(add)
     }
 

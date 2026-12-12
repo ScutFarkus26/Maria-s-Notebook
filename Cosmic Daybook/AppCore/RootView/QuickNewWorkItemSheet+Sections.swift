@@ -242,7 +242,8 @@ extension QuickNewWorkItemSheet {
                 .font(.headline)
 
             TextField("Title (optional)", text: $workTitle)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
 
             // Work Kind picker as segmented buttons
             HStack(spacing: 0) {

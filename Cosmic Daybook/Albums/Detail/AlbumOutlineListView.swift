@@ -29,7 +29,8 @@ struct AlbumOutlineListView: View {
         let currentLesson = album.lesson(forPage: currentPage)
         VStack(spacing: 0) {
             TextField("Filter contents", text: $filter)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .padding(10)
             Divider()
             List(selection: $selection) {
