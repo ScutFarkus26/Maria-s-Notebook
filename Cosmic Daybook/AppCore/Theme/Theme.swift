@@ -10,7 +10,11 @@ enum AppTheme {
     }
 
     // MARK: - Dynamic Type Scaled Fonts
-    // These fonts automatically scale with the user's preferred text size
+    // These fonts scale with the user's preferred text size on iPhone and iPad.
+    // On the Mac, where the text styles are 10-12 pt, the small ones keep a
+    // fixed size that reads on a large display (Font.scaled, 2026-12-12):
+    // captionSmall 12, caption 13, body 14, callout 16, titleSmall 17,
+    // titleMedium 18, header 20. The large titles stay on their text styles.
     // CDNote: All properties marked nonisolated to allow access from Sendable closures (e.g., PhotosPicker)
     enum ScaledFont {
         /// Extra large title (32pt base) - scales with .largeTitle
@@ -27,79 +31,79 @@ enum AppTheme {
         /// Header (24pt base) - scales with .title2
         /// Uses .bold for confident section boundaries (#9)
         nonisolated static var header: Font {
-            .system(.title2, design: .rounded, weight: .bold)
+            .scaled(.title2, mac: 20, weight: .bold, design: .rounded)
         }
 
         /// Medium title (20pt base) - scales with .title3
         /// Uses .bold for confident section boundaries (#9)
         nonisolated static var titleMedium: Font {
-            .system(.title3, design: .rounded, weight: .bold)
+            .scaled(.title3, mac: 18, weight: .bold, design: .rounded)
         }
 
         /// Small title (18pt base) - scales with .headline
         nonisolated static var titleSmall: Font {
-            .system(.headline, design: .rounded, weight: .semibold)
+            .scaled(.headline, mac: 17, weight: .semibold, design: .rounded)
         }
 
         /// Callout (16pt base) - scales with .callout
         /// Uses .default design + .medium weight (#5, #11)
         nonisolated static var callout: Font {
-            .system(.callout, design: .rounded, weight: .medium)
+            .scaled(.callout, mac: 16, weight: .medium, design: .rounded)
         }
 
         /// Body text (14pt base) - scales with .subheadline
         /// Uses .default (SF Pro) design for reading comfort (#5)
         nonisolated static var body: Font {
-            .system(.subheadline, design: .rounded)
+            .scaled(.subheadline, mac: 14, design: .rounded)
         }
 
         /// Body text with semibold weight
         nonisolated static var bodySemibold: Font {
-            .system(.subheadline, design: .rounded, weight: .semibold)
+            .scaled(.subheadline, mac: 14, weight: .semibold, design: .rounded)
         }
 
         /// Caption (13pt base) - scales with .footnote
         /// Uses .default design + .light weight for clear separation from body (#5, #8)
         nonisolated static var caption: Font {
-            .system(.footnote, design: .rounded, weight: .light)
+            .scaled(.footnote, mac: 13, weight: .light, design: .rounded)
         }
 
         /// Small caption (11pt base) - scales with .caption2
         /// Uses .default design + .light weight (#5, #8)
         nonisolated static var captionSmall: Font {
-            .system(.caption2, design: .rounded, weight: .light)
+            .scaled(.caption2, mac: 12, weight: .light, design: .rounded)
         }
 
         /// Small caption with semibold weight
         nonisolated static var captionSmallSemibold: Font {
-            .system(.caption2, design: .rounded, weight: .semibold)
+            .scaled(.caption2, mac: 12, weight: .semibold, design: .rounded)
         }
 
         /// Caption with semibold weight
         nonisolated static var captionSemibold: Font {
-            .system(.footnote, design: .rounded, weight: .semibold)
+            .scaled(.footnote, mac: 13, weight: .semibold, design: .rounded)
         }
 
         /// Callout with semibold weight
         nonisolated static var calloutSemibold: Font {
-            .system(.callout, design: .rounded, weight: .semibold)
+            .scaled(.callout, mac: 16, weight: .semibold, design: .rounded)
         }
 
         /// Callout with bold weight
         nonisolated static var calloutBold: Font {
-            .system(.callout, design: .rounded, weight: .bold)
+            .scaled(.callout, mac: 16, weight: .bold, design: .rounded)
         }
 
         /// Body text with bold weight
         nonisolated static var bodyBold: Font {
-            .system(.subheadline, design: .rounded, weight: .bold)
+            .scaled(.subheadline, mac: 14, weight: .bold, design: .rounded)
         }
 
         // MARK: - Expanded Weight Palette (#1-4)
 
         /// Small caption with light weight - for the most receded text
         nonisolated static var captionSmallLight: Font {
-            .system(.caption2, design: .rounded, weight: .light)
+            .scaled(.caption2, mac: 12, weight: .light, design: .rounded)
         }
 
     }
@@ -129,7 +133,7 @@ enum AppTheme {
     enum SemanticFont {
         /// Timestamps, "3 days ago", "last updated", relative dates
         nonisolated static var metadata: Font {
-            .system(.caption2, design: .rounded, weight: .light)
+            .scaled(.caption2, mac: 12, weight: .light, design: .rounded)
         }
 
     }
