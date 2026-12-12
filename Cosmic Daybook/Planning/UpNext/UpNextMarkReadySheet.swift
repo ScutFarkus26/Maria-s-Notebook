@@ -49,7 +49,7 @@ struct UpNextMarkReadySheet: View {
                 lessonSection
                 childrenSection
                 if let failure {
-                    Text(failure).foregroundStyle(.red).font(.caption)
+                    Text(failure).foregroundStyle(.red).font(.scaled(.caption, mac: 12))
                 }
             }
             .formStyle(.grouped)
@@ -84,7 +84,7 @@ struct UpNextMarkReadySheet: View {
                     HStack {
                         VStack(alignment: .leading) {
                             Text(lesson.name)
-                            Text(lesson.strand.sequence).font(.caption).foregroundStyle(.secondary)
+                            Text(lesson.strand.sequence).font(.scaled(.caption, mac: 12)).foregroundStyle(.secondary)
                         }
                         Spacer()
                         if lesson.id == lessonID { Image(systemName: "checkmark") }

@@ -19,7 +19,7 @@ struct FilterChip: View {
             HStack(spacing: 4) {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.caption2.weight(.medium))
+                        .font(.scaled(.caption2, mac: 11, weight: .medium))
                 }
                 Text(label)
                     .font(AppTheme.ScaledFont.caption)

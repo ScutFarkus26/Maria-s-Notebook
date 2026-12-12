@@ -167,7 +167,7 @@ struct TodayMeetingsDueLine: View {
             } icon: {
                 RosterOverdueMark()
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.scaled(.subheadline, mac: 14, weight: .semibold))
             .foregroundStyle(RosterStyle.overdue)
             .accessibilityAddTraits(.isHeader)
 
@@ -178,7 +178,7 @@ struct TodayMeetingsDueLine: View {
                             .font(.body)
                         if !child.detail.isEmpty {
                             Text(child.detail)
-                                .font(.caption)
+                                .font(.scaled(.caption, mac: 12))
                                 .foregroundStyle(.secondary)
                         }
                     }

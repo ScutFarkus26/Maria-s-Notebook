@@ -44,9 +44,9 @@ struct SchoolYearPicker: View {
             case .toolbar:
                 HStack(spacing: 4) {
                     Image(systemName: "calendar")
-                        .font(.footnote.weight(.medium))
+                        .font(.scaled(.footnote, mac: 13, weight: .medium))
                     Text(store.menuButtonLabel)
-                        .font(.footnote.weight(.medium))
+                        .font(.scaled(.footnote, mac: 13, weight: .medium))
                 }
                 .foregroundStyle(store.isCurrentYearSelected ? .secondary : .primary)
             case .sidebar:

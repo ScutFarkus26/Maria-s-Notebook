@@ -81,17 +81,17 @@ struct UpNextWeekGridView: View {
     private var grid: some View {
         Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 6) {
             GridRow {
-                Text("Child").font(.caption.weight(.semibold)).frame(width: 120, alignment: .leading)
+                Text("Child").font(.scaled(.caption, mac: 12, weight: .semibold)).frame(width: 120, alignment: .leading)
                 ForEach(UpNextSubject.allCases, id: \.self) { subject in
-                    Text(subject.title).font(.caption.weight(.semibold)).frame(width: 104)
+                    Text(subject.title).font(.scaled(.caption, mac: 12, weight: .semibold)).frame(width: 104)
                 }
             }
             ForEach(model.lineChildren, id: \.id) { child in
                 GridRow {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(child.name).font(.caption)
+                        Text(child.name).font(.scaled(.caption, mac: 12))
                         if child.isAdolescent {
-                            Text("Adolescent").font(.caption2).foregroundStyle(.secondary)
+                            Text("Adolescent").font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
                         }
                     }
                     .frame(width: 120, alignment: .leading)
@@ -168,7 +168,7 @@ struct UpNextGridCellView: View {
 
     var body: some View {
         Text(label ?? text)
-            .font(.caption2.weight(.semibold))
+            .font(.scaled(.caption2, mac: 12, weight: .semibold))
             .lineLimit(1)
             .padding(.vertical, 6)
             .padding(.horizontal, 6)
@@ -258,7 +258,7 @@ struct UpNextStrandPicker: View {
                                 VStack(alignment: .leading) {
                                     Text(option.strand.sequence)
                                     if let needs = option.needsLine {
-                                        Text(needs).font(.caption).foregroundStyle(.secondary)
+                                        Text(needs).font(.scaled(.caption, mac: 12)).foregroundStyle(.secondary)
                                     }
                                 }
                                 Spacer()

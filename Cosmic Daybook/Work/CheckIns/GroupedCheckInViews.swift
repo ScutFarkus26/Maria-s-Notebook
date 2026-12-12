@@ -100,7 +100,7 @@ struct PlanPromptSheetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Schedule Work").font(.headline)
-            Text(prompt.date, style: .date).font(.subheadline).foregroundStyle(.secondary)
+            Text(prompt.date, style: .date).font(.scaled(.subheadline, mac: 14)).foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 Picker("Purpose", selection: $reason) {
                     // Phase 6: Simple string-based purposes

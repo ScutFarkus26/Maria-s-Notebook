@@ -47,7 +47,7 @@ struct QuickNoteLessonChip: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: SFSymbol.Education.book)
-                .font(.caption)
+                .font(.scaled(.caption, mac: 12))
                 .foregroundStyle(.indigo)
 
             Text(lessonName)

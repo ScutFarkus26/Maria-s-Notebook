@@ -191,7 +191,7 @@ struct WorkLogSheet: View {
                 Text(group.sortDate, style: .date)
                     .foregroundStyle(.secondary)
             }
-            .font(.subheadline)
+            .font(.scaled(.subheadline, mac: 14))
         }
         .padding(.horizontal, 20)
         .padding(.top, 12)

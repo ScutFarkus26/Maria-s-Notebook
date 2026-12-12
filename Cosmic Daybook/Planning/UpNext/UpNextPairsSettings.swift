@@ -23,16 +23,16 @@ struct UpNextPairsSettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Keep together or apart").font(.subheadline.weight(.semibold))
+            Text("Keep together or apart").font(.scaled(.subheadline, mac: 14, weight: .semibold))
             Text("Up next reads these when it forms groups. Two kept apart are never in one small group "
                 + "(whole-class lessons and Biology, Geography and History take everyone); "
                 + "two kept together go in the same group when a lesson is split.")
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
             ForEach(pairs) { pair in
                 HStack {
                     Text("\(name(pair.first)) and \(name(pair.second))").font(.callout)
                     Spacer()
-                    Text(pair.kind.title).font(.caption).foregroundStyle(.secondary)
+                    Text(pair.kind.title).font(.scaled(.caption, mac: 12)).foregroundStyle(.secondary)
                     Button(role: .destructive) { set(pair, on: false) } label: {
                         Image(systemName: "minus.circle")
                     }
@@ -51,7 +51,7 @@ struct UpNextPairsSettings: View {
                     .disabled(one.isEmpty || other.isEmpty || one == other)
             }
             if failed {
-                Text("Couldn't save the change. Try again.").font(.caption).foregroundStyle(.red)
+                Text("Couldn't save the change. Try again.").font(.scaled(.caption, mac: 12)).foregroundStyle(.red)
             }
         }
         .onAppear(perform: load)

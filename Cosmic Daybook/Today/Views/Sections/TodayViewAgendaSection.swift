@@ -97,7 +97,7 @@ extension TodayView {
         }()
 
         Image(systemName: icon)
-            .font(.caption)
+            .font(.scaled(.caption, mac: 12))
             .foregroundStyle(color.opacity(UIConstants.OpacityConstants.heavy))
             .frame(width: 20)
             .accessibilityHidden(true)

@@ -134,7 +134,7 @@ struct QuickNoteAIMenuButton: View {
         } label: {
             Image(systemName: "sparkles")
                 .symbolEffect(.pulse, options: .repeat(.periodic(2)), value: pulseTrigger)
-                .font(.title3)
+                .font(.scaled(.title3, mac: 20))
                 .foregroundStyle(.purple)
         }
         .menuStyle(.borderlessButton)

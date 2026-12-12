@@ -246,18 +246,18 @@ struct LessonsScopeMapView: View {
                         .font(.caption2.weight(.bold))
                 } else if let icon = section.icon {
                     Image(systemName: icon)
-                        .font(.caption2.weight(.semibold))
+                        .font(.scaled(.caption2, mac: 11, weight: .semibold))
                 }
                 Text(isAreaSpine && hasAreaFocus
                      ? "All Areas".uppercased()
                      : section.title.uppercased())
-                    .font(.system(.caption2, design: .rounded, weight: .semibold))
+                    .font(.scaled(.caption2, mac: 11, weight: .semibold, design: .rounded))
                     .tracking(0.8)
                 if isAreaSpine && hasAreaFocus {
                     Text("·")
                         .foregroundStyle(.secondary)
                     Text(section.title.uppercased())
-                        .font(.system(.caption2, design: .rounded, weight: .semibold))
+                        .font(.scaled(.caption2, mac: 11, weight: .semibold, design: .rounded))
                         .tracking(0.8)
                         .foregroundStyle(section.color)
                 }
@@ -285,9 +285,9 @@ private struct MapMoveHintBanner: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "arrow.up.and.down")
-                .font(.caption2.weight(.semibold))
+                .font(.scaled(.caption2, mac: 11, weight: .semibold))
             Text("Drag \(sequenceName) into place, then release")
-                .font(.system(.caption, design: .rounded, weight: .medium))
+                .font(.scaled(.caption, mac: 12, weight: .medium, design: .rounded))
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 14)

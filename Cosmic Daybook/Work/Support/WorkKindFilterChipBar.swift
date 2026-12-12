@@ -57,7 +57,7 @@ private struct WorkKindFilterChipBarPreview: View {
                 VStack {
                     WorkKindFilterChipBar(visibleKinds: $kinds)
                     Text("Active: \(kinds.map(\.shortLabel).sorted().joined(separator: ", "))")
-                        .font(.caption)
+                        .font(.scaled(.caption, mac: 12))
                         .foregroundStyle(.secondary)
                 }
             }

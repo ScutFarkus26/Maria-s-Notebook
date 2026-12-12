@@ -106,7 +106,7 @@ struct ChildrenWorkView: View {
                             filterRaw = chip.rawValue
                         } label: {
                             Text(chip.title)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.scaled(.subheadline, mac: 14, weight: .semibold))
                                 .padding(.horizontal, 14)
                                 .frame(minHeight: 36)
                                 .foregroundStyle(chip == filter ? Color.white : Color.primary)
@@ -134,7 +134,7 @@ struct ChildrenWorkView: View {
     private func clearOutBanner(_ board: ChildrenWorkBoard) -> some View {
         HStack(spacing: 12) {
             Text(ChildrenWorkRules.bannerText(givenOn: board.oldItems.map(\.givenOn), calendar: AppCalendar.shared))
-                .font(.subheadline.weight(.semibold))
+                .font(.scaled(.subheadline, mac: 14, weight: .semibold))
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button("Clear out") { showsClearOut = true }
                 .buttonStyle(.borderedProminent)
@@ -157,7 +157,7 @@ struct ChildrenWorkView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(child.name).font(.title2.bold())
-                        Text(summary(child)).font(.subheadline).foregroundStyle(.secondary)
+                        Text(summary(child)).font(.scaled(.subheadline, mac: 14)).foregroundStyle(.secondary)
                     }
                     if items.isEmpty {
                         Text(filter == .all ? "Nothing open." : "Nothing open under \(filter.title).")
@@ -191,7 +191,7 @@ struct ChildrenWorkView: View {
     private func section(_ group: ChildrenWorkRules.Group, items: [ChildrenWorkBoard.Item]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(group.title.uppercased())
-                .font(.caption.weight(.bold))
+                .font(.scaled(.caption, mac: 12, weight: .bold))
                 .foregroundStyle(.secondary)
             ForEach(items) { item in
                 ChildrenWorkItemRow(

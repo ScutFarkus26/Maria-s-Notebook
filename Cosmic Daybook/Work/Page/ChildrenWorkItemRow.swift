@@ -37,19 +37,19 @@ struct ChildrenWorkItemRow: View {
         Button { onOpen?() } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(ChildrenWorkRules.tag(for: item.work.kind))
-                    .font(.caption.weight(.bold))
+                    .font(.scaled(.caption, mac: 12, weight: .bold))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .foregroundStyle(item.work.displayKind.color)
                     .background(item.work.displayKind.color.opacity(0.15), in: RoundedRectangle(cornerRadius: 6))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.scaled(.subheadline, mac: 14, weight: .semibold))
                         .foregroundStyle(Color.primary)
                         .lineLimit(2)
                     if !detail.isEmpty {
                         Text(detail)
-                            .font(.caption)
+                            .font(.scaled(.caption, mac: 12))
                             .foregroundStyle(item.isOld ? Color.orange : Color.secondary)
                     }
                 }
@@ -96,7 +96,7 @@ struct ChildrenWorkItemRow: View {
             HStack(spacing: 3) {
                 ForEach(Array(titles.enumerated()), id: \.offset) { index, name in
                     Text(name)
-                        .font(.caption2.weight(index == current ? .bold : .regular))
+                        .font(.scaled(.caption2, mac: 12, weight: index == current ? .bold : .regular))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 4)
                         .foregroundStyle(Self.stageText(index, current: current))

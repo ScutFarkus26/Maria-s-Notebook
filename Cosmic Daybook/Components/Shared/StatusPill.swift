@@ -10,7 +10,7 @@ import SwiftUI
 struct StatusPill: View {
     struct Metrics {
         var spacing: CGFloat = AppTheme.Spacing.verySmall
-        var iconFont: Font = .callout
+        var iconFont: Font = .scaled(.callout, mac: UIConstants.CardSize.iconSize)
         var textFont: Font = AppTheme.ScaledFont.caption
         /// Applied after `textFont`; nil keeps the font's own weight.
         var textWeight: Font.Weight? = .medium

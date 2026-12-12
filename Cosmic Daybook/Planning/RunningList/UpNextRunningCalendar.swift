@@ -178,7 +178,7 @@ private struct UpNextCalendarGroupBox: View {
         .popover(isPresented: $showsAll) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(group.title).font(.headline)
-                Text(time).font(.subheadline).foregroundStyle(.secondary)
+                Text(time).font(.scaled(.subheadline, mac: 14)).foregroundStyle(.secondary)
                 ForEach(names, id: \.self) { Text($0) }
             }
             .padding()

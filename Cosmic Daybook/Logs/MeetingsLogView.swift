@@ -229,7 +229,7 @@ struct MeetingsLogView: View {
             // Completion indicator
             Image(systemName: meeting.completed ? "checkmark.circle.fill" : "circle")
                 .foregroundStyle(meeting.completed ? .green : .secondary)
-                .font(.callout)
+                .font(.scaled(.callout, mac: 16))
                 .padding(.top, 2)
 
             VStack(alignment: .leading, spacing: 4) {

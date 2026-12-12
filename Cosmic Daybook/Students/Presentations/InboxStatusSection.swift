@@ -26,7 +26,7 @@ struct InboxStatusSection: View {
             HStack(spacing: AppTheme.Spacing.small) {
                 Image(systemName: "tray")
                     .foregroundStyle(.secondary)
-                    .font(.callout)
+                    .font(.scaled(.callout, mac: UIConstants.CardSize.iconSize))
                 Text("Inbox Status")
                     .font(AppTheme.ScaledFont.calloutSemibold)
                     .foregroundStyle(.secondary)
@@ -46,7 +46,7 @@ struct InboxStatusSection: View {
             HStack(spacing: AppTheme.Spacing.small) {
                 Image(systemName: "calendar")
                     .foregroundStyle(.blue)
-                    .font(.callout)
+                    .font(.scaled(.callout, mac: UIConstants.CardSize.iconSize))
                 Text("Scheduled")
                     .font(AppTheme.ScaledFont.body)
                     .foregroundStyle(.blue)
@@ -90,7 +90,7 @@ struct InboxStatusSection: View {
             HStack(spacing: AppTheme.Spacing.small) {
                 Image(systemName: "clock")
                     .foregroundStyle(.secondary)
-                    .font(.callout)
+                    .font(.scaled(.callout, mac: UIConstants.CardSize.iconSize))
                 Text("Unscheduled")
                     .font(AppTheme.ScaledFont.body)
                     .foregroundStyle(.secondary)

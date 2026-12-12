@@ -32,13 +32,13 @@ extension AttendanceExpandedView {
     var dayEventsRow: some View {
         HStack(spacing: AppTheme.Spacing.small) {
             Text(viewModel.isToday ? "Today" : "That day")
-                .font(.caption)
+                .font(.scaled(.caption, mac: 12))
                 .foregroundStyle(.secondary)
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
                     ForEach(dayEvents) { event in
                         Label(event.text, systemImage: Self.symbol(for: event.kind))
-                            .font(.caption.weight(.medium))
+                            .font(.scaled(.caption, mac: 12, weight: .medium))
                             .monospacedDigit()
                             .padding(.horizontal, 9)
                             .padding(.vertical, 4)

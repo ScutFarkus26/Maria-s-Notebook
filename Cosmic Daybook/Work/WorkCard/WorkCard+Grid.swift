@@ -126,12 +126,12 @@ struct WorkCardGridContent: View {
     private var titleRow: some View {
         HStack {
             Text(displayTitle)
-                .font(.subheadline.weight(.bold))
+                .font(.scaled(.subheadline, mac: 14, weight: .bold))
                 .lineLimit(2)
             Spacer()
             if config.needsAttention {
                 Text("Needs Attention")
-                    .font(.caption2.weight(.semibold))
+                    .font(.scaled(.caption2, mac: 12, weight: .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
@@ -144,20 +144,20 @@ struct WorkCardGridContent: View {
     private var metadataRow: some View {
         HStack(spacing: 8) {
             Text(config.studentDisplay)
-                .font(.caption)
+                .font(.scaled(.caption, mac: 12))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             Text("•")
-                .font(.caption)
+                .font(.scaled(.caption, mac: 12))
                 .foregroundStyle(.secondary)
             Text(kindText)
-                .font(.caption2)
+                .font(.scaled(.caption2, mac: 12))
                 .foregroundStyle(.secondary)
             Text("•")
-                .font(.caption)
+                .font(.scaled(.caption, mac: 12))
                 .foregroundStyle(.secondary)
             Text("\(config.ageSchoolDays)d")
-                .font(.caption2)
+                .font(.scaled(.caption2, mac: 12))
                 .foregroundStyle(.secondary)
         }
     }
@@ -212,8 +212,8 @@ private struct WorkCardDragModifier: ViewModifier {
             content.draggable(payload) {
                 // Plain strings only, so the preview needs no environment.
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(.subheadline)
-                    Text(studentDisplay).font(.caption).foregroundStyle(.secondary)
+                    Text(title).font(.scaled(.subheadline, mac: 14))
+                    Text(studentDisplay).font(.scaled(.caption, mac: 12)).foregroundStyle(.secondary)
                 }
                 .padding(8)
                 .surface(

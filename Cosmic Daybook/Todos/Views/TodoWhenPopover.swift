@@ -96,7 +96,7 @@ struct TodoWhenPopover: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: icon)
-                    .font(.subheadline.weight(.medium))
+                    .font(.scaled(.subheadline, mac: 14, weight: .medium))
                 Text(title)
                     .font(AppTheme.ScaledFont.captionSmallSemibold)
             }
@@ -138,7 +138,7 @@ struct TodoWhenPopover: View {
                     }
                 } label: {
                     Image(systemName: "chevron.left")
-                        .font(.footnote.weight(.semibold))
+                        .font(.scaled(.footnote, mac: 13, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
@@ -158,7 +158,7 @@ struct TodoWhenPopover: View {
                     }
                 } label: {
                     Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                        .font(.scaled(.footnote, mac: 13, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
@@ -241,7 +241,7 @@ struct TodoWhenPopover: View {
                 // Show current deadline with remove button
                 HStack(spacing: AppTheme.Spacing.small) {
                     Image(systemName: "flag.fill")
-                        .font(.caption)
+                        .font(.scaled(.caption, mac: 12))
                         .foregroundStyle(AppColors.destructive)
                     Text("Deadline: \(deadlineDateString(deadline))")
                         .font(AppTheme.ScaledFont.captionSemibold)
@@ -251,7 +251,7 @@ struct TodoWhenPopover: View {
                         dueDate = nil
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.subheadline)
+                            .font(.scaled(.subheadline, mac: 14))
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
@@ -294,7 +294,7 @@ struct TodoWhenPopover: View {
                 } label: {
                     HStack(spacing: AppTheme.Spacing.verySmall) {
                         Image(systemName: "flag")
-                            .font(.caption)
+                            .font(.scaled(.caption, mac: 12))
                         Text("Add Deadline")
                             .font(AppTheme.ScaledFont.captionSemibold)
                     }
@@ -385,7 +385,7 @@ struct TodoSchedulePickerButton: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: displayIcon)
-                    .font(.caption)
+                    .font(.scaled(.caption, mac: 12))
                 Text(displayText)
                     .font(AppTheme.ScaledFont.bodySemibold)
             }

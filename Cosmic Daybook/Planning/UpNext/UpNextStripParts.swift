@@ -16,7 +16,7 @@ struct UpNextSubjectChip: View {
 
     var body: some View {
         Text(subject.title)
-            .font(.caption.weight(.semibold))
+            .font(.scaled(.caption, mac: 12, weight: .semibold))
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
             .foregroundStyle(subject.tint)
@@ -31,7 +31,7 @@ struct UpNextTag: View {
 
     var body: some View {
         Text(text)
-            .font(.caption2.weight(.semibold))
+            .font(.scaled(.caption2, mac: 12, weight: .semibold))
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .overlay(Capsule().stroke(.secondary.opacity(0.5)))

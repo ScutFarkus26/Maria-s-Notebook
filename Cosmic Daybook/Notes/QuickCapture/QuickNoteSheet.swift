@@ -500,13 +500,13 @@ struct QuickNoteSheet: View {
 
             // Media & AI
             PhotosPicker(selection: $viewModel.selectedPhotoItem, matching: .images) {
-                Image(systemName: "photo").font(.title3)
+                Image(systemName: "photo").font(.scaled(.title3, mac: 20))
             }
             .accessibilityLabel("Choose a photo")
             .foregroundStyle(.primary)
 
             Button { viewModel.isShowingCamera = true } label: {
-                Image(systemName: "camera").font(.title3)
+                Image(systemName: "camera").font(.scaled(.title3, mac: 20))
             }
             .accessibilityLabel("Take a photo")
             .foregroundStyle(.primary)
@@ -519,7 +519,7 @@ struct QuickNoteSheet: View {
             Button { viewModel.isShowingLessonPicker = true } label: {
                 Image(systemName: SFSymbol.Education.book)
                     .foregroundStyle(viewModel.selectedLessonID != nil ? Color.indigo : Color.primary)
-                    .font(.title3)
+                    .font(.scaled(.title3, mac: 20))
             }
             .accessibilityLabel("Link a lesson")
 
@@ -533,7 +533,7 @@ struct QuickNoteSheet: View {
             Button { viewModel.needsFollowUp.toggle() } label: {
                 Image(systemName: viewModel.needsFollowUp ? "flag.fill" : "flag")
                     .foregroundStyle(viewModel.needsFollowUp ? .red : .secondary)
-                    .font(.title3)
+                    .font(.scaled(.title3, mac: 20))
             }
             .accessibilityLabel("Needs follow-up")
             .accessibilityValue(viewModel.needsFollowUp ? "On" : "Off")
@@ -542,7 +542,7 @@ struct QuickNoteSheet: View {
             Button { viewModel.includeInReport.toggle() } label: {
                 Image(systemName: viewModel.includeInReport ? "doc.text.fill" : "doc.text")
                     .foregroundStyle(viewModel.includeInReport ? .orange : .secondary)
-                    .font(.title3)
+                    .font(.scaled(.title3, mac: 20))
             }
             .accessibilityLabel("Include in report")
             .accessibilityValue(viewModel.includeInReport ? "On" : "Off")
@@ -551,7 +551,7 @@ struct QuickNoteSheet: View {
             Button { viewModel.isShowingStudentPicker = true } label: {
                 Image(systemName: "person.badge.plus")
                     .foregroundStyle(Color.accentColor)
-                    .font(.title3)
+                    .font(.scaled(.title3, mac: 20))
             }
             .accessibilityLabel("Add a student")
         }

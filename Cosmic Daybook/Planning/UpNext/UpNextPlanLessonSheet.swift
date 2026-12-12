@@ -31,7 +31,7 @@ struct UpNextPlanLessonSheet: View {
                 daySection
                 changesSection
                 if let failure {
-                    Text(failure).foregroundStyle(.red).font(.caption)
+                    Text(failure).foregroundStyle(.red).font(.scaled(.caption, mac: 12))
                 }
             }
             .formStyle(.grouped)
@@ -75,7 +75,7 @@ struct UpNextPlanLessonSheet: View {
                         VStack(alignment: .leading) {
                             Text(lesson.name)
                             Text("\(lesson.strand.area) · \(lesson.strand.sequence)")
-                                .font(.caption)
+                                .font(.scaled(.caption, mac: 12))
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()

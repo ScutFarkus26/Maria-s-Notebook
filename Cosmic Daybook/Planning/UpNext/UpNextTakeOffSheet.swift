@@ -47,7 +47,7 @@ struct UpNextTakeOffSheet: View {
                     }
                 }
                 if let failure {
-                    Text(failure).foregroundStyle(.red).font(.caption)
+                    Text(failure).foregroundStyle(.red).font(.scaled(.caption, mac: 12))
                 }
             }
             .formStyle(.grouped)

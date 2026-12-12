@@ -15,7 +15,7 @@ struct WorkStepRow: View {
             } label: {
                 Image(systemName: step.iconName)
                     .foregroundStyle(step.statusColor)
-                    .font(.title3)
+                    .font(.scaled(.title3, mac: 20))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(step.isCompleted ? "Mark step not done" : "Mark step done")
@@ -62,7 +62,7 @@ struct WorkStepRow: View {
 
             // Edit indicator
             Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
+                .font(.scaled(.caption, mac: 12, weight: .semibold))
                 .foregroundStyle(.tertiary)
         }
         .padding(10)

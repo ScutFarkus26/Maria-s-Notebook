@@ -313,7 +313,7 @@ extension QuickNewWorkItemSheet {
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: legacyReasonIcon(checkInReason))
-                                .font(.caption.weight(.medium))
+                                .font(.scaled(.caption, mac: 12, weight: .medium))
                             Text(legacyReasonLabel(checkInReason))
                                 .font(AppTheme.ScaledFont.captionSemibold)
                             Image(systemName: "chevron.down")

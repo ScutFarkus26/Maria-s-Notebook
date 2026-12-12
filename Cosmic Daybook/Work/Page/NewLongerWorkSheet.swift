@@ -82,7 +82,7 @@ struct NewLongerWorkSheet: View {
                         if isOn { chosen.remove(id) } else { chosen.insert(id) }
                     } label: {
                         Text(student.shortName)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.scaled(.subheadline, mac: 14, weight: .semibold))
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, minHeight: 40)
                             .foregroundStyle(isOn ? Color.white : Color.primary)

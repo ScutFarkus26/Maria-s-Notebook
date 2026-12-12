@@ -76,7 +76,7 @@ struct UpNextNoteRow<Trailing: View>: View {
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(UpNextNoteWords.detail(note, today: today))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.scaled(.caption, mac: 12)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
             trailing()
