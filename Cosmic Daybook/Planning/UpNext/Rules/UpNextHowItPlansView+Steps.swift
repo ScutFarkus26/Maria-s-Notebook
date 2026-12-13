@@ -213,10 +213,16 @@ struct UpNextRulesApplyBar: View {
                     Label(line, systemImage: "pencil").font(.callout)
                 }
                 tryItSection
-                Text("When should this start?").font(.subheadline.weight(.semibold)).padding(.top, 4)
-                ViewThatFits(in: .horizontal) {
-                    HStack { startButtons }
-                    VStack(alignment: .leading) { startButtons }
+                if ledger.isSampleClass {
+                    Text("This is the Sample Class, so you can try changes here but not put them into use. "
+                        + "Change how Up next plans in My Class.")
+                        .font(.callout).foregroundStyle(.secondary)
+                } else {
+                    Text("When should this start?").font(.subheadline.weight(.semibold)).padding(.top, 4)
+                    ViewThatFits(in: .horizontal) {
+                        HStack { startButtons }
+                        VStack(alignment: .leading) { startButtons }
+                    }
                 }
                 Button("Forget these changes", role: .cancel) { model.discardDraft() }
                     .buttonStyle(.borderless)
