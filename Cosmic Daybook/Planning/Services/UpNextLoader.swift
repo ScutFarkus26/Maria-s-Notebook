@@ -98,6 +98,8 @@ struct UpNextLoader {
             : [:]
         input.settings = settings
         let away = fillAway(&input, from: today, through: last)
+        // Exceptions beat Schedules' days (Settings › Up next › Exceptions).
+        UpNextException.apply(ledger.withRecords(in: context).exceptions, to: &input, calendar: calendar)
         return Loaded(
             input: input, previewDays: previewDays, isSchoolDay: isSchoolDay, plansByID: calendarPlans.objectIDs,
             awayToday: away[calendar.startOfDay(for: today)] ?? .empty

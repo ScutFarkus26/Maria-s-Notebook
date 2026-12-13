@@ -74,6 +74,10 @@ nonisolated struct UpNextTimingDay: Sendable, Hashable {
     var childrenBusy: [UpNextBusy] = []
     /// Children absent all day (upper-cased IDs).
     var absent: Set<String> = []
+    /// At most one lesson a child in each half (Settings › Up next › How it plans, step 5).
+    var onePerHalf = true
+    /// Children an exception lets have two lessons in one half that day (upper-cased IDs).
+    var mayDoubleUp: Set<String> = []
 }
 
 /// One lesson on the list, as the rule reads it.
@@ -259,7 +263,9 @@ nonisolated enum UpNextTiming {
                     dayEnded = true
                     break
                 }
-                let twice = doubled(item, start: start, dayIndex: dayIndex, list: list, results: results)
+                let twice = doubled(
+                    item, start: start, day: days[dayIndex], dayIndex: dayIndex, list: list, results: results
+                )
                 if !twice.isEmpty {
                     let half = ScheduleDayHalf(minute: start)
                     if half == .morning {
@@ -364,7 +370,7 @@ nonisolated enum UpNextTiming {
                 let item = list[waiting[place]]
                 guard !item.isPinned, offDay(item, day: day) == nil,
                       let (start, _) = fit(item, day: day, from: cursor), start + item.length <= until,
-                      doubled(item, start: start, dayIndex: dayIndex, list: list, results: results).isEmpty,
+                      doubled(item, start: start, day: day, dayIndex: dayIndex, list: list, results: results).isEmpty,
                       item.children.isDisjoint(with: waitingChildren)
                           || ScheduleDayHalf(minute: start) != ScheduleDayHalf(minute: until)
                 else { continue }
@@ -386,11 +392,12 @@ nonisolated enum UpNextTiming {
     /// The lesson's children who already have a lesson placed on the day in
     /// the half `start` falls in (noon divides them, as the day check does).
     private static func doubled(
-        _ item: UpNextTimingItem, start: Int, dayIndex: Int, list: [UpNextTimingItem], results: [UpNextTimedItem]
+        _ item: UpNextTimingItem, start: Int, day: UpNextTimingDay, dayIndex: Int, list: [UpNextTimingItem],
+        results: [UpNextTimedItem]
     ) -> Set<String> {
         // A pinned lesson is Danny's own call: it keeps its place, and he
         // was asked first (`UpNextHalfDayCheck`).
-        guard !item.isPinned else { return [] }
+        guard !item.isPinned, day.onePerHalf else { return [] }
         let half = ScheduleDayHalf(minute: start)
         var who = Set<String>()
         for (index, placed) in results.enumerated()
@@ -398,7 +405,7 @@ nonisolated enum UpNextTiming {
             && ScheduleDayHalf(minute: placed.start) == half {
             who.formUnion(list[index].children.intersection(item.children))
         }
-        return who
+        return who.subtracting(day.mayDoubleUp)
     }
 
     /// Why the group can't be given on `day` at all, if it can't.

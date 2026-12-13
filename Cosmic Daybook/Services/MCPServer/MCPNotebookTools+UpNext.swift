@@ -22,7 +22,7 @@ extension MCPNotebookTools {
         [
             upNextTool(context: context), setTargetTool(context: context), markReadyTool(context: context),
             presentAgainTool(context: context), keepTogetherTool(context: context),
-            setStrandTool(context: context)
+            setStrandTool(context: context), upNextExceptionsTool(context: context)
         ] + runningListTools(context: context)
     }
 
@@ -224,6 +224,7 @@ extension MCPNotebookTools {
     private static func halfDayQuestion(
         lesson: CDLesson, students: [CDStudent], day: Date, in modelContext: NSManagedObjectContext
     ) throws -> String? {
+        guard UpNextSettingsStore.settings(for: day).warnTwoInHalf else { return nil }
         let ids = students.compactMap { $0.id?.uuidString.uppercased() }
         let next = AppCalendar.shared.date(byAdding: .day, value: 1, to: day) ?? day
         let request = NSFetchRequest<CDLessonAssignment>(entityName: "LessonAssignment")

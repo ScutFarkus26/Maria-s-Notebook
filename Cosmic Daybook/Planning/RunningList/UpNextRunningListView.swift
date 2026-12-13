@@ -182,8 +182,9 @@ struct UpNextRunningListView: View {
 
     private func setPinned(_ isOn: Bool, _ row: UpNextRunningRow) {
         ledger.setPinned(isOn, row.token)
-        if isOn {
-            // Asked first when the pin keeps a child's second lesson in a half.
+        if isOn, UpNextSettingsStore.current.warnTwoInHalf {
+            // Asked first when the pin keeps a child's second lesson in a half
+            // (unless How it plans, step 5, says not to ask).
             let pinned = UpNextRunningListBuilder.build(from: model, context: viewContext)
             if let text = UpNextHalfDayCheck.question(for: row.token, in: pinned) {
                 ledger.setPinned(false, row.token)

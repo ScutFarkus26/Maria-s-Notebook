@@ -242,6 +242,7 @@ extension UpNextRunningListBuilder {
             )
         }
         let days = UpNextTimingDays.days(from: now, count: 5, ledger: ledger, in: context)
+            .map { UpNextTimingDays.withRules($0, exceptions: ledger.exceptions, calendar: calendar) }
         var list = build(picks: picks, ledger: ledger, days: days, now: now, calendar: calendar)
         list.names = names.merging(groupNames(days, known: names, context: context)) { first, _ in first }
         return list
