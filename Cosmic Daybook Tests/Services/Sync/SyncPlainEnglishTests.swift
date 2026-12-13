@@ -259,6 +259,31 @@ struct SyncHistoryPlainRowsTests {
         #expect(event.shownDetail == "Notebook export failed [CKErrorDomain (4)]: Lost")
     }
 
+    @Test("sync_status lists Sync History's problems with their details, not its routine rows")
+    func syncStatusListsProblems() throws {
+        let fixture = try makeFixture()
+        defer { fixture.cleanUp() }
+        let logger = fixture.logger
+        logger.log("cloudkit", status: "success", message: "Sent changes to iCloud")
+        logger.log("calendar", status: "error", message: "Couldn't sync with Calendar",
+                   detail: "No access [CalendarSyncError (0)]")
+        logger.log("calendar", status: "error", message: "Couldn't sync with Calendar",
+                   detail: "No access [CalendarSyncError (0)]")
+        let text = MCPNotebookTools.describeSyncStatus(CloudKitSyncStatusService(), history: logger)
+        #expect(text.contains("Sync History: 1 problem(s) recorded"))
+        #expect(text.contains("(2 times, latest) — calendar: Couldn't sync with Calendar — No access"))
+        #expect(!text.contains("Sent changes to iCloud"))
+    }
+
+    @Test("sync_status says when Sync History holds no problems")
+    func syncStatusNoProblems() throws {
+        let fixture = try makeFixture()
+        defer { fixture.cleanUp() }
+        fixture.logger.log("cloudkit", status: "success", message: "Sent changes to iCloud")
+        let text = MCPNotebookTools.describeSyncStatus(CloudKitSyncStatusService(), history: fixture.logger)
+        #expect(text.contains("Sync History: no problems recorded."))
+    }
+
     @Test("Repeats with a different detail stay separate rows")
     func detailSeparatesRows() throws {
         let fixture = try makeFixture()

@@ -21,7 +21,8 @@ extension MCPNotebookTools {
             title: "Sync Status",
             description: "Whether the notebook is syncing to iCloud: overall health, each store "
                 + "(the notebook and the classroom share) with its last success or the server's own "
-                + "error, how many local changes are still waiting, and any error. "
+                + "error, how many local changes are still waiting, any error, and the recent problems "
+                + "Sync History holds (iCloud, the classroom share and Calendar) with their details. "
                 + "Use this when the guide asks whether their data is safe or why a device "
                 + "looks out of date.",
             inputSchema: ["type": "object", "properties": [:]],
@@ -32,7 +33,13 @@ extension MCPNotebookTools {
         )
     }
 
-    static func describeSyncStatus(_ service: CloudKitSyncStatusService = .shared) -> String {
+    /// The most Sync History problems the answer lists, newest first.
+    static let recentProblemLimit = 20
+
+    static func describeSyncStatus(
+        _ service: CloudKitSyncStatusService = .shared,
+        history: SyncEventLogger = .shared
+    ) -> String {
         var lines: [String] = ["Sync: \(healthLabel(service.syncHealth))"]
         lines += storeLines(service.storeHealth)
 
@@ -83,7 +90,29 @@ extension MCPNotebookTools {
         case nil:
             break
         }
+        lines += recentProblemLines(history)
         return lines.joined(separator: "\n")
+    }
+
+    /// Sync History's problems, newest first: the plain line the app shows,
+    /// how often it repeated, and the raw detail behind it (Settings folds
+    /// that under Details). Without these, reading the history meant opening
+    /// the app's Settings (2026-12-12 review).
+    private static func recentProblemLines(_ history: SyncEventLogger) -> [String] {
+        let problems = history.events.filter { $0.status == "error" }
+        guard !problems.isEmpty else { return ["  Sync History: no problems recorded."] }
+        var lines = ["  Sync History: \(problems.count) problem(s) recorded, newest first:"]
+        for event in problems.prefix(recentProblemLimit) {
+            let repeats = event.count > 1 ? " (\(event.count) times, latest)" : ""
+            var line = "    \(dayString(event.timestamp)) at \(timeString(event.timestamp))\(repeats) — "
+                + "\(event.type): \(event.shownMessage)"
+            if let detail = nonEmpty(event.shownDetail) { line += " — \(detail)" }
+            lines.append(line)
+        }
+        if problems.count > recentProblemLimit {
+            lines.append("    …and \(problems.count - recentProblemLimit) older.")
+        }
+        return lines
     }
 
     /// One line per store that has reported this session: its outstanding
