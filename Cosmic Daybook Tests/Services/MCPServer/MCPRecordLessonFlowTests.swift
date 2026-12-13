@@ -73,4 +73,40 @@ struct MCPRecordLessonFlowTests {
             ])
         }
     }
+
+    @Test("A refused batch takes its Present again back out of key-value storage")
+    func refusedBatchTakesBackPresentAgain() async throws {
+        let stack = try CoreDataTestHelpers.makeInMemoryStack()
+        let context = stack.viewContext
+        let tools = MCPNotebookTools.makeTools(context: { context })
+        _ = CoreDataTestHelpers.seedLesson(in: context, name: "Checkerboard", area: "Math", sequence: "Multiplication")
+        _ = CoreDataTestHelpers.seedLesson(in: context, name: "Bead Frame", area: "Math", sequence: "Place Value")
+        _ = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ora", lastName: "Levi")
+        let dov = CoreDataTestHelpers.seedStudent(in: context, firstName: "Dov", lastName: "Stern")
+        _ = CoreDataTestHelpers.seedStudent(in: context, firstName: "Etty", lastName: "Klein")
+        CoreDataTestHelpers.save(context)
+        let dovID = try #require(dov.id).uuidString
+        let tool = try #require(tools.first { $0.name == "record_presentation" })
+        // Etty already had the Bead Frame, so filing it again with no purpose is refused.
+        _ = try await tool.handler([
+            "lesson": .string("Bead Frame"), "student_names": .array([.string("Etty")]),
+            "date": .string("2026-12-01")
+        ])
+
+        await #expect(throws: MCPToolError.self) {
+            _ = try await tool.handler(["presentations": .array([
+                .object([
+                    "lesson": .string("Checkerboard"),
+                    "student_names": .array([.string("Ora"), .string("Dov")]),
+                    "student_observations": .array([
+                        .object(["student": .string("Dov"), "follow_up": .string("not_ready"),
+                                 "not_ready_reason": .string("present_again")])
+                    ])
+                ]),
+                .object(["lesson": .string("Bead Frame"), "student_names": .array([.string("Etty")])])
+            ])])
+        }
+        let stored = UpNextLedger.synced.read(UpNextLedger.presentAgainKey)
+        #expect(!stored.contains { $0.hasPrefix(dovID + "|") }, "nothing of the refused call is left")
+    }
 }

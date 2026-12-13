@@ -61,7 +61,7 @@ extension MCPNotebookTools {
         )
         LessonRecorder.applyNotReady(
             flow, notReady: Set(filing.notRecorded.compactMap(\.id)), lesson: filing.lesson,
-            on: filing.presentedAt, context: context
+            on: filing.presentedAt, given: assignment, context: context
         )
     }
 }

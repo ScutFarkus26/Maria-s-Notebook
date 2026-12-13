@@ -218,21 +218,15 @@ extension MCPNotebookTools {
         let reads = FilingReads(
             catalog: catalog, sequences: WorkToShowFirst.Sequences(lessons: catalog)
         )
-        let filed: [FiledPresentation] = try undoingOnFailure(modelContext) { modelContext in
-            let filed: [FiledPresentation]
-            do {
-                filed = try fileInOrder(
-                    order.map { filings[$0] }, index: index, reads: reads, in: modelContext
-                )
-            } catch let error as MCPToolError {
-                throw error
-            } catch {
-                throw MCPToolError("The presentation could not be recorded", underlying: error)
-            }
-            guard modelContext.safeSave() else {
-                throw MCPToolError("The presentation could not be saved.")
-            }
-            return filed
+        // Present again is also copied to key-value storage, which undoing the
+        // rows doesn't reach: what this call added there goes if it fails.
+        let presentAgain = LessonRecorder.PresentAgainCopy(LessonFlowChoices())
+        let filed: [FiledPresentation]
+        do {
+            filed = try fileAll(order.map { filings[$0] }, index: index, reads: reads, in: modelContext)
+        } catch {
+            presentAgain.takeBack(presentAgain.added())
+            throw error
         }
         // The note lists wait for this rather than watching the store (#48).
         announceSavedNote(filed.lazy.compactMap(\.firstNoteID).first)
@@ -243,6 +237,28 @@ extension MCPNotebookTools {
             .map { pair in receipt(for: pair.1) }
         guard receipts.count > 1 else { return receipts[0] }
         return "Filed \(receipts.count) presentation(s):\n" + receipts.map { "- \($0)" }.joined(separator: "\n")
+    }
+
+    /// Files them all in one save, or none: a refusal or a failed save undoes
+    /// only this call's rows.
+    private static func fileAll(
+        _ ordered: [PresentationFiling], index: PresentationRecordIndex, reads: FilingReads,
+        in modelContext: NSManagedObjectContext
+    ) throws -> [FiledPresentation] {
+        try undoingOnFailure(modelContext) { modelContext in
+            let filed: [FiledPresentation]
+            do {
+                filed = try fileInOrder(ordered, index: index, reads: reads, in: modelContext)
+            } catch let error as MCPToolError {
+                throw error
+            } catch {
+                throw MCPToolError("The presentation could not be recorded", underlying: error)
+            }
+            guard modelContext.safeSave() else {
+                throw MCPToolError("The presentation could not be saved.")
+            }
+            return filed
+        }
     }
 
     /// Resolves and writes each filing in turn, so each one sees what the
