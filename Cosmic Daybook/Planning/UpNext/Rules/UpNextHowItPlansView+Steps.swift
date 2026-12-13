@@ -226,7 +226,7 @@ struct UpNextRulesApplyBar: View {
                     Label(line, systemImage: "checkmark.circle").font(.callout)
                     Spacer()
                     if model.undo != nil {
-                        Button("Undo") { model.undoLast() }
+                        Button("Undo") { model.undoLast(context: viewContext, ledger: ledger) }
                     }
                 }
             }

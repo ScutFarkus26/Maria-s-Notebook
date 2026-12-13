@@ -168,4 +168,16 @@ struct UpNextRulesSettingsTests {
         #expect(why.contains("Fractions"))
         #expect(why.hasSuffix("."))
     }
+
+    @Test("Prerequisites off: a lesson waiting on another can be given")
+    func prerequisitesOff() {
+        var fixture = UpNextFixture(children: ["Ava"])
+        fixture.strand("Math", "Fractions", count: 3)
+        fixture.current("Ava", .math, "Fractions")
+        fixture.input.prerequisites["Fractions-1"] = ["Decimals-1"]
+        #expect(!UpNextEngine.plan(fixture.input).today.picks.contains { $0.lessonID == "Fractions-1" })
+        fixture.settings.usePrerequisites = false
+        #expect(UpNextEngine.plan(fixture.input).today.picks.contains { $0.lessonID == "Fractions-1" })
+    }
+
 }

@@ -279,6 +279,9 @@ nonisolated struct UpNextInput: Sendable {
     var presentAgain: [String: [String: UpNextPresentAgain]] = [:]
     /// Danny's keep together / keep apart pairs, read when groups form.
     var pairs: [UpNextPair] = []
+    /// Upper-cased children an exception allows two lessons in one half of
+    /// a day, by day (read by the half-day ask, never by the planner).
+    var mayDoubleUp: [Date: Set<String>] = [:]
     /// "child|lesson" → the day a lone child was first held for a group.
     var heldSince: [String: Date] = [:]
     /// "lesson|children" → the days that group was moved a day.

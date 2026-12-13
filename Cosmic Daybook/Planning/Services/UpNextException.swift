@@ -127,15 +127,25 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
         return ended < cutoff
     }
 
-    /// This exception turned back on: ongoing again from today.
-    func turnedBackOn() -> UpNextException {
+    /// This exception turned back on: ongoing again from today. Nil when
+    /// it can't be without asking when (see the end).
+    func turnedBackOn(today: Date = Date(), calendar: Calendar = AppCalendar.shared) -> UpNextException? {
         var copy = self
         copy.endedOn = nil
-        if span != .everyWeek { (copy.span, copy.day, copy.until) = (.everyWeek, nil, nil) }
+        let todayStamp = UpNextLedger.dayString(today, calendar: calendar)
+        // Its own end still ahead (turned off early): just on again.
+        if let last = copy.lastDay, last >= todayStamp { return copy }
+        if copy.lastDay == nil { return copy }
+        // Its date has passed: it goes on every week. A child out or allowed
+        // two needs a weekday for that (else she'd be out every day): one
+        // with none, or a one-day one, goes back to Danny to say when.
+        if kind == .unavailable || kind == .twoInHalf {
+            guard span == .untilDate, copy.weekday != nil else { return nil }
+        }
+        (copy.span, copy.day, copy.until) = (.everyWeek, nil, nil)
         return copy
     }
 
-    /// Whether it says enough to save: its children, and a subject or a date where it needs one.
     var isComplete: Bool {
         let people = Set(children)
         guard kind.isPair ? people.count == 2 : people.count == 1 else { return false }
@@ -173,7 +183,9 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
                 input.pairs.removeAll { $0.key == pair.key }
                 input.pairs.append(pair)
             case .twoInHalf:
-                continue
+                for day in [input.today] + input.upcomingSchoolDays where exception.holds(on: day, calendar: calendar) {
+                    input.mayDoubleUp[day, default: []].formUnion(children.map { $0.uppercased() })
+                }
             }
         }
     }

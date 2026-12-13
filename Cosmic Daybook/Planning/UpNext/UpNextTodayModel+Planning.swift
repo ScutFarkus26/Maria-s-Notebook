@@ -167,7 +167,8 @@ extension UpNextTodayModel {
         let thatDay = input.plans.filter { $0.day == day && $0.isTarget && $0.lessonID != lessonID }
             .map { (lessonName: lessonNames[$0.lessonID] ?? "another lesson", children: Set($0.children)) }
         return UpNextHalfDayCheck.question(
-            planning: lessonNames[lessonID] ?? "This lesson", children: children, plansThatDay: thatDay, names: names
+            planning: lessonNames[lessonID] ?? "This lesson", children: children, plansThatDay: thatDay, names: names,
+            allowed: input.mayDoubleUp[day] ?? []
         )
     }
 

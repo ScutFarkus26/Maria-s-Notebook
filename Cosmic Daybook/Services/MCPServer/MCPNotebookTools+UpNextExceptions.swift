@@ -92,7 +92,12 @@ extension MCPNotebookTools {
                 ledger.saveException(exception)
                 reply = "Turned off: \(exception.sentence(names: name, today: today))"
             case "on":
-                exception = exception.turnedBackOn()
+                guard let back = exception.turnedBackOn(today: today) else {
+                    throw MCPToolError(
+                        "Its day has passed, so it can't simply go back on. Add it again with the day it's for."
+                    )
+                }
+                exception = back
                 ledger.saveException(exception)
                 reply = "Turned back on: \(exception.sentence(names: name, today: today))"
             default:

@@ -112,7 +112,7 @@ struct UpNextExceptionsView: View {
                     HStack {
                         Text(exception.sentence(names: name, today: today)).font(.callout).foregroundStyle(.secondary)
                         Spacer()
-                        Button("Turn back on") { save(exception.turnedBackOn()) }
+                        Button("Turn back on") { turnBackOn(exception) }
                             .buttonStyle(.borderless)
                     }
                 }
@@ -170,6 +170,20 @@ struct UpNextExceptionsView: View {
         let yesterday = AppCalendar.shared.date(byAdding: .day, value: -1, to: today) ?? today
         copy.endedOn = UpNextLedger.dayString(yesterday)
         save(copy)
+    }
+
+    /// On again; one whose day has passed opens the builder to say when.
+    private func turnBackOn(_ exception: UpNextException) {
+        if let back = exception.turnedBackOn(today: today) {
+            save(back)
+        } else {
+            var draft = exception
+            draft.endedOn = nil
+            draft.span = .oneDay
+            draft.day = nil
+            draft.until = nil
+            editing = draft
+        }
     }
 
     private func remove(_ exception: UpNextException) {

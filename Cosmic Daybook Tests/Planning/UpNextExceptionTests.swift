@@ -48,7 +48,53 @@ struct UpNextExceptionTests {
         #expect(!exception.holds(on: today, calendar: calendar))
         #expect(!exception.isLetGo(on: today, calendar: calendar))
         #expect(exception.isLetGo(on: UpNextFixture.day(40), calendar: calendar))
-        #expect(exception.turnedBackOn().holds(on: today, calendar: calendar))
+        #expect(exception.turnedBackOn(today: today, calendar: calendar)?.holds(on: today, calendar: calendar) == true)
+    }
+
+    @Test("A one-day absence whose day has passed isn't turned back on as every day")
+    func lapsedOneDay() {
+        let today = UpNextFixture.day(0)
+        let dentist = UpNextException(
+            kind: .unavailable, children: ["Ava"], span: .oneDay, day: UpNextLedger.dayString(UpNextFixture.day(-3))
+        )
+        #expect(dentist.turnedBackOn(today: today, calendar: calendar) == nil)
+        let weekly = UpNextException(
+            kind: .unavailable, children: ["Ava"], span: .untilDate, weekday: weekday(today),
+            until: UpNextLedger.dayString(UpNextFixture.day(-1))
+        )
+        let back = weekly.turnedBackOn(today: today, calendar: calendar)
+        #expect(back?.span == .everyWeek)
+        #expect(back?.holds(on: today, calendar: calendar) == true)
+        #expect(back?.holds(on: UpNextFixture.day(1), calendar: calendar) == false)
+    }
+
+    @Test("Turned off early, it goes back on with its own end")
+    func offEarly() {
+        let today = UpNextFixture.day(0)
+        var until = UpNextException(
+            kind: .pauseSubject, children: ["Ava"], span: .untilDate,
+            until: UpNextLedger.dayString(UpNextFixture.day(5)), subject: .math
+        )
+        until.endedOn = UpNextLedger.dayString(UpNextFixture.day(-1))
+        let back = until.turnedBackOn(today: today, calendar: calendar)
+        #expect(back?.span == .untilDate)
+        #expect(back?.endedOn == nil)
+    }
+
+    @Test("A child allowed two in a half isn't asked about it")
+    func halfDayAskSkips() {
+        let plans: [(lessonName: String, children: Set<String>)] = [
+            ("Homophones", ["AVA", "BEA"]), ("Fractions", ["AVA", "BEA"])
+        ]
+        let names = ["AVA": "Ava", "BEA": "Bea"]
+        let asked = UpNextHalfDayCheck.question(
+            planning: "Nouns", children: ["AVA", "BEA"], plansThatDay: plans, names: names, allowed: ["AVA"]
+        )
+        #expect(asked?.contains("Bea") == true)
+        #expect(asked?.contains("Ava") == false)
+        #expect(UpNextHalfDayCheck.question(
+            planning: "Nouns", children: ["AVA"], plansThatDay: plans, names: names, allowed: ["AVA"]
+        ) == nil)
     }
 
     @Test("A pair needs two children, a pause needs a subject")
@@ -75,6 +121,11 @@ struct UpNextExceptionTests {
         #expect(fixture.input.resting["Bea"]?.contains(.math) == true)
         #expect(fixture.input.pairs.contains(UpNextPair(.apart, "Bea", "Cai")))
         #expect(fixture.input.away[today]?[.afternoon]?.contains("Cai") == true)
+        UpNextException.apply(
+            [UpNextException(kind: .twoInHalf, children: ["Ava"], weekday: weekday(today), part: .morning)],
+            to: &fixture.input, calendar: calendar
+        )
+        #expect(fixture.input.mayDoubleUp[today] == ["AVA"])
     }
 
     @Test("A child away all day gets no lesson that day")

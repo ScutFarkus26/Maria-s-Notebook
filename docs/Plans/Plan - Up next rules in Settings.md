@@ -76,6 +76,6 @@ Nothing obvious goes: the Pairs section of Settings folds into Exceptions, and t
 - [x] 5 When should this start + Try it (a18e09b3b)
 - [x] 6 Why line (a18e09b3b)
 - [x] 7 Type or say (a18e09b3b)
-- [x] 8 Docs, compile, tests, push: iOS and Mac compile; 288 tests in 44 suites (every Up next and Settings suite, parity, MCP registry) pass on the iOS simulator
+- [x] 8 Docs, compile, tests, push: iOS and Mac compile; 294 tests in 44 suites (every Up next and Settings suite, parity, MCP registry) pass on the iOS simulator
 - [ ] Shared pass: merge, whole suite, both builds (another thread)
 - [ ] Seen on screen: none of the four pages, the type-or-say box with Apple Intelligence on, or the Why line has been looked at on an iPad mini or the Mac yet

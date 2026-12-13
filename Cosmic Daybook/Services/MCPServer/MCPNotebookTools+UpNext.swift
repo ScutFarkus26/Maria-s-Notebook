@@ -246,8 +246,10 @@ extension MCPNotebookTools {
         let names = Dictionary(students.compactMap { student in
             student.id.map { ($0.uuidString.uppercased(), student.shortName) }
         }, uniquingKeysWith: { first, _ in first })
+        let exceptions = UpNextLedger.synced.forClass(of: modelContext).withRecords(in: modelContext).exceptions
         return UpNextHalfDayCheck.question(
-            planning: lesson.name, children: ids, plansThatDay: thatDay, names: names
+            planning: lesson.name, children: ids, plansThatDay: thatDay, names: names,
+            allowed: UpNextException.mayDoubleUp(exceptions, on: day, calendar: AppCalendar.shared)
         )
     }
 
