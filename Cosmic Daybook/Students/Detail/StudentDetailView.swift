@@ -305,8 +305,13 @@ struct StudentDetailView: View {
                 }
             } else {
                 sectionContent
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
         }
+        // The page fills its pane from the top: a tab whose content is
+        // shorter than the pane (an empty state) left the whole page,
+        // header included, centered in the slide-out.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     init(
