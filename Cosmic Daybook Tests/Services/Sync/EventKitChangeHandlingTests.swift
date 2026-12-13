@@ -136,6 +136,33 @@ struct EventKitSyncThrottleTests {
         #expect(try await calendar.syncEvents() == false)
         #expect(calendar.lastSyncTime == earlier)
     }
+
+    @Test("A failed sync holds off automatic ones for the same 10 minutes")
+    func recentFailureThrottles() async throws {
+        let isolated = try IsolatedDefaults()
+        defer { isolated.cleanUp() }
+        isolated.defaults.set(["school-calendar"], forKey: UserDefaultsKeys.calendarSyncIdentifiers)
+        let calendar = CalendarSyncService(context: try CoreDataTestHelpers.makeContext(), defaults: isolated.defaults)
+        calendar.authorizationStatus = .fullAccess
+        calendar.lastFailureTime = Date(timeIntervalSinceNow: -60)
+
+        #expect(try await calendar.syncEvents() == false)
+        #expect(!calendar.isSyncing)
+    }
+
+    @Test("Without Calendar access an automatic sync doesn't run, and says why")
+    func noAccessSkipsAutomaticSync() async throws {
+        let isolated = try IsolatedDefaults()
+        defer { isolated.cleanUp() }
+        isolated.defaults.set(["school-calendar"], forKey: UserDefaultsKeys.calendarSyncIdentifiers)
+        let calendar = CalendarSyncService(context: try CoreDataTestHelpers.makeContext(), defaults: isolated.defaults)
+        calendar.authorizationStatus = .denied
+
+        #expect(try await calendar.syncEvents() == false)
+        #expect(!calendar.isSyncing)
+        #expect(calendar.lastFailureTime == nil)
+        #expect(calendar.lastSyncError == CalendarSyncError.notAuthorized.errorDescription)
+    }
 }
 
 /// Danny decided (2026-09-25) that a list EventKit no longer has pauses
