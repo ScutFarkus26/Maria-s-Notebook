@@ -40,8 +40,13 @@ enum LessonSweep {
             return "\(PresentationSessionSummary.list(absentNames)) absent"
         }
 
-        /// One tap records everyone, only when nobody was absent.
-        var givesInOneTap: Bool { absentNames.isEmpty }
+        /// A Math or Language lesson, or one a child wasn't ready for: Finish
+        /// opens the "How did it go?" sheet (plan "Giving a lesson", step 7).
+        var asksFirst = false
+
+        /// One tap records everyone, only when nobody was absent and the
+        /// lesson needs nothing asked.
+        var givesInOneTap: Bool { absentNames.isEmpty && !asksFirst }
     }
 
     /// One day's rows.
@@ -85,6 +90,7 @@ enum LessonSweep {
         let start = AppCalendar.startOfDay(today)
         let calendar = AppCalendar.shared
         let plans = unanswered(today: today, context: context)
+        let ledger = UpNextLedger.synced.withRecords(in: context)
         let byDay = Dictionary(grouping: plans) { calendar.startOfDay(for: $0.scheduledFor ?? start) }
         return byDay.keys.sorted(by: >).map { day in
             let rows = (byDay[day] ?? []).map { plan in
@@ -95,10 +101,52 @@ enum LessonSweep {
                     lessonName: plan.lesson?.name ?? plan.lessonTitleSnapshot ?? "A lesson",
                     day: day,
                     childNames: PresentationSessionSummary.list(children.map(name).sorted()),
-                    absentNames: children.filter(absent.contains).map(name).sorted()
+                    absentNames: children.filter(absent.contains).map(name).sorted(),
+                    asksFirst: asksFirst(plan, ledger: ledger)
                 )
             }
             return Day(day: day, rows: rows)
+        }
+    }
+
+    /// Math and Language always ask; any lesson asks when a child on it was
+    /// marked not ready for it before.
+    static func asksFirst(_ plan: CDLessonAssignment, ledger: UpNextLedger) -> Bool {
+        if let area = plan.lesson?.area, let subject = UpNextSubject.subject(forArea: area),
+           subject == .math || subject == .language {
+            return true
+        }
+        let lessonID = plan.lessonID.uppercased()
+        return plan.resolvedStudentIDs.contains { child in
+            ledger.notReady(for: child.uuidString).keys.contains { $0.uppercased() == lessonID }
+        }
+    }
+
+    /// Lessons given on `today` that made no work: the wrap-up offers Add work….
+    static func givenWithoutWork(
+        today: Date, name: (UUID) -> String, context: NSManagedObjectContext
+    ) -> [Row] {
+        let calendar = AppCalendar.shared
+        let start = calendar.startOfDay(for: today)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [] }
+        let request = CDFetchRequest(CDLessonAssignment.self)
+        request.predicate = NSPredicate(
+            format: "presentedAt >= %@ AND presentedAt < %@", start as NSDate, end as NSDate
+        )
+        let given = context.safeFetch(request).filter { !$0.isDeleted && $0.isGiven }
+        let ids = given.compactMap { $0.id?.uuidString }
+        guard !ids.isEmpty else { return [] }
+        let workRequest = CDFetchRequest(CDWorkModel.self)
+        workRequest.predicate = NSPredicate(format: "presentationID IN %@", ids)
+        let withWork = Set(context.safeFetch(workRequest).compactMap(\.presentationID))
+        return given.filter { !withWork.contains($0.id?.uuidString ?? "") }.map { plan in
+            Row(
+                objectID: plan.objectID,
+                lessonName: plan.lesson?.name ?? plan.lessonTitleSnapshot ?? "A lesson",
+                day: start,
+                childNames: PresentationSessionSummary.list(plan.resolvedStudentIDs.map(name).sorted()),
+                absentNames: []
+            )
         }
     }
 

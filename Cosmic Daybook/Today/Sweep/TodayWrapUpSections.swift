@@ -11,9 +11,9 @@
 //  3. Tomorrow: the next school day's lessons, with Print pages
 //     (`NextDayPages`).
 //
-//  Each lesson gets Given or Not given. Given records it for everyone there
-//  that day, in one tap (`LessonRecorder.give`); when someone was absent it
-//  opens the Given sheet set to that day instead. Not given is the sweep's
+//  Finish records a lesson for everyone there in one tap; with someone absent
+//  or `LessonSweep.Row.asksFirst` it opens "How did it go?" on that day.
+//  Lessons given today with no work offer Add work…. Not given is the sweep's
 //  "Back to Next up": the plan stays, undated, waiting with its children
 //  (`LessonSweep.backToNextUp`). The last answer can be undone.
 //
@@ -39,6 +39,7 @@ struct TodayWrapUpSections: View {
     @Environment(\.dependencies) private var dependencies
     @State private var earlier: [LessonSweep.Row] = []
     @State private var todays: [LessonSweep.Row] = []
+    @State private var givenToday: [LessonSweep.Row] = []
     @State private var tomorrow: TomorrowPlan?
     @State private var last: LastAnswer?
     @State private var failure: String?
@@ -70,6 +71,7 @@ struct TodayWrapUpSections: View {
                 title: "Today's lessons still open", rows: todays,
                 trailing: todays.isEmpty ? nil : "\(todays.count) open", showsAll: true
             )
+            TodayGivenWithoutWorkSection(rows: givenToday, onAddWork: addWork)
             if tomorrow != nil, earlier.isEmpty, todays.isEmpty { allAnsweredSection }
             // The tomorrow section always draws, so it carries the loading:
             // on the Group, `onAppear` would wait for a child that only
@@ -182,6 +184,17 @@ struct TodayWrapUpSections: View {
         .fixedSize()
     }
 
+    // MARK: - Given today, no work
+
+    /// Opens "How did it go?" on a lesson already given, to set its work.
+    private func addWork(_ row: LessonSweep.Row) {
+        guard let plan = viewContext.existing(CDLessonAssignment.self, row.objectID), !plan.isDeleted else {
+            reload()
+            return
+        }
+        onGivenSheet(plan, row.day)
+    }
+
     // MARK: - 3: tomorrow
 
     private var tomorrowSection: some View {
@@ -232,6 +245,7 @@ struct TodayWrapUpSections: View {
         // `days` is latest first; the page answers the oldest first.
         earlier = days.filter { $0.day < start }.reversed().flatMap(\.rows)
         todays = days.filter { $0.day >= start }.flatMap(\.rows)
+        givenToday = LessonSweep.givenWithoutWork(today: today, name: name, context: viewContext)
         tomorrow = Self.tomorrowPlan(after: today, name: name, context: viewContext)
     }
 
