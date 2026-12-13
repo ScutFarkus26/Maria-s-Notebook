@@ -48,31 +48,35 @@ struct UpNextNumberPill: View {
     @Binding var value: Int
     let range: ClosedRange<Int>
     var step = 1
+    /// What the number is, for VoiceOver: "Largest group".
+    var label: String?
     /// The words for a value: "5 school days".
     let words: (Int) -> String
 
     var body: some View {
         HStack(spacing: 4) {
             Button { value = max(range.lowerBound, value - step) } label: {
-                Image(systemName: "minus").frame(width: 28, height: 28)
+                Image(systemName: "minus").frame(width: 28, height: 28).upNextHitTarget()
             }
             .disabled(value <= range.lowerBound)
-            .accessibilityLabel("Less")
+            .help("Less")
             Text(words(value))
                 .font(.callout.weight(.semibold))
                 .monospacedDigit()
                 .padding(.horizontal, 4)
             Button { value = min(range.upperBound, value + step) } label: {
-                Image(systemName: "plus").frame(width: 28, height: 28)
+                Image(systemName: "plus").frame(width: 28, height: 28).upNextHitTarget()
             }
             .disabled(value >= range.upperBound)
-            .accessibilityLabel("More")
+            .help("More")
         }
         .buttonStyle(.borderless)
         .padding(3)
         .background(Garden.paper, in: Capsule())
         .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.25)))
-        .accessibilityElement(children: .contain)
+        // One adjustable element: swipe up or down to change it.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label ?? "Number")
         .accessibilityValue(words(value))
         .accessibilityAdjustableAction { direction in
             switch direction {
@@ -139,5 +143,16 @@ enum UpNextRulesWords {
         case 75: "three quarters"
         default: "\(percent)%"
         }
+    }
+}
+
+extension View {
+    /// At least 44 points to tap on iPhone and iPad, the glyph drawn as before.
+    func upNextHitTarget() -> some View {
+        #if os(iOS)
+        frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        #else
+        contentShape(Rectangle())
+        #endif
     }
 }

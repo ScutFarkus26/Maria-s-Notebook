@@ -125,7 +125,10 @@ extension UpNextTimingDays {
     ) -> UpNextTimingDay {
         var day = day
         day.onePerHalf = UpNextSettingsStore.settings(for: day.day, calendar: calendar).onePerHalf
-        day.mayDoubleUp = UpNextException.mayDoubleUp(exceptions, on: day.day, calendar: calendar)
+        for half in ScheduleDayHalf.allCases {
+            let allowed = UpNextException.mayDoubleUp(exceptions, on: day.day, in: half, calendar: calendar)
+            if !allowed.isEmpty { day.mayDoubleUp[half] = allowed }
+        }
         for exception in exceptions
         where exception.kind == .unavailable && exception.holds(on: day.day, calendar: calendar) {
             let children = Set(exception.children.map { $0.uppercased() })

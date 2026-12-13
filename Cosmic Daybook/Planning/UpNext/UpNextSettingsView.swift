@@ -231,6 +231,7 @@ private struct UpNextStrandSwitches: View {
 
 /// How each subject is planned: In order or When ready.
 private struct UpNextModesSettings: View {
+    @Environment(\.isSampleClassroom) private var isSampleClassroom
     @State private var modes: [UpNextSubject: UpNextMode] = [:]
 
     var body: some View {
@@ -243,17 +244,24 @@ private struct UpNextModesSettings: View {
                     Picker(subject.title, selection: Binding(
                         get: { mode },
                         set: { new in
+                            guard !isSampleClassroom else { return }
                             modes[subject] = new
                             UpNextSettingsStore.setMode(new, for: subject)
                         }
                     )) {
                         ForEach(UpNextMode.choices, id: \.self) { Text($0.title).tag($0) }
                     }
+                    // My Class's setting: the Sample Class shows it, never changes it.
+                    .disabled(isSampleClassroom)
                     Text(mode.explanation).font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
                 }
             }
             Text("A lesson for the whole class is one big group: Biology, Geography and History groups aren't split.")
                 .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
+            if isSampleClassroom {
+                Text("These are My Class's settings. Change them in My Class.")
+                    .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
+            }
         }
         .onAppear { modes = UpNextSettingsStore.current.modes }
     }

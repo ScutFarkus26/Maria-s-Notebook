@@ -21,10 +21,12 @@ extension MCPNotebookTools {
             description: "Danny's Up next exceptions: special cases that beat Up next's rules until they end. "
                 + "Kinds: unavailable (a child isn't available on a weekday or a date, morning, afternoon or all "
                 + "day), keep_apart and keep_with (two children), two_in_half (a child may have two lessons in "
-                + "one half day), pause_subject (a subject paused for a child). How long: one_day (give date), "
-                + "every_week (give weekday for unavailable or two_in_half; ongoing until turned off), "
-                + "until_date (give until). action list (the default) shows them with their ids; add needs "
-                + "kind and students; off ends one today; on turns an ended one back on; remove deletes it. "
+                + "one half day; part morning, the default, or afternoon), pause_subject (a subject paused for "
+                + "a child). How long: one_day (give date; a date with no how_long is one_day), every_week "
+                + "(unavailable and two_in_half need a weekday, or weekday every_school_day; ongoing until "
+                + "turned off), until_date (give until, and from if it starts later). action list (the "
+                + "default) shows them with their ids; add needs kind and students; off ends one today; on "
+                + "turns an ended one back on; remove deletes it. "
                 + "Exceptions added here show \"from your note\" in the app.",
             inputSchema: [
                 "type": "object",
@@ -39,9 +41,15 @@ extension MCPNotebookTools {
                         "description": "One child's name, or two for keep_apart and keep_with"
                     ],
                     "how_long": ["type": "string", "enum": ["one_day", "every_week", "until_date"]],
-                    "weekday": ["type": "string", "description": "Monday … Friday, for every_week or until_date"],
+                    "weekday": [
+                        "type": "string",
+                        "description": "Monday … Friday, or every_school_day, for every_week or until_date"
+                    ],
                     "date": ["type": "string", "description": "YYYY-MM-DD, for one_day"],
                     "until": ["type": "string", "description": "YYYY-MM-DD, the last day, for until_date"],
+                    "from": [
+                        "type": "string", "description": "YYYY-MM-DD, the first day, for until_date (else from today)"
+                    ],
                     "part": ["type": "string", "enum": ["all_day", "morning", "afternoon"]],
                     "subject": [
                         "type": "string", "enum": .array(UpNextSubject.allCases.map { .string($0.rawValue) }),
@@ -60,6 +68,9 @@ extension MCPNotebookTools {
         _ arguments: [String: JSONValue], in modelContext: NSManagedObjectContext
     ) throws -> String {
         let ledger = UpNextLedger.synced.withRecords(in: modelContext)
+        // The key-value copy the ledger writes beside the records, put back if the save fails.
+        let keyValue = UpNextLedger.synced.forClass(of: modelContext)
+        let keyValueBefore = keyValue.read(UpNextLedger.exceptionsKey)
         let today = AppCalendar.startOfDay(Date())
         let all = DataQueryService(context: modelContext).fetchAllStudents(excludeWithdrawn: false)
         let names = Dictionary(
@@ -108,6 +119,9 @@ extension MCPNotebookTools {
             throw MCPToolError("action is list, add, off, on or remove.")
         }
         guard !modelContext.hasChanges || modelContext.safeSave() else {
+            if keyValue.read(UpNextLedger.exceptionsKey) != keyValueBefore {
+                keyValue.write(UpNextLedger.exceptionsKey, keyValueBefore.isEmpty ? nil : keyValueBefore)
+            }
             throw MCPToolError("The change could not be saved.")
         }
         return reply
@@ -126,32 +140,69 @@ extension MCPNotebookTools {
         let students = try stringArrayArgument(arguments, "students").map {
             try resolveStudent(named: $0, in: modelContext)
         }
-        let ids = students.compactMap { $0.id?.uuidString }
-        var exception = UpNextException(kind: kind, children: ids)
+        return try upNextException(from: arguments, kind: kind, children: students.compactMap { $0.id?.uuidString },
+                                   today: today)
+    }
+
+    /// The exception `add` saves, from its arguments and the children's ids:
+    /// a date with no how_long is that one day, two in a half day is the
+    /// morning unless it says the afternoon, a weekly absence or allowance
+    /// needs its weekday (or every_school_day), and it is saved as the
+    /// builder saves it (`UpNextException.normalized`).
+    static func upNextException(
+        from arguments: [String: JSONValue], kind: UpNextException.Kind, children: [String], today: Date
+    ) throws -> UpNextException {
+        var exception = UpNextException(kind: kind, children: children)
         exception.fromNote = true
         if let note = arguments["note"]?.stringValue?.trimmed(), !note.isEmpty { exception.note = note }
         let spans: [String: UpNextException.Span] = [
             "one_day": .oneDay, "every_week": .everyWeek, "until_date": .untilDate
         ]
-        exception.span = arguments["how_long"]?.stringValue.flatMap { spans[$0] } ?? .everyWeek
+        let date = try dayArgument(arguments, "date")
+        let until = try dayArgument(arguments, "until")
+        let from = try dayArgument(arguments, "from")
+        if let howLong = arguments["how_long"]?.stringValue?.trimmed(), !howLong.isEmpty {
+            guard let span = spans[howLong] else {
+                throw MCPToolError("how_long is one_day, every_week or until_date.")
+            }
+            exception.span = span
+        } else {
+            exception.span = until != nil ? .untilDate : date != nil ? .oneDay : .everyWeek
+        }
         let parts: [String: UpNextException.Part] = ["all_day": .allDay, "morning": .morning, "afternoon": .afternoon]
         exception.part = arguments["part"]?.stringValue.flatMap { parts[$0] } ?? .allDay
+        var everySchoolDay = false
         if let weekday = arguments["weekday"]?.stringValue?.trimmed().lowercased(), !weekday.isEmpty {
-            let index = (1...7).first {
-                UpNextException.weekdayName($0).lowercased().hasPrefix(String(weekday.prefix(3)))
+            if ["every_school_day", "every school day", "every day"].contains(weekday) {
+                everySchoolDay = true
+            } else {
+                let index = (2...6).first {
+                    UpNextException.weekdayName($0).lowercased().hasPrefix(String(weekday.prefix(3)))
+                }
+                guard let index else {
+                    throw MCPToolError("weekday is a school day, Monday to Friday, or every_school_day.")
+                }
+                exception.weekday = index
             }
-            guard let index else { throw MCPToolError("weekday is a day of the week, such as Wednesday.") }
-            exception.weekday = index
         }
-        if let date = try dayArgument(arguments, "date") { exception.day = UpNextLedger.dayString(date) }
-        if let until = try dayArgument(arguments, "until") { exception.until = UpNextLedger.dayString(until) }
+        if let date { exception.day = UpNextLedger.dayString(date) }
+        if let until { exception.until = UpNextLedger.dayString(until) }
+        if let from { exception.from = UpNextLedger.dayString(from) }
         if exception.span == .oneDay, exception.day == nil { exception.day = UpNextLedger.dayString(today) }
         exception.subject = arguments["subject"]?.stringValue.flatMap(UpNextSubject.init(rawValue:))
+        if exception.span == .everyWeek, kind == .unavailable || kind == .twoInHalf,
+           exception.weekday == nil, !everySchoolDay {
+            throw MCPToolError(
+                "Say which weekday it's on (Monday to Friday), or weekday every_school_day for every school day."
+            )
+        }
+        exception = exception.normalized()
         guard exception.isComplete else {
             throw MCPToolError(
                 kind.isPair ? "Give exactly two different children."
                     : kind == .pauseSubject ? "Give one child and the subject to pause."
-                    : exception.span == .untilDate ? "Give the last day as until (YYYY-MM-DD)." : "Give one child."
+                    : exception.span == .untilDate
+                        ? "Give the last day as until (YYYY-MM-DD), on or after from." : "Give one child."
             )
         }
         return exception

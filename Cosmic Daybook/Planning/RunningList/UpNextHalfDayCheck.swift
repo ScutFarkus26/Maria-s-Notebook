@@ -24,8 +24,8 @@ nonisolated enum UpNextHalfDayCheck {
         let others = list.rows.filter { other in
             other.token != token && other.timed.dayIndex == day && ScheduleDayHalf(minute: other.timed.start) == half
         }
-        // A child an exception allows two in a half day isn't asked about.
-        let allowed = list.days.indices.contains(day) ? list.days[day].mayDoubleUp : []
+        // A child an exception allows two in this half of the day isn't asked about.
+        let allowed = list.days.indices.contains(day) ? list.days[day].mayDoubleUp[half] ?? [] : []
         var lines: [String] = []
         var who: [String] = []
         for child in row.children where !allowed.contains(child.uppercased()) {

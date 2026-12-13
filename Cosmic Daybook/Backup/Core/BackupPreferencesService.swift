@@ -88,6 +88,9 @@ nonisolated enum BackupPreferencesService {
         "PlanningCalendar.showNotes",
         "PlanningCalendar.showParsha",
         "PlanningCalendar.showTodos",
+        // Up next's How it plans (UpNextSettingsStore.rulesKey, .scheduleKey), synced.
+        "UpNext.rules",
+        "UpNext.rulesSchedule",
         // Todos
         UserDefaultsKeys.todoTagOrder,
         UserDefaultsKeys.todoHideCompleted,

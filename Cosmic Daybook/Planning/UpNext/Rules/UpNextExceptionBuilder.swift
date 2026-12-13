@@ -18,6 +18,9 @@ struct UpNextExceptionBuilder: View {
 
     @State private var oneDay = Date()
     @State private var until = Date()
+    /// Until a date: whether it starts later than today, and when.
+    @State private var startsLater = false
+    @State private var from = Date()
 
     private let calendar = AppCalendar.shared
 
@@ -60,6 +63,10 @@ struct UpNextExceptionBuilder: View {
                             }
                         }
                         if exception.span == .untilDate {
+                            Toggle("Starts on a later day", isOn: $startsLater)
+                            if startsLater {
+                                DatePicker("From", selection: $from, displayedComponents: .date)
+                            }
                             DatePicker("Last day", selection: $until, displayedComponents: .date)
                         }
                     }
@@ -82,6 +89,10 @@ struct UpNextExceptionBuilder: View {
         .onAppear {
             if let day = exception.day.flatMap({ UpNextLedger.day(from: $0) }) { oneDay = day }
             if let last = exception.until.flatMap({ UpNextLedger.day(from: $0) }) { until = last }
+            if let first = exception.from.flatMap({ UpNextLedger.day(from: $0) }) {
+                from = first
+                startsLater = true
+            }
         }
     }
 
@@ -93,18 +104,10 @@ struct UpNextExceptionBuilder: View {
     /// the kind doesn't use cleared.
     var finished: UpNextException {
         var copy = exception
-        copy.day = copy.span == .oneDay ? UpNextLedger.dayString(oneDay) : nil
-        copy.until = copy.span == .untilDate ? UpNextLedger.dayString(until) : nil
-        if copy.kind != .pauseSubject { copy.subject = nil }
-        if copy.kind != .unavailable && copy.kind != .twoInHalf {
-            copy.weekday = nil
-            copy.part = .allDay
-        }
-        if copy.kind == .twoInHalf, copy.part == .allDay { copy.part = .morning }
-        if !copy.kind.isPair { copy.children = Array(copy.children.prefix(1)) }
-        copy.children = copy.children.filter { !$0.isEmpty }
-        copy.note = copy.note?.trimmingCharacters(in: .whitespaces).nilIfBlank
-        return copy
+        copy.day = UpNextLedger.dayString(oneDay)
+        copy.until = UpNextLedger.dayString(until)
+        copy.from = startsLater ? UpNextLedger.dayString(from) : nil
+        return copy.normalized()
     }
 
     private var thisWeek: String { finished.thisWeek(today: Date(), calendar: calendar) }
@@ -129,8 +132,4 @@ struct UpNextExceptionBuilder: View {
             ForEach(roster) { Text($0.name).tag($0.id) }
         }
     }
-}
-
-private extension String {
-    var nilIfBlank: String? { isEmpty ? nil : self }
 }

@@ -7,6 +7,10 @@
 //  when it should start (Today, Tomorrow only, Going forward), and Try it
 //  plans the next school day with the old settings and the new first.
 //
+//  The settings are My Class's (iCloud key-value storage). In the Sample
+//  Class the page can be tried but not put into use: Apply and Undo do
+//  nothing there, so practice never changes how My Class is planned.
+//
 
 import CoreData
 import Foundation
@@ -32,12 +36,14 @@ final class UpNextRulesModel {
     var nextDayName: String { nextSchoolDay.map { $0.formatted(.dateTime.weekday(.wide)) } ?? "the next school day" }
 
     @ObservationIgnored var calendar: Calendar = AppCalendar.shared
+    /// Where the settings are kept; memory in tests.
+    @ObservationIgnored var store: UpNextSettingsStore.Backing = .synced
 
     var changes: [String] { draft.changes(from: saved) }
     var hasChanges: Bool { draft != saved }
 
     func load(context: NSManagedObjectContext, now: Date = Date()) {
-        saved = UpNextSettingsStore.standing
+        saved = UpNextSettingsStore.standing(in: store)
         draft = saved
         tryIt = nil
         nextSchoolDay = Self.schoolDay(after: now, context: context, calendar: calendar)
@@ -48,8 +54,13 @@ final class UpNextRulesModel {
         guard let day = nextSchoolDay else { return }
         let loader = UpNextLoader(context: context, ledger: ledger.withRecords(in: context), calendar: calendar)
         // Loaded twice: the practice settings shape what the loader reads.
-        let before = loader.load(today: day, settings: saved)
-        let after = loader.load(today: day, settings: draft)
+        // "Now" is what that day plans with (a Tomorrow only or Going
+        // forward change included); the changes keep the day's modes.
+        let now = UpNextSettingsStore.settings(for: day, calendar: calendar, in: store)
+        var changed = draft
+        changed.modes = now.modes
+        let before = loader.load(today: day, settings: now)
+        let after = loader.load(today: day, settings: changed)
         let old = UpNextEngine.plan(before.input).today
         let new = UpNextEngine.plan(after.input).today
         let input = before.input
@@ -62,6 +73,8 @@ final class UpNextRulesModel {
 
     /// Puts the draft into effect from `start`.
     func apply(_ start: StartChoice, context: NSManagedObjectContext, ledger: UpNextLedger, now: Date = Date()) {
+        // The Sample Class never changes My Class's settings.
+        guard !ledger.isSampleClass, !UpNextLedger.isSampleClass(context) else { return }
         let today = calendar.startOfDay(for: now)
         let next = nextSchoolDay ?? calendar.date(byAdding: .day, value: 1, to: today) ?? today
         let rule: UpNextRulesStart
@@ -76,27 +89,29 @@ final class UpNextRulesModel {
             rule = .goingForward(next)
             appliedLine = "From \(nextDayName) on. Today stays as it is."
         }
-        undo = UpNextSettingsStore.apply(draft, start: rule, today: today, calendar: calendar)
+        undo = UpNextSettingsStore.apply(draft, start: rule, today: today, calendar: calendar, in: store)
         undoReplans = start == .today
         if start == .today { Self.requestReplan(on: today, context: context, ledger: ledger) }
-        saved = UpNextSettingsStore.standing
-        // Tomorrow only leaves the standing settings as they were.
+        saved = UpNextSettingsStore.standing(in: store)
+        // Tomorrow only leaves the standing settings as they were; the modes
+        // are always the saved ones (only Subjects sets them).
         draft = start == .tomorrowOnly ? saved : draft
+        draft.modes = saved.modes
         tryIt = nil
     }
 
     /// Puts back the last change; after a Today start, today is planned
     /// again with the settings put back.
     func undoLast(context: NSManagedObjectContext, ledger: UpNextLedger, now: Date = Date()) {
-        guard let undo else { return }
-        UpNextSettingsStore.undo(undo)
+        guard let undo, !ledger.isSampleClass, !UpNextLedger.isSampleClass(context) else { return }
+        UpNextSettingsStore.undo(undo, in: store)
         if undoReplans {
             Self.requestReplan(on: calendar.startOfDay(for: now), context: context, ledger: ledger)
             undoReplans = false
         }
         self.undo = nil
         appliedLine = nil
-        saved = UpNextSettingsStore.standing
+        saved = UpNextSettingsStore.standing(in: store)
         draft = saved
     }
 

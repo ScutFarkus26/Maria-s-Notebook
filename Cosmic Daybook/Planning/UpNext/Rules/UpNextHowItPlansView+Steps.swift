@@ -34,7 +34,8 @@ extension UpNextHowItPlansView {
             Text("Safety limits").font(.subheadline.weight(.semibold)).padding(.top, 4)
             UpNextRuleRow {
                 Toggle("No child goes more than", isOn: binding(\.childLimitOn)).fixedSize()
-                UpNextNumberPill(value: binding(\.childLimitDays), range: 1...10, words: UpNextRulesWords.schoolDays)
+                UpNextNumberPill(value: binding(\.childLimitDays), range: 1...10,
+                                 label: "No child goes without a lesson more than", words: UpNextRulesWords.schoolDays)
                     .disabled(!model.draft.childLimitOn)
                 Text("without a lesson")
                 tag(\.childLimitOn)
@@ -42,7 +43,8 @@ extension UpNextHowItPlansView {
             }
             UpNextRuleRow {
                 Toggle("No strand waits more than", isOn: binding(\.strandLimitOn)).fixedSize()
-                UpNextNumberPill(value: binding(\.strandLimitWeeks), range: 1...8, words: UpNextRulesWords.weeks)
+                UpNextNumberPill(value: binding(\.strandLimitWeeks), range: 1...8,
+                                 label: "No strand waits more than", words: UpNextRulesWords.weeks)
                     .disabled(!model.draft.strandLimitOn)
                 tag(\.strandLimitOn)
                 tag(\.strandLimitWeeks)
@@ -66,6 +68,7 @@ extension UpNextHowItPlansView {
                     UpNextRuleRow {
                         Text("A strand untouched for")
                         UpNextNumberPill(value: binding(\.untouchedSchoolDays), range: 1...20,
+                                         label: "A strand untouched for",
                                          words: UpNextRulesWords.schoolDays)
                     }
                 } else {
@@ -96,15 +99,17 @@ extension UpNextHowItPlansView {
     private func moveButtons(_ rule: UpNextLeadRule, index: Int, count: Int) -> some View {
         HStack(spacing: 0) {
             Button { move(rule, to: index - 1) } label: {
-                Image(systemName: "chevron.up").frame(width: 24, height: 24)
+                Image(systemName: "chevron.up").frame(width: 24, height: 24).upNextHitTarget()
             }
                 .disabled(index == 0)
                 .accessibilityLabel("Move \(rule.title) up")
+                .help("Move up")
             Button { move(rule, to: index + 1) } label: {
-                Image(systemName: "chevron.down").frame(width: 24, height: 24)
+                Image(systemName: "chevron.down").frame(width: 24, height: 24).upNextHitTarget()
             }
                 .disabled(index >= count - 1)
                 .accessibilityLabel("Move \(rule.title) down")
+                .help("Move down")
         }
         .buttonStyle(.borderless)
     }
@@ -149,9 +154,11 @@ extension UpNextHowItPlansView {
             UpNextRuleRow {
                 Text("From")
                 UpNextNumberPill(value: binding(\.adolescentStart), range: 7 * 60...16 * 60, step: 15,
+                                 label: "Adolescents start at",
                                  words: UpNextRulesWords.clock)
                 Text("for")
-                UpNextNumberPill(value: binding(\.adolescentLength), range: 15...120, step: 15) { "\($0) min" }
+                UpNextNumberPill(value: binding(\.adolescentLength), range: 15...120, step: 15,
+                                 label: "Adolescents' turn lasts") { "\($0) min" }
                 tag(\.adolescentStart)
                 tag(\.adolescentLength)
             }
@@ -213,10 +220,16 @@ struct UpNextRulesApplyBar: View {
                     Label(line, systemImage: "pencil").font(.callout)
                 }
                 tryItSection
-                Text("When should this start?").font(.subheadline.weight(.semibold)).padding(.top, 4)
-                ViewThatFits(in: .horizontal) {
-                    HStack { startButtons }
-                    VStack(alignment: .leading) { startButtons }
+                if ledger.isSampleClass {
+                    Text("This is the Sample Class, so you can try changes here but not put them into use. "
+                        + "Change how Up next plans in My Class.")
+                        .font(.callout).foregroundStyle(.secondary)
+                } else {
+                    Text("When should this start?").font(.subheadline.weight(.semibold)).padding(.top, 4)
+                    ViewThatFits(in: .horizontal) {
+                        HStack { startButtons }
+                        VStack(alignment: .leading) { startButtons }
+                    }
                 }
                 Button("Forget these changes", role: .cancel) { model.discardDraft() }
                     .buttonStyle(.borderless)
