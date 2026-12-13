@@ -41,6 +41,42 @@ enum GiveLessonPlans {
             .min { ($0.scheduledFor ?? .distantFuture) < ($1.scheduledFor ?? .distantFuture) }
     }
 
+    /// What Finish changes on her open plan before How did it go? opens:
+    /// taken back as it was if the sheet is cancelled, so a retry doesn't
+    /// add the notes twice or leave the plan moved.
+    struct Snapshot {
+        let objectID: NSManagedObjectID
+        let studentIDs: [String]
+        let scheduledFor: Date?
+        let scheduledForDay: Date?
+        let stateRaw: String
+        let notes: String
+
+        init(_ plan: CDLessonAssignment) {
+            objectID = plan.objectID
+            studentIDs = plan.studentIDs
+            scheduledFor = plan.scheduledFor
+            scheduledForDay = plan.scheduledForDay
+            stateRaw = plan.stateRaw
+            notes = plan.notes
+        }
+
+        /// Puts the plan back as it was, unless it has been given since.
+        /// Saves nothing. Returns whether anything was put back.
+        @discardableResult
+        func restore(in context: NSManagedObjectContext) -> Bool {
+            guard let plan = context.existing(CDLessonAssignment.self, objectID), !plan.isDeleted,
+                  !plan.isPresented else { return false }
+            plan.studentIDs = studentIDs
+            plan.scheduledFor = scheduledFor
+            plan.scheduledForDay = scheduledForDay
+            plan.stateRaw = stateRaw
+            plan.notes = notes
+            plan.modifiedAt = Date()
+            return true
+        }
+    }
+
     /// `existing` with the children added, the day set and the notes added,
     /// or a new plan for them (in the Inbox when there's no day).
     static func planToUse(

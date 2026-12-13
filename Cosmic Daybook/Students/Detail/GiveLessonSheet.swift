@@ -73,6 +73,8 @@ struct GiveLessonSheet: View {
     @State private var readyCheck: LessonReadyCheck?
     /// The plan Finish made for her, taken back when How did it go? is cancelled.
     @State private var madeForFinish: NSManagedObjectID?
+    /// Her own plan as it was before Finish changed it.
+    @State private var finishSnapshot: GiveLessonPlans.Snapshot?
 
     private var firstName: String { student.firstName.isEmpty ? "Her" : "\(student.firstName)'s" }
 
@@ -122,6 +124,7 @@ struct GiveLessonSheet: View {
         .lessonFlow($flow, model: upNext, makeGiven: makeGiven, onFinishCancelled: finishCancelled) { line in
             guard let line else { return }
             madeForFinish = nil
+            finishSnapshot = nil
             ToastService.shared.showSuccess(line)
             onClose()
         }
@@ -293,6 +296,8 @@ struct GiveLessonSheet: View {
     private func plan() {
         guard let choice = chosen, let lesson = lesson(for: choice) else { return }
         let plan = planToUse(for: lesson, scheduledFor: hasDay ? AppCalendar.startOfDay(day) : nil)
+        // A lesson planned for a day brings earlier practice's check-in before it.
+        PracticeCheckInTiming.followPlannedLessons([plan], in: viewContext)
         guard saveCoordinator.save(viewContext, reason: "Plan a lesson from the child's page") else { return }
         PresentationDetailUtilities.notifyInboxRefresh()
         // Her plan may already have a day: say where it really is.
@@ -311,23 +316,35 @@ struct GiveLessonSheet: View {
         flow = .start(plan.objectID)
     }
 
-    /// Finish: her plan on the day picked, then How did it go?. A plan made
-    /// only for this is taken back if the sheet is cancelled.
+    /// Finish: her plan on the day picked, then How did it go?. If the sheet
+    /// is cancelled, a plan made only for this is taken back, and her own
+    /// plan goes back to its day, children and notes.
     private func finish() {
         guard let choice = chosen, let lesson = lesson(for: choice) else { return }
-        let wasNew = lesson.id.flatMap(openPlan(for:)) == nil
+        let existing = lesson.id.flatMap(openPlan(for:))
+        let snapshot = existing.map(GiveLessonPlans.Snapshot.init)
         let plan = planToUse(for: lesson, scheduledFor: recordDay)
-        guard saveCoordinator.save(viewContext, reason: "Finish a lesson from the child's page") else { return }
-        madeForFinish = wasNew ? plan.objectID : nil
+        guard saveCoordinator.save(viewContext, reason: "Finish a lesson from the child's page") else {
+            // The save coordinator says it failed; leave nothing half-changed.
+            if existing == nil { viewContext.delete(plan) } else { snapshot?.restore(in: viewContext) }
+            return
+        }
+        madeForFinish = existing == nil ? plan.objectID : nil
+        finishSnapshot = snapshot
         flow = .finish(plan.objectID, on: recordDay)
     }
 
-    /// How did it go? was cancelled: a plan made only for it goes again.
+    /// How did it go? was cancelled: a plan made only for it goes again, and
+    /// her own plan is put back as it was.
     private func finishCancelled() {
-        guard let objectID = madeForFinish, let plan = viewContext.existing(CDLessonAssignment.self, objectID),
-              !plan.isPresented else { return }
-        madeForFinish = nil
-        viewContext.delete(plan)
+        defer { madeForFinish = nil; finishSnapshot = nil }
+        if let snapshot = finishSnapshot {
+            guard snapshot.restore(in: viewContext) else { return }
+        } else {
+            guard let objectID = madeForFinish, let plan = viewContext.existing(CDLessonAssignment.self, objectID),
+                  !plan.isPresented else { return }
+            viewContext.delete(plan)
+        }
         saveCoordinator.save(viewContext, reason: "Take back an unfinished lesson")
     }
 
