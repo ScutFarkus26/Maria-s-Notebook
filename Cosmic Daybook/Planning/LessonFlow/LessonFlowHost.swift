@@ -85,6 +85,8 @@ struct LessonFlowHost: ViewModifier {
 
     @State private var starting: UpNextGiven?
     @State private var finishing: UpNextGiven?
+    /// Whether How did it go? closed by its own Done or Cancel, not a swipe.
+    @State private var finishClosed = false
     @State private var giveNow: GiveNowAsk?
 
     struct GiveNowAsk: Identifiable {
@@ -123,8 +125,13 @@ struct LessonFlowHost: ViewModifier {
                     readyChecks: model.readyChecks(for: given)
                 )
             }
-            .sheet(item: $finishing) { given in
+            .sheet(item: $finishing, onDismiss: {
+                // Swiped away (allowed only before any answer): that's Cancel too.
+                if !finishClosed { onFinishCancelled?() }
+                finishClosed = false
+            }) { given in
                 GivenSheet(model: model, given: given) { line in
+                    finishClosed = true
                     finishing = nil
                     if let line { onChange(line) } else { onFinishCancelled?() }
                 }
@@ -158,6 +165,7 @@ struct LessonFlowHost: ViewModifier {
                 given.day = AppCalendar.startOfDay(day)
                 given.otherDay = nil
             }
+            finishClosed = false
             finishing = given
         }
     }

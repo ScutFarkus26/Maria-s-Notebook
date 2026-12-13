@@ -133,6 +133,22 @@ struct GivenAnswers: Equatable {
     /// Got it unless she was marked Shaky.
     func understanding(of id: String) -> LessonUnderstanding { understanding[id] ?? .gotIt }
 
+    /// On a lesson already given (wrap-up's Add Work…), the children already
+    /// marked Shaky on it, so the sheet starts as it was answered and Done
+    /// doesn't clear them by default. Empty for a lesson not given yet.
+    static func shakyAlready(
+        on plan: CDLessonAssignment, children: [UpNextRecordChild], ledger: UpNextLedger,
+        in context: NSManagedObjectContext
+    ) -> [String: LessonUnderstanding] {
+        guard plan.isPresented, let lessonID = plan.lesson?.id?.uuidString.uppercased() else { return [:] }
+        let ledger = ledger.withRecords(in: context)
+        var result: [String: LessonUnderstanding] = [:]
+        for child in children where ledger.shaky(for: child.id)[lessonID] != nil {
+            result[child.id] = .shaky
+        }
+        return result
+    }
+
     /// Whether anyone with a follow-up could share it ("Follow-up together").
     func canFollowUpTogether(_ children: [UpNextRecordChild]) -> Bool {
         children.filter(hasFollowUp).count > 1
@@ -248,7 +264,8 @@ extension GivenAnswers {
                 flow.childNotes[id] = note
             }
             guard outcome.isRecorded else { continue }
-            if understanding[child.id] == .shaky { flow.understanding[id] = .shaky }
+            // Got it too, so a Got it clears an older Shaky on the lesson.
+            flow.understanding[id] = understanding(of: child.id)
             addWork(of: child, id: id, to: &flow)
             if joined.contains(child.id) { flow.joined.append(id) }
         }

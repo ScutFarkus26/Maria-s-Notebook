@@ -35,6 +35,8 @@ struct GivenSheet: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dependencies) private var dependencies
     @State private var answers = GivenAnswers()
+    /// The answers the sheet opened with, to tell when any were given.
+    @State private var startingAnswers = GivenAnswers()
     @State private var showAll = false
     @State private var onOtherDay = false
     @State private var failure: String?
@@ -58,11 +60,19 @@ struct GivenSheet: View {
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 520)
         #endif
-        // Recorded by then: a swipe must not read as Cancel.
-        .interactiveDismissDisabled(whatsNext != nil)
+        // Recorded by then, or answers given: a swipe must not read as Cancel
+        // or lose them. Cancel is still there.
+        .interactiveDismissDisabled(whatsNext != nil || answers != startingAnswers)
         .onAppear {
             children = given.children
-            answers = GivenAnswers(given.children)
+            var start = GivenAnswers(given.children)
+            if let plan = viewContext.existing(CDLessonAssignment.self, given.planObjectID) {
+                start.understanding = GivenAnswers.shakyAlready(
+                    on: plan, children: given.children, ledger: model.ledger, in: viewContext
+                )
+            }
+            answers = start
+            startingAnswers = start
             roster = Self.roster(in: viewContext)
         }
         .onChange(of: onOtherDay) { _, other in answers.switchDay(toOther: other, children) }
