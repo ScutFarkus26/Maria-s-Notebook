@@ -1,6 +1,6 @@
 # Ready for tomorrow
 
-> **Working on it.**
+> **Done 2026-12-13** (78573f8c4).
 > In short: Today's 3 PM wrap-up grows its next-school-day section into "Ready for <day>" (the day by time, a run-through to read before leaving, the children getting ready, and an optional Print… menu), and one Wrap Up button opens it at any time.
 
 Danny talked the idea out on 2026-12-13 ("a packet of all I need for the next day") and said "Build and send to TestFlight" at 5:21 PM ET. Design canvas: https://claude.ai/artifact/XCStAxefnFULj3dEiKS5RJ (Mac board = 3 PM wrap-up, iPad mini board, print pages).
@@ -51,7 +51,7 @@ No schema change, no backup change.
 - [x] Materials on the lesson page; materials in Claude's lesson lines
 - [x] Tests for the rules and Friday → Monday
 - [x] Compile, focused tests, full iOS suite (5,510 tests pass), Mac build
-- [ ] Merge to main, TestFlight build 070
+- [x] Merge to main (78573f8c4), TestFlight 1.2 build 300000000070 iOS + Mac uploaded 2026-12-13, no group. Assistant unchanged, so no Assistant build.
 
 ## Not seen on screen
 
