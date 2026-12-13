@@ -256,32 +256,4 @@ struct StudentsYearPlanFix1012S {
         )
         #expect(plans.isEmpty)
     }
-
-    // MARK: - Roster's next lesson
-
-    @Test("The roster's next lesson is her earliest scheduled presentation's lesson")
-    func rosterNextLessonFromSchedule() throws {
-        let context = try makeContext()
-        let ada = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ada", lastName: "Lovelace")
-        let ben = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ben", lastName: "Ito")
-        let later = CoreDataTestHelpers.seedLesson(in: context, name: "Stamp Game")
-        let sooner = CoreDataTestHelpers.seedLesson(in: context, name: "Golden Beads")
-        let given = CoreDataTestHelpers.seedLesson(in: context, name: "Bead Frame")
-        let today = AppCalendar.startOfDay(Date())
-        _ = PresentationFactory.makeScheduled(
-            lesson: later, students: [ada], scheduledFor: AppCalendar.addingDays(5, to: today), context: context
-        )
-        _ = PresentationFactory.makeScheduled(
-            lesson: sooner, students: [ada, ben], scheduledFor: AppCalendar.addingDays(2, to: today), context: context
-        )
-        let presented = PresentationFactory.makeDraft(lesson: given, students: [ada], context: context)
-        presented.markPresented(at: AppCalendar.addingDays(-1, to: today))
-        #expect(CoreDataTestHelpers.save(context))
-        let students = context.safeFetch(CDFetchRequest(CDStudent.self))
-
-        let viewModel = StudentsViewModel()
-        viewModel.loadDataOnDemand(viewContext: context, calendar: cal, students: students)
-        #expect(viewModel.signals(for: ada.id).nextLesson?.lessonName == "Golden Beads")
-        #expect(viewModel.signals(for: ben.id).nextLesson?.lessonName == "Golden Beads")
-    }
 }

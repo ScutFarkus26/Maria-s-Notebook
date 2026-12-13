@@ -11,7 +11,7 @@ import Testing
 @MainActor
 struct StudentsViewSaveGateTests {
 
-    @Test("The gate watches the tables the signals read: the table caches, attendance and work")
+    @Test("The gate watches the tables the signals read: the table caches and attendance")
     func watchesTheSignalTables() throws {
         // A stack first, so `CDFetchRequest` resolves names from the app's model.
         _ = try CoreDataTestHelpers.makeContext()
@@ -21,13 +21,12 @@ struct StudentsViewSaveGateTests {
             CDFetchRequest(CDLesson.self).entityName,
             CDFetchRequest(CDStudent.self).entityName,
             CDFetchRequest(CDNote.self).entityName,
-            CDFetchRequest(CDWorkModel.self).entityName,
-            CDFetchRequest(CDWorkParticipantEntity.self).entityName
+            CDFetchRequest(CDScheduledMeeting.self).entityName
         ].compactMap { $0 })
-        #expect(names.count == 7)
+        #expect(names.count == 6)
         #expect(names.isSubset(of: StudentsViewModel.signalInputEntities))
         #expect(StudentsViewModel.signalInputEntities == StudentsViewModel.tableCacheInputEntities
-            .union(["AttendanceRecord"]).union(StudentsViewModel.workInputEntities))
+            .union(["AttendanceRecord"]))
     }
 
     @Test("Saves of other tables are dropped; a save touching a signal table passes")
@@ -47,10 +46,10 @@ struct StudentsViewSaveGateTests {
         #expect(StudentsView.saveTouchesSignals([
             NSDeletedObjectsKey: Set<NSManagedObject>([todo])
         ]) == false)
-        // The Work column counts open work.
+        // The pills show no work, so a work save is dropped (students pills, 2026-12-12).
         #expect(StudentsView.saveTouchesSignals([
             NSUpdatedObjectsKey: Set<NSManagedObject>([work])
-        ]) == true)
+        ]) == false)
         #expect(StudentsView.saveTouchesSignals([
             NSUpdatedObjectsKey: Set<NSManagedObject>([attendance])
         ]) == true)

@@ -51,6 +51,8 @@ enum GiveLessonNextLessons {
 
 struct GiveLessonSheet: View {
     let student: CDStudent
+    /// From the header's Lesson arrow: "Plan a lesson", with On a day already on.
+    var plansForADay = false
     var onClose: () -> Void
 
     @Environment(\.managedObjectContext) private var viewContext
@@ -107,7 +109,7 @@ struct GiveLessonSheet: View {
                     }
                 }
             }
-            .navigationTitle("Give a lesson")
+            .navigationTitle(plansForADay ? "Plan a lesson" : "Give a lesson")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -116,7 +118,10 @@ struct GiveLessonSheet: View {
         #if os(macOS)
         .frame(minWidth: 520, minHeight: 560)
         #endif
-        .onAppear(perform: load)
+        .onAppear {
+            if plansForADay { hasDay = true }
+            load()
+        }
     }
 
     // MARK: - Rows

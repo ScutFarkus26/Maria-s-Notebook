@@ -47,7 +47,7 @@ struct RootAdaptiveTabs: View {
                 // foot. The corner controls keep them too, for when the
                 // sidebar is hidden.
                 .tabViewSidebarBottomBar {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 6) {
                         ClassroomWorkspacePicker(
                             workspaceStore: workspaceStore,
                             choose: switchClassroom,

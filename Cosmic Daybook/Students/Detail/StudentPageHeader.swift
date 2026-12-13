@@ -2,8 +2,10 @@
 // The one header of a child's page (students essentials 2026-12-03, item 14):
 // her avatar, full name and a line saying where she is ("Upper Elementary ·
 // 2nd year · age 10 · Here today"), with the three things done most from
-// here: Log observation, Give a lesson, Edit. Start Meeting and Documents sit
-// in the "…" menu. The page had two headers (a name with "Student profile"
+// here (students pills, 2026-12-12): + Note, Lesson (a click gives a lesson,
+// its arrow plans one for a day), Meeting (start one now, or book a day), "…"
+// for Edit and Documents, and ✕ where the page slides out beside the pills.
+// Each action once. The page had two headers (a name with "Student profile"
 // above the tabs, and a gradient avatar with a level badge in Overview).
 
 import SwiftUI
@@ -15,9 +17,13 @@ struct StudentPageHeader: View {
     let onLogObservation: () -> Void
     /// Nil for a child who has left: no new lessons.
     let onGiveLesson: (() -> Void)?
+    /// Give a lesson's sheet set to plan it for a day.
+    let onPlanLesson: () -> Void
     let onEdit: () -> Void
     let onStartMeeting: () -> Void
     let onOpenDocuments: () -> Void
+    /// Closes the page where it slides out beside the pills; nil elsewhere.
+    var onClose: (() -> Void)?
 
     /// "Upper Elementary · 2nd year · age 10 · Here today".
     static func detailLine(
@@ -72,26 +78,57 @@ struct StudentPageHeader: View {
         }
     }
 
+    /// Lesson as a split button: a click gives a lesson, the arrow plans one
+    /// for a day. On the Mac a pull-down with a primary action; iOS opens such
+    /// a menu only on a long press, so there the arrow is its own small menu.
+    @ViewBuilder
+    private func lessonButton(_ giveLesson: @escaping () -> Void) -> some View {
+        #if os(macOS)
+        Menu {
+            planMenuItem
+        } label: {
+            Label("Lesson", systemImage: "book")
+        } primaryAction: {
+            giveLesson()
+        }
+        .menuIndicator(.visible)
+        .fixedSize()
+        .help("Give her a lesson; the arrow plans one for a day")
+        #else
+        HStack(spacing: 2) {
+            Button(action: giveLesson) {
+                Label("Lesson", systemImage: "book")
+            }
+            Menu {
+                planMenuItem
+            } label: {
+                Image(systemName: "chevron.down")
+                    .imageScale(.small)
+            }
+            .menuIndicator(.hidden)
+            .accessibilityLabel("More lesson choices")
+        }
+        #endif
+    }
+
+    private var planMenuItem: some View {
+        Button("Plan a lesson for a day…", systemImage: "calendar.badge.plus", action: onPlanLesson)
+    }
+
     private var actions: some View {
         HStack(spacing: 8) {
             Button(action: onLogObservation) {
-                Label("Add a note", systemImage: "square.and.pencil")
+                Label("Note", systemImage: "plus")
             }
+            .help("Add a note about her")
             if let onGiveLesson {
-                Button(action: onGiveLesson) {
-                    Label("Give a lesson", systemImage: "book")
-                }
+                lessonButton(onGiveLesson)
             }
             if student.isEnrolled {
-                StudentMeetingButton(student: student)
+                StudentMeetingButton(student: student, onStartNow: onStartMeeting)
             }
-            Button(action: onEdit) {
-                Label("Edit", systemImage: "pencil")
-            }
-            .help("Edit name, nickname, birthday, level and enrollment")
-
             Menu {
-                Button("Start Meeting", systemImage: "person.2", action: onStartMeeting)
+                Button("Edit", systemImage: "pencil", action: onEdit)
                 Button("Documents", systemImage: "folder", action: onOpenDocuments)
             } label: {
                 Label("More", systemImage: "ellipsis")
@@ -101,6 +138,13 @@ struct StudentPageHeader: View {
             .fixedSize()
             .labelStyle(.iconOnly)
             .accessibilityLabel("More actions")
+            if let onClose {
+                Button(action: onClose) {
+                    Label("Close", systemImage: "xmark")
+                }
+                .labelStyle(.iconOnly)
+                .help("Close her page (Esc)")
+            }
         }
         .buttonStyle(.bordered)
         .fixedSize()

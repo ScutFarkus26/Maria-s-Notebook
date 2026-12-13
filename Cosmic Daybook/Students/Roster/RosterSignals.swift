@@ -1,13 +1,13 @@
 // RosterSignals.swift
-// What the roster says about each child, the same on the Mac table and the
-// iPhone and iPad rows: where she is today, her last lesson, her next lesson,
-// when she was last observed on her own, and her open work.
+// What the Students page's pills say about each child: where she is today,
+// her last lesson, when she was last observed on her own, her meeting
+// standing and her next booked meeting.
 //
 // Overdue is one rule everywhere (students essentials 2026-12-04, item 12):
 // no lesson in `lessonOverdueSchoolDays` school days, or no observation in
 // `observationOverdueDays` days, or a meeting past her rhythm (`MeetingRhythm`,
-// plan "Meeting rhythm and work chart"). An overdue value carries a warning symbol and
-// darker orange text, never color alone.
+// plan "Meeting rhythm and work chart"). An overdue child's pill carries a
+// small orange dot, and VoiceOver says "overdue".
 
 import Foundation
 
@@ -53,10 +53,10 @@ struct StudentSignals: Equatable {
     /// Nil when she has had no lesson in the last year.
     var lastLesson: LastLesson?
     var lastObserved: Date?
-    var nextLesson: StudentUpNext.NextLesson?
-    var openWorkCount = 0
     /// Her meeting standing (`MeetingRhythm`); nil when it isn't read.
     var meeting: MeetingRhythmStatus?
+    /// The day of her next booked meeting within `RosterSignalRules.soonDays`, if any.
+    var meetingDay: Date?
 
     /// Past her meeting rhythm, or not met this school year (meetings on).
     var isMeetingDue: Bool { meeting?.isDue ?? false }
@@ -86,6 +86,8 @@ enum RosterSignalRules {
     /// How far ahead a birthday shows on a child's name: the coming six days,
     /// so a weekday name ("Birthday Tue") never means a week from today.
     static let birthdaySoonDays = 6
+    /// How far ahead a booked meeting shows on a child's pill: the same six days.
+    static let soonDays = birthdaySoonDays
 
     /// True with no lesson in the last year, or `lessonOverdueSchoolDays` or more since the last.
     static func isLessonOverdue(schoolDaysSinceLesson days: Int?) -> Bool {

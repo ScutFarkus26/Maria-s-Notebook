@@ -11,6 +11,8 @@ extension StudentDetailView {
         case edit
         /// Give a lesson: her next lessons first, or a search.
         case giveLesson
+        /// The same sheet, set to plan the lesson for a day.
+        case planLesson
         #if os(iOS)
         case documents
         case meetingSession
@@ -21,6 +23,7 @@ extension StudentDetailView {
             case .quickNote: return "quickNote"
             case .edit: return "edit"
             case .giveLesson: return "giveLesson"
+            case .planLesson: return "planLesson"
             #if os(iOS)
             case .documents: return "documents"
             case .meetingSession: return "meetingSession"
@@ -38,6 +41,8 @@ extension StudentDetailView {
             StudentEditSheet(student: student, onDeleted: handleDeleted)
         case .giveLesson:
             GiveLessonSheet(student: student) { activeSheet = nil }
+        case .planLesson:
+            GiveLessonSheet(student: student, plansForADay: true) { activeSheet = nil }
         #if os(iOS)
         case .documents:
             NavigationStack {

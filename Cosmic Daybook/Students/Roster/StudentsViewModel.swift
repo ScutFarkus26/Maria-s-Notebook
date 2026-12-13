@@ -8,8 +8,8 @@ import SwiftUI
 /// observable), so this model never fetches the Student table: it filters and
 /// sorts the store's array in memory. What it caches is what the store does
 /// not know, each read for the whole class in a handful of fetches, never per
-/// row: today's attendance, the lesson and observation facts behind each row
-/// (`StudentsViewModel+Caches`), and the open work. Each is rebuilt only when
+/// pill: today's attendance, and the lesson, observation and meeting facts
+/// behind each pill (`StudentsViewModel+Caches`). Each is rebuilt only when
 /// one of its own inputs changed, or the day turned over.
 @Observable
 final class StudentsViewModel {
@@ -24,16 +24,11 @@ final class StudentsViewModel {
     private(set) var isSchoolDayToday = true
     /// Each child's last given lesson in the last year.
     private(set) var cachedLastLessons: [UUID: StudentSignals.LastLesson] = [:]
-    /// Each child's next lesson (`StudentUpNext`).
-    private(set) var cachedNextLessons: [UUID: StudentUpNext.NextLesson] = [:]
     private(set) var cachedLastObservationDates: [UUID: Date] = [:]
-    /// Each child's open work, by the one ownership rule.
-    private(set) var cachedOpenWorkCounts: [UUID: Int] = [:]
     /// Each child's meeting standing (`MeetingRhythm`).
     private(set) var cachedMeetingStatuses: [UUID: MeetingRhythmStatus] = [:]
-    /// Whether the next-lesson column reads the Up next line; off in the
-    /// Sample Class, as the line's marks are app-wide (`StudentUpNext`).
-    @ObservationIgnored var readsUpNext = true
+    /// Each child's next booked meeting day in the coming six days.
+    private(set) var cachedMeetingDays: [UUID: Date] = [:]
 
     // MARK: - Change Detection (see StudentsViewModel+Caches.swift)
 
@@ -49,12 +44,6 @@ final class StudentsViewModel {
     @ObservationIgnored private(set) var tableCachesBuiltFor: TableCacheStamp?
     /// Full table-cache builds actually run (for tests pinning the gate).
     @ObservationIgnored private(set) var tableCacheBuildCount = 0
-    /// Flips when a work row or its children change (`workInputEntities`).
-    @ObservationIgnored var workInputs: ManagedObjectChangeFlag?
-    /// Whether the open work has been counted since its last change.
-    @ObservationIgnored private(set) var workCounted = false
-    /// Open-work counts actually run (for tests pinning the gate).
-    @ObservationIgnored private(set) var workLoadCount = 0
     /// The refresh waiting out a burst of saves (`requestRefresh`).
     @ObservationIgnored private var pendingRefresh: Task<Void, Never>?
 
@@ -66,9 +55,8 @@ final class StudentsViewModel {
             presence: presenceByStudent[studentID] ?? .unmarked,
             lastLesson: cachedLastLessons[studentID],
             lastObserved: cachedLastObservationDates[studentID],
-            nextLesson: cachedNextLessons[studentID],
-            openWorkCount: cachedOpenWorkCounts[studentID] ?? 0,
-            meeting: cachedMeetingStatuses[studentID]
+            meeting: cachedMeetingStatuses[studentID],
+            meetingDay: cachedMeetingDays[studentID]
         )
     }
 
@@ -161,7 +149,6 @@ final class StudentsViewModel {
     ) {
         loadAttendance(viewContext: viewContext, calendar: calendar)
         buildTableCaches(viewContext: viewContext, calendar: calendar, students: students)
-        countOpenWork(viewContext: viewContext, students: students)
     }
 
     /// Refreshes 300 ms after the last request, so a burst of saves reloads
@@ -183,8 +170,7 @@ final class StudentsViewModel {
     /// Reloads only what moved since the last call: today's attendance when an
     /// attendance row changed or the day turned over; the lesson and
     /// observation caches when one of their inputs changed, or the day (or
-    /// counter epoch) turned over; the open work when a work row changed. An
-    /// attendance tap or a check-in rebuilds nothing else.
+    /// counter epoch) turned over. An attendance tap rebuilds nothing else.
     func refreshIfNeeded(
         viewContext: NSManagedObjectContext,
         calendar: Calendar,
@@ -198,12 +184,7 @@ final class StudentsViewModel {
         let inputsMoved = tableCacheFlag(for: viewContext).consume(pendingIn: viewContext)
         if inputsMoved || tableCachesBuiltFor != stamp {
             buildTableCaches(viewContext: viewContext, calendar: calendar, students: students)
-        }
-        let workMoved = workFlag(for: viewContext).consume(pendingIn: viewContext)
-        if workMoved || !workCounted {
-            countOpenWork(viewContext: viewContext, students: students)
-        }
-    }
+        }    }
 
     private func loadAttendance(viewContext: NSManagedObjectContext, calendar: Calendar) {
         // Cleared before the load, so a change that lands during it counts.
@@ -261,21 +242,13 @@ final class StudentsViewModel {
         let lastLessons = Self.lastLessons(for: ids, using: viewContext, calendar: calendar)
         if lastLessons != cachedLastLessons { cachedLastLessons = lastLessons }
 
-        let next = StudentUpNext.nextLessons(for: ids, in: viewContext, readsUpNext: readsUpNext)
-        if next != cachedNextLessons { cachedNextLessons = next }
-
         let latest = Self.latestObservationDates(for: ids, in: viewContext)
         if latest != cachedLastObservationDates { cachedLastObservationDates = latest }
 
         let meetings = MeetingRhythm.statuses(for: students, in: viewContext)
         if meetings != cachedMeetingStatuses { cachedMeetingStatuses = meetings }
-    }
 
-    private func countOpenWork(viewContext: NSManagedObjectContext, students: [CDStudent]) {
-        _ = workFlag(for: viewContext).consume(pendingIn: viewContext)
-        workCounted = true
-        workLoadCount += 1
-        let counts = Self.openWorkCounts(for: Set(students.compactMap(\.id)), in: viewContext)
-        if counts != cachedOpenWorkCounts { cachedOpenWorkCounts = counts }
+        let meetingDays = Self.bookedMeetingDays(for: ids, in: viewContext, calendar: calendar)
+        if meetingDays != cachedMeetingDays { cachedMeetingDays = meetingDays }
     }
 }

@@ -67,21 +67,27 @@ extension RootSidebar {
         .scrollContentBackground(.hidden)
         .background(Garden.sidebar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
-                ClassroomWorkspacePicker(
-                    workspaceStore: workspaceStore,
-                    choose: switchClassroom,
-                    inSidebar: true
-                )
+            // The class and school year 6 pt apart, then 14 pt, a thin
+            // line and 10 pt above Settings (students pills, 2026-12-12).
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 6) {
+                    ClassroomWorkspacePicker(
+                        workspaceStore: workspaceStore,
+                        choose: switchClassroom,
+                        inSidebar: true
+                    )
+                    SchoolYearPicker(style: .sidebar)
+                }
                 .padding(.leading, 10)
-                SchoolYearPicker(style: .sidebar)
-                    .padding(.leading, 10)
+                Divider()
+                    .padding(.top, 14)
+                    .padding(.bottom, 10)
                 ForEach(RootView.NavigationGroup.pinnedItems) { item in
                     pinnedRow(item)
                 }
             }
             .padding(.horizontal, 10)
-            .padding(.top, 8)
+            .padding(.top, 4)
             .padding(.bottom, 12)
             .background(Garden.sidebar)
         }
