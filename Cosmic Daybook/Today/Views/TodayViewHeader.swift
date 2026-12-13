@@ -46,7 +46,7 @@ extension TodayView {
 
         ToolbarItemGroup(placement: .automatic) {
             goToDateButton
-            printTomorrowButton
+            wrapUpButton
         }
 
         ToolbarSpacer(.fixed)
@@ -58,17 +58,19 @@ extension TodayView {
 
     #endif
 
-    /// Prints the pages of the lessons planned for the next school day, in one
-    /// job (`NextDayPages`). Always in Today's toolbar, whether or not Up next
-    /// is on; File > Print Tomorrow's Pages is the same command.
-    var printTomorrowButton: some View {
+    /// Wrap Up (plan "Ready for tomorrow"): the wrap-up early, any time of
+    /// day (3 PM still opens it by itself; the Teaching switch goes back),
+    /// or, with no school day to wrap up, "Ready for <day>" in a sheet.
+    /// File › Wrap Up is the same command. The next day's lesson pages print
+    /// from its Print… menu.
+    var wrapUpButton: some View {
         Button {
-            Task { await NextDayPages.printAndTell(context: viewContext) }
+            openWrapUp()
         } label: {
             // A title, for the toolbar's overflow menu; the toolbar shows the icon.
-            Label("Print Tomorrow's Pages", systemImage: "printer")
+            Label("Wrap Up", systemImage: "checklist")
         }
-        .help("Print the pages of the lessons planned for the next school day")
+        .help("Wrap up the day and get ready for the next school day")
     }
 
     /// The stepper has no date field, so a far-off day is a calendar away.

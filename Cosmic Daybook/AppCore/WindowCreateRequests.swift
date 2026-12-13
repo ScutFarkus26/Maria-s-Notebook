@@ -3,7 +3,7 @@
 //  Cosmic Daybook
 //
 //  New Lesson and New Student asked for in one main window,
-//  and the end-of-day sweep (a `cosmicdaybook://sweep` link).
+//  the end-of-day sweep (a `cosmicdaybook://sweep` link) and File › Wrap Up.
 //
 
 import SwiftUI
@@ -25,13 +25,16 @@ final class WindowCreateRequests {
         case newStudent
         /// "Before you go" on Today (plan "Lessons essentials").
         case endOfDaySweep
+        /// File › Wrap Up: Today's wrap-up, or "Ready for <day>" on a day off
+        /// (plan "Ready for tomorrow").
+        case wrapUp
 
         /// The section that shows the request's sheet.
         var answeringSection: RootView.NavigationItem {
             switch self {
             case .newLesson: .lessons
             case .newStudent: .students
-            case .endOfDaySweep: .today
+            case .endOfDaySweep, .wrapUp: .today
             }
         }
     }
@@ -52,6 +55,13 @@ final class WindowCreateRequests {
     /// Takes a pending end-of-day sweep request; true when there was one.
     func consumeSweep() -> Bool {
         guard pending == .endOfDaySweep else { return false }
+        pending = nil
+        return true
+    }
+
+    /// Takes a pending Wrap Up request; true when there was one.
+    func consumeWrapUp() -> Bool {
+        guard pending == .wrapUp else { return false }
         pending = nil
         return true
     }

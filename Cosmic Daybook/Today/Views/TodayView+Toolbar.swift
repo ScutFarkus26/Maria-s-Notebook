@@ -42,7 +42,7 @@ extension TodayView {
         }
 
         ToolbarItem(placement: .topBarTrailing) {
-            printTomorrowButton
+            wrapUpButton
         }
 
         ToolbarSpacer(.fixed, placement: .topBarTrailing)

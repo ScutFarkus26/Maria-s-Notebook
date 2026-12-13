@@ -1,7 +1,8 @@
 // TodayView+UpNextTimes.swift
 // Up next's running list on Today (plan "Up next running list", step 7):
-// the times and "If there's time" after the lessons while teaching, and
-// "Tomorrow starts with" in Wrap-up (`UpNextTodaySections`).
+// the times and "If there's time" after the lessons while teaching
+// (`UpNextTodaySections`). In Wrap-up, "Ready for <day>" shows the next
+// day's times (`ReadyForTomorrowSections`).
 
 import SwiftUI
 
@@ -10,14 +11,7 @@ extension TodayView {
     @ViewBuilder
     var upNextTimesSections: some View {
         if viewModel.upNext.isActive, AppCalendar.shared.isDateInToday(viewModel.date) {
-            UpNextTodaySections(model: viewModel.upNext, kind: .teaching, reloadToken: upNextTimesToken)
-        }
-    }
-
-    @ViewBuilder
-    var upNextTomorrowSection: some View {
-        if viewModel.upNext.isActive, AppCalendar.shared.isDateInToday(viewModel.date) {
-            UpNextTodaySections(model: viewModel.upNext, kind: .wrapUp, reloadToken: upNextTimesToken)
+            UpNextTodaySections(model: viewModel.upNext, reloadToken: upNextTimesToken)
         }
     }
 

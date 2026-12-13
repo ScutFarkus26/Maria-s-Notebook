@@ -18,7 +18,7 @@ extension RootView {
             newNote: { activeSheet = .quickNote(QuickNoteParams()) },
             newLesson: { askInThisWindow(.newLesson(defaultArea: nil, defaultSequence: nil)) },
             newStudent: { askInThisWindow(.newStudent) },
-            printTomorrowsPages: { Task { await NextDayPages.printAndTell(context: dependencies.viewContext) } },
+            wrapUp: { askInThisWindow(.wrapUp) },
             goTo: { goInThisWindow($0) },
             switchClassroom: { requestClassroomSwitch(to: $0) },
             continueHandoff: { continueHandoffInThisWindow($0) },

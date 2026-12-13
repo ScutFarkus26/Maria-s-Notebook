@@ -96,10 +96,15 @@ enum NextDayPages {
     static func printNextDay(today: Date = Date(), context: NSManagedObjectContext) async -> String {
         let day = day(after: today, context: context)
         let dayName = TodayBumpDay.name(for: day, today: today, calendar: AppCalendar.shared)
-        let entries = entries(for: lessons(on: day, context: context))
+        return await print(lessons(on: day, context: context), dayName: dayName)
+    }
+
+    /// The PDFs of `lessons`' pages in order, and how many couldn't be
+    /// opened. A lesson with no PDF adds nothing.
+    static func documents(for lessons: [CDLesson]) async -> (documents: [PDFDocument], unreadable: Int) {
         var documents: [PDFDocument] = []
         var unreadable = 0
-        for entry in entries {
+        for entry in entries(for: lessons) {
             guard let pdf = entry.pdf else { continue }
             guard let url = LessonPlanDocument.fileURL(of: pdf),
                   let document = await PDFPrinting.loadDocument(at: url) else {
@@ -108,8 +113,14 @@ enum NextDayPages {
             }
             documents.append(document)
         }
+        return (documents, unreadable)
+    }
+
+    /// Prints `lessons`' pages in one job and returns the sentence to show.
+    static func print(_ lessons: [CDLesson], dayName: String) async -> String {
+        let (documents, unreadable) = await documents(for: lessons)
         let text = message(
-            dayName: dayName, lessonCount: entries.count, printed: documents.count, unreadable: unreadable
+            dayName: dayName, lessonCount: lessons.count, printed: documents.count, unreadable: unreadable
         )
         guard !documents.isEmpty else { return text }
         let combined = PDFPrinting.combined(documents)

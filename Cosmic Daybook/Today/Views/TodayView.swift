@@ -198,7 +198,8 @@ struct TodayView: View {
                 onReload: { viewModel.reload() },
                 onToast: { toast($0) },
                 name: { displayNameForID($0) },
-                onSweepGiven: { openSweepGiven($0) }
+                onSweepGiven: { openSweepGiven($0) },
+                onWrapUp: { openWrapUp() }
             ))
             .lessonFlow($lessonFlow, model: viewModel.upNext, makeGiven: { givenModel(for: $0) }) { line in
                 viewModel.reload()

@@ -8,10 +8,7 @@
 import SwiftUI
 
 struct UpNextTodaySections: View {
-    enum Kind { case teaching, wrapUp }
-
     let model: UpNextTodayModel
-    let kind: Kind
     /// Moves when Today reloads, so the times are worked out again.
     let reloadToken: Int
 
@@ -19,12 +16,7 @@ struct UpNextTodaySections: View {
     @State private var list = UpNextRunningList.empty
 
     var body: some View {
-        Group {
-            switch kind {
-            case .teaching: teaching
-            case .wrapUp: wrapUp
-            }
-        }
+        teaching
         .task(id: reloadToken) {
             // Again once a minute: "no earlier than now" moves with the clock,
             // and a Start or Claude's rearranging moves the times.
@@ -51,21 +43,6 @@ struct UpNextTodaySections: View {
                 ForEach(list.extras) { row in line(row, showsTime: false) }
             }
         }
-    }
-
-    @ViewBuilder
-    private var wrapUp: some View {
-        if !list.firstTomorrow.isEmpty {
-            Section(tomorrowTitle) {
-                ForEach(list.firstTomorrow) { row in line(row) }
-            }
-        }
-    }
-
-    private var tomorrowTitle: String {
-        guard list.days.count > 1 else { return "Tomorrow starts with" }
-        let name = UpNextRunningWords.dayName(list.days[1].day, today: Date(), calendar: AppCalendar.shared)
-        return name == "Tomorrow" ? "Tomorrow starts with" : "\(name) starts with"
     }
 
     private func line(_ row: UpNextRunningRow, showsTime: Bool = true) -> some View {

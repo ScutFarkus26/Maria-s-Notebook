@@ -41,6 +41,28 @@ extension TodayView {
         )
     }
 
+    /// The Wrap Up button and File › Wrap Up: on a school day, Today turns
+    /// to today in Wrap-up (the switch at the top goes back to Teaching);
+    /// on a day off, "Ready for <day>" opens on its own.
+    func openWrapUp() {
+        let now = Date()
+        guard !isNonSchoolDaySync(now) else {
+            activeSheet = .readyForNext
+            return
+        }
+        if !AppCalendar.shared.isDateInToday(viewModel.date) {
+            viewModel.date = AppCalendar.startOfDay(now)
+        }
+        wrapUpClock = now
+        adaptiveWithAnimation(.snappy(duration: 0.2)) {
+            TodayWrapUp.setChoice(
+                .wrapUp, for: AppCalendar.startOfDay(now),
+                automatic: TodayWrapUp.automatic(now: now, isSchoolDay: true, showsToday: true)
+            )
+            wrapUpChoiceToken &+= 1
+        }
+    }
+
     /// Keeps `wrapUpClock` current: looks again at 3 PM, so Today turns to
     /// Wrap-up by itself. Restarts when the day shown changes; returning to
     /// the app also moves the clock (`handleScenePhaseChange`).
@@ -86,6 +108,7 @@ extension TodayView {
             today: viewModel.date,
             reloadToken: wrapUpReloadToken,
             name: { displayNameForID($0) },
+            upNext: viewModel.upNext,
             onGivenSheet: { plan, day in openGiven(plan, on: day) },
             onChange: { viewModel.reload() }
         )

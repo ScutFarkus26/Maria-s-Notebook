@@ -8,8 +8,9 @@
 //  1. Answer what wasn't recorded: earlier days' plans nobody answered,
 //     oldest first.
 //  2. Today's lessons still open.
-//  3. Tomorrow: the next school day's lessons, with Print pages
-//     (`NextDayPages`).
+//  3. Ready for the next school day (`ReadyForTomorrowSections`, plan
+//     "Ready for tomorrow"): the day, a run-through and who is getting
+//     ready, with a Print… menu.
 //
 //  Finish records a lesson for everyone there in one tap; with someone absent
 //  or `LessonSweep.Row.asksFirst` it opens "How did it go?" on that day.
@@ -30,6 +31,8 @@ struct TodayWrapUpSections: View {
     /// Bumped by Today's reload, so an answer given elsewhere shows here.
     let reloadToken: Int
     let name: (UUID) -> String
+    /// Today's Up next model, whose running list gives the next day's times.
+    var upNext: UpNextTodayModel?
     /// Given… when someone was absent: the Given sheet, on the plan's day.
     let onGivenSheet: (CDLessonAssignment, Date) -> Void
     /// After any answer or undo: Today reloads.
@@ -40,7 +43,7 @@ struct TodayWrapUpSections: View {
     @State private var earlier: [LessonSweep.Row] = []
     @State private var todays: [LessonSweep.Row] = []
     @State private var givenToday: [LessonSweep.Row] = []
-    @State private var tomorrow: TomorrowPlan?
+    @State private var ready: ReadyForTomorrow?
     @State private var last: LastAnswer?
     @State private var failure: String?
     @State private var showsAllEarlier = false
@@ -72,11 +75,11 @@ struct TodayWrapUpSections: View {
                 trailing: todays.isEmpty ? nil : "\(todays.count) open", showsAll: true
             )
             TodayGivenWithoutWorkSection(rows: givenToday, onAddWork: addWork)
-            if tomorrow != nil, earlier.isEmpty, todays.isEmpty { allAnsweredSection }
-            // The tomorrow section always draws, so it carries the loading:
+            if ready != nil, earlier.isEmpty, todays.isEmpty { allAnsweredSection }
+            // The ready section always draws, so it carries the loading:
             // on the Group, `onAppear` would wait for a child that only
             // shows once something has loaded.
-            tomorrowSection
+            ReadyForTomorrowSections(ready: ready, onChange: answered)
                 .onAppear(perform: reload)
                 .onChange(of: reloadToken) { reload() }
         }
@@ -195,48 +198,6 @@ struct TodayWrapUpSections: View {
         onGivenSheet(plan, row.day)
     }
 
-    // MARK: - 3: tomorrow
-
-    private var tomorrowSection: some View {
-        let tomorrow = tomorrow ?? TomorrowPlan(dayName: "", lessons: [])
-        return Section {
-                if tomorrow.lessons.isEmpty {
-                    Text("Nothing is planned yet.")
-                        .font(AppTheme.ScaledFont.callout)
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(Array(tomorrow.lessons.enumerated()), id: \.offset) { _, lesson in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(lesson.name).font(AppTheme.ScaledFont.callout)
-                            if !lesson.children.isEmpty {
-                                Text(lesson.children)
-                                    .font(AppTheme.ScaledFont.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(2)
-                            }
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-            } header: {
-                HStack(alignment: .firstTextBaseline) {
-                    sectionTitle(tomorrow.dayName.isEmpty ? "Next school day" : tomorrow.dayName)
-                    Spacer(minLength: 8)
-                    if !tomorrow.lessons.isEmpty {
-                        Button {
-                            Task { await NextDayPages.printAndTell(context: viewContext) }
-                        } label: {
-                            Label("Print Pages", systemImage: "printer")
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .textCase(nil)
-                        .accessibilityLabel("Print the pages of tomorrow's lessons")
-                    }
-                }
-            }
-    }
-
     // MARK: - Loading
 
     private func reload() {
@@ -246,7 +207,8 @@ struct TodayWrapUpSections: View {
         earlier = days.filter { $0.day < start }.reversed().flatMap(\.rows)
         todays = days.filter { $0.day >= start }.flatMap(\.rows)
         givenToday = LessonSweep.givenWithoutWork(today: today, name: name, context: viewContext)
-        tomorrow = Self.tomorrowPlan(after: today, name: name, context: viewContext)
+        let list = upNext.flatMap { $0.isActive ? UpNextRunningListBuilder.build(from: $0, context: viewContext) : nil }
+        ready = ReadyForTomorrow.load(today: today, runningList: list, context: viewContext)
     }
 
     // MARK: - Answers
@@ -317,35 +279,6 @@ struct TodayWrapUpSections: View {
 
 extension TodayWrapUpSections {
 
-    /// The next school day's lessons, by name, with their children.
-    struct TomorrowPlan {
-        /// The section's title: "Tomorrow, Friday", or "Monday".
-        let dayName: String
-        let lessons: [(name: String, children: String)]
-    }
-
-    /// The next school day's lessons in the day's order, each with its children.
-    static func tomorrowPlan(
-        after today: Date, name: (UUID) -> String, context: NSManagedObjectContext
-    ) -> TomorrowPlan {
-        let day = NextDayPages.day(after: today, context: context)
-        let start = AppCalendar.startOfDay(day)
-        let assignments = TodayDataFetcher.fetchLessons(
-            day: start, nextDay: AppCalendar.dayStart(after: start), context: context
-        )
-        let agenda = TodayAgendaBuilder.buildAgenda(lessons: assignments, day: start, context: context)
-        let lessons = agenda.compactMap { item -> (name: String, children: String)? in
-            guard case .lesson(let plan) = item else { return nil }
-            let children = PresentationSessionSummary.list(plan.resolvedStudentIDs.map(name).sorted())
-            return (plan.lesson?.name ?? plan.lessonTitleSnapshot ?? "A lesson", children)
-        }
-        // "Tomorrow, Friday", or "Monday" when the next school day is further.
-        let title = TodayBumpDay.title(for: day, today: today, calendar: AppCalendar.shared)
-        let isTomorrow = AppCalendar.shared.isDate(day, inSameDayAs: AppCalendar.dayStart(after: today))
-        let dayName = isTomorrow ? "\(title), \(day.formatted(.dateTime.weekday(.wide)))" : title
-        return TomorrowPlan(dayName: dayName, lessons: lessons)
-    }
-
     /// Takes back Not given: the plan goes back on the day and place it had.
     static func putBack(
         _ objectID: NSManagedObjectID, on scheduledFor: Date,
@@ -390,11 +323,6 @@ extension TodayWrapUpSections {
     }
 
     private func sectionTitle(_ title: String) -> some View {
-        Text(title)
-            .font(AppTheme.ScaledFont.caption)
-            .fontWeight(.medium)
-            .foregroundStyle(.secondary)
-            .textCase(.uppercase)
-            .tracking(0.8)
+        ReadyHeading(title: title)
     }
 }

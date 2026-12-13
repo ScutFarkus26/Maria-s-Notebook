@@ -61,9 +61,6 @@ struct UpNextRunningList: Hashable {
     var extras: [UpNextRunningRow] {
         Array(rows.filter { ($0.timed.dayIndex ?? .max) > 0 && !$0.isGiven }.prefix(2))
     }
-
-    /// What goes first on the next school day.
-    var firstTomorrow: [UpNextRunningRow] { Array(rows(onDay: 1).prefix(3)) }
 }
 
 nonisolated enum UpNextRunningWords {

@@ -41,6 +41,8 @@ extension TodayView {
         case addEvent(day: Date)
         /// Add › Meeting: a child and a day.
         case addMeeting(day: Date)
+        /// Wrap Up with no school day to wrap up: "Ready for <day>" alone.
+        case readyForNext
 
         var id: String {
             switch self {
@@ -57,6 +59,7 @@ extension TodayView {
             case .upNextMarkReady: return "upNextMarkReady"
             case .addEvent: return "addEvent"
             case .addMeeting: return "addMeeting"
+            case .readyForNext: return "readyForNext"
             }
         }
     }
@@ -86,10 +89,14 @@ struct TodayViewSheets: ViewModifier {
 
     @Environment(\.windowCreateRequests) private var windowCreateRequests
 
+    /// Wrap Up from the File menu.
+    let onWrapUp: () -> Void
+
     /// A `cosmicdaybook://sweep` link (the 3:45 chat) asked this window for
-    /// Before you go.
+    /// Before you go; File › Wrap Up asked for the wrap-up.
     private func openSweepIfAsked() {
         if windowCreateRequests?.consumeSweep() == true { activeSheet = .sweep }
+        if windowCreateRequests?.consumeWrapUp() == true { onWrapUp() }
     }
 
     func body(content: Content) -> some View {
@@ -165,6 +172,8 @@ struct TodayViewSheets: ViewModifier {
                 activeSheet = nil
                 onReload()
             }
+        case .readyForNext:
+            ReadyForTomorrowSheet { activeSheet = nil }
         }
     }
 

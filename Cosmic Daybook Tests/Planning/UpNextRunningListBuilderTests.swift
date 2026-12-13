@@ -80,6 +80,6 @@ struct UpNextRunningListBuilderTests {
         #expect(list.firstDayEndsBefore == 2)
         #expect(list.todayOpen.count == 2)
         #expect(list.extras.map(\.lessonID) == ["L3"])
-        #expect(list.firstTomorrow.map(\.lessonID) == ["L3"])
+        #expect(list.rows(onDay: 1).map(\.lessonID) == ["L3"])
     }
 }

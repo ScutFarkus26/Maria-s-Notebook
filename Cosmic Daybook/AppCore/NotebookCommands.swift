@@ -58,9 +58,10 @@ struct NotebookCommands: Commands {
             }
         }
 
-        // File > Print Tomorrow's Pages: Today's printer button, from the menu.
+        // File > Wrap Up: Today's Wrap Up button, from the menu. Its Print…
+        // menu has the next day's lesson pages.
         CommandGroup(after: .importExport) {
-            Button("Print Tomorrow's Pages") { quickCapture?.printTomorrowsPages() }
+            Button("Wrap Up") { quickCapture?.wrapUp() }
                 .disabled(quickCapture == nil)
         }
 

@@ -27,6 +27,7 @@ struct LessonPageHeader: View {
                 .fixedSize(horizontal: false, vertical: true)
             if !lesson.isTeacherNote {
                 LessonNicknameField(lesson: lesson)
+                LessonMaterialsField(lesson: lesson)
             }
             if lesson.isTeacherNote {
                 Text(noteReadBefore)

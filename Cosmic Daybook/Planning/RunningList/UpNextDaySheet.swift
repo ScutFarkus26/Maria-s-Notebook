@@ -10,6 +10,9 @@ import SwiftUI
 struct UpNextDaySheetPage: View {
     let list: UpNextRunningList
     let today: Date
+    /// Which of the list's days to draw: 0 is today's (or, on a day off, the
+    /// next school day's).
+    var dayIndex = 0
 
     private struct Line: Identifiable {
         let id: String
@@ -21,8 +24,9 @@ struct UpNextDaySheetPage: View {
     }
 
     private var lines: [Line] {
-        guard let day = list.days.first else { return [] }
-        let lessons = list.rows(onDay: 0).map {
+        guard list.days.indices.contains(dayIndex) else { return [] }
+        let day = list.days[dayIndex]
+        let lessons = list.rows(onDay: dayIndex).map {
             Line(id: $0.id, start: $0.timed.start, time: UpNextRunningWords.time($0.timed.start),
                  title: $0.lessonName, detail: $0.childNames, isBlock: false)
         }
@@ -38,13 +42,17 @@ struct UpNextDaySheetPage: View {
         return (lessons + blocks).sorted { $0.start < $1.start }
     }
 
+    private var shownDay: Date {
+        list.days.indices.contains(dayIndex) ? list.days[dayIndex].day : today
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Day sheet · \((list.days.first?.day ?? today).formatted(date: .complete, time: .omitted))")
+            Text("Day sheet · \(shownDay.formatted(date: .complete, time: .omitted))")
                 .font(.title2.bold())
             half("Morning", lines.filter { $0.start < 12 * 60 })
             half("Afternoon", lines.filter { $0.start >= 12 * 60 })
-            if !list.extras.isEmpty {
+            if dayIndex == 0, !list.extras.isEmpty {
                 Text("If there's time").font(.headline)
                 ForEach(list.extras) { row in
                     Text("☐ \(row.lessonName) — \(row.childNames)")
@@ -78,23 +86,34 @@ enum UpNextDaySheet {
     /// The sheet as a one-page letter PDF, or nil when it couldn't be drawn.
     @MainActor
     static func document(list: UpNextRunningList, today: Date) -> PDFDocument? {
+        document(pages: [AnyView(UpNextDaySheetPage(list: list, today: today))])
+    }
+
+    /// Letter pages, one per view, each drawn at the top and scaled down to
+    /// fit when it runs long: the day sheet's renderer, which "Ready for
+    /// tomorrow"'s prints share. Nil when nothing could be drawn.
+    @MainActor
+    static func document(pages: [AnyView]) -> PDFDocument? {
+        guard !pages.isEmpty else { return nil }
         let pageSize = CGSize(width: 612, height: 792)
         let data = NSMutableData()
         var box = CGRect(origin: .zero, size: pageSize)
         guard let consumer = CGDataConsumer(data: data as CFMutableData),
               let pdf = CGContext(consumer: consumer, mediaBox: &box, nil) else { return nil }
-        let renderer = ImageRenderer(content: UpNextDaySheetPage(list: list, today: today))
-        renderer.proposedSize = ProposedViewSize(width: pageSize.width, height: nil)
-        pdf.beginPDFPage(nil)
-        renderer.render { size, draw in
-            let scale = min(1, pageSize.width / max(size.width, 1), pageSize.height / max(size.height, 1))
-            pdf.saveGState()
-            pdf.translateBy(x: 0, y: pageSize.height - size.height * scale)
-            pdf.scaleBy(x: scale, y: scale)
-            draw(pdf)
-            pdf.restoreGState()
+        for page in pages {
+            let renderer = ImageRenderer(content: page.environment(\.colorScheme, .light))
+            renderer.proposedSize = ProposedViewSize(width: pageSize.width, height: nil)
+            pdf.beginPDFPage(nil)
+            renderer.render { size, draw in
+                let scale = min(1, pageSize.width / max(size.width, 1), pageSize.height / max(size.height, 1))
+                pdf.saveGState()
+                pdf.translateBy(x: 0, y: pageSize.height - size.height * scale)
+                pdf.scaleBy(x: scale, y: scale)
+                draw(pdf)
+                pdf.restoreGState()
+            }
+            pdf.endPDFPage()
         }
-        pdf.endPDFPage()
         pdf.closePDF()
         return PDFDocument(data: data as Data)
     }

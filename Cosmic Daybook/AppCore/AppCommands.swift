@@ -33,8 +33,8 @@ final class QuickCaptureActions {
         /// the sheet there, never another window (`WindowCreateRequests`).
         var newLesson: () -> Void = {}
         var newStudent: () -> Void = {}
-        /// File > Print Tomorrow's Pages, from this window's notebook.
-        var printTomorrowsPages: () -> Void = {}
+        /// File > Wrap Up: this window's Today, wrapping up (plan "Ready for tomorrow").
+        var wrapUp: () -> Void = {}
         /// The Go menu: this window switches section, never another window
         /// (`WindowSectionRequests`).
         var goTo: (RootView.NavigationItem) -> Void = { _ in }
@@ -62,7 +62,7 @@ final class QuickCaptureActions {
     func newNote() { handlers?.newNote() }
     func newLesson() { handlers?.newLesson() }
     func newStudent() { handlers?.newStudent() }
-    func printTomorrowsPages() { handlers?.printTomorrowsPages() }
+    func wrapUp() { handlers?.wrapUp() }
     func go(to item: RootView.NavigationItem) { handlers?.goTo(item) }
     func switchClassroom(to workspace: ClassroomWorkspace) { handlers?.switchClassroom(workspace) }
     func continueHandoff(to destination: Handoff.Destination) { handlers?.continueHandoff(destination) }

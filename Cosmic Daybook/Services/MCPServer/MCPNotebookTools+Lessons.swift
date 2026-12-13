@@ -109,6 +109,9 @@ extension MCPNotebookTools {
         var printed: [String] = []
         if let nickname = lesson.nickname?.trimmed(), !nickname.isEmpty { printed.append("nickname \"\(nickname)\"") }
         if let line = lesson.practiceLine?.trimmed(), !line.isEmpty { printed.append("practice line \"\(line)\"") }
+        // Materials (what "Ready for <day>" lists to set out), only when set.
+        let materials = lesson.materialsItems
+        if !materials.isEmpty { printed.append("materials: \(materials.joined(separator: "; "))") }
         return printed.isEmpty ? base : base + " · " + printed.joined(separator: " · ")
     }
 
