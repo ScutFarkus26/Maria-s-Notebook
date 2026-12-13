@@ -97,6 +97,8 @@ enum LessonRecorder {
         /// Lessons the next-lesson rule steps over (Up next's "not a lesson"
         /// marks); nil reads them from the synced ledger.
         var skipping: Set<String>?
+        /// The "How did it go?" sheet's newer answers (`LessonFlowChoices`).
+        var flow = LessonFlowChoices()
 
         init(
             outcomes: [UUID: LessonOutcome] = [:], mastered: Set<UUID> = [],
@@ -245,6 +247,7 @@ enum LessonRecorder {
         now: Date = Date()
     ) throws -> Receipt {
         guard let lesson = assignment.lesson, !assignment.isDeleted else { throw RecordError.missingLesson }
+        addJoined(choices.flow.joined, to: assignment, context: context)
         let planned = assignment.resolvedStudentIDs
         let outcome = outcomes(for: planned, choices: choices, on: day, context: context)
         let hadIt = planned.filter { outcome[$0]?.isRecorded == true }
@@ -252,12 +255,7 @@ enum LessonRecorder {
             throw planned.allSatisfy({ outcome[$0] == .absent }) && !planned.isEmpty
                 ? RecordError.everyoneAbsent : RecordError.nobodyHadIt
         }
-        var receipt = Receipt()
-        receipt.recorded = hadIt
-        receipt.practising = hadIt.filter { outcome[$0] == .practising }
-        receipt.followUp = hadIt.filter { outcome[$0] == .followUp || choices.alsoFollowUp.contains($0) }
-        receipt.notReady = planned.filter { outcome[$0] == .notReady }
-        receipt.absent = planned.filter { outcome[$0] == .absent }
+        var receipt = Receipt(planned: planned, outcome: outcome, alsoFollowUp: choices.alsoFollowUp)
 
         // The children who didn't have it stay planned, undated, on a plan of their own.
         let left = Set(receipt.notReady + receipt.absent)
@@ -296,6 +294,11 @@ enum LessonRecorder {
 
         receipt.practiceAnswered = try answerEarlierPractice(choices.earlierPractice, on: day, context: context)
 
+        applyFlow(choices.flow, assignment: assignment, recorded: hadIt, on: day, context: context)
+        // Not ready by her answer: Up next may already have taken her off its own plan.
+        let notReady = Set(choices.outcomes.filter { $0.value == .notReady }.keys).union(receipt.notReady)
+        applyNotReady(choices.flow, notReady: notReady, lesson: lesson, on: day, context: context)
+
         let note = choices.note.trimmed()
         if !note.isEmpty {
             _ = QuickNote.insert(body: note, presentation: assignment, students: hadIt, context: context, now: now)
@@ -319,5 +322,17 @@ enum LessonRecorder {
             },
             uniquingKeysWith: { first, _ in first }
         )
+    }
+}
+
+extension LessonRecorder.Receipt {
+
+    /// Who was recorded, practising, following up, not ready and away.
+    init(planned: [UUID], outcome: [UUID: LessonOutcome], alsoFollowUp: Set<UUID>) {
+        recorded = planned.filter { outcome[$0]?.isRecorded == true }
+        practising = recorded.filter { outcome[$0] == .practising }
+        followUp = recorded.filter { outcome[$0] == .followUp || alsoFollowUp.contains($0) }
+        notReady = planned.filter { outcome[$0] == .notReady }
+        absent = planned.filter { outcome[$0] == .absent }
     }
 }

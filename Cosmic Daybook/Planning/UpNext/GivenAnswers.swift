@@ -40,7 +40,24 @@ struct GivenAnswers: Equatable {
     var followUpTitle = ""
     /// `UpNextEarlierPractice.id` → answer.
     var earlierPractice: [String: PracticeAnswer] = [:]
+    /// The group note, at the top of the sheet.
     var note = ""
+    /// Got it (the default) or Shaky, for a child who took part.
+    var understanding: [String: LessonUnderstanding] = [:]
+    /// Each child's own "What to do" line on her practice and follow-up.
+    var practiceTitles: [String: String] = [:]
+    var followUpTitles: [String: String] = [:]
+    /// Work that must be done before her next lesson (off by default).
+    var neededFirstPractice: Set<String> = []
+    var neededFirstFollowUp: Set<String> = []
+    /// A note about one child.
+    var childNotes: [String: String] = [:]
+    /// Why a child wasn't ready.
+    var notReadyWhy: [String: NotReadyReason] = [:]
+    /// Children added with "+ Someone joined".
+    var joined: Set<String> = []
+    /// Children whose follow-up is one piece of work done together.
+    var together: Set<String> = []
 
     init() {}
 
@@ -100,15 +117,25 @@ struct GivenAnswers: Equatable {
         if on { practising.insert(id) } else { practising.remove(id) }
     }
 
-    /// Follow-up on or off for one child. Her Practice stays as it is; off
-    /// forgets whether she chose it.
+    /// Follow-up on or off for one child. Her Practice stays as it is. On
+    /// starts as "She chose" (Danny's default); off forgets it.
     mutating func setFollowUp(_ on: Bool, for id: String) {
         if on {
+            if !followUp.contains(id) { childChose.insert(id) }
             followUp.insert(id)
         } else {
             followUp.remove(id)
             childChose.remove(id)
+            together.remove(id)
         }
+    }
+
+    /// Got it unless she was marked Shaky.
+    func understanding(of id: String) -> LessonUnderstanding { understanding[id] ?? .gotIt }
+
+    /// Whether anyone with a follow-up could share it ("Follow-up together").
+    func canFollowUpTogether(_ children: [UpNextRecordChild]) -> Bool {
+        children.filter(hasFollowUp).count > 1
     }
 
     /// "She chose" (true) or "You set it" (false) for one child's follow-up.
@@ -200,9 +227,45 @@ struct GivenAnswers: Equatable {
             if outcome.isRecorded, mastered.contains(child.id) { recording.mastered.insert(child.id) }
         }
         if anyoneFollowUp(children) { recording.followUpTitle = followUpTitle.trimmed() }
+        recording.flow = flow(children)
         for (id, answer) in earlierPractice {
             if let objectID = practices[id] { recording.earlierPractice[objectID] = answer }
         }
         return recording
+    }
+}
+
+extension GivenAnswers {
+
+    /// The newer answers, by student id, for the recorder.
+    func flow(_ children: [UpNextRecordChild]) -> LessonFlowChoices {
+        var flow = LessonFlowChoices()
+        for child in children {
+            guard let id = UUID(uuidString: child.id) else { continue }
+            let outcome = outcome(of: child)
+            if outcome == .notReady, let why = notReadyWhy[child.id] { flow.notReadyWhy[id] = why }
+            if outcome != .absent, let note = childNotes[child.id]?.trimmed(), !note.isEmpty {
+                flow.childNotes[id] = note
+            }
+            guard outcome.isRecorded else { continue }
+            if understanding[child.id] == .shaky { flow.understanding[id] = .shaky }
+            addWork(of: child, id: id, to: &flow)
+            if joined.contains(child.id) { flow.joined.append(id) }
+        }
+        if flow.together.count < 2 { flow.together = [] }
+        return flow
+    }
+
+    /// Her practice and follow-up lines, Needed first and Together.
+    private func addWork(of child: UpNextRecordChild, id: UUID, to flow: inout LessonFlowChoices) {
+        if hasPractice(child) {
+            flow.practiceTitles[id] = practiceTitles[child.id]?.trimmed()
+            if neededFirstPractice.contains(child.id) { flow.neededFirstPractice.insert(id) }
+        }
+        if hasFollowUp(child) {
+            flow.followUpTitles[id] = followUpTitles[child.id]?.trimmed()
+            if neededFirstFollowUp.contains(child.id) { flow.neededFirstFollowUp.insert(id) }
+            if together.contains(child.id) { flow.together.insert(id) }
+        }
     }
 }

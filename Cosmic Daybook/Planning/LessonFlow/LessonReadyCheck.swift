@@ -141,7 +141,10 @@ extension LessonReadyCheck {
             PresentationRecordIndex(lessonIDs: [$0.uuidString], students: Set(children), in: context)
                 .givenByLesson[$0.uuidString] ?? [:]
         } ?? [:]
-        let work = strandWork(children: children, lessons: strandIDs, previous: previous?.id, in: context)
+        let work = strandWork(
+            children: children, lessons: strandIDs, previous: previous?.id, current: lesson.id?.uuidString,
+            in: context
+        )
 
         let facts = childIDs.map { id -> ReadyCheckChild in
             let child = id.uuidString
@@ -161,10 +164,14 @@ extension LessonReadyCheck {
     }
 
     /// Her practice and follow-up on the strand: every open piece on a lesson
-    /// before this one, and the done ones on the lesson just before.
+    /// before this one, the done ones on the lesson just before, and open
+    /// Needed-first work on this lesson itself (a More practice answer when
+    /// she wasn't ready for it, which holds her until it's done).
     private static func strandWork(
-        children: [String], lessons: Set<String>, previous: UUID?, in context: NSManagedObjectContext
+        children: [String], lessons: Set<String>, previous: UUID?, current: String?,
+        in context: NSManagedObjectContext
     ) -> [String: [ReadyCheckWork]] {
+        let lessons = lessons.union([current].compactMap { $0 })
         guard !children.isEmpty, !lessons.isEmpty else { return [:] }
         let request = CDFetchRequest(CDWorkModel.self)
         request.predicate = NSPredicate(
@@ -175,6 +182,7 @@ extension LessonReadyCheck {
         var result: [String: [ReadyCheckWork]] = [:]
         for row in context.safeFetch(request) where !row.isDeleted {
             let isOpen = row.status.isOpen
+            if row.lessonID == current, !(isOpen && row.isNeededFirst) { continue }
             guard isOpen || row.lessonID == previous?.uuidString else { continue }
             let work = ReadyCheckWork(
                 id: row.id ?? UUID(), title: row.title, isFollowUp: row.kind == .followUpAssignment,

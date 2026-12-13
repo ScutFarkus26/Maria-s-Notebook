@@ -41,7 +41,7 @@ extension UpNextTodayModelTests {
         let open = fixture.context.safeFetch(CDFetchRequest(CDLessonAssignment.self)).filter { !$0.isPresented }
         #expect(open.contains { $0.lessonID == plan.lessonID && $0.resolvedStudentIDs == [ava] })
         #expect(fixture.model.ledger.notReady(for: ava.uuidString)[card.pick.lessonID] == nil)
-        #expect(line.contains("absent and stays planned"))
+        #expect(line.contains("was away and stays planned"))
     }
 
     @Test("Everyone absent: nothing is recorded and the plan stays")

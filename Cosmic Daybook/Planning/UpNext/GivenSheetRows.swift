@@ -3,11 +3,9 @@
 //  Cosmic Daybook
 //
 //  The Given sheet's rows (`GivenSheet`), apart from its form so they can be
-//  drawn on their own: the Everyone row, one child's row and the follow-up
-//  work's "What to do" line. A child's row reads like the old Up next record
-//  sheet: her outcome on one line (Had it, Not ready, Absent), and when she
-//  had it, what comes next on a second: Practice, Follow-up (either or
-//  both) and Mastered, and with Follow-up whether you set it or she chose it.
+//  drawn on their own: the Everyone row, one child's row, her Not ready
+//  reason and each piece of work's "What to do" line (plan "Giving a
+//  lesson", step 4).
 //
 
 import SwiftUI
@@ -45,9 +43,11 @@ struct GivenEveryoneRow: View {
     }
 }
 
-/// One child: her outcome, then, when she had it, Practice, Follow-up and
-/// Mastered, and You set it / She chose under a follow-up; any earlier open
-/// practice on the strand below.
+/// One child: her outcome (Took part, Not ready, Away). Took part: Got it or
+/// Shaky, then Practice, Follow-up and Mastered, each piece of work with its
+/// own "What to do" line and Needed first, a follow-up She chose or You set
+/// it. Not ready: why not. A note about her, and any earlier open practice
+/// on the strand below.
 struct GivenChildRow: View {
     let child: UpNextRecordChild
     @Binding var answers: GivenAnswers
@@ -66,41 +66,86 @@ struct GivenChildRow: View {
             .labelsHidden()
             .frame(minHeight: 44)
             if outcome.isRecorded {
-                HStack(spacing: 6) {
-                    GivenChip(title: "Practice", isOn: answers.practising.contains(child.id)) {
-                        answers.setPractice(!answers.practising.contains(child.id), for: child.id)
-                    }
-                    GivenChip(title: "Follow-up", isOn: answers.followUp.contains(child.id)) {
-                        answers.setFollowUp(!answers.followUp.contains(child.id), for: child.id)
-                    }
-                    GivenChip(title: "Mastered", isOn: answers.mastered.contains(child.id)) {
-                        answers.mastered.formSymmetricDifference([child.id])
-                    }
-                }
-                if answers.followUp.contains(child.id) {
-                    Picker("Who chose the follow-up", selection: Binding(
-                        get: { answers.childChose.contains(child.id) },
-                        set: { answers.setChildChose($0, for: child.id) }
-                    )) {
-                        Text("You set it").tag(false)
-                        Text("She chose").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(minHeight: 44)
-                }
+                tookPart
+            } else if outcome == .notReady {
+                GivenNotReadyWhy(child: child, answers: $answers)
             } else {
-                Text(outcome == .absent
-                     ? "Away: stays planned, first in line for it."
-                     : "Not ready: stays planned, undated.")
+                Text("Away: stays planned, first in line for it.")
                     .font(.scaled(.caption, mac: 12))
                     .foregroundStyle(.secondary)
             }
             ForEach(child.earlierPractice) { practice in
                 earlierPracticeRow(practice)
             }
+            if outcome != .absent {
+                TextField("Note about \(child.name) (optional)", text: text(\.childNotes), axis: .vertical)
+                .lineLimit(1...3)
+                .font(.scaled(.callout, mac: 13))
+                .frame(minHeight: 44)
+            }
         }
         .padding(.vertical, 4)
+    }
+
+    @ViewBuilder private var tookPart: some View {
+        Picker("How well \(child.name) understood it", selection: Binding(
+            get: { answers.understanding(of: child.id) },
+            set: { answers.understanding[child.id] = $0 }
+        )) {
+            ForEach(LessonUnderstanding.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .frame(minHeight: 44)
+        HStack(spacing: 6) {
+            GivenChip(title: "Practice", isOn: answers.practising.contains(child.id)) {
+                answers.setPractice(!answers.practising.contains(child.id), for: child.id)
+            }
+            GivenChip(title: "Follow-up", isOn: answers.followUp.contains(child.id)) {
+                answers.setFollowUp(!answers.followUp.contains(child.id), for: child.id)
+            }
+            GivenChip(title: "Mastered", isOn: answers.mastered.contains(child.id)) {
+                answers.mastered.formSymmetricDifference([child.id])
+            }
+        }
+        if answers.practising.contains(child.id) {
+            GivenWorkLine(
+                kind: "Practice", title: text(\.practiceTitles), neededFirst: flag(\.neededFirstPractice)
+            )
+        }
+        if answers.followUp.contains(child.id) {
+            Picker("Who chose the follow-up", selection: Binding(
+                get: { answers.childChose.contains(child.id) },
+                set: { answers.setChildChose($0, for: child.id) }
+            )) {
+                Text("She chose").tag(true)
+                Text("You set it").tag(false)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(minHeight: 44)
+            GivenWorkLine(
+                kind: "Follow-up", title: text(\.followUpTitles), neededFirst: flag(\.neededFirstFollowUp)
+            )
+        }
+    }
+
+    /// Her entry in one of the answers' lines, blank when unset.
+    private func text(_ lines: WritableKeyPath<GivenAnswers, [String: String]>) -> Binding<String> {
+        Binding(
+            get: { answers[keyPath: lines][child.id] ?? "" },
+            set: { answers[keyPath: lines][child.id] = $0 }
+        )
+    }
+
+    /// Whether she is in one of the answers' sets.
+    private func flag(_ set: WritableKeyPath<GivenAnswers, Set<String>>) -> Binding<Bool> {
+        Binding(
+            get: { answers[keyPath: set].contains(child.id) },
+            set: { on in
+                if on { answers[keyPath: set].insert(child.id) } else { answers[keyPath: set].remove(child.id) }
+            }
+        )
     }
 
     private func earlierPracticeRow(_ practice: UpNextEarlierPractice) -> some View {
@@ -118,6 +163,47 @@ struct GivenChildRow: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .frame(minHeight: 44)
+        }
+    }
+}
+
+/// "Why not?" under a child who wasn't ready, and what that choice does.
+struct GivenNotReadyWhy: View {
+    let child: UpNextRecordChild
+    @Binding var answers: GivenAnswers
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Picker("Why not?", selection: Binding(
+                get: { answers.notReadyWhy[child.id] },
+                set: { answers.notReadyWhy[child.id] = $0 }
+            )) {
+                Text("Why not?").tag(NotReadyReason?.none)
+                ForEach(NotReadyReason.allCases, id: \.self) { Text($0.title).tag(NotReadyReason?.some($0)) }
+            }
+            .pickerStyle(.menu)
+            .frame(minHeight: 44)
+            Text(answers.notReadyWhy[child.id]?.line ?? "Not ready: stays planned, undated.")
+                .font(.scaled(.caption, mac: 12))
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// One piece of work's "What to do" line and its Needed first switch.
+struct GivenWorkLine: View {
+    let kind: String
+    @Binding var title: String
+    @Binding var neededFirst: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            TextField("\(kind): what to do (optional)", text: $title, axis: .vertical)
+                .lineLimit(1...3)
+                .frame(minHeight: 44)
+            Toggle("Needed first", isOn: $neededFirst)
+                .font(.scaled(.callout, mac: 13))
+                .frame(minHeight: 44)
         }
     }
 }

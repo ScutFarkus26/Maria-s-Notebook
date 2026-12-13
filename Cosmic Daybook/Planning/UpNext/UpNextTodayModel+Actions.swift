@@ -23,26 +23,6 @@
 import CoreData
 import Foundation
 
-/// What Done on the Given sheet sends (`GivenAnswers.recording`).
-struct UpNextRecording {
-    /// The day it was given; nil records it on the sheet's own day (`UpNextGiven.day`).
-    var day: Date?
-    /// child (a student id string) → her outcome.
-    var outcomes: [String: LessonOutcome] = [:]
-    var mastered: Set<String> = []
-    var earlierPractice: [NSManagedObjectID: PracticeAnswer] = [:]
-    /// The follow-up work's title (the sheet's "What to do" line); blank
-    /// gives "Follow up: <lesson>".
-    var followUpTitle = ""
-    /// Children with Practising who have follow-up work too.
-    var alsoFollowUp: Set<String> = []
-    /// Children whose follow-up work she chose herself ("She chose").
-    var childChose: Set<String> = []
-    /// Saved as a quick note tagged "to fill in" (`QuickNote`), which the
-    /// 3:45 end-of-day chat picks up.
-    var note = ""
-}
-
 /// One lesson the Given sheet records: any planned lesson on Today or in the
 /// sweep, with its Up next card when it has one.
 struct UpNextGiven: Identifiable, Hashable {
@@ -178,9 +158,12 @@ extension UpNextTodayModel {
             throw ActionError.noPlan
         }
         let day = calendar.startOfDay(for: recording.day ?? given.day)
-        let planned = assignment.resolvedStudentIDs
+        let planned = assignment.resolvedStudentIDs + recording.flow.joined.filter {
+            !assignment.resolvedStudentIDs.contains($0)
+        }
         var choices = Self.choices(recording, planned: planned)
         choices.skipping = ledger.notALessons
+        choices.flow.ledger = ledger
         let outcomes = LessonRecorder.outcomes(for: planned, choices: choices, on: day, context: context)
         let notReady = Set(planned.filter { outcomes[$0] == .notReady })
         let absent = Set(planned.filter { outcomes[$0] == .absent })
@@ -223,6 +206,7 @@ extension UpNextTodayModel {
     private static func choices(_ recording: UpNextRecording, planned: [UUID]) -> LessonRecorder.Choices {
         var choices = LessonRecorder.Choices(earlierPractice: recording.earlierPractice, note: recording.note)
         choices.followUpTitle = recording.followUpTitle
+        choices.flow = recording.flow
         for id in planned {
             if let outcome = recording.outcomes[id.uuidString] { choices.outcomes[id] = outcome }
             if recording.mastered.contains(id.uuidString) { choices.mastered.insert(id) }
