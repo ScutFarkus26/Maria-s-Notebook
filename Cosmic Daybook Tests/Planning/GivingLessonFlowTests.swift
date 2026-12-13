@@ -51,7 +51,7 @@ struct GivingLessonFlowTests {
 
         let flow = answers.recording(children, on: nil).flow
         let (idA, idB, idC) = (Self.ids[0], Self.ids[1], Self.ids[2])
-        #expect(flow.understanding == [idA: .shaky], "not for a child who wasn't ready")
+        #expect(flow.understanding == [idA: .shaky, idB: .gotIt], "Got it too; not for a child who wasn't ready")
         #expect(flow.practiceTitles[idA] == "Ten bead bars")
         #expect(flow.neededFirstPractice == [idA])
         #expect(flow.followUpTitles[idB] == "Write it up")
