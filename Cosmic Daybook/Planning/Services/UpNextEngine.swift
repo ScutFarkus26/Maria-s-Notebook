@@ -220,25 +220,20 @@ nonisolated struct UpNextPlanner {
         return today ? marks.contains(day) : marks.contains { $0 < day }
     }
 
-    /// How many days a not-ready child holds her group back: on the first two
-    /// the whole lesson waits a day with her; after that the others go ahead.
-    nonisolated static let groupWaitsDays = 2
-
     /// Lessons that wait today for everyone: a child was marked Not ready on
-    /// one today, on no more than `groupWaitsDays` days in all.
+    /// one today, on no more than `UpNextSettings.groupWaitsDays` days in all
+    /// (on the first two, by default, the whole lesson waits a day with her;
+    /// after that the others go ahead).
     var waitingToday: Set<String> {
         var lessons = Set<String>()
         for marks in input.notReady.values {
             for (lessonID, days) in marks
-            where days.contains(input.today) && Set(days).count <= Self.groupWaitsDays {
+            where days.contains(input.today) && Set(days).count <= input.settings.groupWaitsDays {
                 lessons.insert(lessonID)
             }
         }
         return lessons
     }
-
-    /// Practice untouched this many days counts as stale.
-    nonisolated static let practiceStaleDays = 7
 
     /// "Check Naomi is ready for Long Division.": on each pick, for a child
     /// marked Not ready on its lesson before that day, or whose practice on

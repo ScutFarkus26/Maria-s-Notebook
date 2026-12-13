@@ -24,9 +24,11 @@ nonisolated enum UpNextHalfDayCheck {
         let others = list.rows.filter { other in
             other.token != token && other.timed.dayIndex == day && ScheduleDayHalf(minute: other.timed.start) == half
         }
+        // A child an exception allows two in a half day isn't asked about.
+        let allowed = list.days.indices.contains(day) ? list.days[day].mayDoubleUp : []
         var lines: [String] = []
         var who: [String] = []
-        for child in row.children {
+        for child in row.children where !allowed.contains(child.uppercased()) {
             let theirs = others.filter { $0.children.contains(child) }.map(\.lessonName)
             guard !theirs.isEmpty else { continue }
             let name = list.names[child] ?? "A child"
@@ -48,10 +50,10 @@ nonisolated enum UpNextHalfDayCheck {
     /// anyway?", when a child already has two of Danny's plans that day.
     static func question(
         planning lessonName: String, children: [String], plansThatDay: [(lessonName: String, children: Set<String>)],
-        names: [String: String]
+        names: [String: String], allowed: Set<String> = []
     ) -> String? {
         var lines: [String] = []
-        for child in children {
+        for child in children where !allowed.contains(child.uppercased()) {
             let theirs = plansThatDay.filter { $0.children.contains(child) }.map(\.lessonName)
             guard theirs.count >= 2 else { continue }
             let name = names[child] ?? "A child"

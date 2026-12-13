@@ -29,9 +29,10 @@ nonisolated extension UpNextPlanner {
     /// the other one has a lesson for her (they alternate Math and Geometry).
     func isCovered(child: String, subject: UpNextSubject, at index: Int) -> Bool {
         let date = days[index]
-        if (subjectDays[child]?[subject] ?? []).contains(date) { return true }
+        // A second lesson the same day only in another subject, unless How it plans allows it.
+        if input.settings.secondOtherSubject, (subjectDays[child]?[subject] ?? []).contains(date) { return true }
         return adolescents.contains(child) && hadLast(child: child, subject: subject, before: date)
-            && UpNextSubject.adolescentSubjects.contains { other in
+            && input.settings.adolescentSubjects.contains { other in
                 other != subject && !(subjectDays[child]?[other] ?? []).contains(date)
                     && !offered(child: child, subject: other).isEmpty
             }
@@ -41,7 +42,7 @@ nonisolated extension UpNextPlanner {
     func hadLast(child: String, subject: UpNextSubject, before date: Date) -> Bool {
         let mine = lastDay(subjectDays[child]?[subject], before: date)
         guard mine > .distantPast else { return false }
-        return UpNextSubject.adolescentSubjects.allSatisfy { other in
+        return input.settings.adolescentSubjects.allSatisfy { other in
             other == subject || lastDay(subjectDays[child]?[other], before: date) < mine
         }
     }
@@ -58,6 +59,7 @@ nonisolated extension UpNextPlanner {
     /// Whether she has had every lesson it builds on (its prerequisites in
     /// the library, `CDLesson.prerequisiteLessonIDs`).
     func hasPrerequisites(child: String, lessonID: String) -> Bool {
+        guard input.settings.usePrerequisites else { return true }
         let had = had[child] ?? []
         return (input.prerequisites[lessonID] ?? []).allSatisfy(had.contains)
     }

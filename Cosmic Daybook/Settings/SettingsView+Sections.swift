@@ -75,10 +75,24 @@ extension SettingsView {
 
             SettingsGroup(
                 .upNext,
-                footer: "How Up next fills the running list. These are shared with your other devices, "
-                    + "so each plans the same day."
+                footer: "Shared with your other devices, so each plans the same day."
             ) {
-                UpNextSettingsView()
+                UpNextHowItPlansView()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            SettingsGroup(.upNextExceptions) {
+                UpNextExceptionsView()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            SettingsGroup(.upNextSubjects) {
+                UpNextSubjectsSettingsView()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            SettingsGroup(.upNextNotALesson) {
+                UpNextNotALessonView()
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }

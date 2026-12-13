@@ -113,3 +113,35 @@ nonisolated enum UpNextTimingDays {
         }
     }
 }
+
+extension UpNextTimingDays {
+
+    /// The day with How it plans' half-day rule and the exceptions that hold
+    /// on it: one lesson a child in each half or not, who may have two in a
+    /// half, and who isn't available (plan "Up next rules in Settings").
+    @MainActor
+    static func withRules(
+        _ day: UpNextTimingDay, exceptions: [UpNextException], calendar: Calendar
+    ) -> UpNextTimingDay {
+        var day = day
+        day.onePerHalf = UpNextSettingsStore.settings(for: day.day, calendar: calendar).onePerHalf
+        day.mayDoubleUp = UpNextException.mayDoubleUp(exceptions, on: day.day, calendar: calendar)
+        for exception in exceptions
+        where exception.kind == .unavailable && exception.holds(on: day.day, calendar: calendar) {
+            let children = Set(exception.children.map { $0.uppercased() })
+            switch exception.part.half {
+            case nil:
+                day.absent.formUnion(children)
+            case .morning?:
+                day.childrenBusy.append(UpNextBusy(
+                    start: 0, end: ScheduleDayHalf.noon, title: "not available", children: children
+                ))
+            case .afternoon?:
+                day.childrenBusy.append(UpNextBusy(
+                    start: ScheduleDayHalf.noon, end: 24 * 60, title: "not available", children: children
+                ))
+            }
+        }
+        return day
+    }
+}

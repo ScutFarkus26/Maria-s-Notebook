@@ -15,7 +15,7 @@ nonisolated extension UpNextPlanner {
     /// Whether Up next plans the subject for her: every subject for an upper
     /// child, Math and Geometry for an adolescent.
     func plans(child: String, subject: UpNextSubject) -> Bool {
-        !adolescents.contains(child) || UpNextSubject.adolescentSubjects.contains(subject)
+        !adolescents.contains(child) || input.settings.adolescentSubjects.contains(subject)
     }
 
     /// Whether she can be picked on the day: an adolescent only on a day the

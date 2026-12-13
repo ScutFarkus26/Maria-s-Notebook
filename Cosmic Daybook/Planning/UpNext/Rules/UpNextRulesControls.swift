@@ -1,0 +1,143 @@
+//
+//  UpNextRulesControls.swift
+//  Cosmic Daybook
+//
+//  The pieces How it plans is built from (plan "Up next rules in Settings"):
+//  a numbered step, a number in a pill with − and +, and the small
+//  "changed · reset" tag a setting shows when it isn't its standard value.
+//
+
+import SwiftUI
+
+/// One numbered step: "1  Fill the day", a line of what it does, its rows.
+struct UpNextRulesStep<Content: View>: View {
+    let number: Int
+    let title: String
+    var detail: String?
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Text("\(number)")
+                    .font(.headline)
+                    .foregroundStyle(Garden.accent)
+                    .frame(width: 30, height: 30)
+                    .background(Garden.accent.opacity(0.14), in: Circle())
+                    .accessibilityHidden(true)
+                Text(title).font(.headline)
+                    .accessibilityLabel("Step \(number), \(title)")
+            }
+            if let detail {
+                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+            }
+            content
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Garden.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(Color.secondary.opacity(0.18))
+        )
+    }
+}
+
+/// "− 5 school days +": a number with its unit, in a pill.
+struct UpNextNumberPill: View {
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    var step = 1
+    /// The words for a value: "5 school days".
+    let words: (Int) -> String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button { value = max(range.lowerBound, value - step) } label: {
+                Image(systemName: "minus").frame(width: 28, height: 28)
+            }
+            .disabled(value <= range.lowerBound)
+            .accessibilityLabel("Less")
+            Text(words(value))
+                .font(.callout.weight(.semibold))
+                .monospacedDigit()
+                .padding(.horizontal, 4)
+            Button { value = min(range.upperBound, value + step) } label: {
+                Image(systemName: "plus").frame(width: 28, height: 28)
+            }
+            .disabled(value >= range.upperBound)
+            .accessibilityLabel("More")
+        }
+        .buttonStyle(.borderless)
+        .padding(3)
+        .background(Garden.paper, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.25)))
+        .accessibilityElement(children: .contain)
+        .accessibilityValue(words(value))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: value = min(range.upperBound, value + step)
+            case .decrement: value = max(range.lowerBound, value - step)
+            @unknown default: break
+            }
+        }
+    }
+}
+
+/// "changed · reset": shown while a setting isn't its standard value.
+struct UpNextChangedTag: View {
+    let isChanged: Bool
+    let reset: () -> Void
+
+    var body: some View {
+        if isChanged {
+            Button(action: reset) {
+                Text("changed · reset")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Color.green.opacity(0.15), in: RoundedRectangle(cornerRadius: 6))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.green)
+            .accessibilityLabel("Changed. Back to standard")
+        }
+    }
+}
+
+/// A row of words and controls that wraps on a narrow screen.
+struct UpNextRuleRow<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { content }
+            VStack(alignment: .leading, spacing: 6) { content }
+        }
+        .font(.callout)
+    }
+}
+
+enum UpNextRulesWords {
+    static func schoolDays(_ count: Int) -> String { count == 1 ? "1 school day" : "\(count) school days" }
+    static func days(_ count: Int) -> String { count == 1 ? "1 day" : "\(count) days" }
+    static func weeks(_ count: Int) -> String { count == 1 ? "1 week" : "\(count) weeks" }
+    static func times(_ count: Int) -> String { count == 1 ? "1 time" : "\(count) times" }
+
+    /// "10:15", from minutes after midnight.
+    static func clock(_ minutes: Int) -> String {
+        let hour = minutes / 60 % 12 == 0 ? 12 : minutes / 60 % 12
+        return "\(hour):" + String(format: "%02d", minutes % 60)
+    }
+
+    /// "half", "a third", "75%".
+    static func share(_ percent: Int) -> String {
+        switch percent {
+        case 50: "half"
+        case 100: "all"
+        case 25: "a quarter"
+        case 75: "three quarters"
+        default: "\(percent)%"
+        }
+    }
+}
