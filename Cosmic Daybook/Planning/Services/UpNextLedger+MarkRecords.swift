@@ -43,6 +43,17 @@ extension UpNextLedger {
         recordKeys.contains(key) || recordKeyPrefixes.contains { key.hasPrefix($0) && key.count > $0.count }
     }
 
+    /// Takes `entries` out of `key` in key-value storage alone (the
+    /// recorder's Undo, for the copy a record's undo doesn't reach). Does
+    /// nothing on a ledger that already keeps its marks as records.
+    func removeStored(_ entries: [String], key: String) {
+        guard !marksInRecords, !entries.isEmpty else { return }
+        let current = read(key)
+        let drop = Set(entries)
+        let kept = current.filter { !drop.contains($0) }
+        if kept != current { write(key, kept.isEmpty ? nil : kept) }
+    }
+
     /// This ledger with its strand picks and its marks kept as records in
     /// `context` too. The caller saves what it writes.
     func withRecords(in context: NSManagedObjectContext) -> UpNextLedger {

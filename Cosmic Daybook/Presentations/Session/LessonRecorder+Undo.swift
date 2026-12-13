@@ -26,6 +26,9 @@ extension LessonRecorder {
         fileprivate var updated: [NSManagedObjectID: [String: Any]] = [:]
         /// Deleted objects: entity name and their saved attribute values.
         fileprivate var deleted: [(entity: String, values: [String: Any])] = []
+        /// Present again's key-value copy the write added, which taking back
+        /// the records doesn't reach (`LessonRecorder.PresentAgainCopy`).
+        var presentAgainCopy: (copy: PresentAgainCopy, added: [String])?
 
         var isEmpty: Bool { inserted.isEmpty && updated.isEmpty && deleted.isEmpty }
 

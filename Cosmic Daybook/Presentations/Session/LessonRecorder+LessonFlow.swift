@@ -114,9 +114,12 @@ extension LessonRecorder {
     /// the lesson (found by fetch, so a plan made in this write counts); one
     /// with More support moves to a plan of her own two school days on, made
     /// when nothing holds her (Up next takes her off its own plan). Saves nothing.
+    ///
+    /// When no plan holds her (she has had it before, say), her note goes on
+    /// `given`, the presentation being recorded, naming only her.
     static func applyNotReady(
         _ flow: LessonFlowChoices, notReady: Set<UUID>, lesson: CDLesson, on day: Date,
-        context: NSManagedObjectContext
+        given: CDLessonAssignment? = nil, context: NSManagedObjectContext
     ) {
         guard !notReady.isEmpty, let lessonID = lesson.id else { return }
         let ledger = (flow.ledger ?? .synced).withRecords(in: context)
@@ -139,8 +142,8 @@ extension LessonRecorder {
             }
             let words = [reason == .moreSupport ? "\(lesson.name): needs more support first." : nil, note]
                 .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
-            if let plan, !words.isEmpty {
-                _ = QuickNote.insert(body: words, presentation: plan, students: [id], context: context)
+            if let target = plan ?? given, !words.isEmpty {
+                _ = QuickNote.insert(body: words, presentation: target, students: [id], context: context)
             }
         }
     }
@@ -166,6 +169,8 @@ extension LessonRecorder {
             )
         }
         own.schedule(onDay: supportDay(after: day, context: context), keepingTimeUsing: AppCalendar.shared)
+        // Planned again: her earlier practice's check-in comes before it.
+        PracticeCheckInTiming.followPlannedLessons([own], in: context)
         return own
     }
 
@@ -190,12 +195,45 @@ extension LessonRecorder {
             open.isNeededFirst = true
             return
         }
-        let work = CDWorkModel(context: context)
-        work.title = "Practice: \(lesson.name)"
-        work.studentID = child.uuidString
-        work.lessonID = lessonID
-        work.kind = .practiceLesson
-        work.status = .active
+        // Made the one way new work is, so its participant row, assignment
+        // and presentation links are right. A child who has left gets none.
+        guard let lessonUUID = lesson.id, let work = try? WorkRepository(context: context).createWork(
+            studentID: child, lessonID: lessonUUID, kind: .practiceLesson, saveImmediately: false
+        ) else { return }
         work.isNeededFirst = true
+    }
+}
+
+// MARK: - Present again's key-value copy
+
+extension LessonRecorder {
+
+    /// Present again is written as a record and, for older builds and other
+    /// devices, to key-value storage too (`UpNextLedger.presentAgainKey`).
+    /// Taking back a Given undoes the record but not that copy, which would
+    /// bring the flag back; this remembers what was there before the write
+    /// so the entries it added can be taken out again.
+    struct PresentAgainCopy {
+        /// The ledger as it stores the key, without records (the Sample
+        /// Class's own when it records).
+        let ledger: UpNextLedger
+        let before: [String]
+
+        init(_ flow: LessonFlowChoices) {
+            ledger = flow.ledger ?? .synced
+            before = ledger.marksInRecords ? [] : ledger.read(UpNextLedger.presentAgainKey)
+        }
+
+        /// The entries in key-value storage now that weren't there before.
+        func added() -> [String] {
+            guard !ledger.marksInRecords else { return [] }
+            let had = Set(before)
+            return ledger.read(UpNextLedger.presentAgainKey).filter { !had.contains($0) }
+        }
+
+        /// Takes `entries` back out of key-value storage.
+        func takeBack(_ entries: [String]) {
+            ledger.removeStored(entries, key: UpNextLedger.presentAgainKey)
+        }
     }
 }

@@ -184,11 +184,16 @@ enum LessonRecorder {
         manager.beginUndoGrouping()
         defer { context.undoManager = previous }
 
+        // Present again is also copied to key-value storage, which the undo
+        // below doesn't reach.
+        let presentAgain = PresentAgainCopy(choices.flow)
+
         func takeBack() {
             context.processPendingChanges()
             if manager.groupingLevel > 0 { manager.endUndoGrouping() }
             if manager.canUndo { manager.undo() }
             context.processPendingChanges()
+            presentAgain.takeBack(presentAgain.added())
         }
 
         let receipt: Receipt
@@ -203,9 +208,11 @@ enum LessonRecorder {
         }
         context.processPendingChanges()
         manager.endUndoGrouping()
-        let undo: Undo
+        var undo: Undo
         do {
             undo = try Undo(capturing: context, pendingBefore: before)
+            let added = presentAgain.added()
+            if !added.isEmpty { undo.presentAgainCopy = (presentAgain, added) }
         } catch {
             takeBack()
             throw RecordError.saveFailed
@@ -231,6 +238,7 @@ enum LessonRecorder {
             throw RecordError.undoFailed
         }
         transaction.commit()
+        if let copy = undo.presentAgainCopy { copy.copy.takeBack(copy.added) }
         PresentationDetailUtilities.notifyInboxRefresh()
     }
 
@@ -297,7 +305,9 @@ enum LessonRecorder {
         applyFlow(choices.flow, assignment: assignment, recorded: hadIt, on: day, context: context)
         // Not ready by her answer: Up next may already have taken her off its own plan.
         let notReady = Set(choices.outcomes.filter { $0.value == .notReady }.keys).union(receipt.notReady)
-        applyNotReady(choices.flow, notReady: notReady, lesson: lesson, on: day, context: context)
+        applyNotReady(
+            choices.flow, notReady: notReady, lesson: lesson, on: day, given: assignment, context: context
+        )
 
         let note = choices.note.trimmed()
         if !note.isEmpty {
