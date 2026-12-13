@@ -2,25 +2,25 @@
 //  GivenSheet.swift
 //  Cosmic Daybook
 //
-//  The one Given sheet (plan "Lessons essentials", step 2, board 2): opened
-//  from a Today row, the end-of-day sweep and ⌘↩. Each child: Had it (the
-//  default), Not ready or Absent (pre-filled from that day's attendance) on
-//  one line, and when she had it, Practice or Follow-up (at most one of the
-//  two, both off by default and the only ways a work item is made) and
-//  Mastered on a second, as the old Up next record sheet read; any earlier
-//  open practice on the strand with Keep practicing / Done / Mastered. An
-//  Everyone row sets them all. When anyone has Follow-up, a "Follow-up
-//  work" section asks what to do (one line for all of them). The Day chip
-//  is the day it is recorded on, or the plan's own day when that differs.
-//  An optional note. Done records it through `LessonRecorder`. The rows are
-//  in `GivenSheetRows.swift`.
+//  "How did it go?": the one sheet every way of recording a lesson opens
+//  (plan "Giving a lesson", step 4). A group note at the top. Each child:
+//  Took part (the default), Not ready (with why not) or Away (pre-filled
+//  from that day's attendance); when she took part, Got it or Shaky, then
+//  Practice, Follow-up and Mastered, each piece of work with its own "What
+//  to do" line and Needed first, a follow-up She chose (the default) or You
+//  set it, and a note about her. Earlier open practice on the strand, unless
+//  Start already asked. "+ Someone joined" adds an enrolled child, "Follow-up
+//  together" makes the follow-ups one piece of work, and the Everyone row
+//  sets them all. The Day chip is the day it is recorded on, or the plan's
+//  own day when that differs. Done records it through `LessonRecorder`. The
+//  rows are in `GivenSheetRows.swift`.
 //
-//  A big group (more than `bigGroup` children, board 7) shows one line,
-//  "Everyone had it · 17 here, 1 absent", lists only the exceptions (a
-//  child not Had it, or with Practice, Follow-up, Mastered or an earlier
-//  practice answer), and "Show all" opens every row.
+//  A big group (more than `bigGroup` children) shows one line, "Everyone
+//  took part · 17 here, 1 away", lists only the exceptions, and "Show all"
+//  opens every row.
 //
 
+import CoreData
 import SwiftUI
 
 struct GivenSheet: View {
@@ -38,59 +38,78 @@ struct GivenSheet: View {
     @State private var showAll = false
     @State private var onOtherDay = false
     @State private var failure: String?
+    /// The children on the sheet: the plan's, then anyone who joined.
+    @State private var children: [UpNextRecordChild] = []
+    @State private var roster: [UpNextRecordChild] = []
+    /// What comes next, once Done has recorded it, and the line to show after.
+    @State private var whatsNext: [WhatsNextChild]?
+    @State private var recordedLine: String?
 
-    private var isBig: Bool { given.children.count > Self.bigGroup }
+    private var isBig: Bool { children.count > Self.bigGroup }
 
     var body: some View {
         NavigationStack {
-            Form {
-                header
-                if isBig && !showAll {
-                    bigGroupSection
-                } else {
-                    everyoneSection
-                    Section {
-                        ForEach(given.children) { child in GivenChildRow(child: child, answers: $answers) }
-                    }
-                }
-                if answers.anyoneFollowUp(given.children) {
-                    Section {
-                        GivenFollowUpField(title: $answers.followUpTitle)
-                    } header: {
-                        Text("Follow-up work")
-                    } footer: {
-                        Text("One follow-up work item for each child with Follow-up, with no due date. "
-                             + "Left blank, it's called \u{201C}Follow up: \(given.lessonName)\u{201D}.")
-                    }
-                }
-                Section {
-                    TextField("How it went", text: $answers.note, axis: .vertical)
-                        .lineLimit(2...5)
-                } header: {
-                    Text("Note (optional)")
-                } footer: {
-                    Text(footerLine)
-                }
-                if let failure {
-                    Text(failure).foregroundStyle(.red).font(.scaled(.caption, mac: 12))
-                }
-            }
-            .formStyle(.grouped)
-            .navigationTitle("How did it go?")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { onClose(nil) } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", action: record)
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(!answers.anyoneHadIt(given.children))
-                }
+            if let whatsNext {
+                LessonWhatsNextView(lines: whatsNext) { onClose(recordedLine) }
+            } else {
+                answersForm
             }
         }
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 520)
         #endif
-        .onAppear { answers = GivenAnswers(given.children) }
-        .onChange(of: onOtherDay) { _, other in answers.switchDay(toOther: other, given.children) }
+        // Recorded by then: a swipe must not read as Cancel.
+        .interactiveDismissDisabled(whatsNext != nil)
+        .onAppear {
+            children = given.children
+            answers = GivenAnswers(given.children)
+            roster = Self.roster(in: viewContext)
+        }
+        .onChange(of: onOtherDay) { _, other in answers.switchDay(toOther: other, children) }
+    }
+
+    private var answersForm: some View {
+        Form {
+            header
+            Section {
+                TextField("How it went for the group", text: $answers.note, axis: .vertical)
+                    .lineLimit(2...5)
+            } header: {
+                Text("Group note (optional)")
+            }
+            if isBig && !showAll {
+                bigGroupSection
+            } else {
+                everyoneSection
+                Section {
+                    ForEach(children) { child in GivenChildRow(child: child, answers: $answers) }
+                    joinedMenu
+                } footer: {
+                    Text(footerLine)
+                }
+            }
+            if answers.canFollowUpTogether(children) {
+                Section {
+                    Toggle("Follow-up together", isOn: togetherBinding)
+                        .frame(minHeight: 44)
+                } footer: {
+                    Text("Everyone with a follow-up shares one piece of work.")
+                }
+            }
+            if let failure {
+                Text(failure).foregroundStyle(.red).font(.scaled(.caption, mac: 12))
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("How did it go?")
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { onClose(nil) } }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done", action: record)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!answers.anyoneHadIt(children))
+            }
+        }
     }
 
     // MARK: - Header
@@ -127,17 +146,17 @@ struct GivenSheet: View {
 
     private var everyoneSection: some View {
         Section {
-            GivenEveryoneRow(children: given.children, answers: $answers)
+            GivenEveryoneRow(children: children, answers: $answers)
         }
     }
 
     private var bigGroupSection: some View {
-        let exceptions = given.children.filter { answers.outcome(of: $0) != .hadIt || answers.isMarked($0) }
+        let exceptions = children.filter { answers.outcome(of: $0) != .hadIt || answers.isMarked($0) }
         return Section {
-            Text(answers.bigGroupLine(given.children))
+            Text(answers.bigGroupLine(children))
                 .font(.scaled(.subheadline, mac: 14, weight: .semibold))
             ForEach(exceptions) { child in GivenChildRow(child: child, answers: $answers) }
-            Button("Show all \(given.children.count) children") { showAll = true }
+            Button("Show all \(children.count) children") { showAll = true }
                 .frame(minHeight: 44)
         } header: {
             Text("Only mark the exceptions")
@@ -145,22 +164,89 @@ struct GivenSheet: View {
     }
 
     private var footerLine: String {
-        var line = "Saved as a quick note, so the end-of-day check asks you for the rest."
+        var line = "Notes are saved as quick notes, so the end-of-day check asks you for the rest."
         if let next = given.nextInStrand {
             line = "Next in the strand, \(next), joins each child's line. " + line
         }
         return line
     }
 
+    /// Each child's next lesson, once it is recorded; nil when the lesson is gone.
+    private func loadWhatsNext() -> [WhatsNextChild]? {
+        guard let id = UUID(uuidString: given.lessonID),
+              let lesson = viewContext.object(CDLesson.self, id: id) else { return nil }
+        let here = children.filter { answers.outcome(of: $0) != .absent }
+        let notReady = Dictionary(
+            here.filter { answers.outcome(of: $0) == .notReady }
+                .compactMap { child in UUID(uuidString: child.id).map { ($0, answers.notReadyWhy[child.id]) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        return LessonWhatsNext.load(
+            lesson: lesson, children: here.compactMap { child in UUID(uuidString: child.id).map { ($0, child.name) } },
+            notReady: notReady, context: viewContext
+        )
+    }
+
+    // MARK: - Someone joined, together
+
+    /// "+ Someone joined": any enrolled child not on the lesson yet.
+    @ViewBuilder private var joinedMenu: some View {
+        let here = Set(children.map { $0.id.uppercased() })
+        let others = roster.filter { !here.contains($0.id.uppercased()) }
+        if !others.isEmpty {
+            Menu {
+                ForEach(others) { child in
+                    Button(child.name) { join(child) }
+                }
+            } label: {
+                Label("Someone joined", systemImage: "plus")
+                    .frame(minHeight: 44)
+            }
+        }
+    }
+
+    private func join(_ child: UpNextRecordChild) {
+        children.append(child)
+        answers.outcomes[child.id] = .hadIt
+        answers.joined.insert(child.id)
+    }
+
+    private var togetherBinding: Binding<Bool> {
+        Binding(
+            get: { children.filter(answers.hasFollowUp).allSatisfy { answers.together.contains($0.id) } },
+            set: { on in
+                answers.together = on ? Set(children.filter(answers.hasFollowUp).map(\.id)) : []
+            }
+        )
+    }
+
+    /// Every enrolled child, by short name, for "Someone joined".
+    private static func roster(in context: NSManagedObjectContext) -> [UpNextRecordChild] {
+        DataQueryService(context: context).fetchAllStudents()
+            .filter { $0.enrollmentStatus == .enrolled }
+            .compactMap { student in
+                student.id.map {
+                    UpNextRecordChild(
+                        id: $0.uuidString, name: student.shortName, checkFirst: nil, isAbsent: false
+                    )
+                }
+            }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
     // MARK: - Done
 
     private func record() {
         do {
+            var given = given
+            given.children = children
             let line = try model.record(
-                given, answers.recording(given.children, on: onOtherDay ? given.otherDay : given.day),
+                given, answers.recording(children, on: onOtherDay ? given.otherDay : given.day),
                 context: viewContext, saveCoordinator: dependencies.saveCoordinator
             )
-            onClose(line)
+            recordedLine = line
+            whatsNext = loadWhatsNext()
+            if whatsNext?.isEmpty ?? true { onClose(line) }
         } catch {
             failure = (error as? LocalizedError)?.errorDescription ?? "Couldn't record the lesson. Try again."
         }

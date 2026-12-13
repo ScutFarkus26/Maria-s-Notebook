@@ -6,7 +6,8 @@
 //  and 5): on the Up next page and in Settings › Up next. He adds them by
 //  talking to Claude in chat (MCP `notes_for_claude`); here he reads them
 //  and deletes one when it's done. Claude reorders the list right after a
-//  note and each morning.
+//  note and each morning. Needed-first work that isn't done by its due
+//  day shows above them, with a later day for the lesson (`NeededFirstWatch`).
 //
 
 import CoreData
@@ -20,6 +21,8 @@ struct UpNextNotesView: View {
     @Environment(SaveCoordinator.self) private var saveCoordinator
     @Environment(\.isSampleClassroom) private var isSampleClassroom
     @State private var notes: [UpNextNote] = []
+    /// Needed-first work not done by its due day (plan "Giving a lesson", step 5).
+    @State private var late: [NeededFirstLate] = []
 
     private var ledger: UpNextLedger {
         (isSampleClassroom ? UpNextLedger.sampleClass : .synced).withRecords(in: viewContext)
@@ -27,6 +30,13 @@ struct UpNextNotesView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            ForEach(late) { item in
+                Label(item.line, systemImage: "exclamationmark.circle")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !late.isEmpty { Divider() }
             if notes.isEmpty {
                 Text("No notes yet. Tell Claude in chat, for example \"Dalia finishes her Geometry strand "
                     + "in two weeks\".")
@@ -43,7 +53,11 @@ struct UpNextNotesView: View {
                 if note.id != notes.last?.id { Divider() }
             }
         }
-        .onAppear(perform: load)
+        .onAppear {
+            load()
+            // Read once when shown, not on every change: it reads the lesson order.
+            late = isSampleClassroom ? [] : NeededFirstWatch.late(in: viewContext)
+        }
         .onReceive(NotificationCenter.default.publisher(
             for: .NSManagedObjectContextObjectsDidChange, object: viewContext
         )) { _ in
