@@ -283,8 +283,9 @@ extension UpNextTodayModel {
                 ledger.setNotToday(true, childID: child, on: today)
             }
         }
+        let waitsDays = loaded?.input.settings.groupWaitsDays ?? UpNextSettingsStore.current.groupWaitsDays
         let groupWaits = notReady && children.contains { child in
-            Set(ledger.notReady(for: child)[lessonID] ?? []).count <= UpNextPlanner.groupWaitsDays
+            Set(ledger.notReady(for: child)[lessonID] ?? []).count <= waitsDays
         }
         let assignment = plan(for: card, in: context)
         var planStays = false

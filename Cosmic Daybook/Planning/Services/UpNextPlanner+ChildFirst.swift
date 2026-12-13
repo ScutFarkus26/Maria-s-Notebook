@@ -28,8 +28,9 @@ nonisolated extension UpNextPlanner {
     /// Lessons whose wait is within this of her longest count as waiting
     /// about as long (so a group can win).
     static let aboutAsLong: TimeInterval = 3 * 86_400
-    /// A strand untouched this long misses its weekly check.
-    static let week: TimeInterval = 7 * 86_400
+    /// A strand untouched this long misses its weekly check (How it plans,
+    /// step 2: five school days, read as a calendar week as it always was).
+    var week: TimeInterval { input.settings.untouchedInterval }
     /// A Biology, Geography or History lesson this many children are due for
     /// is planned first, as one big group.
     static let bigGroupLeast = 3
@@ -118,14 +119,24 @@ nonisolated extension UpNextPlanner {
         record(children: pick.children, lessonID: lessonID, subject: pick.subject, on: day.day)
     }
 
-    /// Who leads: the longest without any lesson, then one with a strand
-    /// that has gone a week untouched, then by name.
+    /// Who leads: a child past the safety limit first, then How it plans'
+    /// order (`UpNextPlanner+Lead`; by default the longest without any
+    /// lesson, then one with a strand that has gone a week untouched), then
+    /// by name.
     private func leads(_ lhs: String, before rhs: String, options: [String: [Candidate]], on date: Date) -> Bool {
         let left = options[lhs]?.first?.lastAnyDay ?? .distantPast
         let right = options[rhs]?.first?.lastAnyDay ?? .distantPast
-        if left != right { return left < right }
-        let overdue = { (child: String) in options[child]?.contains { wait($0, on: date) >= Self.week } ?? false }
-        if overdue(lhs) != overdue(rhs) { return overdue(lhs) }
+        let limit = (pastChildLimit(left, on: date), pastChildLimit(right, on: date))
+        if limit.0 != limit.1 { return limit.0 }
+        for rule in input.settings.activeLeadOrder {
+            if rule == .longest {
+                if left != right { return left < right }
+                continue
+            }
+            let (one, other) = (leadRule(rule, lhs, options: options, on: date),
+                                leadRule(rule, rhs, options: options, on: date))
+            if one != other { return one }
+        }
         return (names[lhs] ?? lhs) < (names[rhs] ?? rhs)
     }
 
@@ -137,17 +148,20 @@ nonisolated extension UpNextPlanner {
         let held = options.filter { option in
             let key = UpNextEngine.holdKey(childID: lead, lessonID: option.lessonID)
             guard size(option) == 1, mode(option.subject) == .inOrder, !adolescents.contains(lead),
-                  wait(option, on: date) < Self.week,
+                  wait(option, on: date) < week, !isPastStrandLimit(option, on: date),
                   someoneBehind(lessonID: option.lessonID, besides: [lead]) else { return false }
             return schoolDays(from: heldSince[key] ?? date, to: date) < input.settings.waitForGroupDays
         }
         let heldIDs = Set(held.map(\.lessonID))
         let free = options.filter { !heldIDs.contains($0.lessonID) }
-        let pool = free.isEmpty ? options : free
+        var pool = free.isEmpty ? options : free
+        // Safety limit (step 2): a strand waiting past it goes before any other.
+        let pastLimit = pool.filter { isPastStrandLimit($0, on: date) }
+        if !pastLimit.isEmpty { pool = pastLimit }
         let longest = pool.map { wait($0, on: date) }.max() ?? 0
         let best = pool.filter { wait($0, on: date) >= longest - Self.aboutAsLong }.max { lhs, rhs in
-            let left = (lhs.firstForLesson ? 1 : 0, isOverdue(lhs, date) ? 1 : 0, Self.groupScore(size(lhs)))
-            let right = (rhs.firstForLesson ? 1 : 0, isOverdue(rhs, date) ? 1 : 0, Self.groupScore(size(rhs)))
+            let left = (lhs.firstForLesson ? 1 : 0, isOverdue(lhs, date) ? 1 : 0, groupScore(size(lhs)))
+            let right = (rhs.firstForLesson ? 1 : 0, isOverdue(rhs, date) ? 1 : 0, groupScore(size(rhs)))
             if left != right { return left < right }
             if wait(lhs, on: date) != wait(rhs, on: date) { return wait(lhs, on: date) < wait(rhs, on: date) }
             if isMoving(lead, lhs) != isMoving(lead, rhs) { return !isMoving(lead, lhs) }
@@ -163,15 +177,13 @@ nonisolated extension UpNextPlanner {
         return best
     }
 
-    /// 3 or 4 together is best, then 2 or 5, then alone; more than one
-    /// group's worth splits into even groups of 3 or more.
-    static func groupScore(_ size: Int) -> Int {
-        switch size {
-        case 1: 0
-        case 2: 2
-        // Three, four, or five ready together (Danny, 2026-12-11: keep a ready five whole).
-        default: 3
-        }
+    /// From `bestGroupFrom` (3) up is best, then a smaller group, then
+    /// alone; more than one group's worth splits into even groups. Three,
+    /// four or five ready together score alike (Danny, 2026-12-11: keep a
+    /// ready five whole).
+    func groupScore(_ size: Int) -> Int {
+        if size <= 1 { return 0 }
+        return size >= input.settings.bestGroupFrom ? 3 : 2
     }
 
     /// The group split evenly when it's more than the largest group (never
@@ -207,7 +219,8 @@ nonisolated extension UpNextPlanner {
             guard members.first?.subject.isBigGroup == true, !isWholeClass(lessonID) else { return nil }
             let free = members.filter { !busy.contains($0.child) }
             let due = free.filter { wait($0, on: date) >= (longest[$0.child] ?? 0) - Self.aboutAsLong }
-            return due.count * 2 >= free.count ? (lessonID, free) : nil
+            // "Half" by default (How it plans, step 4).
+            return due.count * 100 >= free.count * input.settings.bigGroupShare ? (lessonID, free) : nil
         }
     }
 
@@ -286,7 +299,13 @@ nonisolated extension UpNextPlanner {
     }
 
     /// Whether the lesson's strand has gone a school week untouched for her.
-    private func isOverdue(_ option: Candidate, _ date: Date) -> Bool { wait(option, on: date) >= Self.week }
+    private func isOverdue(_ option: Candidate, _ date: Date) -> Bool { wait(option, on: date) >= week }
+
+    /// Whether the option's strand has waited past the safety limit, when it's on.
+    func isPastStrandLimit(_ option: Candidate, on date: Date) -> Bool {
+        input.settings.strandLimitOn
+            && wait(option, on: date) > Double(input.settings.strandLimitWeeks) * 7 * 86_400
+    }
 
     /// Whether she has had a lesson in the lesson's strand already.
     private func isMoving(_ child: String, _ option: Candidate) -> Bool {

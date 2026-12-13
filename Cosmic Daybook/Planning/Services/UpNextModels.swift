@@ -129,7 +129,7 @@ nonisolated enum UpNextMode: String, Sendable, Codable, Hashable, CaseIterable {
 }
 
 /// The settings Danny can change (Settings › Up next).
-nonisolated struct UpNextSettings: Sendable, Equatable, Codable {
+nonisolated struct UpNextSettings: Sendable, Equatable {
     /// The largest group, unless the lesson is marked Big group OK.
     var largestGroup = 5
     /// How many school days a lone child is held for others to catch up.
@@ -140,6 +140,48 @@ nonisolated struct UpNextSettings: Sendable, Equatable, Codable {
     var notReadyFlag = 2
     /// How each subject is planned; a subject missing here uses its standard mode.
     var modes: [UpNextSubject: UpNextMode] = [:]
+
+    // Settings › Up next › How it plans (plan "Up next rules in Settings").
+    // Each standard value plans exactly as before; `UpNextRules.swift` reads
+    // them from older saved settings that lack them.
+
+    /// Who goes first, top first (step 2).
+    var leadOrder: [UpNextLeadRule] = UpNextLeadRule.standardOrder
+    /// Lead rules switched off; Longest without any lesson can't be.
+    var leadRulesOff: Set<UpNextLeadRule> = UpNextLeadRule.standardOff
+    /// A strand untouched this many school days misses its weekly check.
+    var untouchedSchoolDays = 5
+    /// Safety limit: no child goes more than this many school days without a lesson.
+    var childLimitOn = true
+    var childLimitDays = 2
+    /// Safety limit: no strand of hers waits more than this many weeks.
+    var strandLimitOn = false
+    var strandLimitWeeks = 2
+    /// Practice comes before the next lesson in a strand (step 3).
+    var practiceFirst = true
+    /// Practice untouched this many days asks "Check she's ready".
+    var practiceStaleDays = 7
+    /// A lesson waits for the lessons it needs first.
+    var usePrerequisites = true
+    /// Groups from this size up to the largest are best (step 4).
+    var bestGroupFrom = 3
+    /// Biology, Geography and History go as one big group when this share
+    /// (percent) of their children is due.
+    var bigGroupShare = 50
+    /// At most one lesson a child in each half of the day (step 5).
+    var onePerHalf = true
+    /// A second lesson in a day only in another subject.
+    var secondOtherSubject = true
+    /// Ask before Danny's own plan gives a child two in one half.
+    var warnTwoInHalf = true
+    /// Not ready holds her group back this many days (step 6).
+    var groupWaitsDays = 2
+    /// The adolescents' subjects (step 7).
+    var adolescentSubjects: Set<UpNextSubject> = UpNextSubject.adolescentSubjects
+    /// The adolescents' default time: start (minutes after midnight), length, weekdays (`Weekday` raw values).
+    var adolescentStart = 10 * 60 + 15
+    var adolescentLength = 45
+    var adolescentDays = ["Tuesday", "Thursday"]
 
     func mode(_ subject: UpNextSubject) -> UpNextMode {
         let mode = modes[subject] ?? .standard(for: subject)
@@ -229,7 +271,7 @@ nonisolated struct UpNextInput: Sendable {
     /// she is off it for the day; marked earlier, she is first in line for it.
     var notReady: [String: [String: [Date]]] = [:]
     /// child → lessons whose practice is still open and untouched or stale
-    /// (`UpNextPlanner.practiceStaleDays`): checked before her next lesson
+    /// (`UpNextSettings.practiceStaleDays`): checked before her next lesson
     /// in that strand.
     var stalePractice: [String: Set<String>] = [:]
     /// child → lesson → her Present again (or Struggling) flag: the lesson is
