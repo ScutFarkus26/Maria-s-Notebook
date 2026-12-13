@@ -12,6 +12,10 @@ import SwiftUI
 
 struct ReadyForTomorrowSections: View {
     let ready: ReadyForTomorrow?
+    /// Moves when the caller should read again (Today's reload).
+    var reloadToken = 0
+    /// Reads (again): on appearing and when `reloadToken` moves.
+    let onLoad: () -> Void
     /// After Move: the caller reads again.
     let onChange: () -> Void
 
@@ -35,7 +39,16 @@ struct ReadyForTomorrowSections: View {
 
     var body: some View {
         Group {
+            // The header always draws, so it carries the loading and the day
+            // picker: on the Group they would be copied onto every section.
             headerSection
+                .onAppear(perform: onLoad)
+                .onChange(of: reloadToken) { onLoad() }
+                .modifier(DayPickerPresentation(
+                    isPresented: Binding(get: { moving != nil }, set: { if !$0 { moving = nil } }),
+                    initialDay: ready?.day,
+                    onPick: move
+                ))
             if let ready {
                 if isNarrow {
                     pickerSection
@@ -51,11 +64,6 @@ struct ReadyForTomorrowSections: View {
                 }
             }
         }
-        .modifier(DayPickerPresentation(
-            isPresented: Binding(get: { moving != nil }, set: { if !$0 { moving = nil } }),
-            initialDay: ready?.day,
-            onPick: move
-        ))
     }
 
     // MARK: - Header

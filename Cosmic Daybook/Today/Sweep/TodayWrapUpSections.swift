@@ -79,9 +79,7 @@ struct TodayWrapUpSections: View {
             // The ready section always draws, so it carries the loading:
             // on the Group, `onAppear` would wait for a child that only
             // shows once something has loaded.
-            ReadyForTomorrowSections(ready: ready, onChange: answered)
-                .onAppear(perform: reload)
-                .onChange(of: reloadToken) { reload() }
+            ReadyForTomorrowSections(ready: ready, reloadToken: reloadToken, onLoad: reload, onChange: answered)
         }
     }
 

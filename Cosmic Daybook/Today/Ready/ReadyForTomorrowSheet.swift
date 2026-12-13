@@ -14,7 +14,7 @@ struct ReadyForTomorrowSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                ReadyForTomorrowSections(ready: ready, onChange: reload)
+                ReadyForTomorrowSections(ready: ready, onLoad: reload, onChange: reload)
             }
             #if os(iOS)
             .listStyle(.insetGrouped)
@@ -29,7 +29,6 @@ struct ReadyForTomorrowSheet: View {
         #if os(macOS)
         .frame(minWidth: 520, minHeight: 560)
         #endif
-        .task { reload() }
     }
 
     private func reload() {
