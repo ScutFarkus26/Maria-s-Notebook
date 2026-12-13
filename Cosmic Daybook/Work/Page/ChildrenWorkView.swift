@@ -1,7 +1,8 @@
 // ChildrenWorkView.swift
 // The Work page (2026-12-10): the Work half of Lessons & Work. Children down
 // the left with their open counts and how many are old; the chosen child's
-// open work in two groups, After lessons and Longer work; filter chips; the
+// open work in two groups, After lessons and Longer work, or "Getting ready"
+// (under the lesson each piece leads to, `WorkGettingReadyList`); filter chips; the
 // clear-out banner; and "+ New" for a report, project or book club.
 // Designed for the iPad mini first; an iPhone gets the children as a menu.
 // Rules: `ChildrenWorkRules`. Plan: docs/Plans/Plan - Work page.md
@@ -30,6 +31,8 @@ struct ChildrenWorkView: View {
     #endif
 
     @SceneStorage("WorkPage.filter") private var filterRaw: String = ChildrenWorkRules.Filter.all.rawValue
+    /// "Getting ready": her work under the lesson it leads to (plan "Giving a lesson", step 6).
+    @SceneStorage("WorkPage.byNextLesson") private var byNextLesson = false
     /// The child whose work is showing; nil picks the first with any open.
     @State var selectedChildID: UUID?
     @State private var showsClearOut = false
@@ -159,14 +162,28 @@ struct ChildrenWorkView: View {
                         Text(child.name).font(.title2.bold())
                         Text(summary(child)).font(.scaled(.subheadline, mac: 14)).foregroundStyle(.secondary)
                     }
-                    if items.isEmpty {
-                        Text(filter == .all ? "Nothing open." : "Nothing open under \(filter.title).")
-                            .foregroundStyle(.secondary)
+                    Picker("Show", selection: $byNextLesson) {
+                        Text("By kind").tag(false)
+                        Text("Getting ready").tag(true)
                     }
-                    ForEach(ChildrenWorkRules.Group.allCases) { group in
-                        let grouped = items.filter { $0.group == group }
-                        if !grouped.isEmpty {
-                            section(group, items: grouped)
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(maxWidth: 320)
+                    if byNextLesson {
+                        WorkGettingReadyList(
+                            items: items, childID: childID, lessons: Array(lessonsByID.values),
+                            onOpen: onOpenWork, onDone: { log([$0], .done) }
+                        )
+                    } else {
+                        if items.isEmpty {
+                            Text(filter == .all ? "Nothing open." : "Nothing open under \(filter.title).")
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(ChildrenWorkRules.Group.allCases) { group in
+                            let grouped = items.filter { $0.group == group }
+                            if !grouped.isEmpty {
+                                section(group, items: grouped)
+                            }
                         }
                     }
                 }
