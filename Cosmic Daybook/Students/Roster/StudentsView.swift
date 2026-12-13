@@ -143,8 +143,15 @@ struct StudentsView: View {
     private func workspace(_ snapshot: RosterSnapshot) -> some View {
         let open = selectedStudent
         return HStack(spacing: 0) {
+            // Real minimum widths, as the old split view had: measured at no
+            // width, the pills' footer reports a height taller than the
+            // screen, and that becomes the window's minimum height.
             pillsPage(snapshot, isLarge: false, isNarrow: open != nil)
-                .frame(maxWidth: open == nil ? .infinity : Self.pillColumnWidth, maxHeight: .infinity)
+                .frame(
+                    minWidth: Self.pillColumnMinWidth,
+                    maxWidth: open == nil ? .infinity : Self.pillColumnWidth,
+                    maxHeight: .infinity
+                )
             if let student = open {
                 Divider()
                 // Her page keeps one container while a different child is
@@ -158,7 +165,7 @@ struct StudentsView: View {
                     // view kept for the old object would read a deleted row.
                     .id(student.objectID)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(minWidth: Self.childPageMinWidth, maxWidth: .infinity, maxHeight: .infinity)
                 .transition(.move(edge: .trailing))
             }
         }
@@ -176,6 +183,8 @@ struct StudentsView: View {
     }
 
     static let pillColumnWidth: CGFloat = 400
+    static let pillColumnMinWidth: CGFloat = 300
+    static let childPageMinWidth: CGFloat = 340
 
     // MARK: - iPhone and iPad mini
 

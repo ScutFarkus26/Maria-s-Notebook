@@ -352,6 +352,10 @@ struct RootView: View {
             }
             .help("Search notes, lessons, students, and todos (⌘F)")
         }
+        // Students has its own "Find a child" field there; two searches side
+        // by side read as one too many. ⌘F still opens this one.
+        // Hidden, not left out: the item keeps its place in the toolbar.
+        .hidden(selectedNavItem.canonical == .students)
 
         SyncStatusToolbarItem(isSampleClass: classroomWorkspace.isShowingSampleClass)
     }

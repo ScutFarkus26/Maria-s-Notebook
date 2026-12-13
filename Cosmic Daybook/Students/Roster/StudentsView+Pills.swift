@@ -147,7 +147,13 @@ extension StudentsView {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     StudentPillOverdueDot()
+                    // At most three lines, whatever width it is measured at:
+                    // unbounded, the window's minimum height came from this
+                    // text wrapped one word per line (about 1,470 pt), taller
+                    // than the screen, so the whole window slid up under the
+                    // title bar and lost its foot (2026-12-12).
                     Text(RosterSignalText.overdueLegend)
+                        .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .ignore)

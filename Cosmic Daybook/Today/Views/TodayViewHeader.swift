@@ -11,36 +11,47 @@ extension TodayView {
     // MARK: - Native macOS Toolbar
 
     #if os(macOS)
-    /// ‹ Today › — the day itself reads in the window subtitle. Today stays in
+    /// Three groups by meaning, an even gap between them: ‹ Today › in one
+    /// capsule, then Go to Date and Print, then + on its own (2026-12-12;
+    /// the arrows had split across three capsules, the › stuck to the
+    /// calendar). The day itself reads in the window subtitle. Today stays in
     /// place and greys out on the current school day, so the stepper never
     /// changes width under the pointer.
     @ToolbarContentBuilder
     var macOSTodayToolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .automatic) {
+            ControlGroup {
+                Button {
+                    let previousDate = previousSchoolDaySync(before: viewModel.date)
+                    viewModel.date = AppCalendar.startOfDay(previousDate)
+                } label: {
+                    Label("Previous School Day", systemImage: "chevron.left")
+                }
+                .help("Previous School Day")
+
+                todayButton
+
+                Button {
+                    let nextDate = nextSchoolDaySync(after: viewModel.date)
+                    viewModel.date = AppCalendar.startOfDay(nextDate)
+                } label: {
+                    Label("Next School Day", systemImage: "chevron.right")
+                }
+                .help("Next School Day")
+            }
+            .accessibilityLabel("School day")
+        }
+
+        ToolbarSpacer(.fixed)
+
         ToolbarItemGroup(placement: .automatic) {
-            Button {
-                let previousDate = previousSchoolDaySync(before: viewModel.date)
-                viewModel.date = AppCalendar.startOfDay(previousDate)
-            } label: {
-                Image(systemName: "chevron.left")
-            }
-            .accessibilityLabel("Previous School Day")
-            .help("Previous School Day")
-
-            todayButton
-
-            Button {
-                let nextDate = nextSchoolDaySync(after: viewModel.date)
-                viewModel.date = AppCalendar.startOfDay(nextDate)
-            } label: {
-                Image(systemName: "chevron.right")
-            }
-            .accessibilityLabel("Next School Day")
-            .help("Next School Day")
-
             goToDateButton
-
             printTomorrowButton
+        }
 
+        ToolbarSpacer(.fixed)
+
+        ToolbarItem(placement: .automatic) {
             toolbarPlusMenu
         }
     }
