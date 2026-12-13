@@ -1,6 +1,6 @@
 # Giving a lesson
 
-> **Working on it.** Built on branch `giving-lesson-flow`; waiting for the shared merge and full test run.
+> **Done 2026-12-12** (241b6e488).
 > In short: one flow for giving a lesson everywhere it can be given (Today, Up next, the lesson page, the teaching view, wrap-up, the child's page): Start and Finish on every lesson, a ready check when you tap a lesson, one "How did it go?" sheet with Got it / Shaky, per-child work lines, Needed first, notes, Not ready reasons, someone joined and follow-up together, then "What comes next".
 
 This file is the handoff: a fresh session reads it and continues from the first unticked box in Progress.
@@ -59,7 +59,7 @@ Each phase: the model and its tests first, then the iPad mini screen, then a com
 - [x] 9. Meetings
 - [x] 10. Claude's tools
 - [x] Targeted tests (105 in 14 suites pass), iOS compile check, Mac compile check; branch pushed
-- [ ] Shared pass: merge, full suite, both platform builds (another thread)
+- [x] Merged to main: full suite (5433 tests) passes, lesson-flow tests pass just after midnight, iOS and Mac build clean
 
 ## Simplified or skipped
 
