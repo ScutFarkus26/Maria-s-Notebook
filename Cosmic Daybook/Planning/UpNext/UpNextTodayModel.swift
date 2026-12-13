@@ -124,6 +124,12 @@ final class UpNextTodayModel {
         let today = calendar.startOfDay(for: now)
         // An answer saved on the iPhone or iPad arrives as a top-up request.
         let topUp = writesPicks && ledger.topUpRequested(on: today)
+        // How it plans' "Today" asked on another device: plan the rest of today again.
+        if writesPicks, ledger.withRecords(in: context).replanRequested(on: today) {
+            refreshedDay = today
+            replanRestOfToday(context: context, now: now)
+            return
+        }
         guard changed || topUp || refreshedDay != today || !isActive else { return }
         refreshedDay = today
         refresh(context: context, now: now)

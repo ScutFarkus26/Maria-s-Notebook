@@ -20,8 +20,7 @@ struct MCPToolRegistryTests {
         // unused features (2026-11-21) took eight more.
         #expect(
             (50...69).contains(names.count),
-            "69 tools: the 2026-11-21 cuts, Up next, library clean-up, parsha_week, Restock out, running list, "
-                + "present_again, keep_together, up_next_exceptions"
+            "69 tools: the cuts, Up next, library clean-up, parsha_week, running list, up_next_exceptions"
         )
         #expect(Set(names) == Set(Self.expectedTools))
         // A retired name is answered, never listed.

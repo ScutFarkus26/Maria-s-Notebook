@@ -71,4 +71,16 @@ nonisolated extension UpNextException {
     static func shortDate(_ day: Date) -> String {
         day.formatted(.dateTime.month(.abbreviated).day())
     }
+
+    /// Which school days of this week it holds on: "In force this week on
+    /// Wednesday." (Monday to Friday of the week `today` falls in.)
+    func thisWeek(today: Date, calendar: Calendar = AppCalendar.shared) -> String {
+        let start = calendar.dateInterval(of: .weekOfYear, for: today)?.start ?? today
+        let days = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+            .filter { (2...6).contains(calendar.component(.weekday, from: $0)) && holds(on: $0, calendar: calendar) }
+        guard !days.isEmpty else { return "Not in force this week." }
+        if days.count == 5 { return "In force every school day this week." }
+        let names = days.map { Self.weekdayName(calendar.component(.weekday, from: $0)) }
+        return "In force this week on " + names.formatted(.list(type: .and)) + "."
+    }
 }

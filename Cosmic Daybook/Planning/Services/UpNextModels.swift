@@ -327,6 +327,9 @@ nonisolated struct UpNextPick: Sendable, Hashable, Identifiable {
     /// "Check Naomi is ready for Long Division.": the part of `notes` to see
     /// before the lesson starts (not ready last time, or practice stale).
     var readyChecks: [String] = []
+    /// Why it was picked, in a line ("Naomi waited longest (4 days); …"):
+    /// words only, never read back by the planner.
+    var why: String?
 }
 
 /// A suggestion or question the line raises for Danny.

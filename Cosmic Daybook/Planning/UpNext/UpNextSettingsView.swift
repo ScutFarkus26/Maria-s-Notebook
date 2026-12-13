@@ -2,68 +2,37 @@
 //  UpNextSettingsView.swift
 //  Cosmic Daybook
 //
-//  Settings › School year › Up next (trial): how many lessons a day, how big
-//  a group, how long a lone child waits for one, how often a group moves for
-//  a missing child, when not ready asks a question, how each subject is
-//  planned (In order, When ready), each strand's Small groups or
-//  Whole class for now (schema 26), and, per lesson, Not a lesson (a note for
-//  the guide, which nothing gives, plans or counts).
+//  Settings › Up next: how each subject is planned (In order, When ready),
+//  each strand's Small groups or Whole class for now (schema 26), and, per
+//  lesson, Not a lesson (a note for the guide, which nothing gives, plans or
+//  counts). The planner's numbers are in How Up next plans a day.
 //
 
 import CoreData
 import SwiftUI
 
-struct UpNextSettingsView: View {
-    @SyncedAppStorage(UpNextSettingsStore.largestGroupKey)
-    private var largestGroup = UpNextSettings.standard.largestGroup
-    @SyncedAppStorage(UpNextSettingsStore.waitForGroupKey)
-    private var waitForGroup = UpNextSettings.standard.waitForGroupDays
-    @SyncedAppStorage(UpNextSettingsStore.postponesKey) private var postpones = UpNextSettings.standard.postpones
-    @SyncedAppStorage(UpNextSettingsStore.notReadyFlagKey)
-    private var notReadyFlag = UpNextSettings.standard.notReadyFlag
+/// Settings › Up next › Subjects and strands: how each subject is planned
+/// and each strand's Whole class for now. (The numbers that were here are in
+/// How Up next plans a day, `UpNextHowItPlansView`; pairs are Exceptions.)
+struct UpNextSubjectsSettingsView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            UpNextModesSettings()
+            Divider()
+            UpNextStrandSwitches()
+        }
+    }
+}
 
+/// Settings › Up next › Not a lesson: lessons that are notes for the guide.
+struct UpNextNotALessonView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(SaveCoordinator.self) private var saveCoordinator
     @State private var search = ""
     @State private var marks = UpNextLessonMarks()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Up next fills each day until clean-up; whatever doesn't fit comes first the next school day.")
-                .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
-            Stepper("Largest group: \(largestGroup)", value: $largestGroup, in: 1...12)
-            Text("More children than this on one lesson are split into even groups (6 is 3 and 3).")
-                .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
-            Stepper(
-                "Wait for a group: \(UpNextWords.count(waitForGroup, "school day"))",
-                value: $waitForGroup, in: 0...5
-            )
-            Text("A child on her own waits this long when others are a step or two behind.")
-                .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
-            Stepper(
-                "Wait for absent children: \(UpNextWords.count(postpones, "school day"))",
-                value: $postpones, in: 0...3
-            )
-            Text("When half a group or more is out, the lesson waits this long for them to come back.")
-                .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
-            Stepper("Ask after not ready: \(UpNextWords.count(notReadyFlag, "time"))", value: $notReadyFlag, in: 1...5)
-            Divider()
-            UpNextModesSettings()
-            Divider()
-            UpNextStrandSwitches()
-            Divider()
-            UpNextPairsSettings()
-            Divider()
-            lessonMarks
-        }
-        .onAppear {
-            marks.load(in: viewContext) { saveCoordinator.save($0, reason: "Mark a note for you") }
-        }
-    }
-
-    private var lessonMarks: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Lessons").font(.scaled(.subheadline, mac: 14, weight: .semibold))
             Text("Not a lesson marks a note for you, such as an introduction: it stays to read, and nothing "
                 + "gives, plans or counts it.")
                 .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
@@ -84,6 +53,9 @@ struct UpNextSettingsView: View {
                         .toggleStyle(.button).controlSize(.small)
                 }
             }
+        }
+        .onAppear {
+            marks.load(in: viewContext) { saveCoordinator.save($0, reason: "Mark a note for you") }
         }
     }
 }

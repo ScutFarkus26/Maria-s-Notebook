@@ -263,6 +263,9 @@ struct UpNextRunningRowView: View {
                             .font(AppTheme.ScaledFont.captionSmall).foregroundStyle(.orange)
                     }
                 }
+                if !row.isGiven, let why = row.why {
+                    Text("Why: " + why).font(AppTheme.ScaledFont.captionSmall).foregroundStyle(.secondary)
+                }
                 if let note = UpNextRunningWords.note(for: row.timed, names: names, dayName: dayName) {
                     Text(note).font(AppTheme.ScaledFont.captionSmall).foregroundStyle(.tertiary)
                 }

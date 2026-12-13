@@ -48,19 +48,31 @@ extension UpNextClassDay {
         }
     }
 
-    /// Adds the adolescents' math and geometry time, Tuesday and Thursday
-    /// 10:15–11:00, when `offersAdolescentTurn`. The caller saves. Returns
-    /// how many blocks it added.
+    /// Adds the adolescents' time from How Up next plans a day, step 7
+    /// (standard: math and geometry, Tuesday and Thursday 10:15–11:00), when
+    /// `offersAdolescentTurn`. The caller saves. Returns how many blocks it added.
     @discardableResult
     static func addAdolescentTurn(
-        adolescentIDs: [String], in context: NSManagedObjectContext, now: Date = Date()
+        adolescentIDs: [String], in context: NSManagedObjectContext, now: Date = Date(),
+        settings: UpNextSettings = UpNextSettingsStore.current
     ) -> Int {
         guard offersAdolescentTurn(adolescentIDs: adolescentIDs, in: context),
               let room = adolescentRoom(in: context), let guide = guideLane(in: context)?.id else { return 0 }
+        let days = settings.adolescentDays.compactMap(Weekday.init(rawValue:))
         let values = TimetableBlockValues(
-            startMinute: adolescentTurnStart, lengthMinutes: adolescentTurnLength, title: adolescentTurnTitle,
+            startMinute: settings.adolescentStart, lengthMinutes: settings.adolescentLength,
+            title: adolescentTurnTitle(settings.adolescentSubjects),
             teacherLaneID: guide, studentIDs: adolescentIDs
         )
-        return TimetableService.addBlock(values, to: room, on: adolescentTurnDays, in: context, now: now).count
+        return TimetableService.addBlock(
+            values, to: room, on: days.isEmpty ? adolescentTurnDays : days, in: context, now: now
+        ).count
+    }
+
+    /// "Adolescent math & geometry", from the subjects in step 7.
+    static func adolescentTurnTitle(_ subjects: Set<UpNextSubject>) -> String {
+        guard subjects != UpNextSubject.adolescentSubjects, !subjects.isEmpty else { return adolescentTurnTitle }
+        let names = subjects.sorted().map { $0.title.lowercased() }
+        return "Adolescent " + names.formatted(.list(type: .and)).replacingOccurrences(of: " and ", with: " & ")
     }
 }

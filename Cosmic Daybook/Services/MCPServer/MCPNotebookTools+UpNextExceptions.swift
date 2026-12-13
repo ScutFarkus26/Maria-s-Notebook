@@ -44,7 +44,7 @@ extension MCPNotebookTools {
                     "until": ["type": "string", "description": "YYYY-MM-DD, the last day, for until_date"],
                     "part": ["type": "string", "enum": ["all_day", "morning", "afternoon"]],
                     "subject": [
-                        "type": "string", "enum": UpNextSubject.allCases.map(\.rawValue),
+                        "type": "string", "enum": .array(UpNextSubject.allCases.map { .string($0.rawValue) }),
                         "description": "For pause_subject"
                     ],
                     "note": ["type": "string", "description": "A few words of why, such as \"dentist\""],

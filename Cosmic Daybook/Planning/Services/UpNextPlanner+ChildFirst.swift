@@ -51,7 +51,7 @@ nonisolated extension UpNextPlanner {
             let free = members.filter { !busy.contains($0.child) }
             guard let chosen = decide(lessonID: lessonID, members: free, missing: missing, at: index, day: &day)
             else { continue }
-            add(chosen, lessonID: lessonID, second: second, busy: &busy, day: &day)
+            add(chosen, lessonID: lessonID, second: second, busy: &busy, day: &day, why: Self.wholeClassWhy)
         }
         // Biology, Geography and History are one big group (2026-12-11): a
         // lesson three or more children are due for, when its turn has come in
@@ -63,7 +63,7 @@ nonisolated extension UpNextPlanner {
             settled.insert(lessonID)
             guard let chosen = decide(lessonID: lessonID, members: members, missing: missing, at: index, day: &day)
             else { continue }
-            add(chosen, lessonID: lessonID, second: second, busy: &busy, day: &day)
+            add(chosen, lessonID: lessonID, second: second, busy: &busy, day: &day, why: Self.bigGroupWhy)
         }
         while true {
             let groups = candidateGroups(at: index, busy: busy, settled: settled).filter { !isWholeClass($0.key) }
@@ -96,19 +96,24 @@ nonisolated extension UpNextPlanner {
                 at: index, day: &day
             ) else { continue }
             for group in evenGroups(chosen) {
-                add(group, lessonID: choice.lessonID, second: second, busy: &busy, day: &day)
+                let line = group.contains { $0.child == lead }
+                    ? why(lead: lead, choice: choice, options: options[lead] ?? [], group: group, on: date)
+                    : nil
+                add(group, lessonID: choice.lessonID, second: second, busy: &busy, day: &day, why: line)
             }
         }
     }
 
     private mutating func add(
-        _ group: [Candidate], lessonID: String, second: Bool, busy: inout Set<String>, day: inout UpNextDay
+        _ group: [Candidate], lessonID: String, second: Bool, busy: inout Set<String>, day: inout UpNextDay,
+        why: String? = nil
     ) {
         var pick = UpNextPick(
             lessonID: lessonID, subject: group[0].subject, children: group.map(\.child),
             isWholeClass: isWholeClass(lessonID)
         )
         pick.isSecond = second
+        pick.why = why
         pick.notes = suggestions(for: pick, lesson: input.lessons[lessonID], busy: busy)
         day.picks.append(pick)
         // Every lesson is the child's lesson, a whole-class card included (2026-12-11).
