@@ -50,7 +50,7 @@ No schema change, no backup change.
 - [x] Wrap Up button (Mac toolbar, iPhone/iPad toolbar) and File › Wrap Up
 - [x] Materials on the lesson page; materials in Claude's lesson lines
 - [x] Tests for the rules and Friday → Monday
-- [ ] Compile, focused tests, full iOS suite, Mac build
+- [x] Compile, focused tests, full iOS suite (5,510 tests pass), Mac build
 - [ ] Merge to main, TestFlight build 070
 
 ## Not seen on screen
