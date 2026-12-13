@@ -24,7 +24,18 @@ extension UpNextLedger {
     nonisolated static var recordKeys: Set<String> {
         Set([heldKey, postponedKey, notGivenKey, countsAsKey, presentAgainKey, pairsKey, wroteGroupsKey, swapsKey]).union(runningListKeys)
     }
-    nonisolated static var recordKeyPrefixes: [String] { [notReadyKeyPrefix, writtenKeyPrefix] }
+    nonisolated static var recordKeyPrefixes: [String] {
+        [notReadyKeyPrefix, writtenKeyPrefix] + recordsOnlyKeyPrefixes
+    }
+
+    /// The keys kept as records alone, never in key-value storage (plan
+    /// "Giving a lesson"): no older build reads them, and a record is taken
+    /// back by the recorder's Undo where a key-value copy would not be.
+    nonisolated static var recordsOnlyKeyPrefixes: [String] { [shakyKeyPrefix, notReadyWhyKeyPrefix] }
+
+    nonisolated static func keepsRecordsOnly(_ key: String) -> Bool {
+        recordsOnlyKeyPrefixes.contains { key.hasPrefix($0) && key.count > $0.count }
+    }
 
     /// Whether the marks under `key` are kept as records.
     nonisolated static func keepsRecords(_ key: String) -> Bool {
@@ -40,12 +51,16 @@ extension UpNextLedger {
         ledger = UpNextLedger(
             read: { key in
                 guard Self.keepsRecords(key) else { return storedRead(key) }
-                return UpNextMarkStore.entries(key: key, stored: storedRead(key), in: context)
+                let stored = Self.keepsRecordsOnly(key) ? [] : storedRead(key)
+                return UpNextMarkStore.entries(key: key, stored: stored, in: context)
             },
             write: { key, value in
                 guard Self.keepsRecords(key) else { return storedWrite(key, value) }
-                let current = UpNextMarkStore.entries(key: key, stored: storedRead(key), in: context)
-                storedWrite(key, value)
+                let recordsOnly = Self.keepsRecordsOnly(key)
+                let current = UpNextMarkStore.entries(
+                    key: key, stored: recordsOnly ? [] : storedRead(key), in: context
+                )
+                if !recordsOnly { storedWrite(key, value) }
                 UpNextMarkStore.set(key: key, from: current, to: value ?? [], in: context)
             },
             picks: ledger.picks,

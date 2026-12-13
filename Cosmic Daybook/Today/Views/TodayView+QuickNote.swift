@@ -21,6 +21,25 @@ extension TodayView {
         }
     }
 
+    /// A lesson row tapped: the lesson page, on its ready check.
+    func openLessonPage(_ sl: CDLessonAssignment) {
+        guard let lessonID = UUID(uuidString: sl.lessonID) else { return }
+        let ids = sl.resolvedStudentIDs
+        let names = Dictionary(
+            ids.map { ($0.uuidString.uppercased(), displayNameForID($0)) }, uniquingKeysWith: { first, _ in first }
+        )
+        let when = sl.scheduledFor.map {
+            AppCalendar.shared.isDateInToday($0) ? "Today" : $0.formatted(.dateTime.weekday(.wide))
+        }
+        openedLesson = TodayOpenedLesson(
+            lesson: UpNextOpenedLesson(
+                lessonID: lessonID, planID: sl.id, when: when, isToday: when == "Today",
+                childNames: ids.map(displayNameForID).joined(separator: ", ")
+            ),
+            names: names
+        )
+    }
+
     /// Start on a lesson row (`LessonFlowHost`).
     func openStart(_ sl: CDLessonAssignment) {
         lessonFlow = .start(sl.objectID)

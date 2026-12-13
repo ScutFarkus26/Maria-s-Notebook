@@ -54,6 +54,8 @@ struct TodayView: View {
     @State var activeSheet: ActiveSheet?
     /// Start or Finish on a lesson row (`LessonFlowHost`).
     @State var lessonFlow: LessonFlowRequest?
+    /// A lesson row tapped: the lesson page, opening on its ready check.
+    @State var openedLesson: TodayOpenedLesson?
     @State var noteBeingEdited: CDNote?
 
     // MARK: - Attendance State
@@ -201,6 +203,12 @@ struct TodayView: View {
             .lessonFlow($lessonFlow, model: viewModel.upNext, makeGiven: { givenModel(for: $0) }) { line in
                 viewModel.reload()
                 if let line { toast(line) }
+            }
+            .sheet(item: $openedLesson) { opened in
+                UpNextLessonSheet(
+                    opened: opened.lesson, model: viewModel.upNext, names: opened.names,
+                    onChange: { viewModel.reload() }, onClose: { openedLesson = nil }
+                )
             }
             .overlay(alignment: .top) {
                 // A binding, not the value: only the overlay's own body reads

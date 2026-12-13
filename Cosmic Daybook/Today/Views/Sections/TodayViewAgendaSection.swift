@@ -186,9 +186,10 @@ extension TodayView {
         )
         .contentShape(Rectangle())
         .onTapGesture {
-            // A lesson not yet given opens the Given sheet; one given opens
-            // the presentation window, to edit it (plan "Lessons essentials").
-            if sl.isPresented { selectedLessonAssignment = sl } else { openGiven(sl) }
+            // A lesson not yet given opens the lesson page on its ready check
+            // (plan "Giving a lesson", step 3); one given opens the
+            // presentation window, to edit it (plan "Lessons essentials").
+            if sl.isPresented { selectedLessonAssignment = sl } else { openLessonPage(sl) }
         }
         .contextMenu {
             ForEach(actions) { item in

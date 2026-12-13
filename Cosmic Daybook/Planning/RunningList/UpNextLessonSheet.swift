@@ -5,7 +5,9 @@
 // own page (`LessonDetailView`), and for a lesson on the calendar a bar along
 // the bottom: when the list puts it and who it's for, then Start and Finish
 // on any day's lesson (plan "Giving a lesson", step 2), through the one
-// lesson flow (`LessonFlowHost`).
+// lesson flow (`LessonFlowHost`). A lesson not given yet opens on its ready
+// check (step 3, `LessonReadyCheckSection`), with the lesson's own page a tap
+// away.
 
 import CoreData
 import SwiftUI
@@ -24,6 +26,8 @@ struct UpNextLessonSheet: View {
     @Environment(\.dependencies) private var dependencies
 
     @State private var flow: LessonFlowRequest?
+    @State private var readyCheck: LessonReadyCheck?
+    @State private var showsReady = true
     @State private var startedAt: Date?
     /// What was just saved, shown on the bar for a moment.
     @State private var savedLine: String?
@@ -40,9 +44,13 @@ struct UpNextLessonSheet: View {
                     }
                 }
         }
-        .task { loadStarted() }
+        .task {
+            loadStarted()
+            loadReadyCheck()
+        }
         .lessonFlow($flow, model: model, makeGiven: makeGiven) { line in
             loadStarted()
+            loadReadyCheck()
             onChange()
             if let line { show(line) }
         }
@@ -56,8 +64,28 @@ struct UpNextLessonSheet: View {
     @ViewBuilder
     private var page: some View {
         if let lesson = dependencies.lessonCatalog.lesson(id: opened.lessonID) {
-            LessonDetailView(lesson: lesson, onDone: onClose)
-                .navigationTitle(lesson.name.isEmpty ? "Lesson" : lesson.name)
+            Group {
+                if let readyCheck, let plan, !plan.isPresented {
+                    VStack(spacing: 0) {
+                        Picker("Show", selection: $showsReady) {
+                            Text("Are they ready?").tag(true)
+                            Text("The lesson").tag(false)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        if showsReady {
+                            ScrollView { readySection(readyCheck, plan: plan).padding(16) }
+                        } else {
+                            LessonDetailView(lesson: lesson, onDone: onClose)
+                        }
+                    }
+                } else {
+                    LessonDetailView(lesson: lesson, onDone: onClose)
+                }
+            }
+            .navigationTitle(lesson.name.isEmpty ? "Lesson" : lesson.name)
         } else {
             ContentUnavailableView(
                 "Lesson Not Found",
@@ -133,6 +161,41 @@ struct UpNextLessonSheet: View {
             }
             LessonFlowFinishButton(isProminent: true) { flow = .finish(plan.objectID) }
         }
+    }
+
+    // MARK: - Ready check
+
+    private func readySection(_ check: LessonReadyCheck, plan: CDLessonAssignment) -> some View {
+        LessonReadyCheckSection(
+            check: check,
+            onGiveNow: { flow = .start(plan.objectID) },
+            onGiveWithout: { children in
+                let ids = Set(children.compactMap { UUID(uuidString: $0.id) })
+                LessonFlowLater.takeOff(ids, from: plan, context: viewContext)
+                guard saveCoordinator.save(viewContext, reason: "Give a lesson without a child") else { return }
+                onChange()
+                loadReadyCheck()
+                flow = .start(plan.objectID)
+            },
+            onLater: { later in
+                later.apply(to: plan, context: viewContext)
+                guard saveCoordinator.save(viewContext, reason: "Move a lesson later") else { return }
+                onChange()
+                show(later.line(from: Date(), context: viewContext))
+            }
+        )
+    }
+
+    private func loadReadyCheck() {
+        guard let plan, !plan.isPresented, let lesson = plan.lesson else {
+            readyCheck = nil
+            return
+        }
+        readyCheck = LessonReadyCheck.load(
+            lesson: lesson, childIDs: plan.resolvedStudentIDs,
+            names: { names[$0.uuidString.uppercased()] ?? "A child" },
+            lessons: dependencies.lessonCatalog.all, context: viewContext
+        )
     }
 
     // MARK: - Start and Finish

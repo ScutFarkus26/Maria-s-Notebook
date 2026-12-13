@@ -44,3 +44,12 @@ nonisolated struct UpNextOpenedLesson: Identifiable, Hashable, Sendable {
         childNames = row.childNames
     }
 }
+
+/// Today's way into the lesson page: the lesson and its children's names.
+struct TodayOpenedLesson: Identifiable {
+    let lesson: UpNextOpenedLesson
+    /// child id (upper-cased) → name.
+    let names: [String: String]
+
+    var id: String { lesson.id }
+}

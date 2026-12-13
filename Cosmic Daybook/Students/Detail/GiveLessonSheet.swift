@@ -70,6 +70,7 @@ struct GiveLessonSheet: View {
     @State private var notes = ""
     @State private var upNext = UpNextTodayModel()
     @State private var flow: LessonFlowRequest?
+    @State private var readyCheck: LessonReadyCheck?
     /// The plan Finish made for her, taken back when How did it go? is cancelled.
     @State private var madeForFinish: NSManagedObjectID?
 
@@ -195,8 +196,31 @@ struct GiveLessonSheet: View {
             }
             TextField("Notes", text: $notes, axis: .vertical)
                 .lineLimit(1...4)
+            if let check = readyCheck {
+                LessonReadyCheckSection(check: check)
+            }
         }
         .padding(.leading, 4)
+        .task(id: ReadyKey(lesson: chosen?.id, with: with)) { loadReadyCheck() }
+    }
+
+    private struct ReadyKey: Hashable {
+        let lesson: UUID?
+        let with: Set<UUID>
+    }
+
+    /// Is she (and whoever is with her) ready for the lesson unfolded?
+    private func loadReadyCheck() {
+        guard let choice = chosen, let lesson = lesson(for: choice) else {
+            readyCheck = nil
+            return
+        }
+        let roster = dependencies.roster.enrolled
+        readyCheck = LessonReadyCheck.load(
+            lesson: lesson, childIDs: studentIDs,
+            names: { id in roster.first { $0.id == id }?.shortName ?? "A child" },
+            lessons: library, context: viewContext
+        )
     }
 
     private var classmates: [CDStudent] {
