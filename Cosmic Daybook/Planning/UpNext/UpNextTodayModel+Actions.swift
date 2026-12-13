@@ -52,7 +52,7 @@ struct UpNextGiven: Identifiable, Hashable {
     let lessonName: String
     /// "Geometry · Morning", or nil for a lesson outside the line.
     let header: String?
-    let children: [UpNextRecordChild]
+    var children: [UpNextRecordChild]
     /// The pick it stands for, when Up next picked it today.
     let card: UpNextTodayModel.Card?
     /// "Math · Lines · 3 of 7", when the line knows the strand.

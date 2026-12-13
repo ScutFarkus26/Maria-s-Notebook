@@ -52,6 +52,8 @@ struct TodayView: View {
     @State var selectedWorkID: UUID?
     @State var selectedLessonAssignment: CDLessonAssignment?
     @State var activeSheet: ActiveSheet?
+    /// Start or Finish on a lesson row (`LessonFlowHost`).
+    @State var lessonFlow: LessonFlowRequest?
     @State var noteBeingEdited: CDNote?
 
     // MARK: - Attendance State
@@ -196,6 +198,10 @@ struct TodayView: View {
                 name: { displayNameForID($0) },
                 onSweepGiven: { openSweepGiven($0) }
             ))
+            .lessonFlow($lessonFlow, model: viewModel.upNext, makeGiven: { givenModel(for: $0) }) { line in
+                viewModel.reload()
+                if let line { toast(line) }
+            }
             .overlay(alignment: .top) {
                 // A binding, not the value: only the overlay's own body reads
                 // the message, so a toast coming and going redraws it alone.

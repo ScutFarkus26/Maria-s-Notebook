@@ -1,13 +1,11 @@
 // UpNextLessonSheet.swift
-// A lesson opened from Up next's List, Calendar or Children (Danny,
-// 2026-12-11: "I should be able to click on the lesson and get the
-// details"). The lesson's own page (`LessonDetailView`: where it sits in its
-// strand, its pages and everything folded below), and for a lesson on the
-// calendar a bar along the bottom: when the list puts it and who it's for,
-// then Start (today's lessons) and Given. Start and Given are Today's own
-// sheets (`UpNextStartSheet`, `GivenSheet`); Start's moves are Today's too
-// (a whole lesson to the next school day, or the children not here onto it
-// through `TodayAbsentMover`).
+// The lesson page: a lesson opened from Up next's List, Calendar or
+// Children, from Today's rows or from a child's page (Danny, 2026-12-11: "I
+// should be able to click on the lesson and get the details"). The lesson's
+// own page (`LessonDetailView`), and for a lesson on the calendar a bar along
+// the bottom: when the list puts it and who it's for, then Start and Finish
+// on any day's lesson (plan "Giving a lesson", step 2), through the one
+// lesson flow (`LessonFlowHost`).
 
 import CoreData
 import SwiftUI
@@ -25,8 +23,7 @@ struct UpNextLessonSheet: View {
     @Environment(SaveCoordinator.self) private var saveCoordinator
     @Environment(\.dependencies) private var dependencies
 
-    @State private var starting: UpNextGiven?
-    @State private var given: UpNextGiven?
+    @State private var flow: LessonFlowRequest?
     @State private var startedAt: Date?
     /// What was just saved, shown on the bar for a moment.
     @State private var savedLine: String?
@@ -44,28 +41,10 @@ struct UpNextLessonSheet: View {
                 }
         }
         .task { loadStarted() }
-        .sheet(item: $starting) { given in
-            UpNextStartSheet(
-                given: given,
-                onSettle: settle,
-                onOutcome: { outcome in
-                    starting = nil
-                    begin(outcome)
-                },
-                onNotToday: {
-                    starting = nil
-                    moveWholeLesson()
-                },
-                onCancel: { starting = nil },
-                readyChecks: model.readyChecks(for: given)
-            )
-        }
-        .sheet(item: $given) { given in
-            GivenSheet(model: model, given: given) { line in
-                self.given = nil
-                onChange()
-                if let line { show(line) }
-            }
+        .lessonFlow($flow, model: model, makeGiven: makeGiven) { line in
+            loadStarted()
+            onChange()
+            if let line { show(line) }
         }
         #if os(macOS)
         .frame(minWidth: 760, idealWidth: 960, minHeight: 600, idealHeight: 820)
@@ -143,48 +122,22 @@ struct UpNextLessonSheet: View {
                 .font(AppTheme.ScaledFont.bodySemibold)
                 .foregroundStyle(.green)
         } else {
-            if opened.isToday { startControls(plan) }
-            Button {
-                given = makeGiven(plan)
-            } label: {
-                Text("Finish")
-                    .font(AppTheme.ScaledFont.bodySemibold)
-                    .padding(.horizontal, 18)
-                    .frame(minHeight: 32)
+            LessonFlowStartControls(startedAt: startedAt) {
+                flow = .start(plan.objectID)
+            } onUndo: {
+                LessonFlowStarts.set(
+                    nil, plan: plan, ledger: model.ledger, context: viewContext, saveCoordinator: saveCoordinator
+                )
+                loadStarted()
+                onChange()
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .keyboardShortcut(.return, modifiers: .command)
-            .help("Records this lesson")
+            LessonFlowFinishButton(isProminent: true) { flow = .finish(plan.objectID) }
         }
     }
 
-    /// Start before the lesson; "Started 9:22" and Undo Start once begun.
-    @ViewBuilder
-    private func startControls(_ plan: CDLessonAssignment) -> some View {
-        if let startedAt {
-            Text("Started \(startedAt.formatted(date: .omitted, time: .shortened))")
-                .font(AppTheme.ScaledFont.callout)
-                .foregroundStyle(.secondary)
-            Button("Undo Start") { setStarted(nil) }
-                .buttonStyle(.borderless)
-                .help("Takes the start back; the times after it go back too")
-        } else {
-            Button {
-                starting = makeGiven(plan)
-            } label: {
-                Text("Start").frame(minHeight: 32)
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
-            .help("Checks who is here and earlier work, then starts the lesson")
-        }
-    }
+    // MARK: - Start and Finish
 
-    // MARK: - Start and Given
-
-    /// The Given sheet's lesson, with each child's earlier work to check, as
-    /// Today builds it.
+    /// The sheet's lesson, with each child's earlier work to check, as Today builds it.
     private func makeGiven(_ plan: CDLessonAssignment) -> UpNextGiven {
         let lines = plan.id.flatMap {
             TodayViewModel.checkFirstLines(
@@ -198,95 +151,8 @@ struct UpNextLessonSheet: View {
         )
     }
 
-    private var ledger: UpNextLedger { model.ledger.withRecords(in: viewContext) }
-
     private func loadStarted() {
-        startedAt = opened.planID.flatMap { ledger.started[$0.uuidString.uppercased()] }
-    }
-
-    private func setStarted(_ date: Date?) {
-        guard let planID = opened.planID else { return }
-        ledger.setStarted(date, planID: planID.uuidString)
-        saveCoordinator.save(viewContext, reason: date == nil ? "Undo Start" : "Start a lesson")
-        loadStarted()
-        onChange()
-    }
-
-    private func settle(_ answers: [NSManagedObjectID: PracticeAnswer]) -> Bool {
-        do {
-            try LessonRecorder.settle(answers, context: viewContext, saveCoordinator: saveCoordinator)
-            return true
-        } catch {
-            return false
-        }
-    }
-
-    private func begin(_ outcome: UpNextStartAnswers.Outcome) {
-        switch outcome {
-        case .moveGroup:
-            moveWholeLesson()
-        case .start(let without):
-            if !without.isEmpty { moveChildren(without) }
-            setStarted(Date())
-            show("Started")
-        }
-    }
-
-    // MARK: - Moving to the next school day
-
-    private var nextSchoolDay: Date {
-        SchoolCalendarService.shared.nextSchoolDaySync(
-            after: AppCalendar.shared.startOfDay(for: Date()), using: viewContext
-        )
-    }
-
-    private var nextDayName: String {
-        TodayBumpDay.name(for: nextSchoolDay, today: Date(), calendar: AppCalendar.shared)
-    }
-
-    /// Not today: the whole lesson to the next school day, as Today's bump.
-    private func moveWholeLesson() {
-        guard let plan else { return }
-        let name = nextDayName
-        plan.schedule(onDay: nextSchoolDay, keepingTimeUsing: AppCalendar.shared)
-        guard saveCoordinator.save(viewContext, reason: "Bump lesson to tomorrow") else { return }
-        onChange()
-        dependencies.toastService.showSuccess("Moved to \(name)")
-        onClose()
-    }
-
-    /// The children not here onto the lesson on the next school day; the rest stay.
-    private func moveChildren(_ children: Set<UUID>) {
-        guard let plan else { return }
-        let name = nextDayName
-        do {
-            guard let receipt = try TodayAbsentMover.moveAbsent(
-                from: [plan], absent: children, to: nextSchoolDay,
-                context: viewContext, saveCoordinator: saveCoordinator
-            ) else { return }
-            onChange()
-            let moved = receipt.movedStudentIDs.map { names[$0.uuidString.uppercased()] ?? "A child" }.sorted()
-            dependencies.toastService.show(
-                "Moved \(PresentationSessionSummary.list(moved)) to \(name)",
-                type: .success, duration: 6,
-                undoAction: { undoMove(receipt) }
-            )
-        } catch {
-            dependencies.toastService.showError(PresentationFailureMessage.message(
-                for: error, fallback: TodayAbsentMover.MoveError.saveFailed.errorDescription ?? ""
-            ))
-        }
-    }
-
-    private func undoMove(_ receipt: TodayAbsentMover.Receipt) {
-        do {
-            try TodayAbsentMover.undo(receipt, context: viewContext, saveCoordinator: saveCoordinator)
-            onChange()
-        } catch {
-            dependencies.toastService.showError(PresentationFailureMessage.message(
-                for: error, fallback: TodayAbsentMover.MoveError.undoSaveFailed.errorDescription ?? ""
-            ))
-        }
+        startedAt = plan.flatMap { LessonFlowStarts.started($0, ledger: model.ledger.withRecords(in: viewContext)) }
     }
 
     private func show(_ line: String) {

@@ -22,6 +22,14 @@ nonisolated struct UpNextOpenedLesson: Identifiable, Hashable, Sendable {
     /// again a minute later is the same sheet.
     var id: String { (planID ?? lessonID).uuidString }
 
+    init(lessonID: UUID, planID: UUID?, when: String?, isToday: Bool, childNames: String) {
+        self.lessonID = lessonID
+        self.planID = planID
+        self.when = when
+        self.isToday = isToday
+        self.childNames = childNames
+    }
+
     /// Nil when the row's lesson id isn't one (nothing to open).
     init?(row: UpNextRunningRow, dayName: (Int) -> String) {
         guard let lessonID = UUID(uuidString: row.lessonID) else { return nil }

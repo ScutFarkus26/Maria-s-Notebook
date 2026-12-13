@@ -1,10 +1,12 @@
 // UpNextStartSheet.swift
-// Start on the lesson page (plan "Up next running list", step 3): before a
-// lesson begins, the guide checks earlier work ("Done" / "Keep practicing"),
-// says who is here, and, when someone isn't, either moves the whole group to
-// the next school day or gives it without her (she goes onto the same lesson
-// the next school day). Start lesson stamps the start time; the running list
-// times everything after it from there, and holds it until Given.
+// The slim Start sheet (plan "Giving a lesson", step 2). Start only opens it
+// when there is a question (`UpNextStartAnswers.asks`): earlier practice to
+// check (Done / Keep practicing / Set aside), Up next's ready checks, or a
+// child attendance marks away. Who is here; for a child who isn't, move the
+// whole group, give it without her and give it to her later today, or give
+// it without her and give it to her next school day. Cancel, and Start
+// Lesson (or Move to Tomorrow). "Not today" went: moving the group does the
+// same. The flow around it is `LessonFlowHost`.
 
 import CoreData
 import SwiftUI
@@ -13,17 +15,31 @@ import SwiftUI
 struct UpNextStartAnswers: Equatable {
     /// Child ids (strings) who are here.
     var here: Set<String>
-    /// Earlier practice id → Done or Keep practicing.
+    /// Earlier practice id → Done, Keep practicing or Set aside.
     var practice: [String: PracticeAnswer] = [:]
-    var choice: Choice = .giveWithout
+    var choice: Choice = .laterToday
 
+    /// What happens when someone isn't here (Danny, 2026-12-12).
     enum Choice: String, CaseIterable, Identifiable {
-        case moveGroup, giveWithout
+        /// The whole group moves to the next school day.
+        case moveGroup
+        /// Given without her now; she gets it later today, on a plan of her own.
+        case laterToday
+        /// Given without her now; she gets it on the next school day.
+        case nextSchoolDay
         var id: String { rawValue }
     }
 
     init(children: [UpNextRecordChild]) {
         here = Set(children.filter { !$0.isAbsent }.map(\.id))
+    }
+
+    /// Whether Start has anything to ask: someone away by attendance,
+    /// earlier practice to look at, or Up next's ready checks. With none,
+    /// Start is a single tap.
+    static func asks(_ given: UpNextGiven, readyChecks: [String]) -> Bool {
+        !readyChecks.isEmpty
+            || given.children.contains { $0.isAbsent || !$0.earlierPractice.isEmpty }
     }
 
     /// The children not here, in the sheet's order.
@@ -33,27 +49,34 @@ struct UpNextStartAnswers: Equatable {
 
     /// What Start does.
     enum Outcome: Equatable {
-        /// Start now, after taking `without` off the lesson (empty: everyone is here).
-        case start(without: Set<UUID>)
+        /// Start now, after taking `without` off the lesson (empty: everyone
+        /// is here). `laterToday` puts them on it again later today, else on
+        /// the next school day.
+        case start(without: Set<UUID>, laterToday: Bool)
         /// The whole group goes to the next school day; nothing starts.
         case moveGroup
     }
 
     func outcome(_ children: [UpNextRecordChild]) -> Outcome {
         let away = away(children)
-        if away.isEmpty { return .start(without: []) }
+        if away.isEmpty { return .start(without: [], laterToday: false) }
         if choice == .moveGroup || away.count == children.count { return .moveGroup }
-        return .start(without: Set(away.compactMap { UUID(uuidString: $0.id) }))
+        return .start(without: Set(away.compactMap { UUID(uuidString: $0.id) }), laterToday: choice == .laterToday)
     }
 
-    /// "Maya S isn't here" / "Maya S and Theo R aren't here".
+    /// "Avital isn't available" / "Maya S and Theo R aren't available".
     static func awayTitle(_ away: [UpNextRecordChild]) -> String {
-        "\(PresentationSessionSummary.list(away.map(\.name))) \(away.count == 1 ? "isn't" : "aren't") here"
+        "\(PresentationSessionSummary.list(away.map(\.name))) \(away.count == 1 ? "isn't" : "aren't") available"
     }
 
-    /// "Give it without Maya S" / "Give it without Maya S and Theo R".
-    static func withoutTitle(_ away: [UpNextRecordChild]) -> String {
-        "Give it without \(PresentationSessionSummary.list(away.map(\.name)))"
+    /// The three choices' words, for one child or several.
+    static func title(_ choice: Choice, away: [UpNextRecordChild]) -> String {
+        let her = away.count == 1 ? "her" : "them"
+        return switch choice {
+        case .moveGroup: "Move the whole group"
+        case .laterToday: "Give it without \(her), and give it to \(her) later today"
+        case .nextSchoolDay: "Give it without \(her), and give it to \(her) next school day"
+        }
     }
 }
 
@@ -62,8 +85,6 @@ struct UpNextStartSheet: View {
     /// Saves the answers to earlier practice; false when the save failed.
     let onSettle: ([NSManagedObjectID: PracticeAnswer]) -> Bool
     let onOutcome: (UpNextStartAnswers.Outcome) -> Void
-    /// Not today: the lesson moves to the next school day.
-    let onNotToday: () -> Void
     let onCancel: () -> Void
     /// "Check Naomi is ready for Long Division." (Up next's card notes).
     let readyChecks: [String]
@@ -75,7 +96,6 @@ struct UpNextStartSheet: View {
         given: UpNextGiven,
         onSettle: @escaping ([NSManagedObjectID: PracticeAnswer]) -> Bool,
         onOutcome: @escaping (UpNextStartAnswers.Outcome) -> Void,
-        onNotToday: @escaping () -> Void,
         onCancel: @escaping () -> Void,
         readyChecks: [String] = []
     ) {
@@ -83,7 +103,6 @@ struct UpNextStartSheet: View {
         self.readyChecks = readyChecks
         self.onSettle = onSettle
         self.onOutcome = onOutcome
-        self.onNotToday = onNotToday
         self.onCancel = onCancel
         _answers = State(initialValue: UpNextStartAnswers(children: given.children))
     }
@@ -110,23 +129,21 @@ struct UpNextStartSheet: View {
                         Toggle(isOn: hereBinding(child.id)) {
                             Text(child.name)
                         }
+                        .frame(minHeight: 44)
                     }
                 }
                 let away = answers.away(given.children)
                 if !away.isEmpty, away.count < given.children.count {
                     Section {
-                        Picker("Someone isn't here", selection: $answers.choice) {
-                            Text("Move the group to tomorrow").tag(UpNextStartAnswers.Choice.moveGroup)
-                            Text(UpNextStartAnswers.withoutTitle(away)).tag(UpNextStartAnswers.Choice.giveWithout)
+                        Picker(UpNextStartAnswers.awayTitle(away), selection: $answers.choice) {
+                            ForEach([UpNextStartAnswers.Choice.moveGroup, .laterToday, .nextSchoolDay]) { choice in
+                                Text(UpNextStartAnswers.title(choice, away: away)).tag(choice)
+                            }
                         }
                         .pickerStyle(.inline)
                         .labelsHidden()
                     } header: {
                         Text(UpNextStartAnswers.awayTitle(away))
-                    } footer: {
-                        Text(away.count == 1
-                            ? "Given without her, she goes onto this lesson on the next school day."
-                            : "Given without them, they go onto this lesson on the next school day.")
                     }
                 }
                 if let message {
@@ -145,10 +162,6 @@ struct UpNextStartSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(startTitle) { start() }
                         .keyboardShortcut(.defaultAction)
-                }
-                ToolbarItem(placement: .secondaryAction) {
-                    Button("Not today", action: onNotToday)
-                        .help("Moves this lesson to the next school day")
                 }
             }
         }

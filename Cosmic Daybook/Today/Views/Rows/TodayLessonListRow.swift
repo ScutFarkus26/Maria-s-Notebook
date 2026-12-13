@@ -126,8 +126,13 @@ struct LessonListRow: View {
     var earlierPractice: [UUID: [UpNextEarlierPractice]] = [:]
     /// Still going / Done / Mastered on a piece of earlier practice.
     var onPractice: ((UpNextEarlierPractice, PracticeAnswer) -> Void)?
-    /// Given, on a lesson not yet given (open and compact rows).
+    /// Finish, on a lesson not yet given (open and compact rows).
     var onGiven: (() -> Void)?
+    /// Start, on a lesson not yet given or started (plan "Giving a lesson", step 2).
+    var onStart: (() -> Void)?
+    /// When it was started: the row reads "Started 9:22 · Undo" in place of Start.
+    var startedAt: Date?
+    var onUndoStart: (() -> Void)?
     var givenShortcut: KeyboardShortcut?
     /// The … menu; none drawn when empty.
     var menuActions: [LessonRowAction] = []
@@ -232,6 +237,9 @@ struct LessonListRow: View {
     private var openActionLine: some View {
         if onMoveAbsent != nil || onGiven != nil || !menuActions.isEmpty {
             HStack(spacing: 8) {
+                if let onStart, !isPresented {
+                    LessonFlowStartControls(startedAt: startedAt, onStart: onStart, onUndo: { onUndoStart?() })
+                }
                 if let onGiven {
                     TodayNextButton(title: "Finish", shortcut: givenShortcut, action: onGiven)
                         .controlSize(.regular)
@@ -356,18 +364,34 @@ struct LessonListRow: View {
         }
     }
 
-    /// The pages button, Given (on a lesson not yet given) and the … menu.
+    /// The pages button, Start and Finish (on a lesson not yet given) and the … menu.
     @ViewBuilder
     private var compactButtons: some View {
         planButton
+        if let onStart, !isPresented {
+            if let startedAt {
+                Text(LessonFlowStarts.line(startedAt))
+                    .font(AppTheme.ScaledFont.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+            } else {
+                Button("Start", action: onStart)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .fixedSize()
+                    .frame(minHeight: Self.tapSide)
+                    .help("Starts this lesson")
+                    .accessibilityLabel("Start: \(lessonName)")
+            }
+        }
         if let onGiven, !isPresented {
             Button("Finish", action: onGiven)
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .fixedSize()
                 .frame(minHeight: Self.tapSide)
-                .help("Record this lesson as given")
-                .accessibilityLabel("Given: \(lessonName)")
+                .help("Records how the lesson went")
+                .accessibilityLabel("Finish: \(lessonName)")
         }
         moreMenu
     }

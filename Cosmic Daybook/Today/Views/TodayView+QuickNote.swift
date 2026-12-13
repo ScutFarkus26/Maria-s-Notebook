@@ -14,7 +14,29 @@ extension TodayView {
     /// Given sheet, for any planned lesson. `day` is the day to record it
     /// on (the sweep: the plan's own day); nil is today.
     func openGiven(_ sl: CDLessonAssignment, on day: Date? = nil) {
-        activeSheet = .given(givenModel(for: sl, on: day))
+        if let day, !AppCalendar.shared.isDateInToday(day) {
+            activeSheet = .given(givenModel(for: sl, on: day))
+        } else {
+            lessonFlow = .finish(sl.objectID)
+        }
+    }
+
+    /// Start on a lesson row (`LessonFlowHost`).
+    func openStart(_ sl: CDLessonAssignment) {
+        lessonFlow = .start(sl.objectID)
+    }
+
+    /// When the row's lesson was started, nil before Start.
+    func startedAt(_ sl: CDLessonAssignment) -> Date? {
+        LessonFlowStarts.started(sl, ledger: viewModel.upNext.ledger.withRecords(in: viewContext))
+    }
+
+    /// Undo Start on a row.
+    func undoStart(_ sl: CDLessonAssignment) {
+        LessonFlowStarts.set(
+            nil, plan: sl, ledger: viewModel.upNext.ledger, context: viewContext, saveCoordinator: saveCoordinator
+        )
+        viewModel.reload()
     }
 
     /// The Given sheet's model for a planned lesson: Today's rows and the

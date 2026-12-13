@@ -178,6 +178,9 @@ extension TodayView {
             earlierPractice: sl.isPresented ? [:] : viewModel.earlierPractice(for: sl),
             onPractice: { practice, answer in settlePractice(practice, answer) },
             onGiven: sl.isPresented ? nil : { openGiven(sl) },
+            onStart: sl.isPresented ? nil : { openStart(sl) },
+            startedAt: sl.isPresented ? nil : startedAt(sl),
+            onUndoStart: { undoStart(sl) },
             givenShortcut: isNext ? nextCardShortcut : nil,
             menuActions: actions
         )

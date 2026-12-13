@@ -2,9 +2,10 @@
 // Give a lesson from a child's page (slim sidebar, 2026-12-12): a search field
 // on top, then her next lessons, one per strand she is on in Up next's running
 // list. A lesson unfolds to With / When / Notes; the footer plans it (the
-// Inbox with no day, else that day) or records it as given on that day,
-// through `LessonRecorder` as Today's Presented does. Her open plan for the
-// lesson, when she has one, is the one planned or recorded: no second plan.
+// Inbox with no day, else that day), starts it today, or finishes it (How
+// did it go?, on that day), through the one lesson flow as Today's rows do
+// (plan "Giving a lesson", step 2). Her open plan for the lesson, when she
+// has one, is the one planned, started or recorded: no second plan.
 
 import CoreData
 import SwiftUI
@@ -67,6 +68,10 @@ struct GiveLessonSheet: View {
     @State private var hasDay = false
     @State private var day = AppCalendar.startOfDay(Date())
     @State private var notes = ""
+    @State private var upNext = UpNextTodayModel()
+    @State private var flow: LessonFlowRequest?
+    /// The plan Finish made for her, taken back when How did it go? is cancelled.
+    @State private var madeForFinish: NSManagedObjectID?
 
     private var firstName: String { student.firstName.isEmpty ? "Her" : "\(student.firstName)'s" }
 
@@ -121,6 +126,12 @@ struct GiveLessonSheet: View {
         .onAppear {
             if plansForADay { hasDay = true }
             load()
+        }
+        .lessonFlow($flow, model: upNext, makeGiven: makeGiven, onFinishCancelled: finishCancelled) { line in
+            guard let line else { return }
+            madeForFinish = nil
+            ToastService.shared.showSuccess(line)
+            onClose()
         }
     }
 
@@ -209,13 +220,16 @@ struct GiveLessonSheet: View {
                 Button("Plan it", action: plan)
                     .disabled(chosen == nil)
                     .help(hasDay ? "Plan the lesson on that day" : "Put the lesson in the Inbox with no day yet")
-                Button(action: recordGiven) {
-                    Text("Record as given").bold()
+                Button("Start", action: start)
+                    .disabled(chosen == nil)
+                    .help("Puts the lesson on today and starts it")
+                Button(action: finish) {
+                    Text("Finish").bold()
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(chosen == nil || recordDay > AppCalendar.startOfDay(Date()))
-                .help("Record the lesson as given today, or on the day picked")
+                .help("Asks how the lesson went, and records it as given today, or on the day picked")
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
@@ -294,29 +308,42 @@ struct GiveLessonSheet: View {
         onClose()
     }
 
-    private func recordGiven() {
+    /// Start: her plan goes on today and the lesson flow starts it.
+    private func start() {
+        guard let choice = chosen, let lesson = lesson(for: choice) else { return }
+        let plan = planToUse(for: lesson, scheduledFor: AppCalendar.startOfDay(Date()))
+        guard saveCoordinator.save(viewContext, reason: "Start a lesson from the child's page") else { return }
+        PresentationDetailUtilities.notifyInboxRefresh()
+        flow = .start(plan.objectID)
+    }
+
+    /// Finish: her plan on the day picked, then How did it go?. A plan made
+    /// only for this is taken back if the sheet is cancelled.
+    private func finish() {
         guard let choice = chosen, let lesson = lesson(for: choice) else { return }
         let wasNew = lesson.id.flatMap(openPlan(for:)) == nil
-        // The note goes on the record once (as its note), not on the plan too.
-        let draft = planToUse(for: lesson, scheduledFor: recordDay, keepsNotes: false)
-        var choices = LessonRecorder.Choices()
-        choices.note = notes.trimmed()
-        // Others already on her open plan weren't picked: they stay planned.
-        let picked = Set(studentIDs)
-        for other in draft.studentIDs.compactMap(UUID.init(uuidString:)) where !picked.contains(other) {
-            choices.outcomes[other] = .notReady
-        }
-        do {
-            _ = try LessonRecorder.give(
-                draft, on: recordDay, choices: choices, lessons: [lesson],
-                context: viewContext, saveCoordinator: saveCoordinator
-            )
-            PresentationDetailUtilities.notifyInboxRefresh()
-            ToastService.shared.showSuccess("\(lesson.name) recorded.")
-            onClose()
-        } catch {
-            if wasNew { viewContext.delete(draft) } else { viewContext.refresh(draft, mergeChanges: false) }
-            ToastService.shared.showError("Couldn't record the lesson. Try again.")
-        }
+        let plan = planToUse(for: lesson, scheduledFor: recordDay)
+        guard saveCoordinator.save(viewContext, reason: "Finish a lesson from the child's page") else { return }
+        madeForFinish = wasNew ? plan.objectID : nil
+        flow = .finish(plan.objectID, on: recordDay)
+    }
+
+    /// How did it go? was cancelled: a plan made only for it goes again.
+    private func finishCancelled() {
+        guard let objectID = madeForFinish, let plan = viewContext.existing(CDLessonAssignment.self, objectID),
+              !plan.isPresented else { return }
+        madeForFinish = nil
+        viewContext.delete(plan)
+        saveCoordinator.save(viewContext, reason: "Take back an unfinished lesson")
+    }
+
+    /// The flow's lesson: names from the roster.
+    private func makeGiven(_ plan: CDLessonAssignment) -> UpNextGiven {
+        let roster = dependencies.roster.enrolled
+        return upNext.given(
+            for: plan,
+            name: { id in roster.first { $0.id == id }?.shortName ?? "A child" },
+            context: viewContext
+        )
     }
 }

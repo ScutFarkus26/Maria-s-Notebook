@@ -6,9 +6,11 @@
 // own).
 //
 // Top: ‹ Today, the lesson, its place in the day, the page, Other files and
-// Print. Bottom: the children, Given (the same Given sheet as Today's rows,
-// shown from here since Today's own sheet can't show over this one), and
-// Next lesson, the next one in Today's order not recorded yet.
+// Print. Bottom: the children, then the lesson's three steps in order, Start
+// › Finish › Next lesson, with only the current one prominent (plan "Giving
+// a lesson", step 8). Start and Finish are the one lesson flow
+// (`LessonFlowHost`), shown from here since Today's own sheets can't show
+// over this view; Next lesson is the next one in Today's order not recorded.
 
 import CoreData
 import SwiftUI
@@ -19,13 +21,10 @@ struct LessonTeachingView: View {
     /// The lesson Next lesson moves to; nil when none is left.
     let next: LessonPagesItem?
     let upNext: UpNextTodayModel
-    /// The Given sheet's model for the lesson showing (`TodayView.givenModel`).
-    let makeGiven: (UUID) -> UpNextGiven?
-    /// After the Given sheet closes: Today reloads, and says what was saved.
+    /// The How did it go? sheet's lesson for a plan (`TodayView.givenModel`).
+    let makeGiven: (CDLessonAssignment) -> UpNextGiven
+    /// After anything the flow saved: Today reloads, and says what was saved.
     let onGivenClosed: (String?) -> Void
-    /// Start's moves: the whole lesson to the next school day (nil), or these
-    /// children onto it there while the rest stay.
-    let onMove: (UUID, Set<UUID>?) -> Void
     let onNext: (UUID) -> Void
     let onClose: () -> Void
 
@@ -33,14 +32,13 @@ struct LessonTeachingView: View {
     @Environment(SaveCoordinator.self) private var saveCoordinator
 
     @State private var file = LessonPagesFile()
-    @State private var given: UpNextGiven?
+    @State private var flow: LessonFlowRequest?
     /// The album page showing in place of pages, for a lesson with none.
     @State private var albumPage: AlbumPanelPage?
     /// What was saved, shown on the bar for a moment (Today's toast is under this view).
     @State private var savedLine: String?
     /// When this lesson was started (Up next running list), nil before Start.
     @State private var startedAt: Date?
-    @State private var starting: UpNextGiven?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -53,28 +51,10 @@ struct LessonTeachingView: View {
         .background(.background)
         .onChange(of: item?.id) { albumPage = nil }
         .task(id: item?.id) { loadStarted() }
-        .sheet(item: $starting) { given in
-            UpNextStartSheet(
-                given: given,
-                onSettle: settle,
-                onOutcome: { outcome in
-                    starting = nil
-                    begin(outcome)
-                },
-                onNotToday: {
-                    starting = nil
-                    if let item { onMove(item.id, nil) }
-                },
-                onCancel: { starting = nil },
-                readyChecks: upNext.readyChecks(for: given)
-            )
-        }
-        .sheet(item: $given) { given in
-            GivenSheet(model: upNext, given: given) { line in
-                self.given = nil
-                onGivenClosed(line)
-                if let line { show(line) }
-            }
+        .lessonFlow($flow, model: upNext, makeGiven: makeGiven) { line in
+            loadStarted()
+            onGivenClosed(line)
+            if let line { show(line) }
         }
     }
 
@@ -172,102 +152,111 @@ struct LessonTeachingView: View {
         }
     }
 
+    /// The plan showing, while it's still there.
+    private var plan: CDLessonAssignment? {
+        guard let item, let plan = viewContext.object(CDLessonAssignment.self, id: item.id), !plan.isDeleted
+        else { return nil }
+        return plan
+    }
+
+    /// Where the lesson is: before Start, started, or given.
+    private var step: TeachingStep {
+        if item?.isRecorded == true { return .given }
+        return startedAt == nil ? .start : .finish
+    }
+
+    /// Start › Finish › Next lesson, the current step prominent.
     @ViewBuilder
     private var actions: some View {
-        if let item {
-            if item.isRecorded {
-                Label("Given", systemImage: "checkmark.circle.fill")
-                    .font(AppTheme.ScaledFont.bodySemibold)
-                    .foregroundStyle(.green)
-            } else {
-                startControls(item)
-                Button {
-                    given = makeGiven(item.id)
-                } label: {
-                    Text("Finish")
-                        .font(AppTheme.ScaledFont.bodySemibold)
-                        .padding(.horizontal, 18)
-                        .frame(minHeight: 32)
+        if item != nil {
+            HStack(spacing: 8) {
+                switch step {
+                case .start:
+                    stepButton("Start", systemImage: "play.fill", prominent: true) {
+                        if let plan { flow = .start(plan.objectID) }
+                    }
+                case .finish, .given:
+                    doneStep(startedAt.map(LessonFlowStarts.line) ?? "Started", undo: step == .finish)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .keyboardShortcut(.return, modifiers: .command)
-                .help("Records this lesson")
+                stepArrow
+                if step == .given {
+                    doneStep("Given", undo: false)
+                } else {
+                    stepButton("Finish", systemImage: "checkmark", prominent: step == .finish) {
+                        if let plan { flow = .finish(plan.objectID) }
+                    }
+                    .keyboardShortcut(.return, modifiers: .command)
+                }
+                if next != nil { stepArrow }
             }
         }
         if let next {
-            Button {
+            stepButton("Next: \(next.lessonName)", systemImage: "chevron.right", prominent: step == .given) {
                 onNext(next.id)
-            } label: {
-                HStack(spacing: 4) {
-                    Text("Next lesson: \(next.lessonName)")
-                        .lineLimit(1)
-                    Image(systemName: "chevron.right")
-                }
-                .frame(minHeight: 32)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
             .help("Shows the next lesson not yet given today")
+        }
+    }
+
+    private enum TeachingStep { case start, finish, given }
+
+    private var stepArrow: some View {
+        Image(systemName: "chevron.right")
+            .font(AppTheme.ScaledFont.caption)
+            .foregroundStyle(.tertiary)
+            .accessibilityHidden(true)
+    }
+
+    /// A step already behind: "✓ Started 9:22" (with Undo while it's the last one).
+    private func doneStep(_ title: String, undo: Bool) -> some View {
+        HStack(spacing: 6) {
+            Label(title, systemImage: "checkmark.circle.fill")
+                .font(AppTheme.ScaledFont.callout)
+                .foregroundStyle(.green)
+                .lineLimit(1)
+            if undo {
+                Button("Undo") { setStarted(nil) }
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: 44)
+                    .help("Takes the start back; the times after it go back too")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func stepButton(
+        _ title: String, systemImage: String, prominent: Bool, action: @escaping () -> Void
+    ) -> some View {
+        let button = Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(prominent ? AppTheme.ScaledFont.bodySemibold : AppTheme.ScaledFont.callout)
+                .lineLimit(1)
+                .padding(.horizontal, prominent ? 10 : 2)
+                .frame(minHeight: 32)
+        }
+        .controlSize(prominent ? .large : .regular)
+        .frame(minHeight: 44)
+        if prominent {
+            button.buttonStyle(.borderedProminent)
+        } else {
+            button.buttonStyle(.bordered)
         }
     }
 
     // MARK: - Start
 
-    /// Start before the lesson; "Started 9:22" and Undo Start once begun.
-    @ViewBuilder
-    private func startControls(_ item: LessonPagesItem) -> some View {
-        if let startedAt {
-            Text("Started \(startedAt.formatted(date: .omitted, time: .shortened))")
-                .font(AppTheme.ScaledFont.callout)
-                .foregroundStyle(.secondary)
-            Button("Undo Start") { setStarted(nil) }
-                .buttonStyle(.borderless)
-                .help("Takes the start back; the times after it go back too")
-        } else {
-            Button {
-                starting = makeGiven(item.id)
-            } label: {
-                Text("Start").frame(minHeight: 32)
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
-            .help("Checks who is here and earlier work, then starts the lesson")
-        }
-    }
-
     private var ledger: UpNextLedger { upNext.ledger.withRecords(in: viewContext) }
 
     private func loadStarted() {
-        startedAt = item.flatMap { ledger.started[$0.id.uuidString.uppercased()] }
+        startedAt = plan.flatMap { LessonFlowStarts.started($0, ledger: ledger) }
     }
 
     private func setStarted(_ date: Date?) {
-        guard let item else { return }
-        ledger.setStarted(date, planID: item.id.uuidString)
-        saveCoordinator.save(viewContext, reason: date == nil ? "Undo Start" : "Start a lesson")
+        guard let plan else { return }
+        LessonFlowStarts.set(
+            date, plan: plan, ledger: upNext.ledger, context: viewContext, saveCoordinator: saveCoordinator
+        )
         loadStarted()
-    }
-
-    private func settle(_ answers: [NSManagedObjectID: PracticeAnswer]) -> Bool {
-        do {
-            try LessonRecorder.settle(answers, context: viewContext, saveCoordinator: saveCoordinator)
-            return true
-        } catch {
-            return false
-        }
-    }
-
-    private func begin(_ outcome: UpNextStartAnswers.Outcome) {
-        guard let item else { return }
-        switch outcome {
-        case .moveGroup:
-            onMove(item.id, nil)
-        case .start(let without):
-            if !without.isEmpty { onMove(item.id, without) }
-            setStarted(Date())
-            show("Started")
-        }
     }
 
     private func show(_ line: String) {

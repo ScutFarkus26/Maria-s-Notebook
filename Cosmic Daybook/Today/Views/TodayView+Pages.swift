@@ -148,21 +148,8 @@ extension TodayView {
                 item: pagesItem(for: id),
                 next: nextID.flatMap { pagesItem(for: $0) },
                 upNext: viewModel.upNext,
-                makeGiven: { presentationID in
-                    agendaLesson(withID: presentationID).map { givenModel(for: $0) }
-                },
-                onGivenClosed: { line in
-                    viewModel.reload()
-                    if let line { toast(line) }
-                },
-                onMove: { presentationID, children in
-                    guard let lesson = agendaLesson(withID: presentationID) else { return }
-                    if let children {
-                        moveAbsentToTomorrow(from: [lesson], absent: children)
-                    } else {
-                        bumpLessonToTomorrow(lesson)
-                    }
-                },
+                makeGiven: { givenModel(for: $0) },
+                onGivenClosed: { _ in viewModel.reload() },
                 onNext: { showTeaching($0) },
                 onClose: { closeTeaching() }
             )
