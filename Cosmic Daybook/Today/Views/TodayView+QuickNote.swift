@@ -12,9 +12,13 @@ extension TodayView {
 
     /// Given on a lesson row (the Next row's button, ⌘↩, or a menu): the
     /// Given sheet, for any planned lesson. `day` is the day to record it
-    /// on (the sweep: the plan's own day); nil is today.
+    /// on (the sweep: the plan's own day); nil is today. A lesson already
+    /// given (wrap-up's Add Work…) opens the sheet straight away: the lesson
+    /// flow only finishes a plan not given yet.
     func openGiven(_ sl: CDLessonAssignment, on day: Date? = nil) {
-        if let day, !AppCalendar.shared.isDateInToday(day) {
+        if sl.isPresented {
+            activeSheet = .given(givenModel(for: sl, on: day))
+        } else if let day, !AppCalendar.shared.isDateInToday(day) {
             activeSheet = .given(givenModel(for: sl, on: day))
         } else {
             lessonFlow = .finish(sl.objectID)
