@@ -24,6 +24,10 @@ struct CalendarGridView<DayContent: View, HeaderTrailing: View>: View {
     @State private var scrollProxy: ScrollViewProxy?
     @State private var programmaticScrollInFlight = false
     @State private var scrollSettleTask: Task<Void, Never>?
+    /// The whole-year grid's height, which alone sizes its rows. Kept here
+    /// rather than read in a `GeometryReader`, whose closure rebuilt all 372
+    /// days on every width change too: each frame of a Settings sidebar drag.
+    @State private var fitHeight: CGFloat = 0
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -89,28 +93,28 @@ struct CalendarGridView<DayContent: View, HeaderTrailing: View>: View {
     /// year fits the window. A window too short for rows of `minRowHeight`
     /// scrolls up and down; it never scrolls sideways.
     private var yearFitGrid: some View {
-        GeometryReader { geo in
-            let headerHeight: CGFloat = 22
-            let available = geo.size.height - headerHeight - Self.fitVerticalPadding
-            let rowHeight = max(Self.minRowHeight, floor(available / 31))
-            ScrollView(.vertical) {
-                HStack(alignment: .top, spacing: 0) {
-                    ForEach(1...12, id: \.self) { month in
-                        fitMonthColumn(
-                            MonthID(year: displayYear, month: month),
-                            headerHeight: headerHeight, rowHeight: rowHeight
-                        )
-                        .frame(maxWidth: .infinity)
-                        if month < 12 {
-                            Divider().opacity(0.5)
-                        }
+        let headerHeight: CGFloat = 22
+        let available = fitHeight - headerHeight - Self.fitVerticalPadding
+        let rowHeight = max(Self.minRowHeight, floor(available / 31))
+        return ScrollView(.vertical) {
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(1...12, id: \.self) { month in
+                    fitMonthColumn(
+                        MonthID(year: displayYear, month: month),
+                        headerHeight: headerHeight, rowHeight: rowHeight
+                    )
+                    .frame(maxWidth: .infinity)
+                    if month < 12 {
+                        Divider().opacity(0.5)
                     }
                 }
-                .padding(.horizontal, 8)
-                .padding(.bottom, Self.fitVerticalPadding)
             }
-            .scrollBounceBehavior(.basedOnSize)
+            .padding(.horizontal, 8)
+            .padding(.bottom, Self.fitVerticalPadding)
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fitHeight = $0 }
     }
 
     private static var minRowHeight: CGFloat { 16 }

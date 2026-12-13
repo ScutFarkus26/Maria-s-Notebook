@@ -19,26 +19,7 @@ struct SchoolYearPicker: View {
 
     var body: some View {
         Menu {
-            Button { store.selectCurrentYear() } label: {
-                menuLabel("This year (\(store.current.label))", selected: store.isCurrentYearSelected)
-            }
-            Button { store.selectCurrentCycle() } label: {
-                menuLabel("This cycle (\(store.cycleYears) years)", selected: store.isCycleSelected)
-            }
-
-            Divider()
-
-            ForEach(store.availableYears) { year in
-                Button { store.select(year) } label: {
-                    menuLabel(year.label, selected: store.isSelected(year))
-                }
-            }
-
-            Divider()
-
-            Button { store.selectAllTime() } label: {
-                menuLabel("All years", selected: store.isAllTimeSelected)
-            }
+            SchoolYearMenuItems(store: store)
         } label: {
             switch style {
             case .toolbar:
@@ -54,6 +35,7 @@ struct SchoolYearPicker: View {
                     Text(sidebarText)
                     Image(systemName: "chevron.down")
                         .imageScale(.small)
+                        .accessibilityHidden(true)
                 }
                 // The toolbar menus' size on the Mac (mac-text-sizes).
                 .font(.scaled(.footnote, mac: 13))
@@ -73,6 +55,36 @@ struct SchoolYearPicker: View {
         case .year(let year): "School year \(year.label)"
         case .cycle: "This cycle"
         case .allTime: "All years"
+        }
+    }
+}
+
+/// The viewing-year choices, the selected one checked: the picker's menu,
+/// and Classroom › School Year in the menu bar (reachable with the sidebar,
+/// and its year line, hidden).
+struct SchoolYearMenuItems: View {
+    let store: SchoolYearStore
+
+    var body: some View {
+        Button { store.selectCurrentYear() } label: {
+            menuLabel("This year (\(store.current.label))", selected: store.isCurrentYearSelected)
+        }
+        Button { store.selectCurrentCycle() } label: {
+            menuLabel("This cycle (\(store.cycleYears) years)", selected: store.isCycleSelected)
+        }
+
+        Divider()
+
+        ForEach(store.availableYears) { year in
+            Button { store.select(year) } label: {
+                menuLabel(year.label, selected: store.isSelected(year))
+            }
+        }
+
+        Divider()
+
+        Button { store.selectAllTime() } label: {
+            menuLabel("All years", selected: store.isAllTimeSelected)
         }
     }
 

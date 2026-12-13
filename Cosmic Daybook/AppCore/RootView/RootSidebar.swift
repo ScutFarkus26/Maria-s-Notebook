@@ -195,6 +195,8 @@ struct SidebarRowLabel: View {
             Image(systemName: item.icon)
                 .foregroundStyle(Garden.accent)
                 .frame(width: iconWidth)
+                // VoiceOver reads the row's name, not the symbol's.
+                .accessibilityHidden(true)
             Text(item.displayName)
                 .foregroundStyle(Garden.ink)
                 .lineLimit(1)

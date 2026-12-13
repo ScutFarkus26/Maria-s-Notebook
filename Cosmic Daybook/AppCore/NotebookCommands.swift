@@ -89,6 +89,17 @@ struct NotebookCommands: Commands {
                     quickCapture == nil
                         || classroomWorkspace.map { $0.selection == .sampleClass || $0.isPreparingSample } ?? true
                 )
+
+            Divider()
+
+            // The sidebar's year line, for when the sidebar is hidden. One
+            // store for both classes (`ClassroomWorkspaceStore`).
+            Menu("School Year") {
+                if let store = classroomWorkspace?.primaryDependencies.schoolYearStore {
+                    SchoolYearMenuItems(store: store)
+                }
+            }
+            .disabled(classroomWorkspace == nil)
         }
 
         // 4. GO MENU (Navigation)

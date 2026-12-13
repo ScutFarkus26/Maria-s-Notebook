@@ -30,26 +30,26 @@ struct CalendarYearFitDayCell: View {
     }
 
     var body: some View {
-        HStack(spacing: 3) {
-            dayNumber
-            if let line = items.first {
-                Text(line.text)
-                    .font(.system(.caption2, design: .rounded))
-                    .foregroundStyle(style(for: line.kind))
-                    .lineLimit(1)
+        // A button, so Full Keyboard Access can reach and open the day.
+        Button(action: onBeginEdit) {
+            HStack(spacing: 3) {
+                dayNumber
+                if let line = items.first {
+                    Text(line.text)
+                        .font(.system(.caption2, design: .rounded))
+                        .foregroundStyle(style(for: line.kind))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            .padding(.horizontal, 3)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(rowFill)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 3)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(rowFill)
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onBeginEdit)
+        .buttonStyle(.plain)
         .help(tooltip)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { onBeginEdit() }
         .popover(isPresented: editingBinding, arrowEdge: .trailing) {
             editor
         }
@@ -105,7 +105,8 @@ struct CalendarYearFitDayCell: View {
                 .font(.headline)
             TextField("Note for this day", text: $editText, axis: .vertical)
                 .lineLimit(3...8)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
+                .textInputBorderShape(.roundedRectangle)
                 .focused($isFieldFocused)
                 .onSubmit(onCommit)
             ForEach(items.filter { $0.kind != .note }, id: \.self) { item in

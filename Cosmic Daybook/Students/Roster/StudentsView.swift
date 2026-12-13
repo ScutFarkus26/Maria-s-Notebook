@@ -47,6 +47,8 @@ struct StudentsView: View {
     @State var rosterSheet: RosterSheet?
     /// The pills take the arrow keys while a child is open beside them.
     @FocusState var pillsFocused: Bool
+    /// "Find a child" has the keyboard: Esc is the field's, not her page's.
+    @FocusState var searchFocused: Bool
 
     /// A quick action started from a pill's menu.
     enum RosterSheet: Identifiable {
@@ -172,8 +174,9 @@ struct StudentsView: View {
         .animation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0), value: open != nil)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            // Esc closes her page.
-            if open != nil {
+            // Esc closes her page, except while typing in Find a child, where
+            // it belongs to the field.
+            if open != nil, !searchFocused {
                 Button("", action: closeChild)
                     .keyboardShortcut(.cancelAction)
                     .hidden()
@@ -327,8 +330,11 @@ private extension View {
             #else
             .searchable(text: page.$searchText, prompt: "Find a child")
             #endif
+            .searchFocused(page.$searchFocused)
             .onSubmit(of: .search) {
-                let pills = page.isShowingFormerStudents ? snapshot.former : snapshot.shown
+                // The first pill on screen: the class is drawn by level.
+                let pills = page.isShowingFormerStudents
+                    ? snapshot.former : StudentsView.pillOrder(of: snapshot.shown)
                 if let first = pills.first { page.selectedStudentID = first.id }
             }
             .toolbar {
