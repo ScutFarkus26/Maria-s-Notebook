@@ -76,8 +76,9 @@ nonisolated struct UpNextTimingDay: Sendable, Hashable {
     var absent: Set<String> = []
     /// At most one lesson a child in each half (Settings › Up next › How it plans, step 5).
     var onePerHalf = true
-    /// Children an exception lets have two lessons in one half that day (upper-cased IDs).
-    var mayDoubleUp: Set<String> = []
+    /// Children an exception lets have two lessons in one half that day, by
+    /// the half it allows (upper-cased IDs).
+    var mayDoubleUp: [ScheduleDayHalf: Set<String>] = [:]
 }
 
 /// One lesson on the list, as the rule reads it.
@@ -405,7 +406,7 @@ nonisolated enum UpNextTiming {
             && ScheduleDayHalf(minute: placed.start) == half {
             who.formUnion(list[index].children.intersection(item.children))
         }
-        return who.subtracting(day.mayDoubleUp)
+        return who.subtracting(day.mayDoubleUp[half] ?? [])
     }
 
     /// Why the group can't be given on `day` at all, if it can't.

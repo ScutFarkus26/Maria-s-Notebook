@@ -22,6 +22,8 @@ nonisolated enum UpNextExceptionReading {
         var weekday: String?
         var date: String?
         var until: String?
+        /// For until_date: the first day, when the sentence gives a start.
+        var from: String?
         var part = "all_day"
         var subject: String?
         var note: String?
@@ -69,11 +71,18 @@ nonisolated enum UpNextExceptionReading {
         }
         exception.span = span(form.span)
         exception.part = part(form.part)
-        exception.weekday = form.weekday.flatMap(weekday)
+        // Monday to Friday only: the builder offers no weekend day.
+        exception.weekday = form.weekday.flatMap(weekday).flatMap { (2...6).contains($0) ? $0 : nil }
         exception.day = form.date.flatMap(stamp)
         exception.until = form.until.flatMap(stamp)
         if exception.span == .oneDay, exception.day == nil { exception.span = .everyWeek }
         if exception.span == .untilDate, exception.until == nil { exception.span = .everyWeek }
+        if exception.span == .untilDate {
+            // A start, said as from or as the date: kept only when it comes before the end.
+            let start = form.from.flatMap(stamp) ?? exception.day
+            if let start, let end = exception.until, start <= end { exception.from = start }
+            exception.day = nil
+        }
         exception.subject = form.subject.flatMap(UpNextSubject.subject(forArea:))
         let note = form.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         exception.note = note.isEmpty ? nil : note

@@ -36,11 +36,12 @@ extension UpNextLedger {
         if kept != entries { write(Self.exceptionsKey, kept.isEmpty ? nil : kept) }
     }
 
-    /// Lets go of exceptions ended more than 30 days before `today`.
+    /// Lets go of exceptions ended more than 30 days before `today`. An
+    /// entry this build can't read (a newer build's) is kept, never deleted.
     func letGoOfOldExceptions(today: Date, calendar: Calendar = AppCalendar.shared) {
         let entries = read(Self.exceptionsKey)
         let kept = entries.filter { entry in
-            Self.exception(from: entry).map { !$0.isLetGo(on: today, calendar: calendar) } ?? false
+            Self.exception(from: entry).map { !$0.isLetGo(on: today, calendar: calendar) } ?? true
         }
         if kept != entries { write(Self.exceptionsKey, kept.isEmpty ? nil : kept) }
     }

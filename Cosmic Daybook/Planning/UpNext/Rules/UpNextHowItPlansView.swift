@@ -82,7 +82,7 @@ struct UpNextHowItPlansView: View {
             }
             UpNextRuleRow {
                 Text("A lesson takes")
-                UpNextNumberPill(value: lengthBinding, range: 5...180, step: 5) { "\($0) min" }
+                UpNextNumberPill(value: lengthBinding, range: 5...180, step: 5, label: "A lesson takes") { "\($0) min" }
                 Text("unless the lesson has its own length")
                 UpNextChangedTag(isChanged: lessonLength != UpNextLedger.standardLength) {
                     lengthBinding.wrappedValue = UpNextLedger.standardLength
@@ -119,7 +119,8 @@ struct UpNextHowItPlansView: View {
             if model.draft.practiceFirst {
                 UpNextRuleRow {
                     Text("Practice untouched")
-                    UpNextNumberPill(value: binding(\.practiceStaleDays), range: 1...30, words: UpNextRulesWords.days)
+                    UpNextNumberPill(value: binding(\.practiceStaleDays), range: 1...30,
+                                     label: "Practice untouched for", words: UpNextRulesWords.days)
                     Text("asks \"Check she's ready\"")
                     tag(\.practiceStaleDays)
                 }
@@ -143,26 +144,29 @@ struct UpNextHowItPlansView: View {
         ) {
             UpNextRuleRow {
                 Text("Best size")
-                UpNextNumberPill(value: binding(\.bestGroupFrom), range: 1...max(1, model.draft.largestGroup)) {
+                UpNextNumberPill(value: binding(\.bestGroupFrom), range: 1...max(1, model.draft.largestGroup),
+                                 label: "Best group size from") {
                     "\($0) to \(model.draft.largestGroup)"
                 }
                 tag(\.bestGroupFrom)
             }
             UpNextRuleRow {
                 Text("Largest")
-                UpNextNumberPill(value: binding(\.largestGroup), range: 1...12) { "\($0)" }
+                UpNextNumberPill(value: binding(\.largestGroup), range: 1...12, label: "Largest group") { "\($0)" }
                 Text("· bigger splits evenly (6 is 3 and 3)").foregroundStyle(.secondary)
                 tag(\.largestGroup)
             }
             UpNextRuleRow {
                 Text("Hold a lone child up to")
-                UpNextNumberPill(value: binding(\.waitForGroupDays), range: 0...5, words: UpNextRulesWords.schoolDays)
+                UpNextNumberPill(value: binding(\.waitForGroupDays), range: 0...5,
+                                 label: "Hold a lone child up to", words: UpNextRulesWords.schoolDays)
                 Text("so others can catch up")
                 tag(\.waitForGroupDays)
             }
             UpNextRuleRow {
                 Text("Biology, Geography and History: one big group when")
                 UpNextNumberPill(value: binding(\.bigGroupShare), range: 25...100, step: 25,
+                                 label: "One big group when this share of the class is due",
                                  words: UpNextRulesWords.share)
                 Text("of the class is due")
                 tag(\.bigGroupShare)
@@ -198,18 +202,22 @@ struct UpNextHowItPlansView: View {
         UpNextRulesStep(number: 6, title: "When things change") {
             UpNextRuleRow {
                 Text("Half the group or more is out: the lesson waits up to")
-                UpNextNumberPill(value: binding(\.postpones), range: 0...3, words: UpNextRulesWords.schoolDays)
+                UpNextNumberPill(value: binding(\.postpones), range: 0...3,
+                                 label: "Half the group out: the lesson waits up to",
+                                 words: UpNextRulesWords.schoolDays)
                 tag(\.postpones)
             }
             UpNextRuleRow {
                 Text("Not ready: the group waits with her up to")
-                UpNextNumberPill(value: binding(\.groupWaitsDays), range: 0...5, words: UpNextRulesWords.days)
+                UpNextNumberPill(value: binding(\.groupWaitsDays), range: 0...5,
+                                 label: "Not ready: the group waits up to", words: UpNextRulesWords.days)
                 Text("then the others go ahead")
                 tag(\.groupWaitsDays)
             }
             UpNextRuleRow {
                 Text("After")
-                UpNextNumberPill(value: binding(\.notReadyFlag), range: 1...5, words: UpNextRulesWords.times)
+                UpNextNumberPill(value: binding(\.notReadyFlag), range: 1...5,
+                                 label: "Not ready this many times asks you", words: UpNextRulesWords.times)
                 Text("not ready on one lesson, ask me")
                 tag(\.notReadyFlag)
             }

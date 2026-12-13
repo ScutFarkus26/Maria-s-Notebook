@@ -36,6 +36,9 @@ struct UpNextExceptionGeneratedForm {
     @Guide(description: "For until_date: the last day as YYYY-MM-DD, else an empty string")
     var until: String
 
+    @Guide(description: "For until_date: the first day as YYYY-MM-DD if the note says when it starts, else empty")
+    var from: String
+
     @Guide(description: "Which part of the day", .anyOf(UpNextExceptionReading.parts))
     var part: String
 
@@ -50,8 +53,9 @@ struct UpNextExceptionGeneratedForm {
 enum UpNextExceptionModelReader {
     /// Whether the on-device model can be asked now.
     static var isAvailable: Bool {
-        if case .available = SystemLanguageModel.default.availability { return true }
-        return false
+        let model = SystemLanguageModel.default
+        guard case .available = model.availability else { return false }
+        return model.supportsLocale()
     }
 
     /// The form the model fills in, or nil when it can't (then the box
@@ -89,6 +93,7 @@ enum UpNextExceptionModelReader {
             weekday: word(generated.weekday),
             date: word(generated.date),
             until: word(generated.until),
+            from: word(generated.from),
             part: generated.part,
             subject: word(generated.subject),
             note: word(generated.note)

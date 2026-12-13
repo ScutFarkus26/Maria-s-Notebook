@@ -20,13 +20,16 @@ struct UpNextExceptionSayBox: View {
     @State private var reading = false
     @State private var result: UpNextExceptionReading.Result?
     @State private var usedModel = false
+    /// The reading under way, cancelled when the page goes away.
+    @State private var readingTask: Task<Void, Never>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Tell Up next").font(.headline)
             HStack {
                 TextField("Such as \"Naomi is out Wednesday afternoons for OT\"", text: $text, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.bordered)
+                    .textInputBorderShape(.roundedRectangle)
                     .lineLimit(1...3)
                     .onSubmit(read)
                 Button(reading ? "Reading…" : "Read it", action: read)
@@ -37,6 +40,11 @@ struct UpNextExceptionSayBox: View {
         }
         .padding(14)
         .background(Garden.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .onDisappear {
+            readingTask?.cancel()
+            readingTask = nil
+            reading = false
+        }
     }
 
     @ViewBuilder private func understood(_ result: UpNextExceptionReading.Result) -> some View {
@@ -56,9 +64,9 @@ struct UpNextExceptionSayBox: View {
                     + result.unknown.formatted(.list(type: .or)) + ". Choose her in the next step.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            if !usedModel {
-                Text("Read without Apple Intelligence: check each part.").font(.caption).foregroundStyle(.secondary)
-            }
+            Text(usedModel ? "Read by Apple Intelligence: check each part."
+                : "Read without Apple Intelligence: check each part.")
+                .font(.caption).foregroundStyle(.secondary)
             HStack {
                 Button("Check and add…") {
                     open(result.exception)
@@ -86,9 +94,12 @@ struct UpNextExceptionSayBox: View {
         let said = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !said.isEmpty, !reading else { return }
         reading = true
-        Task {
+        readingTask = Task {
             let today = Date()
             let form = await UpNextExceptionModelReader.read(said, today: today)
+            // The page went away while it read: nothing to show or open.
+            guard !Task.isCancelled else { return }
+            readingTask = nil
             usedModel = form != nil
             let filled = form ?? UpNextExceptionReading.guess(from: said, roster: children, today: today)
             let read = UpNextExceptionReading.exception(from: filled, roster: children)

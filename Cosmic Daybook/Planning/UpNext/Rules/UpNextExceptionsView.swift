@@ -139,6 +139,7 @@ struct UpNextExceptionsView: View {
             .menuStyle(.borderlessButton)
             .fixedSize()
             .accessibilityLabel("Change or turn off")
+            .help("Change, turn off or delete")
         }
         .padding(10)
         .background(Garden.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))

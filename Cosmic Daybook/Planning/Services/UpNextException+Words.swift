@@ -28,8 +28,15 @@ nonisolated extension UpNextException {
         case .keepWith:
             return "and \(other) go together when they can"
         case .twoInHalf:
-            return "may have two lessons in one " + (part == .afternoon ? "afternoon" : "morning")
-                + (span == .everyWeek && weekday != nil ? " on \(Self.weekdayName(weekday ?? 1))s" : "")
+            let half = part == .afternoon ? "afternoon" : "morning"
+            switch span {
+            case .oneDay:
+                let dayWords = day.flatMap { UpNextLedger.day(from: $0) }.map(Self.shortDate) ?? "one day"
+                return "may have two lessons in the \(half) on \(dayWords)"
+            case .everyWeek, .untilDate:
+                guard let weekday else { return "may have two lessons in one \(half)" }
+                return "may have two lessons on \(Self.weekdayName(weekday)) \(half)s"
+            }
         case .pauseSubject:
             return "pauses \(subject?.title ?? "a subject")"
         }
@@ -57,7 +64,8 @@ nonisolated extension UpNextException {
         case .oneDay: return (day.flatMap { UpNextLedger.day(from: $0) }.map(Self.shortDate) ?? "one day") + " only"
         case .everyWeek: return kind.isPair || kind == .pauseSubject ? "until removed" : "every week"
         case .untilDate:
-            return "until " + (until.flatMap { UpNextLedger.day(from: $0) }.map(Self.shortDate) ?? "a date")
+            let start = from.flatMap { UpNextLedger.day(from: $0) }.map { "from \(Self.shortDate($0)) " } ?? ""
+            return start + "until " + (until.flatMap { UpNextLedger.day(from: $0) }.map(Self.shortDate) ?? "a date")
         }
     }
 

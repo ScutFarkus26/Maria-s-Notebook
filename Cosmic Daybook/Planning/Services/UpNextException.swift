@@ -79,6 +79,9 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
     var day: String?
     /// Until a date: the last day it holds (yyyy-MM-dd).
     var until: String?
+    /// Until a date: the first day it holds (yyyy-MM-dd), nil for from now.
+    /// Optional, so entries saved before it read as before.
+    var from: String?
     var part: Part = .allDay
     /// Pause a subject: which.
     var subject: UpNextSubject?
@@ -100,6 +103,7 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
     /// Whether it holds on `day` (yyyy-MM-dd, with its weekday).
     func holds(on stamp: String, weekday dayOfWeek: Int) -> Bool {
         if let last = lastDay, stamp > last { return false }
+        if span == .untilDate, let from, stamp < from { return false }
         switch span {
         case .oneDay:
             return day == stamp
@@ -142,7 +146,7 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
         if kind == .unavailable || kind == .twoInHalf {
             guard span == .untilDate, copy.weekday != nil else { return nil }
         }
-        (copy.span, copy.day, copy.until) = (.everyWeek, nil, nil)
+        (copy.span, copy.day, copy.until, copy.from) = (.everyWeek, nil, nil, nil)
         return copy
     }
 
@@ -152,7 +156,35 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
         if kind == .pauseSubject, subject == nil { return false }
         if span == .oneDay, day == nil { return false }
         if span == .untilDate, until == nil { return false }
+        if span == .untilDate, let from, let until, from > until { return false }
         return true
+    }
+
+    /// The exception as it is saved: the fields its kind and span don't use
+    /// cleared, two in a half day in the morning unless it says the
+    /// afternoon, the note trimmed. The builder and `up_next_exceptions`
+    /// both save through this.
+    func normalized() -> UpNextException {
+        var copy = self
+        if copy.span != .oneDay { copy.day = nil }
+        if copy.span != .untilDate { copy.until = nil; copy.from = nil }
+        if copy.kind != .pauseSubject { copy.subject = nil }
+        if copy.kind != .unavailable && copy.kind != .twoInHalf {
+            copy.weekday = nil
+            copy.part = .allDay
+        }
+        if copy.kind == .twoInHalf, copy.part == .allDay { copy.part = .morning }
+        if !copy.kind.isPair { copy.children = Array(copy.children.prefix(1)) }
+        copy.children = copy.children.filter { !$0.isEmpty }
+        let note = copy.note?.trimmingCharacters(in: .whitespaces) ?? ""
+        copy.note = note.isEmpty ? nil : note
+        return copy
+    }
+
+    /// Two in a half day: whether it allows the second lesson in `half`
+    /// (an older one saved for all day counts as the morning, as its words say).
+    func allowsTwo(in half: ScheduleDayHalf) -> Bool {
+        kind == .twoInHalf && (part == .afternoon ? ScheduleDayHalf.afternoon : .morning) == half
     }
 
     // MARK: Entering the planner
@@ -190,9 +222,18 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
         }
     }
 
-    /// The children an exception lets have two in one half day on `day` (upper-cased ids).
+    /// The children an exception lets have two in one half day on `day`, in
+    /// either half (upper-cased ids): for an ask that doesn't know the half.
     static func mayDoubleUp(_ exceptions: [UpNextException], on day: Date, calendar: Calendar) -> Set<String> {
         Set(exceptions.filter { $0.kind == .twoInHalf && $0.holds(on: day, calendar: calendar) }
+            .flatMap(\.children).map { $0.uppercased() })
+    }
+
+    /// The children an exception lets have two lessons in `half` of `day` (upper-cased ids).
+    static func mayDoubleUp(
+        _ exceptions: [UpNextException], on day: Date, in half: ScheduleDayHalf, calendar: Calendar
+    ) -> Set<String> {
+        Set(exceptions.filter { $0.allowsTwo(in: half) && $0.holds(on: day, calendar: calendar) }
             .flatMap(\.children).map { $0.uppercased() })
     }
 }
