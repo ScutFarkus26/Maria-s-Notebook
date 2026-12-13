@@ -22,6 +22,8 @@ extension MCPNotebookTools {
         var masteredIDs: Set<UUID> = []
         /// Not ready or absent: not recorded.
         var notRecorded: Set<UUID> = []
+        /// Shaky, Needed first and why not ready (plan "Giving a lesson", step 10).
+        var flow = LessonFlowChoices()
     }
 
     /// Parses `student_observations`, refusing an observation about a child who
@@ -51,6 +53,7 @@ extension MCPNotebookTools {
             if fields["needs_follow_up"]?.boolValue == true {
                 parsed.followUpIDs.insert(studentID)
             }
+            try readFlow(fields, studentID: studentID, into: &parsed.flow)
             guard let raw = nonEmpty(fields["follow_up"]?.stringValue) else { continue }
             guard let argument = FollowUpArgument(rawValue: raw) else {
                 let allowed = FollowUpArgument.allCases.map(\.rawValue).joined(separator: ", ")

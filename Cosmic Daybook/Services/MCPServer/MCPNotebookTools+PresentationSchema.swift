@@ -17,7 +17,7 @@ extension MCPNotebookTools {
             "type": "array",
             "description": .string("Several presentations in one call, each with the fields above "
                 + "(lesson, planned_presentation_id, student_names, date, purpose, group_observation, "
-                + "student_observations, follow_up_text)"),
+                + "student_observations, follow_up_text, follow_up_together)"),
             "items": [
                 "type": "object",
                 "properties": JSONValue.object(presentationProperties).withoutDescriptions,
@@ -38,8 +38,8 @@ extension MCPNotebookTools {
         "planned_presentation_id": [
             "type": "string",
             "description": .string("The plan this giving completes, as schedule_for_range lists it. The "
-                + "record takes that plan over: children named here who weren't on it are added, and "
-                + "children on it who aren't named stay planned on it, on its day.")
+                + "record takes that plan over: children named here who weren't on it are added (someone "
+                + "who joined), and children on it who aren't named stay planned on it, on its day.")
         ],
         "student_names": [
             "type": "array",
@@ -58,6 +58,11 @@ extension MCPNotebookTools {
                 + "each one's follow-up work item, one line for all of them, as the Given sheet's "
                 + "\"What to do\" line. A child's own follow_up_detail wins. Left out, the work is called "
                 + "\"Follow up: <lesson>\".")
+        ],
+        "follow_up_together": [
+            "type": "boolean",
+            "description": .string("The children whose follow_up is follow_up do it together: their "
+                + "follow-up work is one piece of work, linked across them")
         ],
         "group_observation": [
             "type": "string",
@@ -103,6 +108,25 @@ extension MCPNotebookTools {
                     "needs_follow_up": [
                         "type": "boolean",
                         "description": "Flag this observation for the follow-up inbox (same as continue_observing)"
+                    ],
+                    "understanding": [
+                        "type": "string",
+                        "enum": ["got_it", "shaky"],
+                        "description": .string("For a child who took part: got_it (the default) or shaky. "
+                            + "Shaky shows on the next lesson's ready check and in her next meeting")
+                    ],
+                    "needed_first": [
+                        "type": "boolean",
+                        "description": .string("Her practice or follow-up work must be done before her next "
+                            + "lesson in the strand (due the school day before it)")
+                    ],
+                    "not_ready_reason": [
+                        "type": "string",
+                        "enum": ["more_practice", "more_support", "present_again"],
+                        "description": .string("For not_ready: more_practice (a practice item, needed first; "
+                            + "the lesson is tried again once it's done), more_support (a note, and the "
+                            + "lesson planned again two school days on), present_again (the same lesson "
+                            + "goes back into Up next)")
                     ]
                 ],
                 "required": ["student"]

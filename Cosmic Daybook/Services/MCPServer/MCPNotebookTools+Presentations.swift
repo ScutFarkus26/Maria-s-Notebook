@@ -95,6 +95,10 @@ extension MCPNotebookTools {
         let masteredIDs: Set<UUID>
         /// Named children not recorded (not ready, absent): they stay planned.
         let notRecorded: [CDStudent]
+        /// Shaky, Needed first and why not ready.
+        let flow: LessonFlowChoices
+        /// follow_up_together: the follow-ups are one piece of work.
+        let together: Bool
 
         /// The decisions to write: the guide's, and Had it for every other
         /// recorded child, unless the record was already there (filing again
@@ -158,7 +162,9 @@ extension MCPNotebookTools {
             outcomes: observed.outcomes,
             words: observed.words,
             masteredIDs: observed.masteredIDs,
-            notRecorded: named.filter { $0.id.map(observed.notRecorded.contains) ?? false }
+            notRecorded: named.filter { $0.id.map(observed.notRecorded.contains) ?? false },
+            flow: observed.flow,
+            together: arguments["follow_up_together"]?.boolValue == true
         )
     }
 
@@ -318,6 +324,7 @@ extension MCPNotebookTools {
         if !mastered.isEmpty {
             MasteryMarking.mark(mastered, lessonID: filing.lessonID, on: filing.presentedAt, in: modelContext)
         }
+        writeFlow(filing, assignment: assignment, in: modelContext)
 
         if let purpose = filing.purpose {
             recordRepeatIntent(
