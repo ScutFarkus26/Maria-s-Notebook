@@ -114,6 +114,39 @@ struct SyncEventLoggerCoalescingTests {
         #expect(fixture.logger.events.first?.message == "Event 59")
     }
 
+    @Test("Alternating events inside the window fold into their own rows, newest on top")
+    func alternatingRepeatsFold() throws {
+        let fixture = try makeFixture()
+        defer { fixture.cleanUp() }
+        for _ in 0..<10 {
+            fixture.logger.log("cloudkit", status: "success", message: "Sent changes to iCloud")
+            fixture.logger.log("cloudkit", status: "success", message: "Got changes from iCloud")
+        }
+        #expect(fixture.logger.events.count == 2)
+        #expect(fixture.logger.events.first?.message == "Got changes from iCloud")
+        #expect(fixture.logger.events.allSatisfy { $0.count == 10 })
+        fixture.logger.log("cloudkit", status: "success", message: "Sent changes to iCloud")
+        #expect(fixture.logger.events.first?.message == "Sent changes to iCloud")
+        #expect(fixture.logger.events.first?.count == 11)
+    }
+
+    @Test("Problems outlast routine rows: 60 later successes don't push an error out")
+    func problemsKeptApart() throws {
+        let fixture = try makeFixture()
+        defer { fixture.cleanUp() }
+        fixture.logger.log("calendar", status: "error", message: "Couldn't sync with Calendar")
+        for index in 0..<60 {
+            fixture.logger.log("cloudkit", status: "success", message: "Event \(index)")
+        }
+        #expect(fixture.logger.events.count == 51)
+        #expect(fixture.logger.events.last?.status == "error")
+        for index in 0..<60 {
+            fixture.logger.log("cloudkit", status: "error", message: "Problem \(index)")
+        }
+        #expect(fixture.logger.events.filter { $0.status == "error" }.count == 50)
+        #expect(fixture.logger.events.filter { $0.status != "error" }.count == 50)
+    }
+
     @Test("Nothing is written until the save delay elapses, then the count survives a reload")
     func writesAreDebouncedAndRoundTrip() async throws {
         let fixture = try makeFixture()

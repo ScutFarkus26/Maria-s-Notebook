@@ -80,3 +80,21 @@ nonisolated extension Logger {
     nonisolated static let mcpServer = Logger.app(category: "MCPServer")
     nonisolated static let mcpWriteJournal = Logger.app(category: "MCPWriteJournal")
 }
+
+// MARK: - Problems for Claude
+
+/// Where a problem the app records goes, so Claude can read it over MCP
+/// (`notebook_status` › `problems`). Files the Daybook Assistant shares call
+/// `record`; only the notebook points `sink` at its log (`ProblemLog`), so in
+/// the Assistant a report goes nowhere.
+nonisolated enum ProblemReport {
+    /// Set once at launch by the notebook; nil in the Assistant and in tests.
+    @MainActor static var sink: (@MainActor (_ area: String, _ message: String, _ detail: String?) -> Void)?
+
+    /// Records a problem: `area` names the part of the app ("save", "backup",
+    /// "tide"…), `message` is the plain line, `detail` the raw text behind it.
+    /// Safe from any thread; the row is written on the main actor.
+    static func record(_ area: String, _ message: String, detail: String? = nil) {
+        Task { @MainActor in sink?(area, message, detail) }
+    }
+}

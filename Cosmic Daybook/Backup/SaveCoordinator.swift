@@ -53,6 +53,11 @@ final class SaveCoordinator {
             Self.logger.fault("Failed to save context (\(reason ?? "no reason")): \(error.localizedDescription)")
             self.lastSaveError = error
             self.lastSaveErrorMessage = AppErrorMessages.saveFailureMessage(for: error)
+            let nsError = error as NSError
+            ProblemReport.record(
+                "save", AppErrorMessages.saveFailureMessage(for: error),
+                detail: "\(reason ?? "Save"): \(nsError.localizedDescription) [\(nsError.domain) (\(nsError.code))]"
+            )
             if alertOnFailure && !self.suppressAlerts && !self.isShowingSaveError {
                 self.isShowingSaveError = true
             }

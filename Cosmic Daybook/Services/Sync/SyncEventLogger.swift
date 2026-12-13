@@ -3,14 +3,18 @@ import Foundation
 // MARK: - Sync Event Logger
 
 /// Logs sync events (iCloud, Calendar, Reminders) for display in the sync history view.
-/// Events are stored in UserDefaults as JSON, capped at 50 entries.
+/// Events are stored in UserDefaults as JSON: the 50 latest routine rows and,
+/// apart from them, the 50 latest problems, so a busy hour of "Sent changes to
+/// iCloud" can't push the errors out of the list (2026-12-12 review: the 50
+/// rows reached back 55 minutes).
 ///
-/// Two things keep this off the hot path. A repeat of the most recent event —
-/// same type, status, and message — inside `coalesceWindow` bumps that event's
-/// count and timestamp instead of adding a row: CloudKit reports "Remote
-/// changes received" once per imported batch, which is dozens of times a
-/// second during an import. And the JSON write to UserDefaults is debounced,
-/// so a burst costs one encode rather than one per event.
+/// Two things keep this off the hot path. A repeat of a recent event — same
+/// type, status, message and detail, still inside `coalesceWindow` — bumps
+/// that event's count and moves it to the top instead of adding a row:
+/// CloudKit reports "Got changes" once per imported batch, dozens of times a
+/// second during an import, and sends and gets alternate, so matching only
+/// the newest row let every pair through. And the JSON write to UserDefaults
+/// is debounced, so a burst costs one encode rather than one per event.
 @Observable
 final class SyncEventLogger {
     static let shared = SyncEventLogger()
@@ -89,7 +93,10 @@ final class SyncEventLogger {
         }
     }
 
+    /// The most routine rows (anything but a problem) the list keeps.
     private let maxEvents = 50
+    /// The most problems it keeps, apart from the routine rows.
+    private let maxProblems = 50
     private let defaults: UserDefaults
     private let storageKey: String
 
@@ -122,19 +129,36 @@ final class SyncEventLogger {
     /// is the raw text behind it, folded under Details.
     func log(_ type: String, status: String, message: String, detail: String? = nil) {
         let stamp = now()
-        if let latest = events.first,
-           latest.type == type, latest.status == status, latest.message == message, latest.detail == detail,
-           stamp.timeIntervalSince(latest.timestamp) < coalesceWindow {
-            events[0].timestamp = stamp
-            events[0].count += 1
+        // Rows are newest first, so the ones still inside the window lead.
+        let recent = events.prefix { stamp.timeIntervalSince($0.timestamp) < coalesceWindow }
+        if let index = recent.firstIndex(where: {
+            $0.type == type && $0.status == status && $0.message == message && $0.detail == detail
+        }) {
+            var repeated = events.remove(at: index)
+            repeated.timestamp = stamp
+            repeated.count += 1
+            events.insert(repeated, at: 0)
         } else {
             let event = SyncEvent(timestamp: stamp, type: type, status: status, message: message, detail: detail)
             events.insert(event, at: 0)
-            if events.count > maxEvents {
-                events = Array(events.prefix(maxEvents))
-            }
+            trim()
         }
         scheduleSave()
+    }
+
+    /// Drops the oldest rows past each cap, routine rows and problems apart.
+    private func trim() {
+        var routine = 0
+        var problems = 0
+        let kept = events.filter { event in
+            if event.status == "error" {
+                problems += 1
+                return problems <= maxProblems
+            }
+            routine += 1
+            return routine <= maxEvents
+        }
+        if kept.count != events.count { events = kept }
     }
 
     func clearHistory() {

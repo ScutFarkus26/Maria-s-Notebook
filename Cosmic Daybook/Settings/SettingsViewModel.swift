@@ -247,6 +247,7 @@ final class SettingsViewModel {
         let raw = String(describing: error)
         Self.logger.error("Backup failed (\(operation, privacy: .public)): \(raw, privacy: .public)")
         backupFailure = AppErrorMessages.backupMessage(for: error, operation: operation)
+        ProblemReport.record("backup", backupFailure ?? "Couldn't back up", detail: raw)
     }
 
     /// The restore alert: a plain message, with the raw error in the log.
@@ -255,6 +256,7 @@ final class SettingsViewModel {
         Self.logger.error("Restore failed (\(operation, privacy: .public)): \(raw, privacy: .public)")
         importErrorTitle = "Couldn't Restore"
         importError = AppErrorMessages.backupMessage(for: error, operation: operation)
+        ProblemReport.record("restore", importError ?? "Couldn't restore", detail: raw)
     }
 
     func safeRemoveItem(at url: URL, context: String = #function) {

@@ -118,6 +118,7 @@ extension CloudKitSyncStatusService {
     func flushForBackgroundOrQuit(eventLogger: SyncEventLogger = .shared) {
         flushPersistedSyncDate()
         eventLogger.flushPendingSave()
+        ProblemLog.shared.flushPendingSave()
     }
 
     /// Flushes the pending date and history rows when the app backgrounds or quits.

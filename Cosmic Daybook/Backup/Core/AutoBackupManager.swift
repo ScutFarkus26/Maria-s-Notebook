@@ -509,6 +509,10 @@ final class AutoBackupManager {
             // error's own description, not its plain text: the case, type and cause.
             let reason = String(describing: error)
             Self.logger.error("Backup failed (\(triggerName, privacy: .public)): \(reason, privacy: .public)")
+            ProblemReport.record(
+                "backup", AppErrorMessages.backupMessage(for: error, operation: "save the backup"),
+                detail: "\(triggerName): \(reason)"
+            )
         }
 
         let result = BackupResult.failure(Date(), error)
@@ -635,6 +639,7 @@ extension AutoBackupManager {
         guard let started = date(forKey: Self.inFlightKey) else { return }
         deviceDefaults.removeObject(forKey: Self.inFlightKey)
         Self.logger.error("The last automatic backup was cut short before it finished")
+        ProblemReport.record("backup", "The last automatic backup was cut short before it finished")
         recordFailure(at: started)
     }
 

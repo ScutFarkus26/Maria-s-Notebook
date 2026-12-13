@@ -134,6 +134,20 @@ final class CalendarSyncService {
         authorizationStatus == .fullAccess
     }
 
+    /// Reads Calendar access again while it isn't on: access turned on in
+    /// System Settings since launch is picked up here, and starts the
+    /// listening `init` skipped for want of it. (Taking it away makes macOS
+    /// end the app, so a granted status needs no second look.)
+    private func refreshAuthorizationStatus() {
+        guard !hasFullAccess else { return }
+        let status = EKEventStore.authorizationStatus(for: .event)
+        guard status != authorizationStatus else { return }
+        authorizationStatus = status
+        if hasFullAccess, !syncCalendarIdentifiers.isEmpty {
+            startObservingChanges()
+        }
+    }
+
     /// Sync calendar events from the configured calendar
     /// - Parameter force: If true, bypasses the throttle interval
     /// - Returns: false when the throttle skipped the call, true when a sync ran.
@@ -142,6 +156,23 @@ final class CalendarSyncService {
         // Throttle: Skip if called too soon (within 10 minutes of last sync)
         let throttleInterval: TimeInterval = 10 * 60
         if !force, let lastSync = lastSyncTime, Date().timeIntervalSince(lastSync) < throttleInterval {
+            return false
+        }
+        // A failed sync holds off the automatic ones for as long as a good one
+        // does: it used to retry on every Today appearance and every return to
+        // the app, two Sync History rows each time (2026-12-12 review).
+        if !force, let lastFailure = lastFailureTime, Date().timeIntervalSince(lastFailure) < throttleInterval {
+            return false
+        }
+        // Without Calendar access an automatic sync can only fail. Today asks
+        // on every appearance, and the access may have changed in System
+        // Settings since launch, so read it fresh; while it is off, say so on
+        // Today and leave Sync History alone. Settings' Sync button (`force`)
+        // still runs and reports.
+        refreshAuthorizationStatus()
+        if !force, !hasFullAccess {
+            let message = AppErrorMessages.syncMessage(for: CalendarSyncError.notAuthorized, service: "Calendar")
+            if lastSyncError != message { lastSyncError = message }
             return false
         }
 
@@ -162,10 +193,12 @@ final class CalendarSyncService {
                 "calendar", status: "error", message: "Couldn't sync with Calendar",
                 detail: "\(nsError.localizedDescription) [\(nsError.domain) (\(nsError.code))]"
             )
+            lastFailureTime = Date()
             isSyncing = false
             throw error
         }
 
+        lastFailureTime = nil
         isSyncing = false
         return true
     }
@@ -369,6 +402,10 @@ final class CalendarSyncService {
 
     /// When the last sync ran; the 10-minute throttle reads it.
     var lastSyncTime: Date?
+
+    /// When the last sync failed, nil once one succeeds; automatic syncs wait
+    /// 10 minutes after it, as after a good one.
+    var lastFailureTime: Date?
 
     var lastSuccessfulSync: Date?
     var lastSyncError: String?

@@ -44,6 +44,8 @@ struct CosmicDaybookApp: App {
     // MARK: - Initialization
 
     init() {
+        // Problems recorded from here on are kept for Claude to read.
+        ProblemLog.install()
         #if os(macOS)
         // The install script's last launch of a copy it is replacing: that
         // copy's reminders go, and it quits before anything else starts.
