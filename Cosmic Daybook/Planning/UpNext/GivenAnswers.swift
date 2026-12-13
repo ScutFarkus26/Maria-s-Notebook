@@ -160,9 +160,9 @@ struct GivenAnswers: Equatable {
         let absent = children.filter { outcome(of: $0) == .absent }.count
         let notReady = children.filter { outcome(of: $0) == .notReady }.count
         let here = children.count - absent
-        var line = notReady == 0 ? "Everyone had it" : "\(here - notReady) had it"
+        var line = notReady == 0 ? "Everyone took part" : "\(here - notReady) took part"
         line += " · \(here) here"
-        if absent > 0 { line += ", \(absent) absent" }
+        if absent > 0 { line += ", \(absent) away" }
         if notReady > 0 { line += ", \(notReady) not ready" }
         let practice: Int = children.filter(hasPractice).count
         let followUp: Int = children.filter(hasFollowUp).count

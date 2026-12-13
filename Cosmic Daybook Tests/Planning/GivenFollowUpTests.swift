@@ -101,11 +101,11 @@ struct GivenFollowUpTests {
             UpNextRecordChild(id: "K\($0)", name: "Child \($0)", checkFirst: nil, isAbsent: false)
         }
         var answers = GivenAnswers(many)
-        #expect(answers.bigGroupLine(many) == "Everyone had it · 10 here")
+        #expect(answers.bigGroupLine(many) == "Everyone took part · 10 here")
         answers.setPractice(true, for: "K1")
         answers.setFollowUp(true, for: "K2")
         answers.setFollowUp(true, for: "K3")
-        #expect(answers.bigGroupLine(many) == "Everyone had it · 10 here · 1 practice, 2 follow-up")
+        #expect(answers.bigGroupLine(many) == "Everyone took part · 10 here · 1 practice, 2 follow-up")
         #expect(answers.isMarked(many[2]))
         #expect(!answers.isMarked(many[4]))
     }

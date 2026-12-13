@@ -147,7 +147,7 @@ struct UpNextLessonSheet: View {
             Button {
                 given = makeGiven(plan)
             } label: {
-                Text("Given")
+                Text("Finish")
                     .font(AppTheme.ScaledFont.bodySemibold)
                     .padding(.horizontal, 18)
                     .frame(minHeight: 32)

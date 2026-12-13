@@ -171,12 +171,12 @@ struct TodayWrapUpSections: View {
                 .frame(minHeight: 44)
                 .accessibilityLabel("\(row.lessonName) wasn't given")
                 .accessibilityHint("Goes back to Next up, with no date")
-            Button(row.givesInOneTap ? "Given" : "Given…") { given(row) }
+            Button(row.givesInOneTap ? "Finish" : "Finish…") { given(row) }
                 .buttonStyle(.borderedProminent)
                 .frame(minHeight: 44)
                 .accessibilityLabel(row.givesInOneTap
-                    ? "\(row.lessonName) was given, and everyone had it"
-                    : "\(row.lessonName) was given: choose who had it")
+                    ? "\(row.lessonName) was given, and everyone took part"
+                    : "\(row.lessonName) was given: choose who took part")
         }
         .controlSize(.small)
         .fixedSize()

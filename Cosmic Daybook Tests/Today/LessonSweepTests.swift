@@ -158,13 +158,13 @@ struct LessonSweepTests {
         var answers = GivenAnswers(children)
         #expect(answers.outcome(of: children[0]) == .hadIt)
         #expect(answers.outcome(of: children[9]) == .absent)
-        #expect(answers.bigGroupLine(children) == "Everyone had it · 9 here, 1 absent")
+        #expect(answers.bigGroupLine(children) == "Everyone took part · 9 here, 1 away")
         #expect(!answers.everyonePractising(children))
 
         answers.outcomes["C1"] = .notReady
         answers.practising.insert("C2")
         answers.mastered.insert("C3")
-        #expect(answers.bigGroupLine(children) == "8 had it · 9 here, 1 absent, 1 not ready · 1 practice")
+        #expect(answers.bigGroupLine(children) == "8 took part · 9 here, 1 away, 1 not ready · 1 practice")
         let recording = answers.recording(children, on: nil)
         #expect(recording.outcomes["C0"] == .hadIt)
         #expect(recording.outcomes["C1"] == .notReady)

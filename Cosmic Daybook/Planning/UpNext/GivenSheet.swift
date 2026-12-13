@@ -76,7 +76,7 @@ struct GivenSheet: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle("Given")
+            .navigationTitle("How did it go?")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { onClose(nil) } }
                 ToolbarItem(placement: .confirmationAction) {

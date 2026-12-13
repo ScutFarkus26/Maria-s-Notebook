@@ -184,7 +184,7 @@ struct LessonTeachingView: View {
                 Button {
                     given = makeGiven(item.id)
                 } label: {
-                    Text("Given")
+                    Text("Finish")
                         .font(AppTheme.ScaledFont.bodySemibold)
                         .padding(.horizontal, 18)
                         .frame(minHeight: 32)

@@ -222,7 +222,7 @@ extension TodayView {
     func lessonRowActions(_ sl: CDLessonAssignment, movesAbsent: Bool) -> [LessonRowAction] {
         var actions: [LessonRowAction] = []
         if !sl.isPresented {
-            actions.append(LessonRowAction(title: "Given…", systemImage: "checkmark.circle") {
+            actions.append(LessonRowAction(title: "Finish…", systemImage: "checkmark.circle") {
                 openGiven(sl)
             })
             // The row's tap opens Given now, so the plan's own window is here.

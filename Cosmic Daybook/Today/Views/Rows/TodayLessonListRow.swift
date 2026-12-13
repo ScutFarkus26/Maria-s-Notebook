@@ -233,7 +233,7 @@ struct LessonListRow: View {
         if onMoveAbsent != nil || onGiven != nil || !menuActions.isEmpty {
             HStack(spacing: 8) {
                 if let onGiven {
-                    TodayNextButton(title: "Given", shortcut: givenShortcut, action: onGiven)
+                    TodayNextButton(title: "Finish", shortcut: givenShortcut, action: onGiven)
                         .controlSize(.regular)
                 }
                 if let onMoveAbsent {
@@ -361,7 +361,7 @@ struct LessonListRow: View {
     private var compactButtons: some View {
         planButton
         if let onGiven, !isPresented {
-            Button("Given", action: onGiven)
+            Button("Finish", action: onGiven)
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .fixedSize()

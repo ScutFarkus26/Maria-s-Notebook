@@ -44,11 +44,11 @@ nonisolated enum LessonOutcome: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .hadIt: "Had it"
+        case .hadIt: "Took part"
         case .practising: "Practising"
         case .followUp: "Follow-up"
         case .notReady: "Not ready"
-        case .absent: "Absent"
+        case .absent: "Away"
         }
     }
 

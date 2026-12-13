@@ -63,7 +63,7 @@ struct GivenAndWorkChartPictureTests {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle("Given")
+            .navigationTitle("How did it go?")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif

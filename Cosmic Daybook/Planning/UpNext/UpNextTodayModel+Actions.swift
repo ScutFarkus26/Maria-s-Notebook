@@ -264,7 +264,7 @@ extension UpNextTodayModel {
                 : " \(UpNextWords.count(notReady, "child", "children")) not ready: still planned for it, with no date."
         }
         if !absent.isEmpty {
-            let verb = absent.count == 1 ? "was absent and stays" : "were absent and stay"
+            let verb = absent.count == 1 ? "was away and stays" : "were away and stay"
             line += " \(PresentationSessionSummary.list(absent)) \(verb) planned."
         }
         return line

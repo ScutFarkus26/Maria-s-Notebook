@@ -91,7 +91,7 @@ struct GivenChildRow: View {
                 }
             } else {
                 Text(outcome == .absent
-                     ? "Absent: stays planned, first in line for it."
+                     ? "Away: stays planned, first in line for it."
                      : "Not ready: stays planned, undated.")
                     .font(.scaled(.caption, mac: 12))
                     .foregroundStyle(.secondary)
