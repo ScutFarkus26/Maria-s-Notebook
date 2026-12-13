@@ -18,7 +18,7 @@ extension UpNextHowItPlansView {
             detail: "Children are taken in this order. Drag a rule, or use the arrows, to change the order."
         ) {
             VStack(spacing: 6) {
-                let order = model.draft.activeLeadOrder
+                let order = model.draft.fullLeadOrder
                 ForEach(Array(order.enumerated()), id: \.element) { index, rule in
                     leadRow(rule, index: index, count: order.count)
                 }
@@ -51,7 +51,7 @@ extension UpNextHowItPlansView {
     }
 
     private var leadChanged: Bool {
-        model.draft.activeLeadOrder != standard.activeLeadOrder
+        model.draft.fullLeadOrder != standard.fullLeadOrder
             || model.draft.leadRulesOff != standard.leadRulesOff
             || model.draft.untouchedSchoolDays != standard.untouchedSchoolDays
     }
@@ -110,7 +110,7 @@ extension UpNextHowItPlansView {
     }
 
     private func move(_ rule: UpNextLeadRule, to target: Int) {
-        var order = model.draft.activeLeadOrder
+        var order = model.draft.fullLeadOrder
         guard let from = order.firstIndex(of: rule) else { return }
         order.remove(at: from)
         order.insert(rule, at: min(max(0, target), order.count))

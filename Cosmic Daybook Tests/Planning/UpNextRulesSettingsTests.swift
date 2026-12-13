@@ -44,8 +44,10 @@ struct UpNextRulesSettingsTests {
         let read = try JSONDecoder().decode(UpNextSettings.self, from: Data(json.utf8))
         #expect(read.largestGroup == 4)
         #expect(read.leadOrder == [.variety])
-        #expect(read.activeLeadOrder.first == .variety)
-        #expect(Set(read.activeLeadOrder) == Set(UpNextLeadRule.standardOrder))
+        #expect(read.fullLeadOrder.first == .variety)
+        #expect(Set(read.fullLeadOrder) == Set(UpNextLeadRule.standardOrder))
+        // Variety is off by standard: listed, but it doesn't count.
+        #expect(!read.activeLeadOrder.contains(.variety))
         #expect(read.practiceStaleDays == UpNextSettings.standard.practiceStaleDays)
     }
 
@@ -64,28 +66,30 @@ struct UpNextRulesSettingsTests {
         let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 14)))
         let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: today))
         let after = try #require(calendar.date(byAdding: .day, value: 2, to: today))
-        var changed = UpNextSettings.standard
+        let standard = UpNextSettings.standard
+        var changed = standard
         changed.largestGroup = 3
         let (standing, schedule) = UpNextRulesSchedule.none.applying(
             changed, start: .tomorrowOnly(tomorrow), standing: .standard, today: today, calendar: calendar
         )
         #expect(standing == .standard)
-        #expect(schedule.resolve(standing: standing, on: today, calendar: calendar).largestGroup == 4)
+        #expect(schedule.resolve(standing: standing, on: today, calendar: calendar) == standard)
         #expect(schedule.resolve(standing: standing, on: tomorrow, calendar: calendar).largestGroup == 3)
-        #expect(schedule.resolve(standing: standing, on: after, calendar: calendar).largestGroup == 4)
+        #expect(schedule.resolve(standing: standing, on: after, calendar: calendar) == standard)
     }
 
     @Test("Going forward: today keeps what it had, the next school day on changes")
     func goingForward() throws {
         let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 14)))
         let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: today))
-        var changed = UpNextSettings.standard
+        let standard = UpNextSettings.standard
+        var changed = standard
         changed.largestGroup = 6
         let (standing, schedule) = UpNextRulesSchedule.none.applying(
             changed, start: .goingForward(tomorrow), standing: .standard, today: today, calendar: calendar
         )
         #expect(standing == changed)
-        #expect(schedule.resolve(standing: standing, on: today, calendar: calendar).largestGroup == 4)
+        #expect(schedule.resolve(standing: standing, on: today, calendar: calendar) == standard)
         #expect(schedule.resolve(standing: standing, on: tomorrow, calendar: calendar).largestGroup == 6)
     }
 

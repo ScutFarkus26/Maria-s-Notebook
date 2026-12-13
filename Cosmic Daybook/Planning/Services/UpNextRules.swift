@@ -57,12 +57,15 @@ nonisolated extension UpNextSettings {
     /// Whether a lead rule counts (Longest is always on).
     func isOn(_ rule: UpNextLeadRule) -> Bool { rule == .longest || !leadRulesOff.contains(rule) }
 
-    /// The lead rules that count, top first; every rule appears once.
-    var activeLeadOrder: [UpNextLeadRule] {
+    /// Every lead rule in Danny's order, switched off or not; each appears once.
+    var fullLeadOrder: [UpNextLeadRule] {
         var order: [UpNextLeadRule] = []
         for rule in leadOrder + UpNextLeadRule.standardOrder where !order.contains(rule) { order.append(rule) }
-        return order.filter(isOn)
+        return order
     }
+
+    /// The lead rules that count, top first.
+    var activeLeadOrder: [UpNextLeadRule] { fullLeadOrder.filter(isOn) }
 
     /// The weekly check as time: five school days read as a calendar week,
     /// as the planner always measured it.
