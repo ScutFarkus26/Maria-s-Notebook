@@ -1,6 +1,7 @@
 // MeetingContextPane.swift
-// What happened since the last meeting: work needing a decision, her
-// reports, open work, lessons given, and past meetings.
+// What happened since the last meeting: what her lessons recorded about her
+// (`MeetingLessonSignals`), work needing a decision, her reports, open work,
+// lessons given, and past meetings.
 
 import SwiftUI
 import CoreData
@@ -37,6 +38,7 @@ struct MeetingContextPane: View {
     @State private var meetingToDelete: CDStudentMeeting?
     @State private var showAllMeetings = false
     @State private var isStartingReport = false
+    @State private var signals = MeetingLessonSignals()
 
     private var decidedCount: Int {
         stuckWork.filter { $0.id.map(draft.reviewedWorkIDs.contains) ?? false }.count
@@ -44,6 +46,9 @@ struct MeetingContextPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
+            if sections.contains(.lessons) && !signals.isEmpty {
+                MeetingLessonSignalsSection(title: MeetingLessonSignals.title(since: lastMeetingDate), signals: signals)
+            }
             if sections.contains(.decisions) && !stuckWork.isEmpty {
                 decisionsSection
             }
@@ -57,6 +62,11 @@ struct MeetingContextPane: View {
             set: { detailWorkID = $0?.id }
         )) { wrapper in
             WorkDetailView(workID: wrapper.id, onDone: { detailWorkID = nil }, showRepresentButton: true)
+        }
+        .task(id: draft.studentID) {
+            signals = MeetingLessonSignals.load(
+                studentID: draft.studentID, since: lastMeetingDate, lessonsSince: lessonsSince, context: viewContext
+            )
         }
         .sheet(item: $meetingToShow) { meeting in
             MeetingDetailSheet(meeting: meeting)
