@@ -42,8 +42,10 @@ struct UpNextLoader {
     /// How many weekdays after today the preview shows.
     static let previewWeekdays = 4
 
-    func load(today date: Date = Date(), settings: UpNextSettings = UpNextSettingsStore.current) -> Loaded {
+    /// `settings` nil reads the day's own (`UpNextSettingsStore.settings(for:)`).
+    func load(today date: Date = Date(), settings: UpNextSettings? = nil) -> Loaded {
         let today = calendar.startOfDay(for: date)
+        let settings = settings ?? UpNextSettingsStore.settings(for: today, calendar: calendar)
         let isSchoolDay = SchoolDayChecker.isSchoolDay(today, using: context)
         let past = schoolDays(before: today, count: UpNextPlanner.gridDays - 1)
         let previewDays = weekdays(after: today, count: Self.previewWeekdays).map { day in
@@ -91,9 +93,13 @@ struct UpNextLoader {
         input.wholeClassStrands = wholeClassStrands(library: library)
         input.otherLessons = calendarPlans.otherLessons
         applyMarks(to: &input, children: childIDs)
-        input.stalePractice = stalePractice(children: Set(childIDs), library: library, today: today)
+        input.stalePractice = settings.practiceFirst
+            ? stalePractice(children: Set(childIDs), library: library, today: today, days: settings.practiceStaleDays)
+            : [:]
         input.settings = settings
         let away = fillAway(&input, from: today, through: last)
+        // Exceptions beat Schedules' days (Settings › Up next › Exceptions).
+        UpNextException.apply(ledger.withRecords(in: context).exceptions, to: &input, calendar: calendar)
         return Loaded(
             input: input, previewDays: previewDays, isSchoolDay: isSchoolDay, plansByID: calendarPlans.objectIDs,
             awayToday: away[calendar.startOfDay(for: today)] ?? .empty
@@ -101,8 +107,10 @@ struct UpNextLoader {
     }
 
     /// child → lessons on the line with practice still open that nobody has
-    /// checked since it was given, or not in `practiceStaleDays` days.
-    private func stalePractice(children: Set<String>, library: Library, today: Date) -> [String: Set<String>] {
+    /// checked since it was given, or not in `days` days (How it plans, step 3).
+    private func stalePractice(
+        children: Set<String>, library: Library, today: Date, days: Int
+    ) -> [String: Set<String>] {
         guard !children.isEmpty else { return [:] }
         let lessonIDs = Dictionary(
             library.lessons.keys.map { ($0.uppercased(), $0) }, uniquingKeysWith: { first, _ in first }
@@ -110,7 +118,7 @@ struct UpNextLoader {
         let request = CDFetchRequest(CDWorkModel.self)
         request.predicate = WorkStatus.openPredicate
         request.relationshipKeyPathsForPrefetching = ["participants"]
-        let staleBefore = calendar.date(byAdding: .day, value: -UpNextPlanner.practiceStaleDays, to: today) ?? today
+        let staleBefore = calendar.date(byAdding: .day, value: -days, to: today) ?? today
         let wanted = Dictionary(children.map { ($0.uppercased(), $0) }, uniquingKeysWith: { first, _ in first })
         var result: [String: Set<String>] = [:]
         for work in context.safeFetch(request) where !work.isDeleted && work.status.isOpen {

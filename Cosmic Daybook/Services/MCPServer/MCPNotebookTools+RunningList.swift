@@ -226,7 +226,8 @@ extension MCPNotebookTools {
         _ pinned: [UpNextToken], ledger: UpNextLedger, arguments: [String: JSONValue],
         in modelContext: NSManagedObjectContext
     ) throws {
-        guard !pinned.isEmpty, arguments["confirm"]?.boolValue != true else { return }
+        guard !pinned.isEmpty, arguments["confirm"]?.boolValue != true,
+              UpNextSettingsStore.current.warnTwoInHalf else { return }
         let after = runningList(in: modelContext)
         let questions = pinned.compactMap { UpNextHalfDayCheck.question(for: $0, in: after) }
         guard !questions.isEmpty else { return }

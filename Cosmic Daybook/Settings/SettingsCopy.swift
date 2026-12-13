@@ -18,6 +18,9 @@ enum SettingsCopy {
         // Up next
         case notesForClaude
         case upNext
+        case upNextExceptions
+        case upNextSubjects
+        case upNextNotALesson
         // Schedules
         case schoolDay
         case weeklyBlocks
@@ -54,7 +57,7 @@ enum SettingsCopy {
         var category: SettingsCategory {
             switch self {
             case .schoolYearStart, .daysOff, .newYear: return .schoolYear
-            case .notesForClaude, .upNext: return .upNext
+            case .notesForClaude, .upNext, .upNextExceptions, .upNextSubjects, .upNextNotALesson: return .upNext
             case .schoolDay, .weeklyBlocks, .oneDayChanges: return .schedules
             case .classroomSharing: return .classroom
             case .ageIndicators, .quickCapture, .attendanceEmail:
@@ -73,7 +76,10 @@ enum SettingsCopy {
             case .schoolYearStart: return "School year"
             case .daysOff: return "Days off"
             case .newYear: return "New year"
-            case .upNext: return "How Up next picks lessons"
+            case .upNext: return "How Up next plans a day"
+            case .upNextExceptions: return "Exceptions"
+            case .upNextSubjects: return "Subjects and strands"
+            case .upNextNotALesson: return "Not a lesson"
             case .notesForClaude: return "Notes for Claude"
             case .schoolDay: return "The school day"
             case .weeklyBlocks: return "Every week"
@@ -105,6 +111,9 @@ enum SettingsCopy {
             case .daysOff: return "calendar"
             case .newYear: return "sparkles"
             case .upNext: return "arrow.triangle.2.circlepath"
+            case .upNextExceptions: return "person.crop.circle.badge.exclamationmark"
+            case .upNextSubjects: return "square.stack.3d.up"
+            case .upNextNotALesson: return "note.text"
             case .notesForClaude: return "text.bubble"
             case .schoolDay: return "clock"
             case .weeklyBlocks: return "calendar.day.timeline.left"
@@ -149,8 +158,18 @@ enum SettingsCopy {
             case .oneDayChanges:
                 return ["One day", "Only this day", "Change that day", "Assembly", "Science day"]
             case .upNext:
-                return ["Up next", "Clean-up", "Largest group", "Wait for a group", "Wait for absent children", "Even groups",
-                        "Not ready", "Big group OK", "Not a lesson"]
+                return ["Up next", "How it plans", "Fill the day", "Who goes first", "Safety limits", "Her lesson",
+                        "Practice", "Prerequisites", "Build the group", "Largest group", "Best size",
+                        "Hold a lone child", "Wait for a group", "Big group", "How many a day", "Half day",
+                        "When things change", "Wait for absent children", "Not ready", "Adolescents",
+                        "Back to standard", "Try it", "When should this start"]
+            case .upNextExceptions:
+                return ["Exceptions", "Isn't available", "Keep apart", "Keep together", "Keep with",
+                        "Two in a half day", "Pause a subject", "Type or say", "Turn back on"]
+            case .upNextSubjects:
+                return ["Subjects", "Strands", "In order", "When ready", "Whole class for now", "Small groups"]
+            case .upNextNotALesson:
+                return ["Not a lesson", "Lessons", "Note for the guide", "Introduction"]
             case .classroomSharing:
                 return ["Your assistant", "Assistant", "Members", "Set up classroom sharing",
                         "Manage sharing", "Stop sharing", "Leave classroom", "Invite", "Share",

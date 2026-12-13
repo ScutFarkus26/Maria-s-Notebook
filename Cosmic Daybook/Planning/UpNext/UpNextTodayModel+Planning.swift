@@ -163,11 +163,12 @@ extension UpNextTodayModel {
     /// The question to ask before planning the lesson, when it would give a
     /// child two of Danny's own plans in one half of the day.
     func halfDayQuestion(lessonID: String, children: [String], day: Date) -> String? {
-        guard let input = loaded?.input else { return nil }
+        guard let input = loaded?.input, input.settings.warnTwoInHalf else { return nil }
         let thatDay = input.plans.filter { $0.day == day && $0.isTarget && $0.lessonID != lessonID }
             .map { (lessonName: lessonNames[$0.lessonID] ?? "another lesson", children: Set($0.children)) }
         return UpNextHalfDayCheck.question(
-            planning: lessonNames[lessonID] ?? "This lesson", children: children, plansThatDay: thatDay, names: names
+            planning: lessonNames[lessonID] ?? "This lesson", children: children, plansThatDay: thatDay, names: names,
+            allowed: input.mayDoubleUp[day] ?? []
         )
     }
 
