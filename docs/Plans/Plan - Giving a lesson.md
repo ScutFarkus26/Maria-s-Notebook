@@ -1,6 +1,6 @@
 # Giving a lesson
 
-> **Working on it.**
+> **Working on it.** Built on branch `giving-lesson-flow`; waiting for the shared merge and full test run.
 > In short: one flow for giving a lesson everywhere it can be given (Today, Up next, the lesson page, the teaching view, wrap-up, the child's page): Start and Finish on every lesson, a ready check when you tap a lesson, one "How did it go?" sheet with Got it / Shaky, per-child work lines, Needed first, notes, Not ready reasons, someone joined and follow-up together, then "What comes next".
 
 This file is the handoff: a fresh session reads it and continues from the first unticked box in Progress.
@@ -21,7 +21,7 @@ Danny said "ok lets build" on 2026-12-12, 9:35 PM ET. Mockups: https://claude.ai
 | Got it / Shaky | Up next's marks, records only: `UpNext.shaky.<child>` = `lessonID\|day` | Independent of Practising / Follow-up, which `stampOutcomes` writes on `outcome`; only Shaky is kept (Got it is the default for a child who took part) and a later Got it on the same lesson clears it. Records only, never iCloud key-value storage, so the recorder's Undo takes it back. |
 | Why not ready | Up next's marks, records only: `UpNext.notReadyWhy.<child>` = `lessonID\|day\|practice\|support\|again` | Read by the ready check and meetings |
 | Needed first | `WorkModel.scheduledReasonRaw = "neededFirst"` | An unused string on the work row: synced, backed up, undone with the row. `sourceContextType` is taken (She chose). |
-| Due day | `WorkModel.dueAt` = the school day before her next lesson in the strand (else three school days after, as `PracticeCheckInTiming`) | Screens that need it live (Getting ready, the ready check) work it out from the next plan's day; `dueAt` is the day set at Finish. |
+| Due day | Not stored: the school day before her next planned lesson in the strand, or the same lesson planned again for her (`NeededFirstWatch.lessonDay`, `PracticeCheckInTiming.schoolDay(before:)`) | Worked out when What comes next, Getting ready, the quiet notes and meetings ask, so moving the lesson moves the due day. `dueAt` stays untouched. |
 | Per-child note | `QuickNote.insert(students: [child])` | As the group note, one child |
 | Follow-up together | One follow-up copy per ticked child, linked as one assignment (`WorkAssignmentService.link`), so each reads "with Toba, Shira" | The existing group-work shape |
 | Someone joined | Added to the plan inside the recorder's undo, recorded Took part, her strand pick turned on | The enrollment guard applies |
@@ -48,18 +48,30 @@ Each phase: the model and its tests first, then the iPad mini screen, then a com
 
 ## Progress
 
-- [ ] 1. Words
-- [ ] 2. Start and Finish everywhere
-- [ ] 3. Ready check
-- [ ] 4. How did it go?
-- [ ] 5. What comes next
-- [ ] 6. Work: Getting ready
-- [ ] 7. Wrap-up
-- [ ] 8. Teaching view bar
-- [ ] 9. Meetings
-- [ ] 10. Claude's tools
-- [ ] Targeted tests, iOS compile check, Mac compile check; branch pushed
+- [x] 1. Words
+- [x] 2. Start and Finish everywhere
+- [x] 3. Ready check
+- [x] 4. How did it go?
+- [x] 5. What comes next
+- [x] 6. Work: Getting ready
+- [x] 7. Wrap-up
+- [x] 8. Teaching view bar (built with step 2)
+- [x] 9. Meetings
+- [x] 10. Claude's tools
+- [x] Targeted tests (105 in 14 suites pass), iOS compile check, Mac compile check; branch pushed
+- [ ] Shared pass: merge, full suite, both platform builds (another thread)
 
 ## Simplified or skipped
 
-(Filled in as the work goes.)
+- **Up next refilling the slot.** "Give it now?" moves a lesson into today; the slot it leaves is filled by Up next's own next refresh, not by a top-up call.
+- **Due days are worked out, not stored.** A piece of work is due the school day before the child's next planned lesson in that strand (`PracticeCheckInTiming.schoolDay(before:)`), read when What comes next, Getting ready, the quiet notes and meetings ask. Work keeps no due date, as before, so moving a lesson moves the due day with it.
+- **Needed first late: proposed, not moved.** Up next's quiet notes say the work isn't done and propose the school day after the lesson's day; the lesson isn't moved for him. Late work that isn't Needed first only shows as Almost on the ready check.
+- **Wrap-up's "Not ready" trigger** reads Up next's earlier Not ready marks for the lesson. Shaky can't trigger it: Shaky is only known once the sheet is open.
+- **Someone joined** adds any enrolled child to the plan; it doesn't pick her strand or check her place in it.
+- **Change a day…** on What comes next moves the whole plan of her next lesson, so every child on that plan moves with her.
+- **Claude's tools.** The group note, a note about one child, her own work line and someone who joined were already in `record_presentation` (`group_observation`, her observation, `follow_up_detail`, any child named who wasn't on the plan). New: `understanding`, `needed_first`, `not_ready_reason`, `follow_up_together`.
+- **No schema change.** Shaky and Why not ready are records-only Up next marks (`UpNext.shaky.*`, `UpNext.notReadyWhy.*`); Needed first is `WorkModel.scheduledReasonRaw = "neededFirst"`; together uses `WorkModel.assignmentID`.
+- **The ready check doesn't show Up next's proposed later day.** The proposal shows in Up next's quiet notes; the ready check shows the child as Not yet with "…is needed first".
+- **The allowed exceptions** (adolescent math group, one-child catch-up) apply on the ready check only; late Needed-first work in the quiet notes is listed for every child.
+- **More practice** files the practice on the lesson she wasn't ready for, Needed first; the ready check, Getting ready and the quiet notes read it as leading to that same lesson when it's planned for her again.
+- **Not checked on a device.** Tests and compile checks only; nothing was opened on the iPad, iPhone or Mac.
