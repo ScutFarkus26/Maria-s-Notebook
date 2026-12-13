@@ -84,7 +84,7 @@ enum UpNextParityScenarios {
             current[subject] = rng.chance(15) && options.count > 1 ? Array(options.prefix(2)) : [rng.pick(options)]
         }
         input.currentStrands[child] = current
-        for strand in current.values.flatMap({ $0 }) {
+        for strand in UpNextSubject.allCases.flatMap({ current[$0] ?? [] }) {
             let ids = input.strandLessons[strand] ?? []
             for id in ids.prefix(rng.int(0...max(0, ids.count - 1))) {
                 input.given[child, default: [:]][id] = rng.chance(5) ? [] : [rng.pick(past)]
@@ -146,15 +146,15 @@ enum UpNextParityScenarios {
                  pick.notes.joined(separator: "/"), pick.readyChecks.joined(separator: "/")].joined(separator: ";")
             }
             return "\(value.day.timeIntervalSinceReferenceDate)|" + picks.joined(separator: "#") + "|"
-                + value.firstInLineNext.joined(separator: ",") + "|" + value.held.joined(separator: ",") + "|"
-                + value.postponed.joined(separator: ",")
+                + value.firstInLineNext.joined(separator: ",") + "|" + value.held.sorted().joined(separator: ",") + "|"
+                + value.postponed.sorted().joined(separator: ",")
         }
         let grid = result.grid.keys.sorted().map { child in
             let cells = UpNextSubject.allCases.map { subject in result.grid[child]?[subject].map { "\($0)" } ?? "-" }
             return child + ":" + cells.joined(separator: ",")
         }
         let none = result.noStrand.keys.sorted().map { "\($0.rawValue):\(result.noStrand[$0] ?? [])" }
-        return ([day(result.today)] + result.preview.map(day) + grid + none + result.flags.map(\.id))
+        return ([day(result.today)] + result.preview.map(day) + grid + none + result.flags.map(\.id).sorted())
             .joined(separator: "\n")
     }
 
