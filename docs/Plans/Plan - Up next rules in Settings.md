@@ -69,11 +69,13 @@ Nothing obvious goes: the Pairs section of Settings folds into Exceptions, and t
 ## Progress
 
 - [x] Parity fingerprints (a4ee8c927)
-- [ ] 1 Settings struct and resolver
-- [ ] 2 Planner reads the settings
-- [ ] 3 Exceptions and MCP tool
-- [ ] 4 Pages
-- [ ] 5 When should this start + Try it
-- [ ] 6 Why line
-- [ ] 7 Type or say
-- [ ] 8 Docs, compile, tests, push
+- [x] 1 Settings struct and resolver (d9e830633)
+- [x] 2 Planner reads the settings (d9e830633)
+- [x] 3 Exceptions and MCP tool (0dad2b895)
+- [x] 4 Pages (a18e09b3b, 4ecddb8d1)
+- [x] 5 When should this start + Try it (a18e09b3b)
+- [x] 6 Why line (a18e09b3b)
+- [x] 7 Type or say (a18e09b3b)
+- [x] 8 Docs, compile, tests, push: iOS and Mac compile; 288 tests in 44 suites (every Up next and Settings suite, parity, MCP registry) pass on the iOS simulator
+- [ ] Shared pass: merge, whole suite, both builds (another thread)
+- [ ] Seen on screen: none of the four pages, the type-or-say box with Apple Intelligence on, or the Why line has been looked at on an iPad mini or the Mac yet
