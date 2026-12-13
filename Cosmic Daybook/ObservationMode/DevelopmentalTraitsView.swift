@@ -11,8 +11,11 @@ struct DevelopmentalTraitsView: View {
     @State private var viewModel = DevelopmentalTraitsViewModel()
 
     var body: some View {
+        // No navigationTitle: this view lives only inside the child's page
+        // (Notes › Characteristics), where a title would replace the
+        // window's "Students" on the Mac.
         content
-            .navigationTitle("Developmental Traits")
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .onAppear {
                 viewModel.studentID = studentID
                 viewModel.loadData(context: viewContext)
