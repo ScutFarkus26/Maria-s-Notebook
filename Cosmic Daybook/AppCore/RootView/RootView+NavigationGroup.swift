@@ -18,18 +18,9 @@ extension RootView {
         let title: String
         let items: [NavigationItem]
 
-        /// The small heading the sidebars show above the group (sidebar style
-        /// B, 2026-12-12): Daily, Classroom. The system group has none: its one
-        /// row, Settings, is pinned to the bottom of the sidebar.
-        var sidebarHeading: String? {
-            switch id {
-            case .today: "Daily"
-            case .children: "Classroom"
-            case .system: nil
-            }
-        }
-
-        /// The groups the sidebars list from the top, under their headings.
+        /// The groups the sidebars list from the top, a thin line between
+        /// them and no headings (sidebar style A, 2026-12-13). The system
+        /// group's one row, Settings, is pinned to the bottom instead.
         static var sidebarGroups: [NavigationGroup] { all.filter { $0.id != .system } }
 
         /// The rows pinned to the bottom of the sidebars, under the school year.

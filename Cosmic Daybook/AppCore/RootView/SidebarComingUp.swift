@@ -1,5 +1,6 @@
 // SidebarComingUp.swift
-// The Mac sidebar's "Coming up" panel (sidebar style B, 2026-12-12): up to
+// The Mac sidebar's "Coming up" list (sidebar style B, 2026-12-12; no box
+// since style A, 2026-12-13): up to
 // five lines for the next seven school days, from the booked meetings and the
 // school calendar (its ★ events and its no-school days). Read-only, no new
 // data: it reads the same records Today and Whole class › Coming up read.
@@ -142,7 +143,9 @@ enum SidebarComingUp {
     nonisolated static let watchedEntities: Set<String> = ["ScheduledMeeting", "DayPad", "NonSchoolDay"]
 }
 
-/// The panel itself: a soft card under the menu, hidden when nothing's coming.
+/// The panel itself: no box (sidebar style A, 2026-12-13), a thin line, the
+/// small "Coming up" heading, then a line per item: the day in the accent in
+/// a fixed-width column, the words on one line. Hidden when nothing's coming.
 struct SidebarComingUpPanel: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dependencies) private var dependencies
@@ -150,24 +153,31 @@ struct SidebarComingUpPanel: View {
     /// Selecting Settings goes through the sidebar's own selection.
     let selectSettings: () -> Void
     @State private var items: [SidebarComingUp.Item] = []
+    /// The day column, wide enough for "Dec 25", scaled with the text size.
+    @ScaledMetric(relativeTo: .callout) private var dayWidth: CGFloat = 44
 
     var body: some View {
         Group {
             if !items.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
+                    SidebarRule()
                     SidebarHeading(title: "Coming up")
+                        .padding(.horizontal, 10)
                     ForEach(items) { item in
                         Button { open(item) } label: {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(SidebarComingUp.dayLabel(item.day))
                                     .fontWeight(.semibold)
                                     .foregroundStyle(Garden.accent)
+                                    .lineLimit(1)
+                                    .frame(width: dayWidth, alignment: .leading)
                                 Text(item.text)
                                     .foregroundStyle(Garden.ink)
                                     .lineLimit(1)
                                     .truncationMode(.tail)
                             }
-                            .font(.callout)
+                            .font(.scaled(.callout, mac: 13))
+                            .padding(.horizontal, 10)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
                         }
@@ -175,10 +185,7 @@ struct SidebarComingUpPanel: View {
                         .help(item.text)
                     }
                 }
-                .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Garden.card.opacity(0.7), in: .rect(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator, lineWidth: 1))
             }
         }
         .task { reload() }

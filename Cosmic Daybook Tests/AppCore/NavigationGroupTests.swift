@@ -60,9 +60,9 @@ struct NavigationGroupTests {
         #expect(NavigationGroup.primaryTabs == [.today, .students, .attendance, .upNext])
     }
 
-    @Test("Sidebar style B: Daily and Classroom headings, Settings pinned to the bottom")
-    func sidebarHeadingsAndPinnedRows() {
-        #expect(NavigationGroup.sidebarGroups.map(\.sidebarHeading) == ["Daily", "Classroom"])
+    @Test("Sidebar style A: two groups from the top, a line between, Settings pinned to the bottom")
+    func sidebarGroupsAndPinnedRows() {
+        #expect(NavigationGroup.sidebarGroups.map(\.id) == [.today, .children])
         #expect(NavigationGroup.sidebarGroups.map(\.items) == [[.today, .upNext, .work], [.students, .lessons]])
         #expect(NavigationGroup.pinnedItems == [.settings])
     }

@@ -31,54 +31,47 @@ struct RootSidebar: View {
 
 extension RootSidebar {
     #if os(macOS)
-    /// Sidebar style B (2026-12-12): "Daily" over Today, Up next, Work;
-    /// "Classroom" over Students, Lessons; the Coming up panel below them;
-    /// Settings pinned to the bottom under the class and school-year menus.
-    /// The rows stay the list's own selection, so ↑/↓ and VoiceOver work as
-    /// in any sidebar; the selected row draws a
-    /// white card, and the list's highlight is tinted the card color to match
-    /// instead of the accent fill.
+    /// Sidebar style A (2026-12-13): Today, Up next, Work; a thin line;
+    /// Students, Lessons; Coming up below them, with no box; then the class
+    /// and school year on one line, a thin line, and Settings at the bottom.
+    /// No headings. The rows stay the list's own selection, so ↑/↓ and
+    /// VoiceOver work as in any sidebar; the list's highlight is tinted the
+    /// selected row's fill, which the row draws too.
     var macOSSidebar: some View {
         List(selection: $selection) {
-            ForEach(RootView.NavigationGroup.sidebarGroups) { group in
-                Section {
-                    ForEach(group.items) { item in
-                        sidebarRow(item)
-                    }
-                } header: {
-                    if let heading = group.sidebarHeading {
-                        SidebarHeading(title: heading)
-                    }
+            ForEach(Array(RootView.NavigationGroup.sidebarGroups.enumerated()), id: \.element.id) { index, group in
+                if index > 0 {
+                    // No tag: the arrow keys and the selection pass it by.
+                    SidebarRule()
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 }
-                // Headed sidebar sections would otherwise fold on a click.
-                .collapsible(false)
+                ForEach(group.items) { item in
+                    sidebarRow(item)
+                }
             }
             // Coming up, set apart from the rows: no tag, so the arrow keys
             // and the selection pass it by.
             SidebarComingUpPanel { selection = .settings }
-                .listRowInsets(EdgeInsets(top: 30, leading: 4, bottom: 4, trailing: 4))
+                // 14 pt, then the line's 17 pt slot: the heading sits about 30 pt
+                // below Lessons.
+                .listRowInsets(EdgeInsets(top: 14, leading: 0, bottom: 4, trailing: 0))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
         }
         .listStyle(.sidebar)
-        // The selection highlight in the card color, under the row's own card.
-        .tint(Garden.card)
+        // The list's highlight in the selected row's own fill.
+        .tint(Garden.sidebarSelection)
         // The Garden look's sidebar paper.
         .scrollContentBackground(.hidden)
         .background(Garden.sidebar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            // The class and school year 6 pt apart, then 14 pt, a thin
-            // line and 10 pt above Settings (students pills, 2026-12-12).
+            // The class and school year on one line, then 14 pt, a thin
+            // line and 10 pt above Settings.
             VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 6) {
-                    ClassroomWorkspacePicker(
-                        workspaceStore: workspaceStore,
-                        choose: switchClassroom,
-                        inSidebar: true
-                    )
-                    SchoolYearPicker(style: .sidebar)
-                }
-                .padding(.leading, 10)
+                SidebarClassAndYear(workspaceStore: workspaceStore, switchClassroom: switchClassroom)
+                    .padding(.leading, 10)
                 Divider()
                     .padding(.top, 14)
                     .padding(.bottom, 10)
@@ -108,7 +101,8 @@ extension RootSidebar {
         let row = SidebarRowLabel(item: item, isSelected: selection.canonical == item)
             .tag(item)
             .accessibilityHint(item.accessibilityHint)
-            .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
+            // 1 pt above and below: rows 2 pt apart.
+            .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
 
@@ -157,19 +151,15 @@ extension RootSidebar {
                         .buttonStyle(.plain)
                         .accessibilityHint(item.accessibilityHint)
                     }
-                } header: {
-                    if let heading = group.sidebarHeading {
-                        SidebarHeading(title: heading)
-                    }
                 }
             }
         }
     }
 }
 
-// MARK: - Style B pieces
+// MARK: - Style A pieces
 
-/// A small uppercase section heading in the secondary color.
+/// A small uppercase section heading in the secondary color (Coming up).
 struct SidebarHeading: View {
     let title: String
 
@@ -182,34 +172,71 @@ struct SidebarHeading: View {
     }
 }
 
-/// A sidebar row: the accent icon in a fixed-width column so every name lines
-/// up, the name in ink, and a white card with a soft shadow when selected.
+/// The thin line between the sidebar's groups: a 17 pt slot, the line inset
+/// 10 pt each side.
+struct SidebarRule: View {
+    var body: some View {
+        Divider()
+            .padding(.horizontal, 10)
+            .frame(height: 17)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The class and the school year on one line at the sidebar's foot,
+/// "My Class ⌄ · 2026–27 ⌄": two menus, each its own VoiceOver control.
+struct SidebarClassAndYear: View {
+    let workspaceStore: ClassroomWorkspaceStore
+    let switchClassroom: (ClassroomWorkspace) -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ClassroomWorkspacePicker(
+                workspaceStore: workspaceStore,
+                choose: switchClassroom,
+                inSidebar: true
+            )
+            .fixedSize()
+            Text(verbatim: "·")
+                .font(.scaled(.footnote, mac: 13))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+            SchoolYearPicker(style: .sidebar)
+        }
+        .lineLimit(1)
+    }
+}
+
+/// A sidebar row: a grey icon in a fixed-width column so every name lines up,
+/// the name in ink at 14 pt. The selected row sits on a soft accent tint, its
+/// name bold and its icon in the accent; no card, no shadow.
 struct SidebarRowLabel: View {
     let item: RootView.NavigationItem
     let isSelected: Bool
     /// The icon column, scaled with the text size.
-    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 22
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 20
 
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: item.icon)
-                .foregroundStyle(Garden.accent)
+                .foregroundStyle(isSelected ? AnyShapeStyle(Garden.accent) : AnyShapeStyle(.secondary))
                 .frame(width: iconWidth)
                 // VoiceOver reads the row's name, not the symbol's.
                 .accessibilityHidden(true)
             Text(item.displayName)
+                .fontWeight(isSelected ? .semibold : .regular)
                 .foregroundStyle(Garden.ink)
                 .lineLimit(1)
             Spacer(minLength: 0)
         }
+        .font(.scaled(.body, mac: 14))
         .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .frame(minHeight: 32)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             if isSelected {
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(Garden.card)
-                    .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
+                    .fill(Garden.sidebarSelection)
             }
         }
         .contentShape(Rectangle())

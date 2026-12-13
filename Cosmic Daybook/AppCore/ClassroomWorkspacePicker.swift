@@ -6,7 +6,8 @@ struct ClassroomWorkspacePicker: View {
     /// Switches to the chosen classroom, asking first while something is open
     /// that the switch would lose (`RootView.requestClassroomSwitch`).
     let choose: (ClassroomWorkspace) -> Void
-    /// At the foot of the sidebar it's a line of small text, "Class: My Class ⌄".
+    /// At the foot of the sidebar it's small text, "My Class ⌄", beside the
+    /// school year (`SidebarClassAndYear`).
     var inSidebar = false
 
     var body: some View {
@@ -25,7 +26,7 @@ struct ClassroomWorkspacePicker: View {
         } label: {
             if inSidebar {
                 HStack(spacing: 4) {
-                    Text("Class: \(workspaceStore.selection.displayName)")
+                    Text(workspaceStore.selection.displayName)
                     Image(systemName: "chevron.down")
                         .imageScale(.small)
                         .accessibilityHidden(true)

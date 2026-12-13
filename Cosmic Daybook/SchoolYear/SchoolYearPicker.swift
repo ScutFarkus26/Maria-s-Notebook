@@ -8,7 +8,7 @@ import SwiftUI
 /// Compact menu for choosing the viewing lens: this year / this cycle / a specific year / all.
 struct SchoolYearPicker: View {
     /// Where the picker sits: a toolbar's compact calendar button, or the
-    /// line of small text at the foot of the sidebar ("School year 2026–27 ⌄").
+    /// small text at the foot of the sidebar, beside the class ("2026–27 ⌄").
     enum Style { case toolbar, sidebar }
 
     var style: Style = .toolbar
@@ -49,10 +49,10 @@ struct SchoolYearPicker: View {
         .accessibilityValue(store.menuButtonLabel)
     }
 
-    /// "School year 2026–27", "This cycle" or "All years".
+    /// "2026–27", "This cycle" or "All years": the class sits beside it.
     private var sidebarText: String {
         switch store.selection {
-        case .year(let year): "School year \(year.label)"
+        case .year(let year): year.label
         case .cycle: "This cycle"
         case .allTime: "All years"
         }

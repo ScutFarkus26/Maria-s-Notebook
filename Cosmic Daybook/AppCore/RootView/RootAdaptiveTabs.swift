@@ -43,21 +43,14 @@ struct RootAdaptiveTabs: View {
                 TabView(selection: sidebarSelection) {
                     sidebarTabs
                 }
-                // Sidebar style B: the class and school year at the sidebar's
-                // foot. The corner controls keep them too, for when the
-                // sidebar is hidden.
+                // Sidebar style A: the class and school year on one line at
+                // the sidebar's foot. The corner controls keep them too, for
+                // when the sidebar is hidden.
                 .tabViewSidebarBottomBar {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ClassroomWorkspacePicker(
-                            workspaceStore: workspaceStore,
-                            choose: switchClassroom,
-                            inSidebar: true
-                        )
-                        SchoolYearPicker(style: .sidebar)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
+                    SidebarClassAndYear(workspaceStore: workspaceStore, switchClassroom: switchClassroom)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
                 }
             }
         }
@@ -158,14 +151,14 @@ struct RootAdaptiveTabs: View {
         }
     }
 
-    /// The full-size iPad's sidebar: the groups in order under the Mac's
-    /// headings, Daily and Class (sidebar style B, 2026-12-12), then Settings
-    /// last. Every row once; Settings stays a tab, since a selection that
-    /// names no tab can crash the `TabView`.
+    /// The full-size iPad's sidebar: the groups in order with no headings,
+    /// as on the Mac (sidebar style A, 2026-12-13), then Settings last. Every
+    /// row once; Settings stays a tab, since a selection that names no tab
+    /// can crash the `TabView`.
     @TabContentBuilder<RootView.NavigationItem>
     private var sidebarTabs: some TabContent<RootView.NavigationItem> {
         ForEach(RootView.NavigationGroup.sidebarGroups) { group in
-            TabSection(group.sidebarHeading ?? group.title) {
+            TabSection {
                 ForEach(group.items) { item in
                     Tab(item.displayName, systemImage: item.icon, value: item) {
                         phonePage(item)
