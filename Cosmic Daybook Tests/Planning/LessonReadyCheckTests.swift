@@ -49,7 +49,7 @@ struct LessonReadyCheckTests {
     @Test func openWorkNotNeededFirstIsAlmost() {
         let noa = child("Noa", work: [work(followUp: true)])
         #expect(noa.readiness(exempt: false) == .almost)
-        #expect(noa.reason(exempt: false) == "Noa's follow-up isn't needed first.")
+        #expect(noa.reason(exempt: false) == "Noa still has follow-up open.")
     }
 
     @Test func openNeededFirstIsNotYet() {
@@ -80,7 +80,7 @@ struct LessonReadyCheckTests {
             child("Tova")
         ], exempt: false)
         #expect(check.summary == "2 of 4 ready")
-        #expect(check.reasons == "Noa's practice is needed first. Avital's practice isn't needed first.")
+        #expect(check.reasons == "Noa's practice is needed first. Avital still has practice open.")
         #expect(check.notYet.map(\.name) == ["Noa"])
         #expect(check.exceptions.map(\.name) == ["Noa", "Avital"])
         #expect(!check.folds)

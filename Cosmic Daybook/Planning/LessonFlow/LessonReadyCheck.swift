@@ -76,7 +76,7 @@ nonisolated struct ReadyCheckChild: Identifiable, Hashable, Sendable {
             return "\(name)'s \(needed.kindTitle.lowercased()) is needed first."
         }
         if let open = openWork.first {
-            return "\(name)'s \(open.kindTitle.lowercased()) isn't needed first."
+            return "\(name) still has \(open.kindTitle.lowercased()) open."
         }
         if shaky, let previousLesson { return "\(name) was shaky on \(previousLesson)." }
         return nil
@@ -97,7 +97,7 @@ nonisolated struct LessonReadyCheck: Sendable {
     /// "2 of 4 ready".
     var summary: String { "\(readyCount) of \(children.count) ready" }
 
-    /// "Noa's practice is needed first. Avital's follow-up isn't needed first."
+    /// "Noa's practice is needed first. Avital still has follow-up open."
     var reasons: String {
         children
             .sorted { $0.readiness(exempt: exempt) < $1.readiness(exempt: exempt) }

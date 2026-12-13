@@ -13,7 +13,10 @@ struct LessonWhatsNextView: View {
     let onDone: () -> Void
 
     @Environment(\.managedObjectContext) private var viewContext
+    @Environment(\.dependencies) private var dependencies
     @State private var shown: [WhatsNextChild] = []
+    /// What went wrong moving a lesson, in plain words.
+    @State private var failure: String?
     @State private var changing: WhatsNextChild?
     @State private var newDay = Date()
 
@@ -37,6 +40,9 @@ struct LessonWhatsNextView: View {
                         .frame(minHeight: 44, alignment: .leading)
                     }
                 }
+            }
+            if let failure {
+                Text(failure).foregroundStyle(.red).font(.scaled(.caption, mac: 12))
             }
         }
         .formStyle(.grouped)
@@ -97,8 +103,19 @@ struct LessonWhatsNextView: View {
         guard let objectID = child.planObjectID,
               let plan = (try? viewContext.existingObject(with: objectID)) as? CDLessonAssignment else { return }
         let start = AppCalendar.startOfDay(day)
+        let transaction = ContextMutationTransaction(context: viewContext)
         plan.schedule(onDay: start, keepingTimeUsing: AppCalendar.shared)
-        guard viewContext.safeSave() else { return }
+        // Moved to a new day: earlier practice's check-in comes before it.
+        PracticeCheckInTiming.followPlannedLessons([plan], in: viewContext)
+        guard dependencies.saveCoordinator.save(
+            viewContext, reason: "Change the day of a next lesson", alertOnFailure: false
+        ) else {
+            transaction.rollback()
+            failure = "Couldn't move the lesson. Nothing was changed. Try again."
+            return
+        }
+        transaction.commit()
+        failure = nil
         for index in shown.indices where shown[index].planObjectID == objectID {
             shown[index].day = start
             shown[index].dueDay = PracticeCheckInTiming.schoolDay(before: start, in: viewContext)

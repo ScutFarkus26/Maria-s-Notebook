@@ -36,10 +36,14 @@ enum LessonFlowRequest: Hashable, Identifiable {
 /// When a lesson was started, and Undo Start, read and written the one way.
 @MainActor
 enum LessonFlowStarts {
-    /// When the plan was started today, else nil.
-    static func started(_ plan: CDLessonAssignment, ledger: UpNextLedger) -> Date? {
-        guard let id = plan.id?.uuidString.uppercased() else { return nil }
-        return ledger.started[id]
+    /// When the plan was started today, else nil. The ledger keeps a start
+    /// for a week; one from an earlier day doesn't count.
+    static func started(
+        _ plan: CDLessonAssignment, ledger: UpNextLedger, now: Date = Date(), calendar: Calendar = AppCalendar.shared
+    ) -> Date? {
+        guard let id = plan.id?.uuidString.uppercased(), let started = ledger.started[id],
+              calendar.isDate(started, inSameDayAs: now) else { return nil }
+        return started
     }
 
     /// Stamps (or with nil takes back) the start, in one save.
@@ -102,12 +106,7 @@ struct LessonFlowHost: ViewModifier {
                 request = nil
                 handle(new)
             }
-            .confirmationDialog(
-                "Give it now?",
-                isPresented: Binding(get: { giveNow != nil }, set: { if !$0 { giveNow = nil } }),
-                titleVisibility: .visible,
-                presenting: giveNow
-            ) { ask in
+            .confirmationDialog("Give it now?", item: $giveNow, titleVisibility: .visible) { ask in
                 Button("Give It Now") { moveIntoToday(ask.planObjectID) }
                 Button("Cancel", role: .cancel) { giveNow = nil }
             } message: { ask in
@@ -212,6 +211,8 @@ struct LessonFlowHost: ViewModifier {
         case .moveGroup:
             let name = nextDayName
             plan.schedule(onDay: nextSchoolDay, keepingTimeUsing: AppCalendar.shared)
+            // Moved to a new day: earlier practice's check-in comes before it.
+            PracticeCheckInTiming.followPlannedLessons([plan], in: viewContext)
             guard saveCoordinator.save(viewContext, reason: "Bump lesson to tomorrow") else { return }
             onChange("Moved to \(name)")
         case .start(let without, let laterToday):
