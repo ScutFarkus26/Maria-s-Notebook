@@ -52,6 +52,7 @@ final class DatabaseErrorCoordinator {
     func setError(_ error: Error, details: String = "") {
         self.error = error
         self.errorDetails = details.isEmpty ? Self.technicalDescription(of: error) : details
+        ProblemReport.record("notebook", Self.userMessage(for: error), detail: errorDetails)
     }
     
     /// Clears the error state

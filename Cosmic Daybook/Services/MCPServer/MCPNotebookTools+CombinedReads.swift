@@ -25,8 +25,10 @@ extension MCPNotebookTools {
     static func notebookStatusTool(journal: MCPWriteJournal) -> MCPToolDefinition {
         combinedReadTool(
             name: "notebook_status", title: "Notebook Status",
-            intro: "How the notebook itself is doing: its iCloud sync, and what Claude has changed in it.",
+            intro: "How the notebook itself is doing: its iCloud sync, every problem it has recorded, "
+                + "and what Claude has changed in it.",
             views: [("sync", syncStatusTool()),
+                    ("problems", problemsTool()),
                     ("recent_writes", recentMCPWritesTool(journal: journal))]
         )
     }

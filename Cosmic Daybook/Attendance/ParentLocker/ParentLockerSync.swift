@@ -72,7 +72,16 @@ final class ParentLockerSync {
 
     // MARK: - What the screens read (only the sync sets them)
 
-    var status = ParentLockerStatus()
+    var status = ParentLockerStatus() {
+        didSet {
+            // Trouble is kept for Claude (`ProblemReport`), once per change.
+            guard status != oldValue, status.isTrouble else { return }
+            ProblemReport.record(
+                "parentlocker", status.line(sentSummary: nil) ?? "ParentLocker needs a look",
+                detail: status.problems.isEmpty ? nil : status.problems.joined(separator: "\n")
+            )
+        }
+    }
     /// A ParentLocker password is saved for the site (on this device, or synced to it).
     var isSignedIn = false {
         didSet { if isSignedIn != oldValue { watcher?.followsSaves = isSignedIn } }

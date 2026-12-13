@@ -127,7 +127,10 @@ final class ToastService {
         switch toast.type {
         case .success: HapticService.shared.notification(.success)
         case .warning: HapticService.shared.notification(.warning)
-        case .error: HapticService.shared.notification(.error)
+        case .error:
+            HapticService.shared.notification(.error)
+            // Every error message the app shows is kept for Claude (`ProblemLog`).
+            ProblemReport.record("app", toast.message)
         case .info: break
         }
 

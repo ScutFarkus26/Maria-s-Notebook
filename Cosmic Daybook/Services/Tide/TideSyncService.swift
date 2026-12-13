@@ -395,5 +395,6 @@ extension TideSyncService {
         statusMessage = message
         statusDetails = details.isEmpty ? nil : details.joined(separator: "\n")
         statusIsProblem = problem
+        if problem { ProblemReport.record("tide", message, detail: statusDetails) }
     }
 }

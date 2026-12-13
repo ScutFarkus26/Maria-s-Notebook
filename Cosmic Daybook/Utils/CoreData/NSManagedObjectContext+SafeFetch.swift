@@ -112,6 +112,11 @@ nonisolated extension NSManagedObjectContext {
             // saves are at least visible. UI-facing call sites should prefer
             // `SaveCoordinator`, which surfaces a "Couldn't Save" alert to the user.
             Self.logger.fault("Failed to save context: \(error.localizedDescription)")
+            let nsError = error as NSError
+            ProblemReport.record(
+                "save", "Couldn't save a change to the notebook",
+                detail: "\(nsError.localizedDescription) [\(nsError.domain) (\(nsError.code))]"
+            )
             return false
         }
     }
