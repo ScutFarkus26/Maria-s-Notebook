@@ -166,7 +166,13 @@ struct ChildrenWorkView: View {
                         Text("By kind").tag(false)
                         Text("Getting ready").tag(true)
                     }
+                    // A switch between views: segmented on the Mac, tabs elsewhere
+                    // (`ScreenViewPicker`).
+                    #if os(macOS)
                     .pickerStyle(.segmented)
+                    #else
+                    .pickerStyle(.tabs)
+                    #endif
                     .labelsHidden()
                     .frame(maxWidth: 320)
                     if byNextLesson {

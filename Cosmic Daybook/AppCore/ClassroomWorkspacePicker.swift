@@ -28,6 +28,7 @@ struct ClassroomWorkspacePicker: View {
                     Text("Class: \(workspaceStore.selection.displayName)")
                     Image(systemName: "chevron.down")
                         .imageScale(.small)
+                        .accessibilityHidden(true)
                 }
                 // The toolbar menus' size on the Mac (mac-text-sizes).
                 .font(.scaled(.footnote, mac: 13))

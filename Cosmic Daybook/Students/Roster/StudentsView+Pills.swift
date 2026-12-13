@@ -13,7 +13,11 @@ extension StudentsView {
     /// The page of pills. `isLarge` on iPhone and iPad mini; `isNarrow` while
     /// a child's page is open beside it.
     func pillsPage(_ snapshot: RosterSnapshot, isLarge: Bool, isNarrow: Bool) -> some View {
-        let ids = isShowingFormerStudents ? snapshot.former.compactMap(\.id) : snapshot.shown.compactMap(\.id)
+        // The order the pills are drawn in: former students as listed, the
+        // class grouped by level.
+        let ids = isShowingFormerStudents
+            ? snapshot.former.compactMap(\.id)
+            : Self.pillOrder(of: snapshot.shown).compactMap(\.id)
         return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 if isShowingFormerStudents {
@@ -24,6 +28,8 @@ extension StudentsView {
                         NoStudentsEmptyState { showingAddStudent = true }
                     } else if snapshot.shown.isEmpty, !searchText.trimmed().isEmpty {
                         ContentUnavailableView.search(text: searchText)
+                    } else if snapshot.shown.isEmpty {
+                        noChildrenShown
                     }
                     ForEach(Self.levelSections(of: snapshot.shown), id: \.level) { section in
                         pillSection(
@@ -39,7 +45,7 @@ extension StudentsView {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !isShowingFormerStudents, !uniqueStudents.isEmpty {
-                footer(snapshot)
+                footer(snapshot, isNarrow: isNarrow || isLarge)
             }
         }
         // Room for the phone's floating quick-capture button under the footer.
@@ -58,6 +64,25 @@ extension StudentsView {
     }
 
     // MARK: - Pieces
+
+    /// No one to show and no search: the school-year lens left no one in, or
+    /// every child has left.
+    @ViewBuilder
+    private var noChildrenShown: some View {
+        if dependencies.schoolYearStore.activeRange != nil {
+            ContentUnavailableView(
+                "No Children in This School Year",
+                systemImage: "calendar",
+                description: Text("Choose another school year to see the children in it.")
+            )
+        } else {
+            ContentUnavailableView(
+                "No Children in the Class",
+                systemImage: "person.3",
+                description: Text("Every child has left. Former students are listed under Former students.")
+            )
+        }
+    }
 
     private var wholeClassButton: some View {
         Button {
@@ -101,7 +126,7 @@ extension StudentsView {
                 ),
                 now: now, calendar: calendar
             )
-            : nil
+            : RosterSignalText.formerTag(isTransferred: student.isTransferred)
         return Button { pick(student) } label: {
             StudentPill(
                 student: student,
@@ -140,37 +165,25 @@ extension StudentsView {
         }
     }
 
-    /// The dot's key, and the way to former students on the right.
-    private func footer(_ snapshot: RosterSnapshot) -> some View {
+    /// The dot's key, and the way to former students: on the right, or under
+    /// the key in a narrow column (the open child's page beside it, a phone),
+    /// where beside it the key was cut short.
+    private func footer(_ snapshot: RosterSnapshot, isNarrow: Bool) -> some View {
         VStack(spacing: 0) {
             Divider()
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    StudentPillOverdueDot()
-                    // At most three lines on the Mac, whatever width it is measured at:
-                    // unbounded, the window's minimum height came from this
-                    // text wrapped one word per line (about 1,470 pt), taller
-                    // than the screen, so the whole window slid up under the
-                    // title bar and lost its foot (2026-12-12).
-                    Text(RosterSignalText.overdueLegend)
-                        #if os(macOS)
-                        .lineLimit(3)
-                        #endif
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Orange dot \(RosterSignalText.overdueLegend)")
-                Spacer(minLength: 8)
-                if snapshot.formerCount > 0 {
-                    Button {
-                        showFormerStudents(true)
-                    } label: {
-                        Text(RosterSignalText.formerLink(snapshot.formerCount))
-                            .font(.scaled(.caption, mac: 12, weight: .semibold))
-                            .foregroundStyle(.tint)
+            Group {
+                if isNarrow {
+                    VStack(alignment: .leading, spacing: 6) {
+                        overdueKey
+                        formerLink(snapshot)
                     }
-                    .buttonStyle(.plain)
-                    .fixedSize()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        overdueKey
+                        Spacer(minLength: 8)
+                        formerLink(snapshot)
+                    }
                 }
             }
             .font(.scaled(.caption, mac: 12))
@@ -179,6 +192,40 @@ extension StudentsView {
             .padding(.vertical, 10)
         }
         .background(.bar)
+    }
+
+    private var overdueKey: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            StudentPillOverdueDot()
+            // At most three lines on the Mac, whatever width it is measured at:
+            // unbounded, the window's minimum height came from this
+            // text wrapped one word per line (about 1,470 pt), taller
+            // than the screen, so the whole window slid up under the
+            // title bar and lost its foot (2026-12-12).
+            Text(RosterSignalText.overdueLegend)
+                #if os(macOS)
+                .lineLimit(3)
+                #endif
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .help("An orange dot \(RosterSignalText.overdueLegend)")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Orange dot \(RosterSignalText.overdueLegend)")
+    }
+
+    @ViewBuilder
+    private func formerLink(_ snapshot: RosterSnapshot) -> some View {
+        if snapshot.formerCount > 0 {
+            Button {
+                showFormerStudents(true)
+            } label: {
+                Text(RosterSignalText.formerLink(snapshot.formerCount))
+                    .font(.scaled(.caption, mac: 12, weight: .semibold))
+                    .foregroundStyle(.tint)
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+        }
     }
 
     private func showFormerStudents(_ isOn: Bool) {
@@ -204,6 +251,12 @@ extension StudentsView {
             guard let group = byLevel[level], !group.isEmpty else { return nil }
             return LevelSection(level: level, students: group)
         }
+    }
+
+    /// The shown children in the order their pills are drawn: by level, then
+    /// name. The arrow keys and Return in the search follow this.
+    static func pillOrder(of students: [CDStudent]) -> [CDStudent] {
+        levelSections(of: students).flatMap(\.students)
     }
 }
 
@@ -263,6 +316,7 @@ struct StudentPill: View {
         case .out: return RosterStyle.absent
         case .meeting: return .blue
         case .birthday: return .orange
+        case .left: return .secondary
         }
     }
 }

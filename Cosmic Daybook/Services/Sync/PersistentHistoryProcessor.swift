@@ -79,7 +79,12 @@ actor PersistentHistoryProcessor {
         "Supply", "SupplyTransaction", "OrderItem", "ClassroomPerson",
         "TimetableLane", "TimetableBlock", "TimetableChange", "TimetableBooking",
         // A sub-area's place among its area's (schema 26, `FilterOrderStore`).
-        "Strand"
+        "Strand",
+        // Meetings held and booked, and the day pads: the roster's "Meeting
+        // Thu" tag and overdue dot, the meetings queue, and the sidebar's
+        // Coming up panel. Another running copy's saves reach them only
+        // through this signal (2026-12-13 review).
+        "StudentMeeting", "ScheduledMeeting", "DayPad"
     ]
 
     /// `userInfo` key of `.presentationDataDidChange`: the `Set<String>` of

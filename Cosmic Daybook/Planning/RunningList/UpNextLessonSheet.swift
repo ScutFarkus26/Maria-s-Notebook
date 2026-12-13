@@ -71,7 +71,13 @@ struct UpNextLessonSheet: View {
                             Text("Are they ready?").tag(true)
                             Text("The lesson").tag(false)
                         }
+                        // A switch between views: segmented on the Mac, tabs elsewhere
+                        // (`ScreenViewPicker`).
+                        #if os(macOS)
                         .pickerStyle(.segmented)
+                        #else
+                        .pickerStyle(.tabs)
+                        #endif
                         .labelsHidden()
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)

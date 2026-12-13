@@ -192,6 +192,17 @@ struct SidebarComingUpPanel: View {
                 }
                 .receive(on: DispatchQueue.main)
         ) { _ in reload() }
+        // Imports and another running copy's saves, which the history
+        // processor announces (the latter never arrive as a save here).
+        .onReceive(
+            NotificationCenter.default.publisher(for: .presentationDataDidChange)
+                .compactMap { @Sendable note -> Void? in
+                    let key = PersistentHistoryProcessor.changedEntityNamesKey
+                    guard let changed = note.userInfo?[key] as? Set<String> else { return nil }
+                    return changed.isDisjoint(with: SidebarComingUp.watchedEntities) ? nil : ()
+                }
+                .receive(on: DispatchQueue.main)
+        ) { _ in reload() }
     }
 
     private func reload() {

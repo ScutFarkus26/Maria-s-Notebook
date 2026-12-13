@@ -27,6 +27,11 @@ enum RosterSignalText {
         return nil
     }
 
+    /// A former student's pill: how she left.
+    static func formerTag(isTransferred: Bool) -> RosterPillTag {
+        RosterPillTag(text: isTransferred ? "Transferred" : "Withdrawn", kind: .left)
+    }
+
     // MARK: - Header and footer
 
     static let overdueLegend =
@@ -71,7 +76,7 @@ enum RosterSignalText {
 
 /// The one tag a child's pill carries (students pills, 2026-12-12).
 struct RosterPillTag: Equatable {
-    enum Kind: Equatable { case out, meeting, birthday }
+    enum Kind: Equatable { case out, meeting, birthday, left }
     let text: String
     let kind: Kind
 }

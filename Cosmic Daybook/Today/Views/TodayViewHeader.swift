@@ -65,9 +65,9 @@ extension TodayView {
         Button {
             Task { await NextDayPages.printAndTell(context: viewContext) }
         } label: {
-            Image(systemName: "printer")
+            // A title, for the toolbar's overflow menu; the toolbar shows the icon.
+            Label("Print Tomorrow's Pages", systemImage: "printer")
         }
-        .accessibilityLabel("Print tomorrow's pages")
         .help("Print the pages of the lessons planned for the next school day")
     }
 
@@ -77,9 +77,8 @@ extension TodayView {
         Button {
             isDatePickerPresented = true
         } label: {
-            Image(systemName: "calendar")
+            Label("Go to Date", systemImage: "calendar")
         }
-        .accessibilityLabel("Go to Date")
         .help("Go to a school day")
         .popover(isPresented: $isDatePickerPresented, arrowEdge: .bottom) {
             DatePicker("School Day", selection: schoolDayBinding, displayedComponents: .date)
