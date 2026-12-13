@@ -76,18 +76,7 @@ struct GiveLessonSheet: View {
 
     private var firstName: String { student.firstName.isEmpty ? "Her" : "\(student.firstName)'s" }
 
-    private var searchResults: [GiveLessonChoice] {
-        let text = search.trimmed()
-        guard !text.isEmpty else { return [] }
-        return library
-            .filter { $0.name.localizedCaseInsensitiveContains(text) }
-            .prefix(40)
-            .compactMap { lesson in
-                guard let id = lesson.id else { return nil }
-                let place = [lesson.area, lesson.section].filter { !$0.isEmpty }.joined(separator: " · ")
-                return GiveLessonChoice(id: id, name: lesson.name, place: place)
-            }
-    }
+    private var searchResults: [GiveLessonChoice] { GiveLessonPlans.search(search, in: library) }
 
     var body: some View {
         NavigationStack {
@@ -126,6 +115,8 @@ struct GiveLessonSheet: View {
         #endif
         .onAppear {
             if plansForADay { hasDay = true }
+            // The Sample Class records into its own Up next marks, never My Class's.
+            if UpNextLedger.isSampleClass(viewContext) { upNext.useSampleClass() }
             load()
         }
         .lessonFlow($flow, model: upNext, makeGiven: makeGiven, onFinishCancelled: finishCancelled) { line in
@@ -284,15 +275,7 @@ struct GiveLessonSheet: View {
 
     /// Her open plan for the lesson (not given yet), if any.
     private func openPlan(for lessonID: UUID) -> CDLessonAssignment? {
-        guard let child = student.id?.uuidString else { return nil }
-        let request = CDFetchRequest(CDLessonAssignment.self)
-        request.predicate = NSPredicate(
-            format: "lessonID == %@ AND stateRaw != %@",
-            lessonID.uuidString, LessonAssignmentState.presented.rawValue
-        )
-        return viewContext.safeFetch(request)
-            .filter { !$0.isDeleted && $0.studentIDs.contains(child) }
-            .min { ($0.scheduledFor ?? .distantFuture) < ($1.scheduledFor ?? .distantFuture) }
+        student.id.flatMap { GiveLessonPlans.openPlan(for: lessonID, child: $0, in: viewContext) }
     }
 
     /// Her open plan with the children picked added and the notes put in,
@@ -301,23 +284,10 @@ struct GiveLessonSheet: View {
         for lesson: CDLesson, scheduledFor day: Date?, keepsNotes: Bool = true
     ) -> CDLessonAssignment {
         let students = studentIDs.compactMap { id in dependencies.roster.enrolled.first { $0.id == id } }
-        if let lessonID = lesson.id, let existing = openPlan(for: lessonID) {
-            let have = Set(existing.studentIDs)
-            existing.studentIDs += studentIDs.map(\.uuidString).filter { !have.contains($0) }
-            if let day { existing.schedule(onDay: day) }
-            let note = keepsNotes ? notes.trimmed() : ""
-            if !note.isEmpty {
-                existing.notes = existing.notes.isEmpty ? note : existing.notes + "\n" + note
-            }
-            return existing
-        }
-        let plan = day.map {
-            PresentationFactory.makeScheduled(
-                lesson: lesson, students: students, scheduledFor: $0, context: viewContext
-            )
-        } ?? PresentationFactory.makeDraft(lesson: lesson, students: students, context: viewContext)
-        if keepsNotes { plan.notes = notes.trimmed() }
-        return plan
+        let made = GiveLessonPlans.Made(
+            lesson: lesson, students: students, day: day, notes: keepsNotes ? notes.trimmed() : ""
+        )
+        return GiveLessonPlans.planToUse(lesson.id.flatMap(openPlan(for:)), made, context: viewContext)
     }
 
     private func plan() {

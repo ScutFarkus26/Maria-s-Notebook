@@ -180,7 +180,7 @@ struct LessonTeachingView: View {
                 }
                 stepArrow
                 if step == .given {
-                    doneStep("Given", undo: false)
+                    doneStep("Finished", undo: false)
                 } else {
                     stepButton("Finish", systemImage: "checkmark", prominent: step == .finish) {
                         if let plan { flow = .finish(plan.objectID) }

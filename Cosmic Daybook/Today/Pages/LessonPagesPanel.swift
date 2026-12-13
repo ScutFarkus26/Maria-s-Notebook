@@ -60,7 +60,7 @@ struct LessonPagesPanel: View {
                     Button(action: onFullScreen) {
                         Label("Full Screen", systemImage: "arrow.up.left.and.arrow.down.right")
                     }
-                    .help("Shows the pages full screen, with Given and the next lesson")
+                    .help("Shows the pages full screen, with Finish and the next lesson")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
