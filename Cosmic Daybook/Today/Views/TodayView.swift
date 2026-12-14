@@ -34,7 +34,7 @@ struct TodayView: View {
     #if os(iOS)
     /// RootView's corner controls, on the iPads that draw them in the corner.
     @Environment(\.todayCornerControls) var cornerControls
-    #else
+    #elseif os(macOS)
     /// RootView's banners (Sample Class, school year, iCloud), drawn here at
     /// the top of the page on the Mac (`todayWarningBanners`).
     @Environment(\.todayWarningBanners) private var warningBanners
