@@ -15,6 +15,11 @@ struct NewTodoForm: View {
         dependencies.roster.enrolled
     }
 
+    /// The children the Students row offers, each with her id.
+    private var pickableStudents: [(sid: UUID, student: CDStudent)] {
+        allStudents.compactMap { student in student.id.map { (sid: $0, student: student) } }
+    }
+
     /// Optional initial title from the command bar
     private let initialTitle: String
 
@@ -55,8 +60,10 @@ struct NewTodoForm: View {
                 Section("Students") {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            ForEach(allStudents) { student in
-                                let sid = student.id ?? UUID()
+                            // Children with no id can't be picked: a stand-in id
+                            // made a new one every time the row was drawn.
+                            ForEach(pickableStudents, id: \.sid) { pick in
+                                let (sid, student) = pick
                                 let isSelected = selectedStudentIDs.contains(sid)
                                 Button {
                                     if isSelected {
@@ -145,6 +152,7 @@ struct NewTodoForm: View {
                 .keyboardShortcut(.defaultAction)
             }
         }
+        .formStyle(.grouped)
         .saveErrorAlert()
     }
 
