@@ -259,11 +259,14 @@ struct RootView: View {
                 // so a banner above pushes them down instead of sitting under
                 // them (they covered Sample Class's "Return to My Class").
                 // Today's own toolbar carries them instead: the overlay sat on
-                // its ‹ Today › buttons.
+                // its ‹ Today › buttons. Students' "Find a child" field sits in
+                // that corner too, so it goes there as well (the Mac hides its
+                // search beside that field); the sidebar's foot keeps the class
+                // and the year.
                 mainContent
                     .environment(\.todayCornerControls, cornerControls(showsSchoolYear: false))
                     .overlay(alignment: .topTrailing) {
-                        if selectedNavItem.canonical != .today {
+                        if ![.today, .students].contains(selectedNavItem.canonical) {
                             searchAndSyncOverlay
                         }
                     }
