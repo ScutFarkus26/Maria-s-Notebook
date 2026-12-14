@@ -30,6 +30,7 @@ extension TodayView {
             phoneSections
         }
         .listStyle(.insetGrouped)
+        .onScrollPhaseChange { _, _ in noteRecentNotesActivity() }
         .quickCaptureButtonClearance()
         .refreshable {
             viewModel.reload()
@@ -68,6 +69,7 @@ extension TodayView {
                 macLeftColumnSections
             }
             .listStyle(.inset)
+            .onScrollPhaseChange { _, _ in noteRecentNotesActivity() }
             .frame(minWidth: 360, maxWidth: .infinity)
 
             Divider()
@@ -76,6 +78,7 @@ extension TodayView {
                 macRightColumnSections
             }
             .listStyle(.inset)
+            .onScrollPhaseChange { _, _ in noteRecentNotesActivity() }
             .frame(width: Self.macRightColumnWidth)
         }
     }

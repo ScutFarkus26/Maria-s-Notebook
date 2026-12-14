@@ -61,6 +61,13 @@ struct TodayView: View {
     /// A lesson row tapped: the lesson page, opening on its ready check.
     @State var openedLesson: TodayOpenedLesson?
     @State var noteBeingEdited: CDNote?
+    /// Recent observations are private: folded on every visit, after a
+    /// minute with no taps or scrolls, and when the app goes to the
+    /// background (`TodayView+RecentNotesFold`). Never saved.
+    @State var isRecentNotesOpen = false
+    /// The last tap or scroll while they're open; the body never reads it,
+    /// so marking it redraws nothing.
+    @State var recentNotesLastActivity = Date.now
 
     // MARK: - Attendance State
     @State var isAttendanceExpanded = false
@@ -132,7 +139,7 @@ struct TodayView: View {
     // MARK: - Body
 
     var body: some View {
-        teachingPresentation(on: rootContent)
+        foldsRecentNotesWhenIdle(teachingPresentation(on: rootContent))
             .task(priority: .userInitiated) {
                 await handleViewAppear()
             }
@@ -345,7 +352,9 @@ struct TodayView: View {
             Task {
                 await syncCalendarEvents()
             }
-        case .inactive, .background:
+        case .background:
+            isRecentNotesOpen = false
+        case .inactive:
             // App is inactive or in background - expensive syncs will be paused automatically
             // because sync Tasks check for cancellation
             break
