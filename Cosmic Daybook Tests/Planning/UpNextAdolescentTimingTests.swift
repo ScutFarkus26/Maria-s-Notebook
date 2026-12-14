@@ -65,7 +65,12 @@ struct UpNextAdolescentTimingTests {
 
     @Test("What doesn't fit in the time waits for the next time with them, never the open day")
     func overflowWaitsForNextTime() throws {
-        let list = ["one", "two", "three", "four"].map { Self.item($0, [Self.sara], length: 30) }
+        // Three groups of different children fill it; Sara's second lesson
+        // can't be in the same time as her first.
+        let list = [
+            Self.item("one", [Self.sara], length: 30), Self.item("two", [Self.tiffy], length: 30),
+            Self.item("three", [Self.baila], length: 30), Self.item("four", [Self.sara], length: 30)
+        ]
         let result = UpNextTiming.schedule(list, days: [Self.day(), Self.day(Self.thursday)], nowMinute: nil)
         // 45 minutes hold three groups of 15.
         #expect(start(result, "one") == Self.minute(10, 15))
