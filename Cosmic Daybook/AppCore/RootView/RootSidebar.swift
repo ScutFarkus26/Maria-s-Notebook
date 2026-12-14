@@ -224,6 +224,13 @@ struct SidebarClassAndYear: View {
     let switchClassroom: (ClassroomWorkspace) -> Void
 
     var body: some View {
+        #if os(iOS)
+        // Stacked, never ViewThatFits: the iPad sidebar's bottom bar is sized
+        // by UIKit's tab outline view while the sidebar slides in, and a
+        // ViewThatFits there hit a SwiftUI precondition (crash when the
+        // sidebar button was tapped, build 071, 2026-12-14).
+        stacked.lineLimit(1)
+        #else
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
                 classPicker
@@ -233,12 +240,17 @@ struct SidebarClassAndYear: View {
                     .accessibilityHidden(true)
                 SchoolYearPicker(style: .sidebar)
             }
-            VStack(alignment: .leading, spacing: 6) {
-                classPicker
-                SchoolYearPicker(style: .sidebar)
-            }
+            stacked
         }
         .lineLimit(1)
+        #endif
+    }
+
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            classPicker
+            SchoolYearPicker(style: .sidebar)
+        }
     }
 
     private var classPicker: some View {
