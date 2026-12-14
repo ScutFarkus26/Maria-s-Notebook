@@ -124,6 +124,8 @@ struct LessonListRow: View {
     var checkFirst: [UUID: String] = [:]
     /// child → her earlier open practice, answered on the open row.
     var earlierPractice: [UUID: [UpNextEarlierPractice]] = [:]
+    /// practice id → the button tapped on it today, drawn filled with a check.
+    var practiceChosen: [String: PracticeAnswer] = [:]
     /// Still going / Done / Mastered on a piece of earlier practice.
     var onPractice: ((UpNextEarlierPractice, PracticeAnswer) -> Void)?
     /// Finish, on a lesson not yet given (open and compact rows).

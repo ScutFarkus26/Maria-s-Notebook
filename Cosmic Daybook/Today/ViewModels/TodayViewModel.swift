@@ -119,6 +119,11 @@ final class TodayViewModel {
     /// (`TodayViewModel+CheckFirst.swift`).
     private(set) var checkFirstLines: [UUID: [UUID: TodayCheckFirst]] = [:]
 
+    /// The practice buttons tapped on the lesson rows, so the row shows which
+    /// one was chosen (`TodayViewModel+CheckFirst.swift`). Kept while the app
+    /// is open; a closed piece of practice stays on its row for the day.
+    var answeredPractice: [String: TodayAnsweredPractice] = [:]
+
     /// The end-of-day sweep's line (plan "Lessons essentials", step 4):
     /// unanswered plans from earlier days, and with today's, while Today shows
     /// the real today. Zero on any other day.
