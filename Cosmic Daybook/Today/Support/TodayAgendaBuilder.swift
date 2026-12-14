@@ -17,9 +17,9 @@ enum TodayAgendaBuilder {
     // dragged: their time decides). The rest follow: items with a saved
     // position first (in position order), then new items in default order.
     //
-    // `includingGiven`: Today's list keeps a lesson given today in its place,
-    // greyed (plan "Today in two halves"); printing the next day's pages
-    // leaves given ones out.
+    // `includingGiven`: given lessons are left out by default. Today's list
+    // leaves them out too: a lesson given today shows under Also today ›
+    // Todos and the rest › Done so far today, and in Wrap-up, instead.
     static func buildAgenda(
         lessons: [CDLessonAssignment],
         day: Date,

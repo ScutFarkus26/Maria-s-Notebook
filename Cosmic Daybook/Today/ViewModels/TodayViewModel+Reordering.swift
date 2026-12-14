@@ -18,13 +18,14 @@ extension TodayViewModel {
         return TodayDayHalves.half(of: assignment, pickHalf: pickHalf)
     }
 
-    /// The day's agenda, given lessons in their places, greyed (plan "Today
-    /// in two halves"), split by half, with the booked meetings and the ones
-    /// held today among the lessons by time (plan "Meetings at times",
+    /// The day's agenda of lessons still to give, split by half. A lesson
+    /// given today leaves the list; it shows under Also today › Todos and the
+    /// rest › Done so far today, and in Wrap-up. The booked meetings and the
+    /// ones held today sit among the lessons by time (plan "Meetings at times",
     /// `TodayMeetingTimes`). Nothing is saved: a meeting's time is worked out
     /// on each reload, or set by Danny.
     func setAgenda(lessons: [CDLessonAssignment], day: Date) {
-        let agenda = TodayAgendaBuilder.buildAgenda(lessons: lessons, day: day, context: context, includingGiven: true)
+        let agenda = TodayAgendaBuilder.buildAgenda(lessons: lessons, day: day, context: context)
         let byHalf = TodayDayHalves.split(agenda) { [upNext] item in halfOf(item, upNext: upNext) }
         let times = TodayMeetingTimes.make(
             TodayMeetingTimes.Input(

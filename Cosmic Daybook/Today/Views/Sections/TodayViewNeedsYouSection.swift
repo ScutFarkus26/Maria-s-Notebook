@@ -35,23 +35,45 @@ extension TodayView {
         let flags = model.isActive ? model.flagItems : []
         let notToday = model.isActive ? model.notTodayChildren : []
         if !rows.isEmpty || !flags.isEmpty || !notToday.isEmpty {
+            let count = TodayNeedsYou.count(rows: rows, flags: flags.count, notToday: notToday.count)
+            let title = count > 0 ? "Needs you · \(count)" : "Needs you"
+            #if os(macOS)
+            // On the Mac the header is the section's first row, not a
+            // Section header: an inset List pins headers, and the Lessons
+            // header scrolled underneath this one.
             Section {
-                ForEach(rows) { row in
-                    TodayNeedsYouRow(row: row) { performNeedsYou($0) }
-                        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
-                }
-                ForEach(flags) { item in
-                    UpNextFlagBanner(model: model, item: item)
-                        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
-                }
-                if !notToday.isEmpty {
-                    notTodayRow(notToday)
-                        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
-                }
-            } header: {
-                let count = TodayNeedsYou.count(rows: rows, flags: flags.count, notToday: notToday.count)
-                sectionHeader(count > 0 ? "Needs you · \(count)" : "Needs you")
+                sectionHeader(title)
+                    .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 2, trailing: 20))
+                    .listRowBackground(Color.clear)
+                needsYouRows(rows: rows, flags: flags, notToday: notToday)
             }
+            #else
+            Section {
+                needsYouRows(rows: rows, flags: flags, notToday: notToday)
+            } header: {
+                sectionHeader(title)
+            }
+            #endif
+        }
+    }
+
+    @ViewBuilder
+    private func needsYouRows(
+        rows: [TodayNeedsYou.Row],
+        flags: [UpNextFlagItem],
+        notToday: [UpNextChild]
+    ) -> some View {
+        ForEach(rows) { row in
+            TodayNeedsYouRow(row: row) { performNeedsYou($0) }
+                .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
+        }
+        ForEach(flags) { item in
+            UpNextFlagBanner(model: viewModel.upNext, item: item)
+                .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
+        }
+        if !notToday.isEmpty {
+            notTodayRow(notToday)
+                .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
         }
     }
 

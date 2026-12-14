@@ -31,40 +31,63 @@ extension TodayView {
             default: return nil
             }
         }
+        #if os(macOS)
+        // On the Mac the header is the section's first row, not a Section
+        // header: an inset List pins headers, and this two-line one scrolled
+        // underneath the pinned Needs you header. The ForEach with .onMove
+        // stays its own ForEach, so its drag indexes into halfRows hold.
         return Section {
-            nextCheckInCard
-            TodayEventRows(day: viewModel.date)
-            if viewModel.agendaItems.isEmpty {
-                // The agenda never hides: on macOS it is a whole column, and
-                // "nothing planned" is the answer the guide came for, once
-                // the day has been read (not before the first load).
-                if viewModel.hasLoaded {
-                    emptyStateText("Nothing scheduled for today.")
-                }
-            } else {
-                // One list with a heading row per half, so a lesson can be
-                // dragged from one half to the other (`TodayDayHalves`).
-                ForEach(halfRows) { row in
-                    switch row.row {
-                    case .heading(let half):
-                        halfHeading(half)
-                            .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 2, trailing: 20))
-                            .moveDisabled(true)
-                    case .item(let item):
-                        agendaRow(for: item, isNext: item.id == nextLessonID)
-                            .id(item.id)
-                            .listRowBackground(pagesSelectionBackground(for: item))
-                            .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
-                            // A set time places a lesson; a given one stays where it was.
-                            .moveDisabled(TodayAgendaBuilder.setTime(of: item) != nil || isGiven(item))
-                    }
-                }
-                .onMove { source, destination in
-                    viewModel.moveLessonRow(from: source, to: destination)
-                }
-            }
+            lessonsSectionHeader
+                .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 2, trailing: 20))
+                .listRowBackground(Color.clear)
+            agendaSectionRows(nextLessonID: nextLessonID)
+        }
+        #else
+        return Section {
+            agendaSectionRows(nextLessonID: nextLessonID)
         } header: {
             lessonsSectionHeader
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    private func agendaSectionRows(nextLessonID: UUID?) -> some View {
+        nextCheckInCard
+        TodayEventRows(day: viewModel.date)
+        if viewModel.agendaItems.isEmpty {
+            // The agenda never hides: on macOS it is a whole column, and
+            // "nothing planned" is the answer the guide came for, once
+            // the day has been read (not before the first load). Given
+            // lessons leave the list for Done so far today.
+            if viewModel.hasLoaded {
+                emptyStateText(
+                    viewModel.todaysLessons.contains(where: \.isPresented)
+                        ? "Every lesson for today is given."
+                        : "Nothing scheduled for today."
+                )
+            }
+        } else {
+            // One list with a heading row per half, so a lesson can be
+            // dragged from one half to the other (`TodayDayHalves`).
+            ForEach(halfRows) { row in
+                switch row.row {
+                case .heading(let half):
+                    halfHeading(half)
+                        .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 2, trailing: 20))
+                        .moveDisabled(true)
+                case .item(let item):
+                    agendaRow(for: item, isNext: item.id == nextLessonID)
+                        .id(item.id)
+                        .listRowBackground(pagesSelectionBackground(for: item))
+                        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                        // A set time places a lesson; a meeting already held stays put.
+                        .moveDisabled(TodayAgendaBuilder.setTime(of: item) != nil || isGiven(item))
+                }
+            }
+            .onMove { source, destination in
+                viewModel.moveLessonRow(from: source, to: destination)
+            }
         }
     }
 

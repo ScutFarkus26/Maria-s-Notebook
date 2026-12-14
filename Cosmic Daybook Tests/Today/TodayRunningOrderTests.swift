@@ -46,6 +46,23 @@ struct TodayRunningOrderTests {
         #expect(agenda.map(\.id) == [items[0].id])
     }
 
+    @Test("A lesson given today leaves Today's running list")
+    func givenLessonLeavesTheList() throws {
+        let context = try CoreDataTestHelpers.makeContext()
+        let day = AppCalendar.startOfDay(Date())
+        let waiting = CDLessonAssignment(context: context)
+        waiting.id = UUID()
+        let given = CDLessonAssignment(context: context)
+        given.id = UUID()
+        given.state = .presented
+        let viewModel = TodayViewModel(context: context)
+
+        viewModel.setAgenda(lessons: [waiting, given], day: day)
+
+        #expect(viewModel.agendaItems.map(\.id) == [waiting.id])
+        #expect(viewModel.halves.all.map(\.id) == [waiting.id])
+    }
+
     @Test("A half's heading counts its lessons and meetings")
     func headingCounts() {
         #expect(TodayDayHalves.countLine(0) == "Nothing planned")
