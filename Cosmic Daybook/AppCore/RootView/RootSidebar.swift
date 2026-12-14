@@ -36,9 +36,9 @@ extension RootSidebar {
     /// and school year on one line, a thin line, and Settings at the bottom.
     /// No headings. The rows stay the list's own selection, so ↑/↓ and
     /// VoiceOver work as in any sidebar; each row's background lays sidebar
-    /// paper over the list's own highlight and draws the tint on it, so one
-    /// highlight shows whether the sidebar, the page or another window has
-    /// the focus.
+    /// paper over the list's own highlight and the selected row draws its
+    /// tint, so one highlight shows whether the sidebar, the page or another
+    /// window has the focus.
     var macOSSidebar: some View {
         List(selection: listSelection) {
             ForEach(Array(RootView.NavigationGroup.sidebarGroups.enumerated()), id: \.element.id) { index, group in
@@ -121,21 +121,16 @@ extension RootSidebar {
     private func sidebarRow(_ item: RootView.NavigationItem) -> some View {
         let isSelected = Self.listRow(for: selection) == item
         let row = SidebarRowLabel(item: item, isSelected: isSelected)
+            .background {
+                if isSelected { SidebarSelectionFill() }
+            }
             .tag(item)
             .accessibilityHint(item.accessibilityHint)
             // 1 pt above and below: rows 2 pt apart.
             .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
-            // The row's background covers the list's own highlight (grey
-            // when the focus is elsewhere), so only this fill shows.
-            .listRowBackground(
-                ZStack {
-                    Garden.sidebar
-                    if isSelected {
-                        SidebarSelectionFill()
-                            .padding(.horizontal, 10)
-                    }
-                }
-            )
+            // Opaque paper over the list's own highlight (grey when the
+            // focus is elsewhere), so only the row's fill shows.
+            .listRowBackground(Garden.sidebar)
             .listRowSeparator(.hidden)
 
         // Only the rows that have a menu get `.contextMenu`: an empty one
@@ -258,7 +253,7 @@ struct SidebarClassAndYear: View {
 
 /// A sidebar row: a grey icon in a fixed-width column so every name lines up,
 /// the name in ink at 14 pt. The selected row sits on a soft accent tint
-/// (`SidebarSelectionFill`, drawn by the row's caller), its name bold and its
+/// (`SidebarSelectionFill`, which the caller adds), its name bold and its
 /// icon in the accent; no card, no shadow. In a background window the icon
 /// goes grey, as the fill dims.
 struct SidebarRowLabel: View {
