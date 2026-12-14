@@ -81,31 +81,6 @@ struct MeetingRhythmTests {
         #expect(MeetingRhythmText.met(status) == "Never met this year")
     }
 
-    @Test("Most overdue first, never met before all, the absent left out, ties in roster order")
-    func mostOverdueOrder() {
-        let ids = (0..<6).map { _ in UUID() }
-        func status(_ since: Int?, rhythm: Int? = 10) -> MeetingRhythmStatus {
-            MeetingRhythm.status(
-                lastHeld: since == nil ? nil : day(2), schoolDaysSince: since,
-                choice: rhythm == nil ? .off : .standard, isNew: false, epoch: nil
-            )
-        }
-        let statuses: [UUID: MeetingRhythmStatus] = [
-            ids[0]: status(12),         // 2 over
-            ids[1]: status(nil),        // never met
-            ids[2]: status(20),         // 10 over, but absent
-            ids[3]: status(15),         // 5 over
-            ids[4]: status(3),          // not due
-            ids[5]: status(nil, rhythm: nil) // off
-        ]
-        let due = MeetingRhythm.mostOverdue(ids, statuses: statuses, excluding: [ids[2]])
-        #expect(due == [ids[1], ids[3], ids[0]])
-        #expect(MeetingRhythm.mostOverdue(ids, statuses: statuses, limit: 2) == [ids[1], ids[2]])
-        let tied = [ids[3], ids[0]]
-        let same: [UUID: MeetingRhythmStatus] = [ids[3]: status(nil), ids[0]: status(nil)]
-        #expect(MeetingRhythm.mostOverdue(tied, statuses: same) == tied)
-    }
-
     // MARK: - Words
 
     @Test("Words: weeks when whole, school days when not; the met line and the roster cell")
@@ -164,29 +139,6 @@ struct MeetingRhythmTests {
         #expect(!MeetingRhythm.set(.weeks(3), on: child))
         #expect(MeetingRhythm.set(.standard, on: child))
         #expect(child.meetingRhythmDays == nil)
-    }
-
-    @Test("Today names the due children: never met, not absent, not booked, not Off, at most three")
-    @MainActor
-    func todayDueLine() throws {
-        let context = try CoreDataTestHelpers.makeContext()
-        let names = ["Ada", "Bea", "Cleo", "Dina", "Eva", "Fay"]
-        let kids = names.map {
-            CoreDataTestHelpers.seedStudent(in: context, firstName: $0, lastName: "Lee", level: .upper)
-        }
-        kids[1].meetingRhythmDays = 0 // Bea: Off
-        // Cleo met today.
-        let held = CDStudentMeeting(context: context)
-        held.studentID = try #require(kids[2].id).uuidString
-        held.date = Date()
-        held.completed = true
-        #expect(CoreDataTestHelpers.save(context))
-
-        let due = TodayMeetingsDue.children(
-            roster: kids, levelFilter: .all, excluding: [try #require(kids[0].id)], context: context
-        )
-        #expect(due.map(\.name) == ["Dina L", "Eva L", "Fay L"])
-        #expect(due.first?.detail == "Not met yet this year")
     }
 
     @Test("Claude: update_student sets the rhythm; student_record reports it, the last meeting and due")

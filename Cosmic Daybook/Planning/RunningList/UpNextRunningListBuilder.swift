@@ -243,11 +243,29 @@ extension UpNextRunningListBuilder {
                 why: pick.why
             )
         }
-        let days = UpNextTimingDays.days(from: now, count: 5, ledger: ledger, in: context)
+        let days = UpNextTimingDays.days(
+            from: now, count: 5, ledger: ledger, in: context,
+            meetingsFrom: underWayEnd(picks, ledger: ledger, now: now, calendar: calendar)
+        )
             .map { UpNextTimingDays.withRules($0, exceptions: ledger.exceptions, calendar: calendar) }
         var list = build(picks: picks, ledger: ledger, days: days, now: now, calendar: calendar)
         list.names = names.merging(groupNames(days, known: names, context: context)) { first, _ in first }
         return list
+    }
+
+    /// When the lessons started today and not yet given end (each runs its
+    /// length, and on until now), so an overdue child's meeting waits for
+    /// them; nil with none under way.
+    static func underWayEnd(_ picks: [Pick], ledger: UpNextLedger, now: Date, calendar: Calendar) -> Int? {
+        let started = ledger.started
+        let nowMinute = minute(of: now, calendar: calendar)
+        let ends = picks.compactMap { pick -> Int? in
+            guard pick.givenAt == nil, let begun = pick.planID.flatMap({ started[$0.uppercased()] }),
+                  calendar.isDate(begun, inSameDayAs: now) else { return nil }
+            let length = ledger.lessonLengths[pick.lessonID.uppercased()] ?? ledger.standardLength
+            return max(minute(of: begun, calendar: calendar) + length, nowMinute)
+        }
+        return ends.max()
     }
 
     /// The names of children in the days' groups (Kodesh, Book Club) who

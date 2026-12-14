@@ -88,10 +88,6 @@ enum TodaySectionVisibility {
     /// you, the Jewish school add-on's This week card, the lessons in two
     /// halves, then the three Also today lines and what each opens
     /// (`TodayAlsoToday`).
-    ///
-    /// Booked meetings carry no time of day (`MeetingScheduler` books the
-    /// start of a day), so none sits in a half: they are under Meetings and
-    /// work with Due for a meeting.
     static let phoneOrder: [TodaySection] = [.needsYou, .thisWeek, .agenda]
         + TodayAlsoToday.allCases.flatMap(\.sections)
 
@@ -115,7 +111,7 @@ enum TodayAlsoToday: String, CaseIterable, Sendable {
     var title: String {
         switch self {
         case .whosNext: "Who's next"
-        case .meetingsAndWork: "Meetings and work"
+        case .meetingsAndWork: "Work and schedule"
         case .todosAndRest: "Todos and the rest"
         }
     }
@@ -124,7 +120,7 @@ enum TodayAlsoToday: String, CaseIterable, Sendable {
     var subtitle: String {
         switch self {
         case .whosNext: "Next up, ready for a next lesson, following"
-        case .meetingsAndWork: "Meetings, work gone quiet, schedule"
+        case .meetingsAndWork: "Work gone quiet, schedule"
         case .todosAndRest: "Todos, watching, notes, calendar, done"
         }
     }
@@ -133,7 +129,10 @@ enum TodayAlsoToday: String, CaseIterable, Sendable {
     var sections: [TodaySection] {
         switch self {
         case .whosNext: [.nextUp, .restOfWeek, .readyForNext, .followingPresentations]
-        case .meetingsAndWork: [.meetings, .goneQuiet, .schedule]
+        // Meetings are rows among the lessons, at their times, and the "Due
+        // for a meeting" list went on 2026-12-14 (`meetings` stays a section
+        // only as a stored value).
+        case .meetingsAndWork: [.goneQuiet, .schedule]
         case .todosAndRest: [.todos, .dayCards, .watching, .recentNotes, .calendarEvents, .doneToday]
         }
     }

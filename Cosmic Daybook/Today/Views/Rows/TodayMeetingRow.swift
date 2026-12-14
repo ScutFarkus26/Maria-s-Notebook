@@ -6,7 +6,7 @@
 // drawn as the Next card with her last meeting. A pinned time that passed
 // unmet turns amber with the next free time; an overdue child's held time
 // moves on to the next free time by itself. On a narrow screen (iPhone,
-// iPad mini) the buttons give way to a swipe (Done, Later, Skip) and the
+// iPad mini) the buttons give way to a swipe (Done, Later, Not Today) and the
 // context menu.
 
 import SwiftUI
@@ -57,8 +57,9 @@ struct TodayMeetingRow: View {
         var changeTime: () -> Void
         var letTodayPlace: () -> Void
         var moveDay: () -> Void
-        var skip: () -> Void
-        var remove: () -> Void
+        /// Today's booking goes; she stays due, so Up next books her again
+        /// next school day.
+        var notToday: () -> Void
         var pin: (Int) -> Void
         var tomorrow: () -> Void
         /// The next free time after the one it has (swipe's Later); nil when none.
@@ -123,7 +124,7 @@ struct TodayMeetingRow: View {
                 Button("Later", action: later)
                     .tint(.orange)
             }
-            Button("Skip", action: actions.skip)
+            Button("Not Today", action: actions.notToday)
                 .tint(.gray)
         }
         .confirmationDialog("Who is it with?", isPresented: isAsking, titleVisibility: .visible) {
@@ -209,10 +210,9 @@ struct TodayMeetingRow: View {
             Button("Let Today Place It", systemImage: "wand.and.stars", action: actions.letTodayPlace)
         }
         Button("Move to Another Day…", systemImage: "calendar", action: actions.moveDay)
-        Button("Skip This Time", systemImage: "forward", action: actions.skip)
+        Button("Not Today", systemImage: "forward", action: actions.notToday)
         Divider()
         Button("Open Her Page", systemImage: "person.crop.circle") { run(.page) }
-        Button("Remove Meeting", systemImage: "calendar.badge.minus", role: .destructive, action: actions.remove)
     }
 
     private var isPassed: Bool {
@@ -256,7 +256,7 @@ struct TodayMeetingRow: View {
     }
 
     private var nextDayBand: some View {
-        Label("No free time left today · she'll be the first meeting tomorrow", systemImage: "clock.arrow.circlepath")
+        Label("No free time left · she'll be met first thing next school day", systemImage: "clock.arrow.circlepath")
             .font(AppTheme.ScaledFont.caption)
             .foregroundStyle(.secondary)
             .padding(.leading, 54)

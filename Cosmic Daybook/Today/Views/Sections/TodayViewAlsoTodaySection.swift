@@ -39,7 +39,6 @@ extension TodayView {
             readyForNextListSection
             followingPresentationsListSection
         case .meetingsAndWork:
-            meetingsListSection
             goneQuietListSection
             scheduleListSection
         case .todosAndRest:
@@ -112,7 +111,6 @@ extension TodayView {
         case .meetingsAndWork:
             let schedule = isNonSchoolDaySync(viewModel.date) ? 0 : viewModel.scheduleRows.count
             return [
-                viewModel.meetingsDue.count,
                 viewModel.goneQuietItems.count,
                 schedule
             ]

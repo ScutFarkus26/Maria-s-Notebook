@@ -148,6 +148,26 @@ struct MeetingPlacementTests {
         #expect(later.first { $0.id == "P" }?.start == Self.minute(9))
     }
 
+    @MainActor
+    @Test("A lesson under way holds an overdue child's meeting until it ends")
+    func waitsForLessonUnderWay() {
+        let calendar = AppCalendar.shared
+        let today = calendar.startOfDay(for: Date())
+        let now = calendar.date(byAdding: .minute, value: Self.minute(9, 40), to: today) ?? today
+        let begun = calendar.date(byAdding: .minute, value: Self.minute(9, 30), to: today) ?? today
+        let ledger = UpNextLedger.inMemory()
+        ledger.setStarted(begun, planID: "plan-1", now: now)
+        let pick = UpNextRunningListBuilder.Pick(
+            lessonID: "L", lessonName: "A lesson", children: [Self.ava], childNames: "Ava", planID: "plan-1"
+        )
+        // Started 9:30, the standard 30 minutes: 10:00, past now.
+        #expect(UpNextRunningListBuilder.underWayEnd([pick], ledger: ledger, now: now, calendar: calendar)
+            == Self.minute(9, 30) + ledger.standardLength)
+        var given = pick
+        given.givenAt = now
+        #expect(UpNextRunningListBuilder.underWayEnd([given], ledger: ledger, now: now, calendar: calendar) == nil)
+    }
+
     @Test("No free time left today: a held meeting is the first meeting of the next school day")
     func heldNextDay() {
         let requests = [MeetingRequest(id: "H", children: [Self.ben], holdsTime: true)]

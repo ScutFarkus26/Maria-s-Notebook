@@ -82,10 +82,13 @@ nonisolated enum UpNextTimingDays {
 
     /// The school days from `first` on, at most `count` of them, looking no
     /// further than `searchDays` days ahead, each ready for the timing rule.
+    /// `meetingsFrom`: on today, the minute an overdue child's meeting may
+    /// start from at the earliest (a lesson under way ends), past now.
     @MainActor
     static func days(
         from first: Date, count: Int, searchDays: Int = 21,
-        ledger: UpNextLedger, in context: NSManagedObjectContext, calendar: Calendar = AppCalendar.shared
+        ledger: UpNextLedger, in context: NSManagedObjectContext, calendar: Calendar = AppCalendar.shared,
+        meetingsFrom: Int? = nil
     ) -> [UpNextTimingDay] {
         let start = calendar.startOfDay(for: first)
         guard count > 0, let last = calendar.date(byAdding: .day, value: searchDays, to: start) else { return [] }
@@ -117,10 +120,8 @@ nonisolated enum UpNextTimingDays {
                 isSchoolDay: true, childrenAway: childrenAway[day] ?? [], calendar: calendar
             ))
             let timing = Self.day(from: resolved, times: ledger.dayTimes(on: day), adolescentIDs: adolescentIDs)
-            let held = meetings.holding(
-                on: timing, from: MeetingTime.nowMinute(on: day, calendar: calendar), carried: carried,
-                calendar: calendar
-            )
+            let from = MeetingTime.nowMinute(on: day, calendar: calendar).map { max($0, meetingsFrom ?? $0) }
+            let held = meetings.holding(on: timing, from: from, carried: carried, calendar: calendar)
             carried = held.leftOver
             return held.day
         }

@@ -3,8 +3,7 @@ import Testing
 @testable import CosmicDaybook
 
 /// Pictures of the meeting rhythm (plan "Meeting rhythm and work chart"):
-/// the rhythm choices with her standing, and Today's "Due for a meeting"
-/// line, drawn from the real views with `ImageRenderer`, light and dark. With `RHYTHM_PICTURES` set (pass
+/// the rhythm choices with her standing, drawn from the real views with `ImageRenderer`, light and dark. With `RHYTHM_PICTURES` set (pass
 /// `TEST_RUNNER_RHYTHM_PICTURES=<folder>`) each is saved there.
 @Suite("Meeting rhythm pictures")
 @MainActor
@@ -53,17 +52,7 @@ struct MeetingRhythmPictureTests {
         .padding(16)
     }
 
-    private func dueLine() -> some View {
-        TodayMeetingsDueLine(children: [
-            TodayMeetingsDue.Child(id: UUID(), name: "Talia C", detail: "Not met yet this year"),
-            TodayMeetingsDue.Child(id: UUID(), name: "Noa L", detail: "13 school days ago · every 2 weeks"),
-            TodayMeetingsDue.Child(id: UUID(), name: "Eliana R", detail: "6 school days ago · every week")
-        ]) { _ in }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-    }
-
-    @Test("The rhythm choices and Today's due line draw, light and dark")
+    @Test("The rhythm choices draw, light and dark")
     func picturesDraw() throws {
         for scheme in [ColorScheme.light, .dark] {
             let name = scheme == .light ? "light" : "dark"
@@ -72,9 +61,6 @@ struct MeetingRhythmPictureTests {
                 ("Meeting rhythm - picker", LessonTimePictures.png(
                     rhythmChoices(selected: .standard, standing: status(13)),
                     scheme: scheme, width: 380, background: background
-                )),
-                ("Meeting rhythm - Today due line", LessonTimePictures.png(
-                    dueLine(), scheme: scheme, width: 402, background: background
                 ))
             ]
             for (title, png) in pictures {
