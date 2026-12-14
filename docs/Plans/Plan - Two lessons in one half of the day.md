@@ -33,6 +33,8 @@ Nothing obvious to take out: this reuses the resolver's warning list and the exi
 - [x] Rule, warning case and exception reader
 - [x] Schedules page and `weekly_schedules`
 - [x] `schedule_presentation` and `reschedule_presentation` replies
-- [x] Tests: `ScheduleTwoInHalfTests`, `MCPScheduleToolsTests` (two in one half), `ScheduleBusyDayTests` updated
-- [ ] Build, focused suites, whole suite
+- [x] Tests: `ScheduleTwoInHalfTests`, `MCPScheduleToolsTests` (two in one half), `ScheduleBusyDayTests`, `ScheduleDayResolverTests` (two) and its timed-warnings test updated where their fixtures gave a child two lessons in a half
+- [x] Build (app, test bundle, Daybook Assistant) and focused suites; whole suite 5,531 tests passed 2026-12-14
 - [ ] Pull request (not merged)
+
+Not checked on a device yet: [check the warning once it's in a build](tide://box/Areas/App%20Development/Cosmic%20Daybook/To%20do.md?text=Once%20the%20two-lessons-in-one-half%20warning%20is%20in%20a%20build%2C%20check%20it%20on%20the%20Schedules%20page%20and%20in%20Claude%27s%20replies).
