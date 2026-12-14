@@ -135,6 +135,7 @@ Cosmic Daybook/
 ├── Logs/             # Attendance and meetings log views (Attendance's List, Meetings' History)
 ├── Orders/           # Kept entity only (CDOrderItem): Restock was taken out 2026-12-10
 ├── Parsha/           # The Jewish school add-on (Settings › Add-ons, synced, off hides): Hebrew dates and parsha, lessons through a Jewish lens (ParshaConnection) and adapted lessons, This week (Today card and sheet), the Parsha year map, the Kodesh teacher's schedule (Kodesh/); plan docs/Plans/Plan - Jewish school add-on.md
+├── MergedClasses/    # The Merged classes add-on (Settings › Add-ons, synced, off hides): the other class, the teacher's times with them, the subjects and small-group size Up next plans for them (MergedClassesAddOn is the one gate; attendance never reads it); plan docs/Plans/Plan - Merged classes add-on.md
 ├── PerpetualCalendar/# Calendar notes
 ├── Schedules/        # Schedules: rooms' and people's weekly blocks, one-day changes, the guide's lessons (Model/, Services/, Views/); old Schedule/ScheduleSlot files kept unused
 ├── Supplies/         # Kept entities only (CDSupply, CDSupplyTransaction, their enums): Restock was taken out 2026-12-10

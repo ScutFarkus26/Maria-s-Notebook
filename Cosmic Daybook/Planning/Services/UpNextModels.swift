@@ -179,9 +179,12 @@ nonisolated struct UpNextSettings: Sendable, Equatable {
     /// The adolescents' subjects (step 7).
     var adolescentSubjects: Set<UpNextSubject> = UpNextSubject.adolescentSubjects
     /// The adolescents' default time: start (minutes after midnight), length, weekdays (`Weekday` raw values).
+    /// Since the Merged classes add-on (2026-12-14) its own settings hold
+    /// these; they are kept and written for older builds, and the standard
+    /// has no days, so a new notebook has no adolescent time.
     var adolescentStart = 10 * 60 + 15
     var adolescentLength = 45
-    var adolescentDays = ["Tuesday", "Thursday"]
+    var adolescentDays: [String] = []
     /// "Still need these?" asks about special cases that stay, this many
     /// weeks after they were added or last kept; 0 never asks.
     var checkInWeeks = 6
@@ -292,9 +295,15 @@ nonisolated struct UpNextInput: Sendable {
     /// Today's picks are already on the calendar (the morning write ran): today
     /// is what the calendar holds, and nothing is added to it.
     var todayWritten = false
-    /// The adolescents' lessons Danny has on the calendar outside the line's
-    /// library, by day: counted in Today's summary only.
+    /// The other class's lessons on the calendar outside the line's
+    /// library, by day: counted in Today's summary.
     var otherLessons: [Date: Int] = [:]
+    /// The other class's open plans (today or later) outside the line's
+    /// library (Merged classes add-on): placed first in the teacher's time
+    /// with them, in any subject. Empty while the add-on is off.
+    var otherClassPlans: [UpNextPlan] = []
+    /// lesson → its name, for `otherClassPlans`.
+    var otherClassLessonNames: [String: String] = [:]
     /// child → lessons marked ready for her: open plans of them with no date
     /// (the Inbox). Only "When ready" subjects read it.
     var ready: [String: Set<String>] = [:]
@@ -304,6 +313,9 @@ nonisolated struct UpNextInput: Sendable {
     /// The days the guide has a turn in the adolescent room: the only days
     /// an adolescent is picked.
     var adolescentTurnDays: Set<Date> = []
+    /// The Merged classes add-on's rules for the other class; nil while it
+    /// is off (and in the parity scenarios, which plan as before).
+    var otherClass: UpNextOtherClass?
     /// Special cases (plan "Up next in three layers", step 4): day → child →
     /// what the ones in force that day ask of her, keyed by the same day
     /// values as `absent`. Filled by `UpNextException.apply`; empty, the

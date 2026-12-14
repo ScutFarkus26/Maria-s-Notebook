@@ -93,8 +93,9 @@ public final class SyncedPreferencesStore {
         // her on any device un-skips just those (domain logic review R7). Then the
         // Up next trial's strand picks, lesson marks and day marks (UpNextLedger).
         DepartureSkipLedger.keyPrefix, UpNextLedger.keyPrefix,
-        // The Jewish school add-on's switches (Settings › Add-ons), since 2026-12-04.
-        JudaicAddOnFlags.keyPrefix
+        // The Jewish school add-on's switches (Settings › Add-ons), since 2026-12-04,
+        // and the Merged classes add-on's switch and settings, since 2026-12-14.
+        JudaicAddOnFlags.keyPrefix, MergedClassesFlags.keyPrefix
     ]
     
     @ObservationIgnored private var changeTask: Task<Void, Never>?

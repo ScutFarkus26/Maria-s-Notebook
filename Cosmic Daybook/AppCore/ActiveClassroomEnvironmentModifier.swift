@@ -15,12 +15,17 @@ private struct ActiveClassroomEnvironmentModifier: ViewModifier {
             .environment(\.notebookDependencies, workspaceStore.primaryDependencies)
             // Which parts of the Jewish school add-on show (Settings › Add-ons).
             .environment(\.judaicAddOn, JudaicAddOnSettings.shared.flags)
+            // The Merged classes add-on, read from My Class (Settings › Add-ons).
+            .environment(\.mergedClasses, MergedClassesAddOn.shared.current)
             // Keep identity outside the environment replacements so every
             // @FetchRequest controller is discarded before the new context is used.
             .id(workspaceStore.selection)
             // A switch never set follows whether My Class has Hebrew data.
             .task {
                 JudaicAddOnSettings.shared.refreshHebrewData(
+                    in: workspaceStore.primaryDependencies.coreDataStack.viewContext
+                )
+                MergedClassesAddOn.shared.refreshSignals(
                     in: workspaceStore.primaryDependencies.coreDataStack.viewContext
                 )
             }

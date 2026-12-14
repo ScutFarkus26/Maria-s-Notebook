@@ -190,6 +190,18 @@ final class AppRouter {
         navigateTo(.settings)
         #endif
     }
+
+    /// Settings › Add-ons (Up next's "Change in Add-ons" for the Merged
+    /// classes add-on). On the Mac the caller then opens the Settings window
+    /// (`openSettings`); elsewhere Settings is a page of the app.
+    func showAddOnsSettings() {
+        UserDefaults.standard.set(
+            SettingsCategory.addOns.rawValue, forKey: UserDefaultsKeys.settingsSelectedCategory
+        )
+        #if !os(macOS)
+        navigateTo(.settings)
+        #endif
+    }
     
     /// Request to show the new-work sheet. RootView owns that sheet, so this
     /// goes through the same trigger the Today `+` menu uses rather than a

@@ -112,8 +112,26 @@ enum UpNextSettingsStore {
         if (store.get(checkInWeeksKey) as? Int) != settings.checkInWeeks {
             store.set(settings.checkInWeeks, checkInWeeksKey)
         }
+        // The Merged classes add-on holds the adolescents' time now; older
+        // builds still read it here, so every save keeps the add-on's copy.
+        if let saved = store.get(MergedClassesFlags.settingsKey) as? String,
+           let addOn = MergedClassesSettings.decode(saved) {
+            settings.applyLegacyMirror(of: addOn)
+        }
         if let text = encode(settings) { store.set(text, rulesKey) }
         NotificationCenter.default.post(name: UpNextLedger.didWrite, object: nil)
+    }
+
+    /// Writes the Merged classes add-on's time with the other class where
+    /// older builds read it (`adolescentDays`, `Start`, `Length`,
+    /// `Subjects`), so an iPad still on an older build keeps the teacher's
+    /// times. Keep until two builds after 1.2 build 072 (2026-12-14), then
+    /// remove with `applyLegacyMirror`.
+    static func mirrorLegacyAdolescent(from addOn: MergedClassesSettings, in store: Backing = .synced) {
+        let old = standing(in: store)
+        var mirrored = old
+        mirrored.applyLegacyMirror(of: addOn)
+        if mirrored != old { saveStanding(mirrored, in: store) }
     }
 
     /// "UpNext.mode.language": how the subject is planned.
@@ -322,5 +340,19 @@ nonisolated struct UpNextRulesSchedule: Sendable, Equatable, Codable {
             next.until = UpNextLedger.dayString(day, calendar: calendar)
             return (settings, next)
         }
+    }
+}
+
+extension UpNextSettings {
+    /// The add-on's time with the other class, as older builds read it.
+    nonisolated mutating func applyLegacyMirror(of addOn: MergedClassesSettings) {
+        if let mirror = addOn.legacyMirror {
+            adolescentDays = mirror.days
+            adolescentStart = mirror.start
+            adolescentLength = mirror.length
+        } else {
+            adolescentDays = []
+        }
+        adolescentSubjects = addOn.subjects
     }
 }
