@@ -67,6 +67,18 @@ struct NavigationGroupTests {
         #expect(NavigationGroup.pinnedItems == [.settings])
     }
 
+    @Test("The Mac sidebar's list selects the row it lights: an alias selects its canonical row")
+    func macSidebarListSelectsTheLitRow() {
+        let rows = Set(NavigationGroup.sidebarGroups.flatMap(\.items) + NavigationGroup.pinnedItems)
+        for (alias, target) in NavigationItem.aliases {
+            #expect(RootSidebar.listRow(for: alias) == target, "\(alias)")
+            #expect(rows.contains(RootSidebar.listRow(for: alias)), "\(alias) lights no row")
+        }
+        for item in rows {
+            #expect(RootSidebar.listRow(for: item) == item)
+        }
+    }
+
     @Test(
         "Each row that left the sidebar opens inside its new home, on its view",
         arguments: [

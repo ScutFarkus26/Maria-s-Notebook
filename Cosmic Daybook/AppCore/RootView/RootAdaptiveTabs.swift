@@ -151,19 +151,18 @@ struct RootAdaptiveTabs: View {
         }
     }
 
-    /// The full-size iPad's sidebar: the groups in order with no headings,
-    /// as on the Mac (sidebar style A, 2026-12-13), then Settings last. Every
-    /// row once; Settings stays a tab, since a selection that names no tab
-    /// can crash the `TabView`.
+    /// The full-size iPad's sidebar: the groups' rows in order with no
+    /// headings, as on the Mac (sidebar style A, 2026-12-13), then Settings
+    /// last. Every row once; Settings stays a tab, since a selection that
+    /// names no tab can crash the `TabView`. Plain tabs, not `TabSection`s:
+    /// an untitled section drew an empty, foldable header row in the sidebar
+    /// and a blank item in the top tab bar when the sidebar was hidden, with
+    /// its pages out of the bar (seen on the iPad simulator, 2026-12-13).
     @TabContentBuilder<RootView.NavigationItem>
     private var sidebarTabs: some TabContent<RootView.NavigationItem> {
-        ForEach(RootView.NavigationGroup.sidebarGroups) { group in
-            TabSection {
-                ForEach(group.items) { item in
-                    Tab(item.displayName, systemImage: item.icon, value: item) {
-                        phonePage(item)
-                    }
-                }
+        ForEach(RootView.NavigationGroup.sidebarGroups.flatMap(\.items)) { item in
+            Tab(item.displayName, systemImage: item.icon, value: item) {
+                phonePage(item)
             }
         }
         ForEach(RootView.NavigationGroup.pinnedItems) { item in
