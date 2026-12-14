@@ -1,6 +1,6 @@
 # Up next in three layers
 
-> **Working on it.**
+> **Done 2026-12-14** (43a298379).
 > In short: Settings › Up next becomes one page in four parts (The basics, More rules, Special cases, and an AI assistant part only while the connector is on); Exceptions grow into special cases with five new kinds, ends that come on their own, a check-in, and assistant suggestions; three lead rules become built in.
 
 Built on branch `up-next-layers` off the local branch `meetings-at-times` (9b4c1e3b2, not pushed), 2026-12-14. Later commits on `meetings-at-times` are merged in during the shared pass, which also runs the full suite, both platform builds and TestFlight. No schema change, no backup-format change.
@@ -62,10 +62,12 @@ Design: plan doc https://claude.ai/artifact/83jRGV67smMut134T8Xq2i, mockups http
 - [x] 1 Plan
 - [x] 2 Model and storage
 - [x] 3 Built-in rules
-- [ ] 4 Planner
-- [ ] 5 Ends and check-in
-- [ ] 6 Settings page
-- [ ] 7 MCP
-- [ ] 8 Compile and focused tests
-- [ ] 9 Fable bug hunt and fixes
-- [ ] 10 Push
+- [x] 4 Planner
+- [x] 5 Ends and check-in
+- [x] 6 Settings page
+- [x] 7 MCP
+- [x] 8 Compile and focused tests
+- [x] 9 Fable bug hunt and fixes
+- [x] 10 Push
+
+Merged with meetings-at-times f16e37c0b; full iOS suite run once (5,615 tests; the four failures fixed and re-run). Also fixed in the shared pass: a held meeting could land in time a special case says the child isn't available. Not done: checking the two iPad fixes on an iPad simulator (no simulator access at the time).
