@@ -123,6 +123,10 @@ struct GivenAnswers: Equatable {
         if on {
             if !followUp.contains(id) { childChose.insert(id) }
             followUp.insert(id)
+            // The Everyone follow-up line fills her line when she has none.
+            if (followUpTitles[id] ?? "").isEmpty, !followUpTitle.isEmpty {
+                followUpTitles[id] = followUpTitle
+            }
         } else {
             followUp.remove(id)
             childChose.remove(id)
@@ -195,6 +199,19 @@ struct GivenAnswers: Equatable {
         for child in children where outcome(of: child).isRecorded {
             setFollowUp(on, for: child.id)
         }
+    }
+
+    /// The Everyone row's follow-up line (Danny, 2026-12-14): typed once, it
+    /// fills the line of every child with Follow-up whose line is blank or
+    /// still matches what the Everyone line said before. A child's line
+    /// changed by hand to differ keeps her own words.
+    mutating func setEveryoneFollowUpTitle(_ text: String, _ children: [UpNextRecordChild]) {
+        let before = followUpTitle
+        for child in children where followUp.contains(child.id) {
+            let hers = followUpTitles[child.id] ?? ""
+            if hers.isEmpty || hers == before { followUpTitles[child.id] = text }
+        }
+        followUpTitle = text
     }
 
     /// "Everyone had it · 17 here, 1 absent", then how many have Practice

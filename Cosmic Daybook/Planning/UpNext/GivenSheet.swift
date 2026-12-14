@@ -11,7 +11,7 @@
 //  set it, and a note about her. Earlier open practice on the strand, unless
 //  Start already asked. "+ Someone joined" adds an enrolled child, "Follow-up
 //  together" makes the follow-ups one piece of work, and the Everyone row
-//  sets them all. The Day chip is the day it is recorded on, or the plan's
+//  sets them all, with one follow-up line that fills every child's. The Day chip is the day it is recorded on, or the plan's
 //  own day when that differs. Done records it through `LessonRecorder`. The
 //  rows are in `GivenSheetRows.swift`.
 //
@@ -165,6 +165,9 @@ struct GivenSheet: View {
         return Section {
             Text(answers.bigGroupLine(children))
                 .font(.scaled(.subheadline, mac: 14, weight: .semibold))
+            if answers.anyoneFollowUp(children) {
+                GivenEveryoneFollowUpLine(children: children, answers: $answers)
+            }
             ForEach(exceptions) { child in GivenChildRow(child: child, answers: $answers) }
             Button("Show all \(children.count) children") { showAll = true }
                 .frame(minHeight: 44)

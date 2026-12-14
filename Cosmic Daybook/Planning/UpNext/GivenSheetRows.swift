@@ -39,6 +39,9 @@ struct GivenEveryoneRow: View {
             .disabled(!answers.anyoneHadIt(children))
             .accessibilityElement(children: .contain)
             .accessibilityLabel("For everyone here")
+            if answers.anyoneFollowUp(children) {
+                GivenEveryoneFollowUpLine(children: children, answers: $answers)
+            }
         }
     }
 }
@@ -205,6 +208,22 @@ struct GivenWorkLine: View {
                 .font(.scaled(.callout, mac: 13))
                 .frame(minHeight: 44)
         }
+    }
+}
+
+/// The Everyone row's follow-up line: typed once, it fills each child's
+/// follow-up line, and any child's own line can still be changed to differ.
+struct GivenEveryoneFollowUpLine: View {
+    let children: [UpNextRecordChild]
+    @Binding var answers: GivenAnswers
+
+    var body: some View {
+        TextField("Follow-up for everyone: what to do (optional)", text: Binding(
+            get: { answers.followUpTitle },
+            set: { answers.setEveryoneFollowUpTitle($0, children) }
+        ), axis: .vertical)
+            .lineLimit(1...3)
+            .frame(minHeight: 44)
     }
 }
 
