@@ -59,11 +59,11 @@ extension TodayView {
             // The agenda never hides: on macOS it is a whole column, and
             // "nothing planned" is the answer the guide came for, once
             // the day has been read (not before the first load). Given
-            // lessons leave the list for Done so far today.
+            // lessons and held meetings leave the list for Done so far today.
             if viewModel.hasLoaded {
                 emptyStateText(
-                    viewModel.todaysLessons.contains(where: \.isPresented)
-                        ? "Every lesson for today is given."
+                    viewModel.todaysLessons.contains(where: \.isPresented) || !viewModel.completedMeetings.isEmpty
+                        ? "Everything on today's list is done."
                         : "Nothing scheduled for today."
                 )
             }

@@ -63,6 +63,23 @@ struct TodayRunningOrderTests {
         #expect(viewModel.halves.all.map(\.id) == [waiting.id])
     }
 
+    @Test("A meeting held today leaves the running list but stays in Done so far today")
+    func heldMeetingLeavesTheList() throws {
+        let context = try CoreDataTestHelpers.makeContext()
+        let held = CDStudentMeeting(context: context)
+        held.studentID = UUID().uuidString
+        held.date = Date()
+        held.completed = true
+        #expect(CoreDataTestHelpers.save(context))
+        let viewModel = TodayViewModel(context: context)
+
+        viewModel.reload()
+
+        #expect(viewModel.completedMeetings.map(\.objectID) == [held.objectID])
+        #expect(!viewModel.agendaItems.contains { if case .metMeeting = $0 { true } else { false } })
+        #expect(!viewModel.halves.all.contains { if case .metMeeting = $0 { true } else { false } })
+    }
+
     @Test("A half's heading counts its lessons and meetings")
     func headingCounts() {
         #expect(TodayDayHalves.countLine(0) == "Nothing planned")
