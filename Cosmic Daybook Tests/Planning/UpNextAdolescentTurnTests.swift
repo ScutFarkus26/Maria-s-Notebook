@@ -92,7 +92,7 @@ struct UpNextAdolescentTurnTests {
 
         let off = loader.load(today: try Self.day(15), mergedClasses: .off)
         #expect(off.input.otherClass == nil)
-        #expect(!off.input.children.contains(where: \.isAdolescent))
+        #expect(!off.input.children.contains { $0.isAdolescent })
         let offDays = UpNextTimingDays.days(
             from: try Self.day(15), count: 1, ledger: .inMemory(), in: context, mergedClasses: .off
         )

@@ -86,7 +86,7 @@ struct UpNextMergedClassesTests {
         #expect(days.allSatisfy { $0.lessonWindows.isEmpty && !$0.otherClassOnlyInWindows })
         let loaded = UpNextLoader(context: notebook.context, ledger: ledger)
             .load(today: try Self.day(15), settings: .standard)
-        #expect(!loaded.input.children.contains(where: \.isAdolescent))
+        #expect(!loaded.input.children.contains { $0.isAdolescent })
     }
 
     // MARK: - On
