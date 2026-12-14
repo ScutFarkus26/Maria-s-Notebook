@@ -70,24 +70,19 @@ struct ThisWeekCardContent: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: AppTheme.Spacing.medium) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("THIS WEEK")
-                    .font(AppTheme.ScaledFont.captionSmallSemibold)
-                    .foregroundStyle(.secondary)
-                Text(model.week.title).font(AppTheme.ScaledFont.titleMedium)
-                if let chagLine {
-                    Text(chagLine).font(AppTheme.ScaledFont.caption).foregroundStyle(Color.accentColor)
+            // Side by side while the lines get room to wrap between words;
+            // a narrow column stacks them, so no word breaks in the middle.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: AppTheme.Spacing.medium) {
+                    heading.frame(minWidth: 120, alignment: .leading)
+                    lines.frame(minWidth: 200, idealWidth: 240, maxWidth: .infinity, alignment: .leading)
                 }
-            }
-            .frame(minWidth: 120, alignment: .leading)
-            VStack(alignment: .leading, spacing: 4) {
-                Label(lessonsLine, systemImage: "book.closed")
-                if let birthdayLine {
-                    Label(birthdayLine, systemImage: "gift")
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.small) {
+                    heading
+                    lines
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .font(AppTheme.ScaledFont.callout)
-            .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.right")
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
@@ -95,5 +90,27 @@ struct ThisWeekCardContent: View {
         .padding(.vertical, 4)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("THIS WEEK")
+                .font(AppTheme.ScaledFont.captionSmallSemibold)
+                .foregroundStyle(.secondary)
+            Text(model.week.title).font(AppTheme.ScaledFont.titleMedium)
+            if let chagLine {
+                Text(chagLine).font(AppTheme.ScaledFont.caption).foregroundStyle(Color.accentColor)
+            }
+        }
+    }
+
+    private var lines: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(lessonsLine, systemImage: "book.closed")
+            if let birthdayLine {
+                Label(birthdayLine, systemImage: "gift")
+            }
+        }
+        .font(AppTheme.ScaledFont.callout)
     }
 }
