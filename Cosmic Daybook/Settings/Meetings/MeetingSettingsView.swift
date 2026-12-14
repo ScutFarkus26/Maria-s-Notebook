@@ -29,7 +29,7 @@ struct MeetingSettingsView: View {
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
-        .onReceive(NotificationCenter.default.publisher(for: SyncedPreferencesStore.syncedPreferencesDidChange)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .syncedPreferencesDidChange)) { _ in
             let stored = MeetingSettings.classDays
             if stored != classDays { classDays = stored }
         }

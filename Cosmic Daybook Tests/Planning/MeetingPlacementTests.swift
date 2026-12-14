@@ -110,11 +110,12 @@ struct MeetingPlacementTests {
         let day = MeetingPlacement.applying(held, of: requests, to: Self.day())
         let list = [
             UpNextTimingItem(id: "1", children: [Self.ben], length: 15),
-            UpNextTimingItem(id: "2", children: [Self.ben], length: 30)
+            UpNextTimingItem(id: "2", children: ["Cleo"], length: 30)
         ]
         let result = UpNextTiming.schedule(list, days: [day], nowMinute: nil)
         #expect(result.item("1")?.start == Self.minute(8, 45))
-        // The meeting holds 9:00-9:10, so the next lesson starts after it.
+        // The meeting holds 9:00-9:10, so the next lesson (another child: one
+        // lesson a child each half) starts after it.
         #expect(result.item("2")?.start == Self.minute(9, 10))
         // Placement reads the same minute back from the timed day.
         let placed = MeetingPlacement.place(requests, day: day, lessons: [], from: nil)

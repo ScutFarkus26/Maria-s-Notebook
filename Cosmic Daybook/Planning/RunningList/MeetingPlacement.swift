@@ -243,7 +243,7 @@ nonisolated enum MeetingPlacement {
 nonisolated enum MeetingDueBooking {
 
     /// One child as the rule reads her.
-    struct Child: Sendable, Hashable {
+    struct Child: Sendable, Equatable {
         let id: UUID
         var status: MeetingRhythmStatus
         var isAbsent = false
