@@ -123,7 +123,7 @@ private struct FormSheetSizing: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            .onScrollGeometryChange(for: CGFloat.self) { @Sendable geometry in
                 geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom
             } action: { _, newHeight in
                 // Whole points only, so a sub-point wobble doesn't resize the sheet.

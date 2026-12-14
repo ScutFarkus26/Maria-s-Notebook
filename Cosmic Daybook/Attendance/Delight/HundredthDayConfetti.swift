@@ -4,6 +4,10 @@ import SwiftUI
 /// confetti in the bead-chain colors fall across the screen and are gone in
 /// under two seconds. The frame-by-frame timeline exists only while they fall;
 /// with Reduce Motion there are none.
+///
+/// The Canvas renderer is @Sendable and draws from nonisolated statics:
+/// iPadOS 27 runs it on SwiftUI's async render thread, where a main-actor
+/// closure traps.
 struct HundredthDayConfetti: View {
     /// Bumped to set them falling.
     let trigger: Int
@@ -11,10 +15,10 @@ struct HundredthDayConfetti: View {
     @State private var start: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static let duration = 1.8
-    static let count = 100
+    nonisolated static let duration = 1.8
+    nonisolated static let count = 100
 
-    private struct Piece {
+    nonisolated private struct Piece {
         let x: Double
         let delay: Double
         let speed: Double
@@ -26,7 +30,7 @@ struct HundredthDayConfetti: View {
         let color: Int
     }
 
-    private static let pieces: [Piece] = {
+    nonisolated private static let pieces: [Piece] = {
         var random = SeededRandom(seed: 100)
         return (0..<count).map { index in
             Piece(
@@ -43,7 +47,7 @@ struct HundredthDayConfetti: View {
         }
     }()
 
-    private static let colors: [Color] = [
+    nonisolated private static let colors: [Color] = [
         Color(red: 0.86, green: 0.20, blue: 0.20), Color(red: 0.20, green: 0.65, blue: 0.30),
         Color(red: 0.95, green: 0.55, blue: 0.70), Color(red: 0.98, green: 0.83, blue: 0.25),
         Color(red: 0.45, green: 0.75, blue: 0.95), Color(red: 0.70, green: 0.55, blue: 0.85),
@@ -55,8 +59,8 @@ struct HundredthDayConfetti: View {
         ZStack {
             if let start {
                 TimelineView(.animation) { timeline in
-                    Canvas { context, size in
-                        let elapsed = timeline.date.timeIntervalSince(start)
+                    let elapsed = timeline.date.timeIntervalSince(start)
+                    Canvas { @Sendable context, size in
                         Self.draw(in: &context, size: size, elapsed: elapsed)
                     }
                 }
@@ -75,7 +79,7 @@ struct HundredthDayConfetti: View {
         }
     }
 
-    private static func draw(in context: inout GraphicsContext, size: CGSize, elapsed: Double) {
+    nonisolated private static func draw(in context: inout GraphicsContext, size: CGSize, elapsed: Double) {
         let fade = elapsed > duration - 0.35 ? max(0, (duration - elapsed) / 0.35) : 1
         for piece in pieces {
             let time = elapsed - piece.delay

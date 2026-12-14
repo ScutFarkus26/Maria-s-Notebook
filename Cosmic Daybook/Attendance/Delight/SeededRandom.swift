@@ -2,8 +2,9 @@ import Foundation
 
 /// A repeatable random sequence (SplitMix64), so drawn scatterings (the
 /// Assistant's stars, leaves and beads, the Day 100 confetti) land in the
-/// same places on every draw and every launch.
-struct SeededRandom: RandomNumberGenerator {
+/// same places on every draw and every launch. Nonisolated so the scatterings
+/// can be made and drawn off the main actor.
+nonisolated struct SeededRandom: RandomNumberGenerator {
     private var state: UInt64
 
     init(seed: UInt64) {

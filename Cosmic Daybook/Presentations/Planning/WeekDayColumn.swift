@@ -259,7 +259,7 @@ final class WeekDayPillFrameBox {
 /// Reports each presentation card's frame so the drop delegate can compute an
 /// insertion point. Top-level because the day column's content lives in an
 /// extension in another file.
-struct WeekDayPillFramePreference: PreferenceKey {
+nonisolated struct WeekDayPillFramePreference: PreferenceKey {
     static let defaultValue: [UUID: CGRect] = [:]
     static func reduce(value: inout [UUID: CGRect], nextValue: () -> [UUID: CGRect]) {
         value.merge(nextValue(), uniquingKeysWith: { $1 })

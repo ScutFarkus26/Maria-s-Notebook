@@ -8,8 +8,8 @@ import SwiftUI
 /// (and, drawn outside the tile, sparkles when it's their birthday:
 /// `BirthdaySparkles`). All of it is over in under a second
 /// and none of it moves the tile off its place. With Reduce Motion on, the
-/// mark just fades in.
-struct TileTapMotion {
+/// mark just fades in. Nonisolated: its keyframes are built off the main actor.
+nonisolated struct TileTapMotion {
     var scale: CGFloat = 1
     /// How far the green has spread, 0 to 1 (1 covers the tile).
     var spread: CGFloat = 1
@@ -24,7 +24,7 @@ struct TileTapMotion {
     /// arrival bell and played both as she left (bug hunt 2026-10-17, #7).
     /// It shares `cleared` rather than a case of its own because the
     /// Assistant's bell switches over these three.
-    enum Kind {
+    nonisolated enum Kind {
         case here
         case away
         case cleared
@@ -65,7 +65,7 @@ struct TileTapMotion {
 
 /// The ripple that runs across the grid when everyone's marked: each tile
 /// swells and brightens a moment, a little after the one before it.
-struct TileRipple {
+nonisolated struct TileRipple {
     var scale: CGFloat = 1
     var glow: Double = 0
 
@@ -161,7 +161,7 @@ struct TileFill<S: Shape>: View {
 struct BirthdaySparkles: View {
     let progress: CGFloat
 
-    static func keyframes() -> some Keyframes<CGFloat> {
+    nonisolated static func keyframes() -> some Keyframes<CGFloat> {
         KeyframeTrack {
             MoveKeyframe(0)
             LinearKeyframe(1, duration: 0.9)
@@ -204,7 +204,7 @@ struct BirthdaySparkles: View {
 struct WelcomeWave: View {
     let progress: CGFloat
 
-    static func keyframes() -> some Keyframes<CGFloat> {
+    nonisolated static func keyframes() -> some Keyframes<CGFloat> {
         KeyframeTrack {
             MoveKeyframe(0)
             LinearKeyframe(1, duration: 1.0)

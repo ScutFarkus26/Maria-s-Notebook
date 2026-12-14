@@ -324,7 +324,7 @@ private struct MapRowFrameReporter: ViewModifier {
     }
 }
 
-private struct MapRowFramePreference: PreferenceKey {
+nonisolated private struct MapRowFramePreference: PreferenceKey {
     static let defaultValue: [String: CGRect] = [:]
     static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
         value.merge(nextValue(), uniquingKeysWith: { $1 })

@@ -121,8 +121,10 @@ struct LessonDetailView: View {
                     )
                     .padding(.horizontal, AppTheme.Spacing.xlarge)
                     // Edge to edge: the pages fill the pane's width, no frame.
+                    // @Sendable keeps the length closure off the main actor:
+                    // iPadOS 27 calls it on SwiftUI's async render thread.
                     LessonPagesView(lesson: lesson, albumStart: albumStart)
-                        .containerRelativeFrame(.vertical) { height, _ in max(420, height * 0.8) }
+                        .containerRelativeFrame(.vertical) { @Sendable height, _ in max(420, height * 0.8) }
                     folds
                         .padding(.horizontal, AppTheme.Spacing.xlarge)
                 }

@@ -5,6 +5,10 @@ import SwiftUI
 /// frame, which is the heat the efficiency work took out. Cosmic changes only
 /// when a child is marked, Seasons only with the day on screen, and Sky's
 /// tint (in `AssistantBackdrop`) every five minutes.
+///
+/// Every Canvas renderer here is @Sendable and draws only from copies it
+/// captured: iOS 27 can run it on SwiftUI's async render thread, where a
+/// main-actor closure traps.
 struct AssistantWallpaperView: View {
     let wallpaper: AssistantWallpaper
     /// The day on screen, for Seasons.
@@ -42,7 +46,7 @@ private struct CosmicWallpaper: View {
     let isDark: Bool
     let hereFraction: Double
 
-    private struct Star {
+    nonisolated private struct Star {
         let x: Double
         let y: Double
         let size: Double
@@ -67,7 +71,7 @@ private struct CosmicWallpaper: View {
     }
 
     var body: some View {
-        let visible = Self.visibleStars(hereFraction: hereFraction)
+        let shown = Array(Self.stars.prefix(Self.visibleStars(hereFraction: hereFraction)))
         MeshGradient(
             width: 3,
             height: 3,
@@ -79,9 +83,9 @@ private struct CosmicWallpaper: View {
             colors: isDark ? Self.darkColors : Self.lightColors
         )
         .overlay {
-            Canvas { context, size in
+            Canvas { @Sendable [isDark] context, size in
                 let starColor = isDark ? Color.white : Color(red: 0.32, green: 0.30, blue: 0.62)
-                for star in Self.stars.prefix(visible) {
+                for star in shown {
                     let center = CGPoint(x: star.x * size.width, y: star.y * size.height)
                     let level = star.brightness * (isDark ? 0.85 : 0.45)
                     if star.size > 2.1 {
@@ -124,7 +128,7 @@ private struct SeasonsWallpaper: View {
     let season: AssistantWallpaper.Season
     let isDark: Bool
 
-    private struct Scatter {
+    nonisolated private struct Scatter {
         let x: Double
         let y: Double
         let scale: Double
@@ -179,7 +183,7 @@ private struct SeasonsWallpaper: View {
         let symbols = symbols
         LinearGradient(colors: gradient, startPoint: .top, endPoint: .bottom)
             .overlay {
-                Canvas { context, size in
+                Canvas { @Sendable [isDark] context, size in
                     context.opacity = isDark ? 0.16 : 0.24
                     for item in placements {
                         guard let symbol = context.resolveSymbol(id: item.symbol) else { continue }
@@ -226,7 +230,7 @@ private struct BeadChainsWallpaper: View {
             endPoint: .bottom
         )
         .overlay {
-            Canvas { context, size in
+            Canvas { @Sendable [isDark, beadColors = Self.beadColors] context, size in
                 let reach = hypot(size.width, size.height)
                 context.translateBy(x: size.width / 2, y: size.height / 2)
                 context.rotate(by: .degrees(-32))
@@ -237,7 +241,7 @@ private struct BeadChainsWallpaper: View {
                 var y = -reach / 2
                 while y < reach / 2 {
                     let number = row % 10 + 1
-                    let color = Self.beadColors[number - 1]
+                    let color = beadColors[number - 1]
                     // The chain's wire under its beads.
                     var wire = Path()
                     wire.move(to: CGPoint(x: -reach / 2, y: y))
@@ -272,7 +276,7 @@ private struct PinkTowerWallpaper: View {
     let isDark: Bool
 
     var body: some View {
-        Canvas { context, size in
+        Canvas { @Sendable [isDark] context, size in
             let top: SIMD3<Double> = isDark ? [0.16, 0.09, 0.12] : [1.00, 0.95, 0.96]
             let bottom: SIMD3<Double> = isDark ? [0.36, 0.15, 0.23] : [0.97, 0.75, 0.82]
             let unit = size.height / 55

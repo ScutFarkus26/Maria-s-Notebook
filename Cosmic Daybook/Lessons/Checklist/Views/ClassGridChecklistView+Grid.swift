@@ -71,7 +71,7 @@ extension ClassGridChecklistView {
                 for: .scrollContent
             )
             .stickyLeftScrollTracking()
-            .onScrollGeometryChange(for: CGSize.self) { geometry in
+            .onScrollGeometryChange(for: CGSize.self) { @Sendable geometry in
                 geometry.containerSize
             } action: { _, size in
                 gridViewportHeight = size.height

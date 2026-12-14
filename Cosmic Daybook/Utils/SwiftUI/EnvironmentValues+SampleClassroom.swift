@@ -16,6 +16,6 @@ extension EnvironmentValues {
     }
 }
 
-private struct NotebookDependenciesKey: @preconcurrency EnvironmentKey {
+nonisolated private struct NotebookDependenciesKey: EnvironmentKey {
     static let defaultValue: AppDependencies? = nil
 }

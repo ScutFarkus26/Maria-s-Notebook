@@ -116,26 +116,27 @@ struct AttendanceTile: View {
         cardWithMenu
             .onTapGesture(coordinateSpace: .local, perform: tap)
             // The animator's closures run off the main actor: they take
-            // copies of what they draw, never the view's own properties.
+            // copies of what they draw, never the view's own properties,
+            // and are @Sendable so no main-actor check runs there.
             .keyframeAnimator(initialValue: TileRipple(), trigger: rippleTrigger) { [shape] content, ripple in
                 content
                     .overlay { shape.fill(.white).opacity(ripple.glow).allowsHitTesting(false) }
                     .scaleEffect(ripple.scale)
-            } keyframes: { _ in
+            } keyframes: { @Sendable [rippleDelay, reduceMotion] _ in
                 TileRipple.keyframes(delay: rippleDelay, reduceMotion: reduceMotion)
             }
             // Outside the menu's shape, which would clip them to the tile.
             .overlay {
                 Color.clear.keyframeAnimator(initialValue: CGFloat(0), trigger: sparkleTaps) { _, progress in
                     BirthdaySparkles(progress: progress)
-                } keyframes: { _ in
+                } keyframes: { @Sendable _ in
                     BirthdaySparkles.keyframes()
                 }
             }
             .overlay(alignment: .topTrailing) {
                 Color.clear.keyframeAnimator(initialValue: CGFloat(0), trigger: waveTaps) { _, progress in
                     WelcomeWave(progress: progress)
-                } keyframes: { _ in
+                } keyframes: { @Sendable _ in
                     WelcomeWave.keyframes()
                 }
             }
@@ -206,7 +207,7 @@ struct AttendanceTile: View {
                     TileFill(shape: shape, base: baseFill, isHere: isHere, origin: tapOrigin, spread: motion.spread)
                 }
                 .scaleEffect(motion.scale)
-        } keyframes: { _ in
+        } keyframes: { @Sendable [tapKind, reduceMotion] _ in
             TileTapMotion.keyframes(for: tapKind, reduceMotion: reduceMotion)
         }
     }

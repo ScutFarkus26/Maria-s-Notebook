@@ -64,7 +64,7 @@ struct AttendanceDelightFollowUps: ViewModifier {
 
 /// "Day 37" from the roll up to the Attendance screen's date: under it on
 /// the iPhone, beside it on the Mac and iPad.
-struct AttendanceDayLabelKey: PreferenceKey {
+nonisolated struct AttendanceDayLabelKey: PreferenceKey {
     static let defaultValue: String? = nil
 
     static func reduce(value: inout String?, nextValue: () -> String?) {

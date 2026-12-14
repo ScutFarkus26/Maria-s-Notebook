@@ -13,7 +13,7 @@ struct StickyLeftScrollTracking: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            .onScrollGeometryChange(for: CGFloat.self) { @Sendable geometry in
                 // A sticky cell sits at the content's leading edge, so its slot's minX in
                 // the scroll view is -contentOffset.x; the push is max(0, -minX).
                 max(0, geometry.contentOffset.x)
