@@ -51,12 +51,14 @@ extension TodayView {
                             .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 2, trailing: 20))
                             .moveDisabled(true)
                     case .item(let item):
-                        agendaRow(for: item, isNext: item.id == nextLessonID)
+                        // Inside the teacher's time with the other class: teal (TodayViewMergedClassBlock).
+                        agendaRowInBlock(for: item, isNext: item.id == nextLessonID)
                             .id(item.id)
-                            .listRowBackground(pagesSelectionBackground(for: item))
+                            .listRowBackground(agendaRowBackground(for: item))
                             .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
                             // A set time places a lesson; a given one stays where it was.
-                            .moveDisabled(TodayAgendaBuilder.setTime(of: item) != nil || isGiven(item))
+                            .moveDisabled(TodayAgendaBuilder.setTime(of: item) != nil || isGiven(item)
+                                || mergedClassBlock(for: item) != nil)
                     }
                 }
                 .onMove { source, destination in

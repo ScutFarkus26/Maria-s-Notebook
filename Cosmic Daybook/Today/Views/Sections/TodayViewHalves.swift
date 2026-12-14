@@ -58,6 +58,7 @@ extension TodayView {
                     .font(AppTheme.ScaledFont.caption)
                     .foregroundStyle(.secondary)
             }
+            emptyMergedClassBlocks(in: half)
         }
         .listRowBackground(Color.clear)
         .accessibilityElement(children: .combine)

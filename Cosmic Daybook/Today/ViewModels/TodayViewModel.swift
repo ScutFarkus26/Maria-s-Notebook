@@ -96,7 +96,9 @@ final class TodayViewModel {
     private(set) var completedMeetings: [CDStudentMeeting] = []
 
     /// The day's blocks on the Schedules timetable, in time order (`TodayScheduleRows`).
-    private(set) var scheduleRows: [TodayScheduleRows.Row] = []
+    var scheduleRows: [TodayScheduleRows.Row] = []
+    /// The teacher's time with the other class, when the Merged classes add-on is on.
+    var mergedClassBlocks: [TodayMergedClassBlock] = []
 
     private(set) var attendanceSummary: AttendanceSummary = AttendanceSummary()
     private(set) var absentToday: [UUID] = []
@@ -349,7 +351,7 @@ final class TodayViewModel {
         )
         dayMeetings = meetingsResult.meetings
         meetingStudentsByID = meetingStudents
-        scheduleRows = TodayScheduleRows.rows(scheduleDay, students: studentsByID)
+        applyMergedClasses(day: day, scheduleDay: scheduleDay, lessons: filteredLessons)
         attendanceSummary = processedAttendance.summary
         absentToday = processedAttendance.absentStudentIDs
         leftEarlyToday = processedAttendance.leftEarlyStudentIDs

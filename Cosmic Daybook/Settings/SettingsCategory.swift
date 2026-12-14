@@ -97,7 +97,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .schedules: return "The week's schedules, the school day, blocks"
         case .classroom: return "Sharing with your assistant"
         case .lookAndFeel: return "Age colors, quick capture, messages"
-        case .addOns: return "Jewish school"
+        case .addOns: return "Jewish school, merged classes"
         case .syncBackup: return "iCloud, backups, repairs"
         case .intelligence:
             // Claude Desktop is on the Mac only.

@@ -32,6 +32,13 @@ struct AddOnsSettingsView: View {
                     KodeshTeacherPicker(settings: settings)
                 }
             }
+
+            SettingsGroup(
+                .mergedClasses,
+                footer: "Kept in iCloud. Off hides it; nothing is deleted. Attendance is the same either way."
+            ) {
+                MergedClassesCard()
+            }
         }
         .task { settings.refreshHebrewData(in: notebookDependencies?.coreDataStack.viewContext ?? viewContext) }
     }

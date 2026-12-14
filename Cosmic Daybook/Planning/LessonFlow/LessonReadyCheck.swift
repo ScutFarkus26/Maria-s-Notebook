@@ -10,8 +10,9 @@
 //   Needed first (or a Needed first item past its due day).
 // - Almost: Shaky on the lesson before, or open work that isn't Needed first.
 // - Ready: none of that.
-// - No warnings (everyone Ready) for a fixed adolescent math group or a
-//   one-child catch-up lesson (Danny's allowed exceptions).
+// - No warnings (everyone Ready) for a group of the other class in one of
+//   its subjects while the Merged classes add-on is on, or a one-child
+//   catch-up lesson (the allowed exceptions).
 
 import CoreData
 import Foundation
@@ -127,7 +128,7 @@ extension LessonReadyCheck {
     /// short name; Shaky is read from Up next's marks in `context`.
     static func load(
         lesson: CDLesson, childIDs: [UUID], names: (UUID) -> String, lessons: [CDLesson],
-        context: NSManagedObjectContext
+        context: NSManagedObjectContext, mergedClasses: MergedClassesResolved? = nil
     ) -> LessonReadyCheck {
         let ledger = UpNextLedger.synced.withRecords(in: context)
         let strand = LessonOrder.subArea(of: lesson, in: lessons)
@@ -159,7 +160,10 @@ extension LessonReadyCheck {
         }
         return LessonReadyCheck(
             children: facts,
-            exempt: childIDs.count == 1 || isAdolescentMath(lesson: lesson, childIDs: childIDs, in: context)
+            exempt: childIDs.count == 1 || isOtherClassGroup(
+                lesson: lesson, childIDs: childIDs,
+                mergedClasses: mergedClasses ?? MergedClassesAddOn.resolved(in: context), in: context
+            )
         )
     }
 
@@ -196,12 +200,16 @@ extension LessonReadyCheck {
         }
     }
 
-    /// A math lesson given to adolescents only: their fixed math group.
-    private static func isAdolescentMath(
-        lesson: CDLesson, childIDs: [UUID], in context: NSManagedObjectContext
+    /// A lesson for the other class only, in one of the subjects Up next
+    /// plans for them, while the Merged classes add-on is on: their own group.
+    private static func isOtherClassGroup(
+        lesson: CDLesson, childIDs: [UUID], mergedClasses: MergedClassesResolved, in context: NSManagedObjectContext
     ) -> Bool {
-        guard UpNextSubject.subject(forArea: lesson.area) == .math, !childIDs.isEmpty else { return false }
+        guard mergedClasses.isOn, !childIDs.isEmpty,
+              let subject = UpNextSubject.subject(forArea: lesson.area),
+              mergedClasses.settings.subjects.contains(subject) else { return false }
         let students = DataQueryService(context: context).fetchStudents(ids: Set(childIDs))
-        return !students.isEmpty && students.allSatisfy { $0.level == .adolescent }
+        let level = mergedClasses.settings.level
+        return !students.isEmpty && students.allSatisfy { $0.level == level }
     }
 }

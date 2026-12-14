@@ -27,8 +27,8 @@ extension UpNextHowItPlansView {
             Divider()
             secondLessonRules
             Divider()
-            UpNextOwnTimeGroupView(model: model)
-            Divider()
+            // The other class's own time: only while the Merged classes add-on is on.
+            UpNextOwnTimeGroupView()
             alwaysOnRules
             Divider()
             meetings

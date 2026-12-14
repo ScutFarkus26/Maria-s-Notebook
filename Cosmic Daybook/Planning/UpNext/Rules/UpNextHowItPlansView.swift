@@ -42,8 +42,12 @@ struct UpNextHowItPlansView: View {
             if model.hasChanges || model.appliedLine != nil {
                 UpNextRulesApplyBar(model: model, ledger: ledger)
             }
-            if model.draft != standard {
-                Button("Put everything back to standard") { model.draft = standard }
+            // The other class's time is the Merged classes add-on's (it writes
+            // these values for older builds), so it never counts as a change here.
+            if model.draft.keepingOtherClassTime(of: standard) != standard {
+                Button("Put everything back to standard") {
+                    model.draft = standard.keepingOtherClassTime(of: model.draft)
+                }
                     .buttonStyle(.bordered)
             }
             specialCases

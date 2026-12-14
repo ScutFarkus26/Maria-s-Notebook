@@ -2,103 +2,84 @@
 //  UpNextOwnTimeGroupView.swift
 //  Cosmic Daybook
 //
-//  More rules › A group with its own time: the adolescents' turn (their
-//  subjects, days, start and length). Only the words changed (Danny,
-//  2026-12-13); the settings keep their `adolescent*` names. Kept in its own
-//  view, reading only those settings from the page's draft, so it can move
-//  to its own add-on later.
+//  More rules › the other class's own time (plan "Merged classes add-on"):
+//  one summary line, shown only while the Merged classes add-on is on, with
+//  a link to Settings › Add-ons, where its times, subjects and group size
+//  are set. A teacher with one class sees nothing here. The `adolescent*`
+//  Up next settings are no longer edited here: the add-on writes them for
+//  older builds.
 //
 
 import SwiftUI
 
 struct UpNextOwnTimeGroupView: View {
-    let model: UpNextRulesModel
-
-    private let standard = UpNextSettings.standard
-    static let schoolWeekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+    @Environment(\.appRouter) private var appRouter
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettings
+    #endif
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("A group with its own time").font(.subheadline.weight(.semibold))
-            Text("The 7th and 8th graders get their own turn in these subjects, at this time.")
-                .font(.caption).foregroundStyle(.secondary)
-            HStack {
-                Text("Subjects").font(.callout)
-                Spacer()
-                tag(\.adolescentSubjects)
+        let current = MergedClassesAddOn.shared.current
+        if current.isOn {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(current.settings.blockTitle).font(.subheadline.weight(.semibold))
+                Text(Self.summary(current.settings))
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Change in Add-ons", systemImage: "puzzlepiece.extension") { openAddOns() }
+                    .buttonStyle(.borderless)
             }
-            FlowLayout(spacing: 6) {
-                ForEach(UpNextSubject.allCases, id: \.self) { subject in
-                    subjectChip(subject)
+            Divider()
+        }
+    }
+
+    /// "Tue, Thu 10:15–11:00 · Math, Geometry · groups of about 3".
+    static func summary(_ settings: MergedClassesSettings) -> String {
+        let times = settings.times.sorted {
+            (MergedClassesSettings.order($0.weekday), $0.start) < (MergedClassesSettings.order($1.weekday), $1.start)
+        }
+        var parts: [String] = []
+        if times.isEmpty {
+            parts.append("No times yet")
+        } else {
+            // Times that share a start and length read as one: "Tue, Thu 10:15–11:00".
+            var runs: [(range: String, days: [String])] = []
+            for time in times {
+                let range = MergedClassesSettings.rangeText(time)
+                let day = MergedClassesSettings.shortName(time.weekday)
+                if let index = runs.firstIndex(where: { $0.range == range }) {
+                    if !runs[index].days.contains(day) { runs[index].days.append(day) }
+                } else {
+                    runs.append((range, [day]))
                 }
             }
-            HStack {
-                Text("Days").font(.callout)
-                Spacer()
-                tag(\.adolescentDays)
-            }
-            FlowLayout(spacing: 6) {
-                ForEach(Self.schoolWeekdays, id: \.self) { day in
-                    dayChip(day)
-                }
-            }
-            UpNextRuleRow {
-                Text("From")
-                UpNextNumberPill(value: binding(\.adolescentStart), range: 7 * 60...16 * 60, step: 15,
-                                 label: "The group's turn starts at",
-                                 words: UpNextRulesWords.clock)
-                Text("for")
-                UpNextNumberPill(value: binding(\.adolescentLength), range: 15...120, step: 15,
-                                 label: "The group's turn lasts") { "\($0) min" }
-                tag(\.adolescentStart)
-                tag(\.adolescentLength)
-            }
+            parts.append(runs.map { $0.days.joined(separator: ", ") + " " + $0.range }.joined(separator: "; "))
         }
+        parts.append(settings.subjects.sorted().map(\.title).joined(separator: ", "))
+        parts.append("groups of about \(settings.groupSize)")
+        return parts.joined(separator: " · ")
     }
 
-    private func binding<Value>(_ path: WritableKeyPath<UpNextSettings, Value>) -> Binding<Value> {
-        Binding(get: { model.draft[keyPath: path] }, set: { model.draft[keyPath: path] = $0 })
+    /// Settings › Add-ons: the category this page's Settings already shows
+    /// follows the saved choice; on the Mac the Settings window comes forward.
+    private func openAddOns() {
+        appRouter.showAddOnsSettings()
+        #if os(macOS)
+        openSettings()
+        #endif
     }
+}
 
-    private func tag<Value: Equatable>(_ path: WritableKeyPath<UpNextSettings, Value>) -> some View {
-        UpNextChangedTag(isChanged: model.draft[keyPath: path] != standard[keyPath: path]) {
-            model.draft[keyPath: path] = standard[keyPath: path]
-        }
-    }
-
-    private func subjectChip(_ subject: UpNextSubject) -> some View {
-        let isOn = model.draft.adolescentSubjects.contains(subject)
-        return chip(subject.title, isOn: isOn) {
-            var subjects = model.draft.adolescentSubjects
-            if isOn { subjects.remove(subject) } else { subjects.insert(subject) }
-            // At least one subject: an empty set means the standard two.
-            if !subjects.isEmpty { model.draft.adolescentSubjects = subjects }
-        }
-    }
-
-    private func dayChip(_ day: String) -> some View {
-        let isOn = model.draft.adolescentDays.contains(day)
-        return chip(String(day.prefix(3)), isOn: isOn) {
-            var days = model.draft.adolescentDays.filter { $0 != day }
-            if !isOn { days.append(day) }
-            if !days.isEmpty {
-                model.draft.adolescentDays = Self.schoolWeekdays.filter(days.contains)
-            }
-        }
-        .accessibilityLabel(day)
-    }
-
-    private func chip(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.callout)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(isOn ? Garden.accent.opacity(0.18) : Garden.paper, in: Capsule())
-                .overlay(Capsule().strokeBorder(isOn ? Garden.accent : Color.secondary.opacity(0.3)))
-                .upNextHitTarget()
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+extension UpNextSettings {
+    /// These settings with `other`'s time and subjects for the other class:
+    /// the four values the Merged classes add-on owns and writes for older
+    /// builds, so putting the rules back to standard leaves them alone.
+    func keepingOtherClassTime(of other: UpNextSettings) -> UpNextSettings {
+        var settings = self
+        settings.adolescentSubjects = other.adolescentSubjects
+        settings.adolescentDays = other.adolescentDays
+        settings.adolescentStart = other.adolescentStart
+        settings.adolescentLength = other.adolescentLength
+        return settings
     }
 }

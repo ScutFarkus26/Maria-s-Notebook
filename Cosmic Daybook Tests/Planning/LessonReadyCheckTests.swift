@@ -159,19 +159,33 @@ struct LessonReadyCheckTests {
         #expect(check.summary == "1 of 1 ready")
     }
 
-    @Test func adolescentMathGroupIsExempt() throws {
+    /// A group of the other class in one of its subjects skips the warnings
+    /// only while the Merged classes add-on is on.
+    @Test func otherClassGroupExemptOnlyWhenOn() throws {
         let context = try CoreDataTestHelpers.makeContext()
         let first = CoreDataTestHelpers.seedLesson(in: context, name: "Ratios", area: "Math", sequence: "Algebra")
         first.orderInSequence = 0
         let second = CoreDataTestHelpers.seedLesson(in: context, name: "Rates", area: "Math", sequence: "Algebra")
         second.orderInSequence = 1
+        let story = CoreDataTestHelpers.seedLesson(in: context, name: "Nouns", area: "Language", sequence: "Grammar")
+        story.orderInSequence = 1
         let one = CoreDataTestHelpers.seedStudent(in: context, firstName: "Rina", level: .adolescent)
         let two = CoreDataTestHelpers.seedStudent(in: context, firstName: "Shira", level: .adolescent)
+        let upper = CoreDataTestHelpers.seedStudent(in: context, firstName: "Noa", level: .upper)
         try context.save()
-        let check = LessonReadyCheck.load(
-            lesson: second, childIDs: [try #require(one.id), try #require(two.id)], names: { _ in "" },
-            lessons: [first, second], context: context
-        )
-        #expect(check.exempt)
+        let pair = [try #require(one.id), try #require(two.id)]
+        let upperID = try #require(upper.id)
+        let turnedOn = MergedClassesResolved(isOn: true, settings: .standard)
+
+        func exempt(_ lesson: CDLesson, _ ids: [UUID], _ addOn: MergedClassesResolved) -> Bool {
+            LessonReadyCheck.load(
+                lesson: lesson, childIDs: ids, names: { _ in "" }, lessons: [first, second, story],
+                context: context, mergedClasses: addOn
+            ).exempt
+        }
+        #expect(exempt(second, pair, turnedOn), "on, Math, adolescents only")
+        #expect(!exempt(second, pair, .off), "off: the usual warnings")
+        #expect(!exempt(story, pair, turnedOn), "Language isn't one of their subjects")
+        #expect(!exempt(second, pair + [upperID], turnedOn), "an upper child in the group")
     }
 }

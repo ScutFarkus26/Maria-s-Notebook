@@ -105,13 +105,7 @@ nonisolated extension UpNextSettings {
         number("Wait for absent children", old.postpones, postpones, " school days")
         number("Group waits for not ready", old.groupWaitsDays, groupWaitsDays, " days")
         number("Ask after not ready", old.notReadyFlag, notReadyFlag, " times")
-        if old.adolescentSubjects != adolescentSubjects {
-            lines.append("Adolescent subjects: " + adolescentSubjects.sorted().map(\.title).joined(separator: ", "))
-        }
-        if (old.adolescentStart, old.adolescentLength, old.adolescentDays)
-            != (adolescentStart, adolescentLength, adolescentDays) {
-            lines.append("Adolescents' default time")
-        }
+        // The other class's time and subjects are set in the Merged classes add-on, not here.
         number("Still need these? every", old.checkInWeeks, checkInWeeks, " weeks")
         if UpNextSubject.allCases.contains(where: { old.mode($0) != mode($0) }) {
             lines.append("How a subject is planned")

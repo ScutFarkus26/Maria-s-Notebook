@@ -35,6 +35,7 @@ enum SettingsCopy { // swiftlint:disable:this type_body_length
         case attendanceEmail
         // Add-ons
         case jewishSchool
+        case mergedClasses
         // Connections
         case siri
         case appleCalendar
@@ -66,7 +67,7 @@ enum SettingsCopy { // swiftlint:disable:this type_body_length
             case .classroomSharing: return .classroom
             case .ageIndicators, .quickCapture, .attendanceEmail:
                 return .lookAndFeel
-            case .jewishSchool: return .addOns
+            case .jewishSchool, .mergedClasses: return .addOns
             case .siri, .appleCalendar, .tide, .claudeDesktop, .albums:
                 return .intelligence
             case .iCloud, .backups, .syncHistory, .backupSchedule, .settingsTransfer, .maintenance, .cleanUp,
@@ -95,6 +96,7 @@ enum SettingsCopy { // swiftlint:disable:this type_body_length
             case .quickCapture: return "Quick capture"
             case .attendanceEmail: return "Attendance to the School"
             case .jewishSchool: return "Jewish school"
+            case .mergedClasses: return "Merged classes"
             case .appleCalendar: return "Apple Calendar events"
             case .tide: return "Tide"
             case .claudeDesktop: return "Claude Desktop"
@@ -131,6 +133,7 @@ enum SettingsCopy { // swiftlint:disable:this type_body_length
             case .quickCapture: return "plus.circle.fill"
             case .attendanceEmail: return "checkmark.circle.fill"
             case .jewishSchool: return "star.of.david"
+            case .mergedClasses: return "person.2.square.stack"
             case .appleCalendar: return "calendar.day.timeline.left"
             case .tide: return "water.waves"
             case .claudeDesktop: return "desktopcomputer"
@@ -174,7 +177,7 @@ enum SettingsCopy { // swiftlint:disable:this type_body_length
                         "Keep a strand moving", "Variety", "Without a lesson", "Practice", "Prerequisites",
                         "Best size", "Big group", "Hold a lone child", "Wait for a group", "Half the group out",
                         "Wait for absent children", "Not ready", "Second lesson", "Two in a half day",
-                        "A group with its own time", "Adolescents", "No strand waits", "Still need these",
+                        "A group with its own time", "Merged classes", "No strand waits", "Still need these",
                         "Back to standard", "Try it", "When should this start"]
             case .upNextExceptions:
                 return ["Exceptions", "Special cases", "Isn't available", "Keep apart", "Keep together", "Keep with",
@@ -202,6 +205,9 @@ enum SettingsCopy { // swiftlint:disable:this type_body_length
             case .jewishSchool:
                 return ["Add-ons", "Judaic", "Hebrew date", "Parsha", "This week", "Hebrew birthdays",
                         "Through a Jewish lens", "Chagim", "Holidays", "Torah portion"]
+            case .mergedClasses:
+                return ["Add-ons", "Merged", "Adolescents", "Other class", "Two classes", "Group time",
+                        "Your times with them", "Add a time", "Lesson group size", "Joins sometimes"]
             case .appleCalendar:
                 return ["Calendar", "Calendars", "Events", "Today"]
             case .tide:

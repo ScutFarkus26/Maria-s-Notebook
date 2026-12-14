@@ -54,6 +54,8 @@ struct SettingsCatalogTests {
             ("quick capture", .lookAndFeel),
             ("parsha", .addOns),
             ("hebrew birthdays", .addOns),
+            ("merged classes", .addOns),
+            ("other class", .addOns),
             ("apple calendar", .intelligence),
             ("tide", .intelligence),
             ("siri", .intelligence),

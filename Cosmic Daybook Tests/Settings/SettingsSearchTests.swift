@@ -25,6 +25,8 @@ struct SettingsSearchTests {
         #expect(SettingsSearch.firstMatchingGroup(in: .syncBackup, query: "restore from a backup") == .backups)
         #expect(SettingsSearch.firstMatchingGroup(in: .syncBackup, query: "reset local cache") == .maintenance)
         #expect(SettingsSearch.firstMatchingGroup(in: .lookAndFeel, query: "pie menu") == .quickCapture)
+        #expect(SettingsSearch.firstMatchingGroup(in: .addOns, query: "Lesson group size") == .mergedClasses)
+        #expect(SettingsSearch.firstMatchingGroup(in: .addOns, query: "joins sometimes") == .mergedClasses)
         // School year's cards are being split up; ask by words, not by card.
         for query in ["rollover", "days off"] {
             let group = SettingsSearch.firstMatchingGroup(in: .schoolYear, query: query)
