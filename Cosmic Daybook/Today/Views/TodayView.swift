@@ -34,6 +34,10 @@ struct TodayView: View {
     #if os(iOS)
     /// RootView's corner controls, on the iPads that draw them in the corner.
     @Environment(\.todayCornerControls) var cornerControls
+    #else
+    /// RootView's banners (Sample Class, school year, iCloud), drawn here at
+    /// the top of the page on the Mac (`todayWarningBanners`).
+    @Environment(\.todayWarningBanners) private var warningBanners
     #endif
     @Environment(RestoreCoordinator.self) var restoreCoordinator
     @Environment(SaveCoordinator.self) var saveCoordinator
@@ -261,6 +265,7 @@ struct TodayView: View {
             // columns. The iPhone has an Attendance tab, and the iPad a toolbar
             // button (plan "Today in two halves", `attendanceToolbarItem`).
             #if os(macOS)
+            warningBanners
             attendanceSection
             #endif
             listContent
