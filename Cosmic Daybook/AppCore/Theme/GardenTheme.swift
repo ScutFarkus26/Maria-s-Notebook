@@ -23,6 +23,10 @@ enum Garden {
     /// 15% over the sidebar paper, worked out ahead so it stays opaque.
     /// #EDD5C1, dark #3F2B20.
     static let sidebarSelection = Color(light: rgb(0xEDD5C1), dark: rgb(0x3F2B20))
+    /// The accent for small text on the sidebar paper (Coming up's days):
+    /// #A8451F, dark the accent. The accent itself is 3.7:1 on the light
+    /// sidebar; this is 5:1, and the dark accent is 4.6:1 on the dark one.
+    static let sidebarAccentText = Color(light: rgb(0xA8451F), dark: rgb(0xD9693A))
 
     /// One tint per subject, light and dark.
     enum Subject {

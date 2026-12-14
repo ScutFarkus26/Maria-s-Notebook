@@ -35,33 +35,40 @@ extension RootSidebar {
     /// Students, Lessons; Coming up below them, with no box; then the class
     /// and school year on one line, a thin line, and Settings at the bottom.
     /// No headings. The rows stay the list's own selection, so ↑/↓ and
-    /// VoiceOver work as in any sidebar; the list's highlight is tinted the
-    /// selected row's fill, which the row draws too.
+    /// VoiceOver work as in any sidebar; each row's background lays sidebar
+    /// paper over the list's own highlight and draws the tint on it, so one
+    /// highlight shows whether the sidebar, the page or another window has
+    /// the focus.
     var macOSSidebar: some View {
-        List(selection: $selection) {
+        List(selection: listSelection) {
             ForEach(Array(RootView.NavigationGroup.sidebarGroups.enumerated()), id: \.element.id) { index, group in
                 if index > 0 {
-                    // No tag: the arrow keys and the selection pass it by.
+                    // Not selectable, and hidden from VoiceOver: the arrow
+                    // keys and VoiceOver pass it by.
                     SidebarRule()
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
+                        .selectionDisabled()
+                        .accessibilityHidden(true)
                 }
                 ForEach(group.items) { item in
                     sidebarRow(item)
                 }
             }
-            // Coming up, set apart from the rows: no tag, so the arrow keys
-            // and the selection pass it by.
+            // Coming up, set apart from the rows: not selectable, so the
+            // arrow keys pass it by (its lines stay buttons for VoiceOver).
             SidebarComingUpPanel { selection = .settings }
                 // 14 pt, then the line's 17 pt slot: the heading sits about 30 pt
                 // below Lessons.
                 .listRowInsets(EdgeInsets(top: 14, leading: 0, bottom: 4, trailing: 0))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
+                .selectionDisabled()
         }
         .listStyle(.sidebar)
-        // The list's highlight in the selected row's own fill.
+        // The list's own highlight, hidden under the rows' backgrounds, in
+        // the same tint in case an edge of it shows.
         .tint(Garden.sidebarSelection)
         // The Garden look's sidebar paper.
         .scrollContentBackground(.hidden)
@@ -86,24 +93,49 @@ extension RootSidebar {
         }
     }
 
+    /// The list's selection is the row it highlights: an alias (Meetings,
+    /// the Class Grid, …) selects its canonical row, so ↑/↓ start from the
+    /// row that's lit.
+    private var listSelection: Binding<RootView.NavigationItem> {
+        Binding(
+            get: { Self.listRow(for: selection) },
+            set: { selection = $0 }
+        )
+    }
+
     /// A row pinned below the list (Settings): a button drawn like the rows.
     private func pinnedRow(_ item: RootView.NavigationItem) -> some View {
-        Button { selection = item } label: {
-            SidebarRowLabel(item: item, isSelected: selection.canonical == item)
+        let isSelected = Self.listRow(for: selection) == item
+        return Button { selection = item } label: {
+            SidebarRowLabel(item: item, isSelected: isSelected)
+                .background {
+                    if isSelected { SidebarSelectionFill() }
+                }
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(selection.canonical == item ? .isSelected : [])
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityHint(item.accessibilityHint)
     }
 
     @ViewBuilder
     private func sidebarRow(_ item: RootView.NavigationItem) -> some View {
-        let row = SidebarRowLabel(item: item, isSelected: selection.canonical == item)
+        let isSelected = Self.listRow(for: selection) == item
+        let row = SidebarRowLabel(item: item, isSelected: isSelected)
             .tag(item)
             .accessibilityHint(item.accessibilityHint)
             // 1 pt above and below: rows 2 pt apart.
             .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
-            .listRowBackground(Color.clear)
+            // The row's background covers the list's own highlight (grey
+            // when the focus is elsewhere), so only this fill shows.
+            .listRowBackground(
+                ZStack {
+                    Garden.sidebar
+                    if isSelected {
+                        SidebarSelectionFill()
+                            .padding(.horizontal, 10)
+                    }
+                }
+            )
             .listRowSeparator(.hidden)
 
         // Only the rows that have a menu get `.contextMenu`: an empty one
@@ -138,6 +170,11 @@ extension RootSidebar {
         }
     }
     #endif
+
+    /// The sidebar row that shows `item` selected: its canonical page.
+    static func listRow(for item: RootView.NavigationItem) -> RootView.NavigationItem {
+        item.canonical
+    }
 
     /// The visionOS sidebar (iOS uses `RootAdaptiveTabs` instead).
     var visionOSSidebar: some View {
@@ -185,41 +222,58 @@ struct SidebarRule: View {
 
 /// The class and the school year on one line at the sidebar's foot,
 /// "My Class ⌄ · 2026–27 ⌄": two menus, each its own VoiceOver control.
+/// Where the line doesn't fit (a narrow sidebar, large text) they stack,
+/// the class above the year, as before style A.
 struct SidebarClassAndYear: View {
     let workspaceStore: ClassroomWorkspaceStore
     let switchClassroom: (ClassroomWorkspace) -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
-            ClassroomWorkspacePicker(
-                workspaceStore: workspaceStore,
-                choose: switchClassroom,
-                inSidebar: true
-            )
-            .fixedSize()
-            Text(verbatim: "·")
-                .font(.scaled(.footnote, mac: 13))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
-            SchoolYearPicker(style: .sidebar)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                classPicker
+                Text(verbatim: "·")
+                    .font(.scaled(.footnote, mac: 13))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+                SchoolYearPicker(style: .sidebar)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                classPicker
+                SchoolYearPicker(style: .sidebar)
+            }
         }
         .lineLimit(1)
+    }
+
+    private var classPicker: some View {
+        ClassroomWorkspacePicker(
+            workspaceStore: workspaceStore,
+            choose: switchClassroom,
+            inSidebar: true
+        )
+        .fixedSize()
     }
 }
 
 /// A sidebar row: a grey icon in a fixed-width column so every name lines up,
-/// the name in ink at 14 pt. The selected row sits on a soft accent tint, its
-/// name bold and its icon in the accent; no card, no shadow.
+/// the name in ink at 14 pt. The selected row sits on a soft accent tint
+/// (`SidebarSelectionFill`, drawn by the row's caller), its name bold and its
+/// icon in the accent; no card, no shadow. In a background window the icon
+/// goes grey, as the fill dims.
 struct SidebarRowLabel: View {
     let item: RootView.NavigationItem
     let isSelected: Bool
     /// The icon column, scaled with the text size.
     @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 20
+    @Environment(\.appearsActive) private var appearsActive
 
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: item.icon)
-                .foregroundStyle(isSelected ? AnyShapeStyle(Garden.accent) : AnyShapeStyle(.secondary))
+                .foregroundStyle(
+                    isSelected && appearsActive ? AnyShapeStyle(Garden.accent) : AnyShapeStyle(.secondary)
+                )
                 .frame(width: iconWidth)
                 // VoiceOver reads the row's name, not the symbol's.
                 .accessibilityHidden(true)
@@ -233,12 +287,25 @@ struct SidebarRowLabel: View {
         .padding(.horizontal, 10)
         .frame(minHeight: 32)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            if isSelected {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(Garden.sidebarSelection)
-            }
-        }
         .contentShape(Rectangle())
+    }
+}
+
+/// The selected sidebar row's fill: the accent tint, dimmed in a background
+/// window. The tint is only 1.2:1 on the sidebar paper, so with Increase
+/// Contrast on it gets a 1 pt accent outline (3:1 or more on both).
+struct SidebarSelectionFill: View {
+    @Environment(\.appearsActive) private var appearsActive
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        shape
+            .fill(Garden.sidebarSelection.opacity(appearsActive ? 1 : 0.55))
+            .overlay {
+                if contrast == .increased {
+                    shape.strokeBorder(Garden.accent, lineWidth: 1)
+                }
+            }
     }
 }

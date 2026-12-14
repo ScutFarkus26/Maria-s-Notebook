@@ -144,7 +144,7 @@ enum SidebarComingUp {
 }
 
 /// The panel itself: no box (sidebar style A, 2026-12-13), a thin line, the
-/// small "Coming up" heading, then a line per item: the day in the accent in
+/// small "Coming up" heading, then a line per item: the day in a darker accent in
 /// a fixed-width column, the words on one line. Hidden when nothing's coming.
 struct SidebarComingUpPanel: View {
     @Environment(\.managedObjectContext) private var viewContext
@@ -168,7 +168,8 @@ struct SidebarComingUpPanel: View {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(SidebarComingUp.dayLabel(item.day))
                                     .fontWeight(.semibold)
-                                    .foregroundStyle(Garden.accent)
+                                    // A darker accent: 13 pt text needs 4.5:1.
+                                    .foregroundStyle(Garden.sidebarAccentText)
                                     .lineLimit(1)
                                     .frame(width: dayWidth, alignment: .leading)
                                 Text(item.text)
