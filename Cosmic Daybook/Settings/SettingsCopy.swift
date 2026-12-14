@@ -8,7 +8,7 @@ import Foundation
 /// sidebar's search reads the same list, so a card's title and its search entry
 /// can't drift apart. When a card gains a control, add the control's label to
 /// that card's `keywords`.
-enum SettingsCopy {
+enum SettingsCopy { // swiftlint:disable:this type_body_length
 
     enum Group: String, CaseIterable, Identifiable, Hashable {
         // School year
@@ -21,6 +21,7 @@ enum SettingsCopy {
         case upNextExceptions
         case upNextSubjects
         case upNextNotALesson
+        case meetings
         // Schedules
         case schoolDay
         case weeklyBlocks
@@ -57,7 +58,8 @@ enum SettingsCopy {
         var category: SettingsCategory {
             switch self {
             case .schoolYearStart, .daysOff, .newYear: return .schoolYear
-            case .notesForClaude, .upNext, .upNextExceptions, .upNextSubjects, .upNextNotALesson: return .upNext
+            case .notesForClaude, .upNext, .upNextExceptions, .upNextSubjects, .upNextNotALesson, .meetings:
+                return .upNext
             case .schoolDay, .weeklyBlocks, .oneDayChanges: return .schedules
             case .classroomSharing: return .classroom
             case .ageIndicators, .quickCapture, .attendanceEmail:
@@ -80,6 +82,7 @@ enum SettingsCopy {
             case .upNextExceptions: return "Exceptions"
             case .upNextSubjects: return "Subjects and strands"
             case .upNextNotALesson: return "Not a lesson"
+            case .meetings: return "Meetings"
             case .notesForClaude: return "Notes for Claude"
             case .schoolDay: return "The school day"
             case .weeklyBlocks: return "Every week"
@@ -114,6 +117,7 @@ enum SettingsCopy {
             case .upNextExceptions: return "person.crop.circle.badge.exclamationmark"
             case .upNextSubjects: return "square.stack.3d.up"
             case .upNextNotALesson: return "note.text"
+            case .meetings: return "person.2"
             case .notesForClaude: return "text.bubble"
             case .schoolDay: return "clock"
             case .weeklyBlocks: return "calendar.day.timeline.left"
@@ -170,6 +174,9 @@ enum SettingsCopy {
                 return ["Subjects", "Strands", "In order", "When ready", "Whole class for now", "Small groups"]
             case .upNextNotALesson:
                 return ["Not a lesson", "Lessons", "Note for the guide", "Introduction"]
+            case .meetings:
+                return ["Meetings", "Meet with every child", "How often", "Meeting rhythm", "Every week",
+                        "Every 2 weeks", "Every day", "Due for a meeting", "Overdue", "10 minutes"]
             case .classroomSharing:
                 return ["Your assistant", "Assistant", "Members", "Set up classroom sharing",
                         "Manage sharing", "Stop sharing", "Leave classroom", "Invite", "Share",

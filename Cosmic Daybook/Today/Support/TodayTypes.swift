@@ -41,6 +41,9 @@ enum AgendaItemType: String, Codable, Sendable {
 enum AgendaItem: Identifiable {
     case lesson(CDLessonAssignment)
     case meeting(CDScheduledMeeting)
+    /// A meeting held today, dimmed in its place (plan "Meetings at times").
+    /// Never saved in the day's order.
+    case metMeeting(CDStudentMeeting)
     case scheduledWork(ScheduledWorkItem)
     case followUp(FollowUpWorkItem)
     case groupedFollowUp([FollowUpWorkItem])
@@ -49,6 +52,7 @@ enum AgendaItem: Identifiable {
         switch self {
         case .lesson(let sl): return sl.id ?? UUID()
         case .meeting(let meeting): return meeting.id ?? UUID()
+        case .metMeeting(let meeting): return meeting.id ?? UUID()
         case .scheduledWork(let item): return item.id
         case .followUp(let item): return item.id
         case .groupedFollowUp(let items): return items.first?.id ?? UUID()
@@ -58,7 +62,7 @@ enum AgendaItem: Identifiable {
     var itemType: AgendaItemType {
         switch self {
         case .lesson: return .lesson
-        case .meeting: return .meeting
+        case .meeting, .metMeeting: return .meeting
         case .scheduledWork: return .scheduledWork
         case .followUp: return .followUp
         case .groupedFollowUp: return .groupedFollowUp

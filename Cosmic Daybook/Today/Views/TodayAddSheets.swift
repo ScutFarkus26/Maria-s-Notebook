@@ -7,51 +7,89 @@
 import CoreData
 import SwiftUI
 
-/// Add › Meeting: book a child's meeting on a day.
+/// Add › Meeting: book a child's meeting on a day, with a time if wanted
+/// (plan "Meetings at times"). Given a booking, it changes that one's day
+/// and time instead: a meeting row's Change time… and Move to another day….
 struct AddMeetingSheet: View {
     var startDay = Date()
+    /// The booking to change; nil books a new one.
+    var meetingID: UUID?
+    /// Up next's running list, for the time chips.
+    var list: UpNextRunningList?
     var onDone: () -> Void
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dependencies) private var dependencies
     @State private var studentID: UUID?
     @State private var day = Date()
+    @State private var minute: Int?
+
+    private var booking: CDScheduledMeeting? {
+        meetingID.flatMap { viewContext.object(CDScheduledMeeting.self, id: $0) }
+    }
 
     var body: some View {
         NavigationStack {
             Form {
-                Picker("Child", selection: $studentID) {
-                    Text("Choose a child").tag(UUID?.none)
-                    ForEach(dependencies.roster.enrolled, id: \.objectID) { child in
-                        Text(child.fullName).tag(child.id)
+                if let booking {
+                    LabeledContent("With", value: names(booking))
+                } else {
+                    Picker("Child", selection: $studentID) {
+                        Text("Choose a child").tag(UUID?.none)
+                        ForEach(dependencies.roster.enrolled, id: \.objectID) { child in
+                            Text(child.fullName).tag(child.id)
+                        }
                     }
                 }
                 DatePicker("Day", selection: $day, displayedComponents: .date)
+                MeetingTimeChips(studentID: studentID, day: day, minute: $minute, list: list)
             }
             .formStyle(.grouped)
-            .navigationTitle("Add a meeting")
+            .navigationTitle(meetingID == nil ? "Add a meeting" : "Change the meeting")
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onDone)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add") {
-                        guard let studentID else { return }
-                        MeetingScheduler.scheduleMeeting(
-                            studentID: studentID, date: AppCalendar.startOfDay(day), context: viewContext
-                        )
-                        onDone()
-                    }
-                    .disabled(studentID == nil)
+                    Button(meetingID == nil ? "Add" : "Save", action: save)
+                        .disabled(studentID == nil)
                 }
             }
         }
         #if os(macOS)
-        .frame(minWidth: 420, minHeight: 220)
+        .frame(minWidth: 440, minHeight: 300)
         #endif
         .presentationSizingFitted()
-        .onAppear { day = startDay }
+        .onAppear(perform: start)
+    }
+
+    private func start() {
+        day = startDay
+        guard let booking else { return }
+        studentID = booking.allStudentIDs.first.flatMap(UUID.init(uuidString:))
+        day = booking.bookedDay ?? startDay
+        minute = booking.setMinute
+    }
+
+    private func save() {
+        if let booking {
+            booking.date = MeetingTime.date(day: day, minute: minute)
+            viewContext.safeSave()
+        } else if let studentID {
+            let booked = MeetingScheduler.bookMeeting(
+                studentID: studentID, date: day, minute: minute, context: viewContext
+            )
+            if minute == nil, booked.meeting.setMinute != nil { booked.meeting.setTime(minute: nil) }
+            viewContext.safeSave()
+        }
+        onDone()
+    }
+
+    private func names(_ booking: CDScheduledMeeting) -> String {
+        let names = booking.allStudentIDs.compactMap(UUID.init(uuidString:))
+            .compactMap { dependencies.roster.student(id: $0)?.shortName }
+        return names.isEmpty ? "A child" : PresentationSessionSummary.list(names)
     }
 }
 

@@ -104,12 +104,18 @@ nonisolated enum UpNextTimingDays {
             from: start, through: lastSchoolDay, in: context, calendar: calendar
         )
         let adolescentIDs = Set(ScheduleLessonPlan.studentLevels(in: context).filter { $0.value == .adolescent }.keys)
+        // The booked meetings that hold time: pinned ones and overdue
+        // children's (plan "Meetings at times").
+        let meetings = MeetingRequests.load(
+            from: start, through: lastSchoolDay, in: context, calendar: calendar
+        )
         return schoolDays.map { day in
             let resolved = ScheduleDayResolver.resolve(ScheduleDayResolver.Input(
                 day: day, lanes: timetable.lanes, blocks: timetable.blocks, changes: timetable.changes,
                 isSchoolDay: true, childrenAway: childrenAway[day] ?? [], calendar: calendar
             ))
-            return Self.day(from: resolved, times: ledger.dayTimes(on: day), adolescentIDs: adolescentIDs)
+            let timing = Self.day(from: resolved, times: ledger.dayTimes(on: day), adolescentIDs: adolescentIDs)
+            return meetings.holding(on: timing)
         }
     }
 }

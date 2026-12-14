@@ -74,7 +74,7 @@ extension TodayView {
             // A lesson row leads with its time column, a meeting row with its
             // own mark, instead of this one.
             switch item {
-            case .lesson, .meeting: EmptyView()
+            case .lesson, .meeting, .metMeeting: EmptyView()
             default: agendaTypeIndicator(for: item)
             }
             agendaRowContent(for: item, isNext: isNext)
@@ -90,6 +90,8 @@ extension TodayView {
                 return ("book.fill", .blue)
             case .meeting:
                 return ("person.crop.circle.badge.clock", .teal)
+            case .metMeeting:
+                return ("person.crop.circle.badge.checkmark", .teal)
             case .scheduledWork:
                 return ("clock.fill", .orange)
             case .followUp:
@@ -111,6 +113,7 @@ extension TodayView {
         switch item {
         case .lesson(let sl): agendaLessonRow(sl, isNext: isNext)
         case .meeting(let meeting): meetingRow(meeting, isNext: isNext)
+        case .metMeeting(let met): metMeetingRow(met)
         case .scheduledWork(let scheduled): agendaScheduledWorkRow(scheduled)
         case .followUp, .groupedFollowUp: goneQuietRow(for: item, checkInDay: nextSchoolDaySync(after: Date()))
         }

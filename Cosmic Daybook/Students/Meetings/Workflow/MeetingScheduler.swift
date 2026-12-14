@@ -10,13 +10,17 @@ enum MeetingScheduler {
         case created
         case unchanged
         case moved(from: Date)
+        /// Same day, a new time (or none).
+        case retimed
     }
 
     /// Schedules a meeting for a student on a given date and saves.
     /// If the student already has a scheduled meeting on a different day, it is replaced.
     /// If the student already has one on the same day, this is a no-op.
-    static func scheduleMeeting(studentID: UUID, date: Date, context: NSManagedObjectContext) {
-        bookMeeting(studentID: studentID, date: date, context: context)
+    static func scheduleMeeting(
+        studentID: UUID, date: Date, minute: Int? = nil, context: NSManagedObjectContext
+    ) {
+        bookMeeting(studentID: studentID, date: date, minute: minute, context: context)
         context.safeSave()
     }
 
@@ -28,22 +32,32 @@ enum MeetingScheduler {
     /// kept. Group sittings the student is part of are not touched — they are
     /// the group's booking, not the student's. `purpose` and `workID` are
     /// written when given and left as they were when nil.
+    ///
+    /// `minute` pins the meeting at that time (plan "Meetings at times"). A
+    /// booking on the same day keeps its time when `minute` is nil; one moved
+    /// to another day without a `minute` loses it, and Today places it afresh.
     @discardableResult
     static func bookMeeting(
         studentID: UUID,
         date: Date,
+        minute: Int? = nil,
         purpose: String? = nil,
         workID: UUID? = nil,
         context: NSManagedObjectContext
     ) -> (meeting: CDScheduledMeeting, outcome: BookingOutcome) {
-        let normalizedDate = AppCalendar.startOfDay(date)
+        let normalizedDate = MeetingTime.date(day: date, minute: minute)
         let meeting: CDScheduledMeeting
         let outcome: BookingOutcome
 
         if let existing = individualBooking(studentID: studentID, context: context) {
             meeting = existing
             if let booked = existing.date, AppCalendar.isSameDay(booked, normalizedDate) {
-                outcome = .unchanged
+                if let minute, existing.setMinute != minute {
+                    existing.setTime(minute: minute)
+                    outcome = .retimed
+                } else {
+                    outcome = .unchanged
+                }
             } else {
                 outcome = .moved(from: existing.date ?? normalizedDate)
                 existing.date = normalizedDate

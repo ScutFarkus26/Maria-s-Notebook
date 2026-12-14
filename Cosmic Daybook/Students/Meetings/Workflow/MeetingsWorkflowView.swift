@@ -84,7 +84,7 @@ struct MeetingsWorkflowView: View {
 
     private var rules: MeetingQueueRules {
         MeetingQueueRules(
-            cadenceDays: MeetingRhythm.defaultSchoolDays,
+            cadenceDays: MeetingSettings.classDays,
             rhythms: rhythms,
             requeued: requeueStore.activeIDs(signals: queueModel.signals),
             order: order,

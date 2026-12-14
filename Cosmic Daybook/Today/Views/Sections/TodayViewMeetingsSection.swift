@@ -1,7 +1,8 @@
 // TodayViewMeetingsSection.swift
 // "Due for a meeting" under Also today (hidden when nobody is due), the row a
-// booked meeting has among the lessons (`TodayRunningOrder`), and the
-// supporting functions (start/clear meeting, lesson plan resolution).
+// booked meeting has among the lessons at its time (`TodayMeetingRow`, plan
+// "Meetings at times"), and the supporting functions (start, done, move,
+// clear a meeting; lesson plan resolution).
 
 import SwiftUI
 import CoreData
@@ -25,17 +26,104 @@ extension TodayView {
         }
     }
 
-    /// A booked meeting's row among the lessons. As the Next row it carries
-    /// Start (⌘↩).
+    /// A booked meeting's row among the lessons, at its time (plan "Meetings
+    /// at times"). As the Next row it carries Meet now (⌘↩).
     func meetingRow(_ meeting: CDScheduledMeeting, isNext: Bool) -> some View {
         TodayMeetingRow(
-            names: meetingStudentName(for: meeting),
-            children: meetingChildren(for: meeting),
+            model: meetingRowModel(meeting),
             isNext: isNext,
             shortcut: isNext ? nextCardShortcut : nil,
-            onStart: { startMeeting(meeting, with: $0) },
-            onRemove: { clearScheduledMeeting(meeting) }
+            actions: meetingRowActions(meeting)
         )
+    }
+
+    /// A meeting held today, dimmed where it happened.
+    func metMeetingRow(_ met: CDStudentMeeting) -> some View {
+        TodayMetMeetingRow(
+            names: completedMeetingStudentName(for: met),
+            minute: viewModel.meetingTimes.minute(of: .metMeeting(met))
+        )
+    }
+
+    /// A meeting with no place on the day, or a pinned time already passed:
+    /// it isn't drawn as the Next card.
+    func isPassedOrUnplaced(_ meeting: CDScheduledMeeting) -> Bool {
+        switch meetingTimeState(meeting) {
+        case .noRoom, .away, .passed: true
+        default: false
+        }
+    }
+
+    func meetingTimeState(_ meeting: CDScheduledMeeting) -> TodayMeetingRow.TimeState {
+        let times = viewModel.meetingTimes
+        guard let id = meeting.id, let placed = times.placed[id] else {
+            return meeting.setMinute != nil ? .pinned : .noRoom
+        }
+        if placed.how == .pinned, let start = placed.start, AppCalendar.shared.isDateInToday(viewModel.date),
+           let now = MeetingTime.nowMinute(on: viewModel.date), start + MeetingPlacement.length <= now {
+            return .passed(next: times.nextFree[id])
+        }
+        switch placed.how {
+        case .pinned: return .pinned
+        case .held: return .held
+        case .gap: return .placed
+        case .noRoom: return .noRoom
+        case .away: return .away
+        }
+    }
+
+    private func meetingRowModel(_ meeting: CDScheduledMeeting) -> TodayMeetingRow.Model {
+        let children = meetingChildren(for: meeting)
+        let status = children.count == 1 ? children.first.flatMap { viewModel.meetingTimes.statuses[$0.id] } : nil
+        var rhythm = ""
+        if let status, status.isDue {
+            let line = MeetingRhythmText.dueLine(status)
+            rhythm = line.isEmpty ? "due for a meeting" : "due · " + line
+        }
+        return TodayMeetingRow.Model(
+            names: meetingStudentName(for: meeting),
+            children: children,
+            minute: viewModel.meetingTimes.minute(of: meeting),
+            state: meetingTimeState(meeting),
+            rhythmLine: rhythm,
+            lastMet: status.map(MeetingRhythmText.met) ?? "",
+            purpose: meeting.purpose
+        )
+    }
+
+    private func meetingRowActions(_ meeting: CDScheduledMeeting) -> TodayMeetingRow.Actions {
+        TodayMeetingRow.Actions(
+            meetNow: { startMeeting(meeting, with: $0) },
+            done: { markMet($0) },
+            openPage: { openStudentPage($0) },
+            changeTime: { openChangeMeeting(meeting) },
+            letTodayPlace: { viewModel.pinMeeting(meeting, at: nil) },
+            moveDay: { openChangeMeeting(meeting) },
+            skip: { skipMeeting(meeting) },
+            remove: { clearScheduledMeeting(meeting) },
+            pin: { viewModel.pinMeeting(meeting, at: $0) },
+            tomorrow: { moveMeetingToNextDay(meeting) },
+            later: laterAction(meeting)
+        )
+    }
+
+    /// Swipe's Later: the next free time after the one it has today.
+    private func laterAction(_ meeting: CDScheduledMeeting) -> (() -> Void)? {
+        guard AppCalendar.shared.isDateInToday(viewModel.date), let id = meeting.id,
+              let child = meetingChildren(for: meeting).first?.id else { return nil }
+        let after = max(viewModel.meetingTimes.minute(of: meeting) ?? 0, MeetingTime.nowMinute(on: Date()) ?? 0)
+        return {
+            let free = TodayMeetingTimes.freeStarts(
+                for: child, on: viewModel.date, list: viewModel.upNext.lastRunningList,
+                ledger: viewModel.upNext.ledger, in: viewContext
+            )
+            if let next = viewModel.meetingTimes.nextFree[id] ?? free.first(where: { $0 > after }) {
+                viewModel.pinMeeting(meeting, at: next)
+                toast("Meeting moved to \(MeetingTime.words(next))")
+            } else {
+                toast("No free time later today")
+            }
+        }
     }
 
     // MARK: - Helpers
@@ -81,6 +169,42 @@ extension TodayView {
         viewModel.reload()
     }
 
+    /// Done with no notes: she's met now (`MeetingQuickDone`).
+    func markMet(_ studentID: UUID) {
+        if MeetingQuickDone.markMet(studentID: studentID, context: viewContext) {
+            viewModel.reload()
+            toast("Met")
+        } else {
+            dependencies.toastService.showError("Couldn't mark the meeting done. Try again.")
+        }
+    }
+
+    /// Skip this time: today's booking goes; she stays due, so Up next
+    /// books her again on the next school day.
+    func skipMeeting(_ meeting: CDScheduledMeeting) {
+        clearScheduledMeeting(meeting)
+        toast("Skipped for today")
+    }
+
+    /// Tomorrow: the booking moves to the next school day, its time cleared.
+    func moveMeetingToNextDay(_ meeting: CDScheduledMeeting) {
+        guard let day = bumpTargetDay() else { return }
+        meeting.date = MeetingTime.date(day: day, minute: nil)
+        if saveCoordinator.save(viewContext, reason: "Move meeting to the next day") {
+            viewModel.reload()
+            toast("Moved to \(bumpTargetName)")
+        }
+    }
+
+    func openChangeMeeting(_ meeting: CDScheduledMeeting) {
+        guard let id = meeting.id else { return }
+        activeSheet = .changeMeeting(id: id)
+    }
+
+    func openStudentPage(_ studentID: UUID) {
+        appRouter.requestOpenStudentDetail(studentID)
+    }
+
     func lessonForPresentation(_ presentation: CDLessonAssignment) -> CDLesson? {
         viewModel.lessonsByID[presentation.resolvedLessonID]
     }
@@ -92,63 +216,6 @@ extension TodayView {
     func openLessonPlan(for presentation: CDLessonAssignment) {
         guard let lesson = lessonForPresentation(presentation) else { return }
         LessonPlanDocument.open(for: lesson)
-    }
-}
-
-// MARK: - Meeting Row
-
-/// One booking on Today. Tapping a group booking asks which child to meet
-/// first, since the meeting is held with one child at a time; the others
-/// keep the booking until they have met (bug hunt 2026-10-11, #27).
-struct TodayMeetingRow: View {
-    struct Child: Identifiable, Hashable {
-        let id: UUID
-        let name: String
-    }
-
-    let names: String
-    let children: [Child]
-    var isNext = false
-    var shortcut: KeyboardShortcut?
-    let onStart: (UUID) -> Void
-    let onRemove: () -> Void
-
-    @State private var isPickingChild = false
-
-    var body: some View {
-        HStack(spacing: 10) {
-            ScheduledMeetingListRow(studentName: names, onTap: start)
-            if isNext {
-                TodayNextButton(title: "Start", shortcut: shortcut, action: start)
-            }
-        }
-            .contextMenu {
-                Button(action: start) {
-                    Label("Start Meeting", systemImage: "play.fill")
-                }
-
-                Divider()
-
-                Button(role: .destructive, action: onRemove) {
-                    Label("Remove", systemImage: "calendar.badge.minus")
-                }
-            }
-            .confirmationDialog("Who are you meeting with?", isPresented: $isPickingChild, titleVisibility: .visible) {
-                ForEach(children) { child in
-                    Button(child.name) { onStart(child.id) }
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Meet one child at a time. The others stay booked until they have met.")
-            }
-    }
-
-    private func start() {
-        if children.count > 1 {
-            isPickingChild = true
-        } else if let only = children.first {
-            onStart(only.id)
-        }
     }
 }
 

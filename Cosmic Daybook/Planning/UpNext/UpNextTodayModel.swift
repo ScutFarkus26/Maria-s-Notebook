@@ -70,6 +70,9 @@ final class UpNextTodayModel {
     /// On iPhone and iPad before the Mac has added today's picks.
     private(set) var waitingOnMac: String?
 
+    /// The running list from the last refresh, for Today's meeting times
+    /// (plan "Meetings at times"); empty when Up next isn't active.
+    @ObservationIgnored private(set) var lastRunningList = UpNextRunningList.empty
     private(set) var result: UpNextResult?
     private(set) var loaded: UpNextLoader.Loaded?
     private(set) var names: [String: String] = [:]
@@ -104,7 +107,10 @@ final class UpNextTodayModel {
         "LessonAssignment", "LessonPresentation", "Student", "Lesson", "AttendanceRecord",
         "NonSchoolDay", "SchoolDayOverride", "TimetableBlock", "TimetableChange", "WorkModel",
         // Up next's own marks, as records since schema 27 (`UpNextLedger+MarkRecords`).
-        "UpNextMark"
+        "UpNextMark",
+        // Booked meetings: a pinned or held one takes time the lessons plan
+        // around, and a held one met lets it go (plan "Meetings at times").
+        "ScheduledMeeting", "StudentMeeting"
     ]
 
     @ObservationIgnored private var changes: ManagedObjectChangeFlag?
@@ -152,6 +158,7 @@ final class UpNextTodayModel {
         let writesPicks = writesPicks && !isDayAhead
         guard loaded.isSchoolDay, !loaded.input.children.isEmpty else {
             isActive = false
+            lastRunningList = .empty
             cards = []
             cardsByPlanID = [:]
             dayCheckLines = []
@@ -168,6 +175,11 @@ final class UpNextTodayModel {
         if !writesPicks, !isDayAhead { loaded.input.todayWritten = true }
         var result = UpNextEngine.plan(loaded.input)
         if writer.needsWrite(loaded) {
+            // The children due for a meeting are booked first, so an overdue
+            // child's held time is in the list the picks are fitted to.
+            let absent = UpNextTimingDays.days(from: now, count: 1, ledger: ledger, in: context, calendar: calendar)
+                .first.map(\.absent) ?? []
+            UpNextMeetingBooking.bookDue(today: now, absent: absent, in: context)
             // Today's picks are added from the list as it stands before the write.
             let fitting = fittingToday(runningList(result, loaded: loaded, context: context, now: now))
             if writer.writeToday(result, loaded: loaded, fits: { fitting.contains(Self.token($0)) }) != nil {
@@ -178,6 +190,7 @@ final class UpNextTodayModel {
         if writesPicks { noteSwaps(loaded: loaded, ledger: ledger, context: context) }
         // One running list for the settled result serves both lines below.
         let list = runningList(result, loaded: loaded, context: context, now: now)
+        lastRunningList = list
         notFittingToday = countNotFitting(result, list: list)
         names = Dictionary(loaded.input.children.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         missingOut = missingOutLine(result, loaded: loaded, list: list)

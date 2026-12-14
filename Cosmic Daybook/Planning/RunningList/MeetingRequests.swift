@@ -1,0 +1,87 @@
+// MeetingRequests.swift
+// The booked meetings on the days ahead, as placement reads them (plan
+// "Meetings at times"): each booking's children, its set time, and whether
+// it holds its time because the child is overdue on her meeting rhythm.
+// One fetch for the bookings and one for the children's last meetings.
+
+import CoreData
+import Foundation
+
+nonisolated struct MeetingRequests: Sendable {
+    /// The day's requests, by the day's start.
+    var byDay: [Date: [MeetingRequest]] = [:]
+    /// "Meeting with Maya S" by meeting id.
+    var titles: [String: String] = [:]
+    /// The children whose meeting holds time (overdue), upper-cased.
+    var overdue: Set<String> = []
+    /// Each booked child's standing on her rhythm, by upper-cased id.
+    var statuses: [String: MeetingRhythmStatus] = [:]
+
+    static let none = MeetingRequests()
+
+    func requests(on day: Date, calendar: Calendar = AppCalendar.shared) -> [MeetingRequest] {
+        byDay[calendar.startOfDay(for: day)] ?? []
+    }
+
+    /// `day` with its pinned and held meetings as stretches the guide is busy.
+    func holding(on day: UpNextTimingDay, calendar: Calendar = AppCalendar.shared) -> UpNextTimingDay {
+        let requests = requests(on: day.day, calendar: calendar)
+        guard !requests.isEmpty else { return day }
+        let placed = MeetingPlacement.holds(requests, day: day)
+        return MeetingPlacement.applying(placed, of: requests, to: day, titles: titles)
+    }
+}
+
+extension MeetingRequests {
+
+    /// The bookings from `first` through `last` (whole days).
+    @MainActor
+    static func load(
+        from first: Date, through last: Date, in context: NSManagedObjectContext,
+        calendar: Calendar = AppCalendar.shared
+    ) -> MeetingRequests {
+        let start = calendar.startOfDay(for: first)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: last)) else {
+            return .none
+        }
+        let request = CDFetchRequest(CDScheduledMeeting.self)
+        request.predicate = NSPredicate(format: "date >= %@ AND date < %@", start as NSDate, end as NSDate)
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \CDScheduledMeeting.createdAt, ascending: true)]
+        let bookings = context.safeFetch(request)
+        guard !bookings.isEmpty else { return .none }
+        return make(bookings, in: context, calendar: calendar)
+    }
+
+    /// The requests for `bookings`, read from the store once.
+    @MainActor
+    static func make(
+        _ bookings: [CDScheduledMeeting], in context: NSManagedObjectContext, calendar: Calendar = AppCalendar.shared
+    ) -> MeetingRequests {
+        let ids = Set(bookings.flatMap { $0.allStudentIDs.compactMap(UUID.init(uuidString:)) })
+        let students = DataQueryService(context: context).fetchStudents(ids: ids)
+        let names = Dictionary(
+            students.compactMap { student in student.id.map { ($0, student.shortName) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let statuses = MeetingRhythm.statuses(for: students, in: context)
+        var result = MeetingRequests()
+        for (id, status) in statuses {
+            let key = id.uuidString.uppercased()
+            result.statuses[key] = status
+            if MeetingDueBooking.holdsTime(status) { result.overdue.insert(key) }
+        }
+        for booking in bookings {
+            guard let date = booking.date, let id = booking.id?.uuidString.uppercased() else { continue }
+            let children = booking.allStudentIDs.compactMap(UUID.init(uuidString:))
+            let keys = Set(children.map { $0.uuidString.uppercased() })
+            // A group's sitting holds no time: only one child's own overdue meeting does.
+            let holds = !booking.isGroupMeeting && !keys.isDisjoint(with: result.overdue)
+            result.byDay[calendar.startOfDay(for: date), default: []].append(MeetingRequest(
+                id: id, children: keys, setMinute: booking.setMinute, holdsTime: holds
+            ))
+            let who = children.compactMap { names[$0] }
+            result.titles[id] = who.isEmpty ? "a meeting" : "Meeting with " + PresentationSessionSummary.list(who)
+        }
+        return result
+    }
+}

@@ -21,7 +21,7 @@ extension TodayView {
         let lesson = viewModel.agendaItems.first { item in
             switch item {
             case .lesson(let sl): return !sl.isPresented
-            case .meeting: return true
+            case .meeting(let meeting): return !isPassedOrUnplaced(meeting)
             default: return false
             }
         }
@@ -44,6 +44,8 @@ extension TodayView {
             // A group booking asks who first; its row's Start does that.
             let children = meetingChildren(for: meeting)
             if children.count == 1, let only = children.first { startMeeting(meeting, with: only.id) }
+        case .metMeeting:
+            break
         case .scheduledWork(let item):
             selectedWorkID = item.work.id
         case .followUp(let item):
@@ -105,6 +107,7 @@ extension TodayView {
         switch item {
         case .lesson: return "book.fill"
         case .meeting: return "person.crop.circle.badge.clock"
+        case .metMeeting: return "person.crop.circle.badge.checkmark"
         case .scheduledWork: return "clock.fill"
         case .followUp, .groupedFollowUp: return "arrow.uturn.left.circle.fill"
         }
@@ -113,7 +116,7 @@ extension TodayView {
     func nextUpColor(for item: AgendaItem) -> Color {
         switch item {
         case .lesson: return .blue
-        case .meeting: return .teal
+        case .meeting, .metMeeting: return .teal
         case .scheduledWork: return .orange
         case .followUp, .groupedFollowUp: return .purple
         }

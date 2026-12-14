@@ -81,6 +81,9 @@ extension MCPNotebookTools {
             if meeting.isGroupMeeting {
                 details.append("group meeting")
             }
+            if let minute = meeting.setMinute {
+                details.append("at \(MeetingTime.words(minute)), pinned")
+            }
             if let purpose = nonEmpty(meeting.purpose) {
                 details.append(purpose)
             }

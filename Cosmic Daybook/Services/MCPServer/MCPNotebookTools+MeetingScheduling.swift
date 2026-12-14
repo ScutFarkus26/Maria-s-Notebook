@@ -25,7 +25,9 @@ extension MCPNotebookTools {
             description: "Book a student conference that has not happened yet. It shows in schedule_for_range "
                 + "with view: \"meetings\" and on the Today agenda, and create_meeting_entry completes it rather than "
                 + "duplicating it. A student holds one booking at a time: booking another day moves the "
-                + "existing one. A day school is not in session is refused, and so is a child who has left.",
+                + "existing one. A day school is not in session is refused, and so is a child who has left. "
+                + "A meeting lasts 10 minutes. Without a time, Today puts it in a free gap; with one it is "
+                + "pinned there and Up next plans the day's lessons around it.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -37,6 +39,11 @@ extension MCPNotebookTools {
                     "date": [
                         "type": "string",
                         "description": "The day to meet, YYYY-MM-DD; must be a school day"
+                    ],
+                    "time": [
+                        "type": "string",
+                        "description": .string("Optional start time, 24-hour HH:MM (\"10:40\", \"13:15\"). Leave "
+                            + "out to let Today place it in a free gap; \"none\" clears a time already set")
                     ],
                     "purpose": [
                         "type": "string",
@@ -81,13 +88,21 @@ extension MCPNotebookTools {
         let work = try nonEmpty(arguments["work_id"]?.stringValue)
             .map { try resolveWork($0, in: modelContext) }
 
-        let booking = MeetingScheduler.bookMeeting(
+        let timeText = nonEmpty(arguments["time"]?.stringValue)
+        let minute = try timeText.flatMap { try meetingMinute($0) }
+        var booking = MeetingScheduler.bookMeeting(
             studentID: studentID,
             date: day,
+            minute: minute,
             purpose: purpose,
             workID: work?.id,
             context: modelContext
         )
+        // "none" takes a set time off, so Today places the meeting again.
+        if timeText?.lowercased() == "none", booking.meeting.setMinute != nil {
+            booking.meeting.setTime(minute: nil)
+            if booking.outcome == .unchanged { booking.outcome = .retimed }
+        }
         guard modelContext.safeSave() else {
             throw MCPToolError("The meeting could not be booked.")
         }
@@ -108,6 +123,8 @@ extension MCPNotebookTools {
         if let title = workTitle(forID: booking.meeting.workID, in: modelContext) {
             details.append("about \(title)")
         }
+        details.append(booking.meeting.setMinute.map { "at \(MeetingTime.words($0)), pinned" }
+            ?? "no set time: Today places it in a free gap")
         let suffix = details.isEmpty ? "" : " (\(details.joined(separator: "; ")))"
 
         switch booking.outcome {
@@ -115,9 +132,24 @@ extension MCPNotebookTools {
             return "Booked \(tag) with \(student.fullName) on \(dayString(day))\(suffix)."
         case .unchanged:
             return "\(student.fullName) was already booked for \(dayString(day)); \(tag) stands\(suffix)."
+        case .retimed:
+            return "Changed the time of \(tag) with \(student.fullName) on \(dayString(day))\(suffix)."
         case .moved(let from):
             return "\(student.fullName) holds one booking at a time, so \(tag) was moved from "
                 + "\(dayString(from)) to \(dayString(day)) rather than a second one made\(suffix)."
         }
+    }
+
+    /// "10:40", "13:15", "9:05" as minutes after midnight; nil for "none".
+    static func meetingMinute(_ text: String) throws -> Int? {
+        let trimmed = text.trimmingCharacters(in: .whitespaces).lowercased()
+        if trimmed == "none" { return nil }
+        let parts = trimmed.split(separator: ":")
+        guard parts.count == 2, let hour = Int(parts[0]), let minute = Int(parts[1]),
+              (0..<24).contains(hour), (0..<60).contains(minute), hour * 60 + minute > 0
+        else {
+            throw MCPToolError("time must be 24-hour HH:MM, such as \"10:40\" or \"13:15\", or \"none\".")
+        }
+        return hour * 60 + minute
     }
 }

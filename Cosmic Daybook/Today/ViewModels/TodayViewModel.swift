@@ -88,6 +88,11 @@ final class TodayViewModel {
     private(set) var completedWork: [CDWorkModel] = []
     private(set) var todaysCalendarEvents: [CDCalendarEvent] = []
     private(set) var scheduledMeetings: [CDScheduledMeeting] = []
+    /// Every booking on the day, under any level filter: a meeting hidden by
+    /// the filter still takes the guide's time (`TodayMeetingTimes`).
+    private(set) var dayMeetings: [CDScheduledMeeting] = []
+    /// Where the day's meetings go, and the lessons' times they go among.
+    var meetingTimes = TodayMeetingTimes.empty
     private(set) var completedMeetings: [CDStudentMeeting] = []
 
     /// The day's blocks on the Schedules timetable, in time order (`TodayScheduleRows`).
@@ -345,6 +350,7 @@ final class TodayViewModel {
         completedMeetings = TodayMeetingRows.filterCompleted(
             completedMeetingsResult.meetings, studentsByID: studentsByID, levelFilter: levelFilter
         )
+        dayMeetings = meetingsResult.meetings
         meetingStudentsByID = meetingStudents
         scheduleRows = TodayScheduleRows.rows(scheduleDay, students: studentsByID)
         attendanceSummary = processedAttendance.summary

@@ -3,8 +3,8 @@
 // a menu since the pills page): "Meeting Thu ▾" when one is booked this week
 // or later, "Meeting ▾" when not. Start a meeting now opens the meeting
 // itself; Schedule a meeting… opens a small picker of the school week,
-// Monday to Friday, with Skip this week and Save. A meeting is booked for a day, not a time
-// (`MeetingScheduler`), so the picker offers days only.
+// Monday to Friday, with an optional time (plan "Meetings at times": No set
+// time lets Today place it), Skip this week and Save.
 
 import CoreData
 import Combine
@@ -41,6 +41,7 @@ struct StudentMeetingButton: View {
         .help("Start her meeting now, or book or move it this week")
         .popover(isPresented: $isPicking) {
             StudentMeetingWeekPicker(
+                studentID: student.id,
                 studentName: student.firstName,
                 booked: booking?.date,
                 onSave: save,
@@ -60,9 +61,12 @@ struct StudentMeetingButton: View {
         booking = MeetingScheduler.booking(studentID: id, context: viewContext)
     }
 
-    private func save(_ day: Date) {
+    private func save(_ day: Date, minute: Int?) {
         guard let id = student.id else { return }
-        MeetingScheduler.scheduleMeeting(studentID: id, date: day, context: viewContext)
+        let booking = MeetingScheduler.bookMeeting(studentID: id, date: day, minute: minute, context: viewContext)
+        // Saving with No set time takes a time off, so Today places it again.
+        if minute == nil, booking.meeting.setMinute != nil { booking.meeting.setTime(minute: nil) }
+        viewContext.safeSave()
         isPicking = false
         load()
     }
@@ -82,13 +86,15 @@ struct StudentMeetingButton: View {
 /// Monday to Friday of this week (next week's from Saturday on), a day to
 /// pick, and Skip this week / Save.
 struct StudentMeetingWeekPicker: View {
+    var studentID: UUID?
     let studentName: String
     let booked: Date?
-    let onSave: (Date) -> Void
+    let onSave: (Date, Int?) -> Void
     let onSkip: () -> Void
 
     @Environment(\.managedObjectContext) private var viewContext
     @State private var picked: Date?
+    @State private var minute: Int?
 
     /// The school week's five weekdays, starting Monday.
     static func thisWeek(from today: Date = Date(), calendar: Calendar = AppCalendar.shared) -> [Date] {
@@ -113,10 +119,13 @@ struct StudentMeetingWeekPicker: View {
                     dayButton(day)
                 }
             }
+            if let picked {
+                MeetingTimeChips(studentID: studentID, day: picked, minute: $minute)
+            }
             HStack {
                 Button("Skip this week", action: onSkip)
                 Spacer()
-                Button("Save") { if let picked { onSave(picked) } }
+                Button("Save") { if let picked { onSave(picked, minute) } }
                     .buttonStyle(.borderedProminent)
                     .disabled(picked == nil)
                     .keyboardShortcut(.defaultAction)
@@ -128,6 +137,7 @@ struct StudentMeetingWeekPicker: View {
             picked = booked.flatMap { booked in
                 days.first { AppCalendar.shared.isDate($0, inSameDayAs: booked) }
             }
+            minute = booked.flatMap { MeetingTime.setMinute(of: $0) }
         }
     }
 

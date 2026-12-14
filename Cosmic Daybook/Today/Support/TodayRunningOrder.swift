@@ -101,6 +101,32 @@ enum TodayRunningOrder {
         return result
     }
 
+    /// `halves` with `meetings` placed among their items by time (plan
+    /// "Meetings at times", which replaces the saved places above for
+    /// meetings): each timed meeting goes in the half its minute is in (noon
+    /// divides them), before the first row there that starts later; one with
+    /// no time today goes at the end of `nowHalf`. The lessons keep their order.
+    static func placeByTime<Item>(
+        meetings: [Item],
+        into halves: TodayDayHalves.Split<Item>,
+        minute: (Item) -> Int?,
+        nowHalf: DayPeriod
+    ) -> TodayDayHalves.Split<Item> {
+        var result = halves
+        let timed = meetings.compactMap { item in minute(item).map { (item: item, minute: $0) } }
+            .enumerated()
+            .sorted { ($0.element.minute, $0.offset) < ($1.element.minute, $1.offset) }
+            .map(\.element)
+        for meeting in timed {
+            let half: DayPeriod = meeting.minute < ScheduleDayHalf.noon ? .morning : .afternoon
+            let items = result[half]
+            let index = items.firstIndex { (minute($0) ?? Int.min) > meeting.minute } ?? items.count
+            result[half].insert(meeting.item, at: index)
+        }
+        result[nowHalf].append(contentsOf: meetings.filter { minute($0) == nil })
+        return result
+    }
+
     /// The order to save: the morning, the marker, the afternoon.
     static func savedEntries<Item>(
         _ halves: TodayDayHalves.Split<Item>, entry: (Item) -> (AgendaItemType, UUID)

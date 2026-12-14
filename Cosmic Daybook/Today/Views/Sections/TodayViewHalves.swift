@@ -24,14 +24,22 @@ extension TodayView {
     }
 
     func isGiven(_ item: AgendaItem) -> Bool {
-        if case .lesson(let assignment) = item { return assignment.isPresented }
-        return false
+        switch item {
+        case .lesson(let assignment): return assignment.isPresented
+        case .metMeeting: return true
+        default: return false
+        }
     }
 
     /// "MORNING · 5 lessons, 1 meeting", with Up next's summary under the morning's.
     func halfHeading(_ half: DayPeriod) -> some View {
         let rows = viewModel.halves[half]
-        let meetings = rows.count { if case .meeting = $0 { true } else { false } }
+        let meetings = rows.count { row in
+            switch row {
+            case .meeting, .metMeeting: true
+            default: false
+            }
+        }
         let summary = half == .morning && viewModel.upNext.isActive ? viewModel.upNext.summary : ""
         return VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline) {

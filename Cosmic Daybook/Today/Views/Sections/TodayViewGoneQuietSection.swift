@@ -65,7 +65,7 @@ extension TodayView {
             quietWorkRow(followUp, checkInDay: checkInDay)
         case .groupedFollowUp(let items):
             groupedQuietWorkRow(items, checkInDay: checkInDay)
-        case .lesson, .meeting, .scheduledWork:
+        case .lesson, .meeting, .metMeeting, .scheduledWork:
             EmptyView()
         }
     }

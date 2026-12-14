@@ -41,6 +41,9 @@ extension TodayView {
         case addEvent(day: Date)
         /// Add › Meeting: a child and a day.
         case addMeeting(day: Date)
+        /// A meeting row's Change time… and Move to another day… (plan
+        /// "Meetings at times").
+        case changeMeeting(id: UUID)
         /// Wrap Up with no school day to wrap up: "Ready for <day>" alone.
         case readyForNext
 
@@ -59,6 +62,7 @@ extension TodayView {
             case .upNextMarkReady: return "upNextMarkReady"
             case .addEvent: return "addEvent"
             case .addMeeting: return "addMeeting"
+            case .changeMeeting(let id): return "changeMeeting-\(id.uuidString)"
             case .readyForNext: return "readyForNext"
             }
         }
@@ -168,7 +172,12 @@ struct TodayViewSheets: ViewModifier {
         case .addEvent(let day):
             AddEventSheet(startDay: day) { onReload() }
         case .addMeeting(let day):
-            AddMeetingSheet(startDay: day) {
+            AddMeetingSheet(startDay: day, list: upNext.lastRunningList) {
+                activeSheet = nil
+                onReload()
+            }
+        case .changeMeeting(let id):
+            AddMeetingSheet(meetingID: id, list: upNext.lastRunningList) {
                 activeSheet = nil
                 onReload()
             }

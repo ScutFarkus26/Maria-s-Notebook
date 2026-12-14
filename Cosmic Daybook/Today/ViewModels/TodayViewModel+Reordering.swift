@@ -19,31 +19,37 @@ extension TodayViewModel {
     }
 
     /// The day's agenda, given lessons in their places, greyed (plan "Today
-    /// in two halves"), split by half, with the booked meetings among the
-    /// lessons (`TodayRunningOrder`). A meeting with no saved place yet is
-    /// saved where it landed, once.
+    /// in two halves"), split by half, with the booked meetings and the ones
+    /// held today among the lessons by time (plan "Meetings at times",
+    /// `TodayMeetingTimes`). Nothing is saved: a meeting's time is worked out
+    /// on each reload, or set by Danny.
     func setAgenda(lessons: [CDLessonAssignment], day: Date) {
         let agenda = TodayAgendaBuilder.buildAgenda(lessons: lessons, day: day, context: context, includingGiven: true)
         let byHalf = TodayDayHalves.split(agenda) { [upNext] item in halfOf(item, upNext: upNext) }
-        let placement = TodayRunningOrder.place(
-            meetings: scheduledMeetings.map { AgendaItem.meeting($0) },
-            into: byHalf,
-            savedIDs: TodayAgendaBuilder.savedOrderIDs(for: day, context: context),
-            isOpenLesson: { item in
-                if case .lesson(let assignment) = item { return !assignment.isPresented }
-                return false
-            },
-            nowHalf: DayPeriod(scheduledFor: Date())
+        let times = TodayMeetingTimes.make(
+            TodayMeetingTimes.Input(
+                day: day, meetings: dayMeetings, lessons: lessons, list: upNext.lastRunningList, ledger: upNext.ledger
+            ),
+            in: context
         )
-        var result = placement.halves
-        // A saved place can put a meeting above a lesson with a set time.
-        for half in DayPeriod.allCases {
+        meetingTimes = times
+        let meetings = scheduledMeetings.map { AgendaItem.meeting($0) } + completedMeetings.map { .metMeeting($0) }
+        var result = TodayRunningOrder.placeByTime(
+            meetings: meetings, into: byHalf, minute: { times.minute(of: $0) },
+            nowHalf: AppCalendar.shared.isDateInToday(day) ? DayPeriod(scheduledFor: Date()) : .morning
+        )
+        // A lesson with a set time leads its half; meetings stay by time.
+        for half in DayPeriod.allCases where !result[half].contains(where: Self.isMeetingRow) {
             result[half] = TodayAgendaBuilder.leadingWithSetTimes(result[half])
         }
         halves = result
         agendaItems = result.all
-        if placement.placedNew {
-            TodayAgendaBuilder.saveOrder(halves: result, day: day, context: context)
+    }
+
+    static func isMeetingRow(_ item: AgendaItem) -> Bool {
+        switch item {
+        case .meeting, .metMeeting: true
+        default: false
         }
     }
 
@@ -58,10 +64,20 @@ extension TodayViewModel {
     /// A drag in the Lessons list, whose rows are `TodayDayHalves.rows(halves)`
     /// (two heading rows among the lessons and meetings). A lesson dropped in
     /// the other half moves there: its calendar slot changes half
-    /// (`DayPeriod.applied`), as the planning screens' AM/PM does; a meeting's
-    /// half is its place in the saved order. Lessons with a set time, and
-    /// given ones, can't be picked up.
+    /// (`DayPeriod.applied`), as the planning screens' AM/PM does. A meeting
+    /// dropped anywhere is pinned at the time of the slot it lands in
+    /// (`pinMeeting`). Lessons with a set time, given ones and meetings
+    /// already held can't be picked up.
     func moveLessonRow(from source: IndexSet, to destination: Int) {
+        let rows = TodayDayHalves.rows(halves)
+        if let index = source.first, source.count == 1, rows.indices.contains(index),
+           case .item(.meeting(let meeting)) = rows[index] {
+            let moved = TodayDayHalves.moving(halves, fromOffsets: source, toOffset: destination)
+            if let minute = Self.slotMinute(for: meeting, in: moved, times: meetingTimes) {
+                pinMeeting(meeting, at: minute)
+            }
+            return
+        }
         let moved = TodayDayHalves.moving(halves, fromOffsets: source, toOffset: destination)
         var result = TodayDayHalves.Split<AgendaItem>()
         for half in DayPeriod.allCases {
@@ -73,11 +89,44 @@ extension TodayViewModel {
                     assignment.modifiedAt = Date()
                 }
             }
-            result[half] = TodayAgendaBuilder.leadingWithSetTimes(moved[half])
+            result[half] = moved[half].contains(where: Self.isMeetingRow)
+                ? moved[half] : TodayAgendaBuilder.leadingWithSetTimes(moved[half])
         }
         halves = result
         agendaItems = result.all
-        // One save for the order, the meetings' halves and any lesson's half.
-        TodayAgendaBuilder.saveOrder(halves: result, day: date, context: context)
+        // One save for the lessons' order and any lesson's half. Meetings are
+        // placed by time, so the order saved leaves the held ones out.
+        var saved = result
+        for half in DayPeriod.allCases {
+            saved[half] = result[half].filter { if case .metMeeting = $0 { false } else { true } }
+        }
+        TodayAgendaBuilder.saveOrder(halves: saved, day: date, context: context)
+    }
+
+    /// The time of the slot a meeting was dropped in: right after the row
+    /// above it ends, else 10 minutes before the row below it starts, else
+    /// the start of its half.
+    static func slotMinute(
+        for meeting: CDScheduledMeeting, in halves: TodayDayHalves.Split<AgendaItem>, times: TodayMeetingTimes
+    ) -> Int? {
+        for half in DayPeriod.allCases {
+            let items = halves[half]
+            guard let index = items.firstIndex(where: { $0.id == meeting.id }) else { continue }
+            if let above = items[..<index].reversed().lazy.compactMap({ times.end(of: $0) }).first {
+                return above
+            }
+            if let below = items[(index + 1)...].lazy.compactMap({ times.minute(of: $0) }).first {
+                return max(below - MeetingPlacement.length, half == .morning ? times.dayStart : ScheduleDayHalf.noon)
+            }
+            return half == .morning ? times.dayStart : ScheduleDayHalf.noon
+        }
+        return nil
+    }
+
+    /// Pins a meeting at `minute` on its day and saves.
+    func pinMeeting(_ meeting: CDScheduledMeeting, at minute: Int?) {
+        meeting.setTime(minute: minute)
+        context.safeSave()
+        reload()
     }
 }

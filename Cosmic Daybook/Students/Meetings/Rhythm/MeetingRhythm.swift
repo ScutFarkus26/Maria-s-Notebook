@@ -5,9 +5,11 @@
 // The rhythm is counted in school days, the Meetings queue's own clock
 // (`SchoolCalendarService.schoolDaysSinceCreation`, which restarts at the
 // school-year start). It lives on her record (`CDStudent.meetingRhythmDays`,
-// schema 28): nil is the default, 0 is Off. The default is every 2 weeks (10
-// school days) at every level, and every week (5) while she is new: within 6
-// weeks of the later of her start date and her last level change. Due is
+// schema 28): nil is the default, 0 is Off, 1 is every day. The default is the
+// class's (Settings › Up next › Meetings, `MeetingSettings.classDays`, every
+// 2 weeks until changed), and every week (5) while she is new when the class
+// default is longer than that: within 6 weeks of the later of her start date
+// and her last level change. Due is
 // worked out from her last held meeting (a finished `StudentMeeting`); it is
 // never stored. The roster, Today, the Meetings queue and Claude's
 // `student_record` all read this one rule.
@@ -17,17 +19,23 @@ import Foundation
 
 /// The guide's choice for one child.
 nonisolated enum MeetingRhythmChoice: Hashable, CaseIterable, Identifiable, Sendable {
-    /// Her level's default (every 2 weeks, every week while she's new).
+    /// The class default (every 2 weeks unless Settings says otherwise,
+    /// every week while she's new).
     case standard
+    /// Every school day.
+    case everyDay
     /// Every 1–4 weeks.
     case weeks(Int)
     case off
 
-    static let allCases: [MeetingRhythmChoice] = [.standard, .weeks(1), .weeks(2), .weeks(3), .weeks(4), .off]
+    static let allCases: [MeetingRhythmChoice] = [
+        .standard, .everyDay, .weeks(1), .weeks(2), .weeks(3), .weeks(4), .off
+    ]
 
     var id: String {
         switch self {
         case .standard: "default"
+        case .everyDay: "everyDay"
         case .weeks(let count): "weeks\(count)"
         case .off: "off"
         }
@@ -37,6 +45,7 @@ nonisolated enum MeetingRhythmChoice: Hashable, CaseIterable, Identifiable, Send
     var storedDays: Int? {
         switch self {
         case .standard: nil
+        case .everyDay: 1
         case .weeks(let count): count * MeetingRhythm.schoolDaysPerWeek
         case .off: 0
         }
@@ -49,6 +58,8 @@ nonisolated enum MeetingRhythmChoice: Hashable, CaseIterable, Identifiable, Send
         }
         if days <= 0 {
             self = .off
+        } else if days == 1 {
+            self = .everyDay
         } else {
             // A value set elsewhere that isn't whole weeks rounds to the nearest week.
             let weeks = Int((Double(days) / Double(MeetingRhythm.schoolDaysPerWeek)).rounded())
@@ -60,6 +71,7 @@ nonisolated enum MeetingRhythmChoice: Hashable, CaseIterable, Identifiable, Send
     var title: String {
         switch self {
         case .standard: "Default"
+        case .everyDay: "Every day"
         case .weeks(let count): MeetingRhythm.words(schoolDays: count * MeetingRhythm.schoolDaysPerWeek)
         case .off: "Off"
         }
@@ -93,8 +105,8 @@ nonisolated struct MeetingRhythmStatus: Equatable, Sendable {
 
 nonisolated enum MeetingRhythm {
     static let schoolDaysPerWeek = 5
-    /// Every 2 weeks.
-    static let defaultSchoolDays = 10
+    /// Every 2 weeks: the class default until Settings changes it.
+    static let standardClassDays = 10
     /// Every week, for a new child.
     static let newChildSchoolDays = 5
     /// A child is new for this many calendar days after she starts or changes level.
@@ -122,16 +134,19 @@ nonisolated enum MeetingRhythm {
         isNew(started: student.dateStarted, levelChanged: student.dateLastPromoted, now: now, calendar: calendar)
     }
 
-    /// Her default in school days: every week while she's new, else every 2 weeks.
-    static func defaultDays(isNew: Bool) -> Int {
-        isNew ? newChildSchoolDays : defaultSchoolDays
+    /// Her default in school days: the class's, or every week while she's
+    /// new when the class's is longer than a week.
+    static func defaultDays(isNew: Bool, classDays: Int = MeetingSettings.classDays) -> Int {
+        isNew && classDays > newChildSchoolDays ? newChildSchoolDays : classDays
     }
 
     /// Her rhythm in school days, nil when it is Off.
-    static func days(for choice: MeetingRhythmChoice, isNew: Bool) -> Int? {
+    static func days(
+        for choice: MeetingRhythmChoice, isNew: Bool, classDays: Int = MeetingSettings.classDays
+    ) -> Int? {
         switch choice {
-        case .standard: defaultDays(isNew: isNew)
-        case .weeks, .off: choice.storedDays.flatMap { $0 > 0 ? $0 : nil }
+        case .standard: defaultDays(isNew: isNew, classDays: classDays)
+        case .everyDay, .weeks, .off: choice.storedDays.flatMap { $0 > 0 ? $0 : nil }
         }
     }
 
@@ -146,7 +161,9 @@ nonisolated enum MeetingRhythm {
     static func words(schoolDays days: Int, capitalized: Bool = true) -> String {
         let weeks = days / schoolDaysPerWeek
         let text: String
-        if days % schoolDaysPerWeek == 0, weeks >= 1 {
+        if days == 1 {
+            text = "every day"
+        } else if days % schoolDaysPerWeek == 0, weeks >= 1 {
             text = weeks == 1 ? "every week" : "every \(weeks) weeks"
         } else {
             text = "every \(days) school days"
@@ -156,16 +173,28 @@ nonisolated enum MeetingRhythm {
 
     /// The picker's label for the default: "Default (every 2 weeks)", or
     /// "Default (every week while she's new)".
-    static func defaultTitle(isNew: Bool) -> String {
-        let words = words(schoolDays: defaultDays(isNew: isNew), capitalized: false)
-        return isNew ? "Default (\(words) while she's new)" : "Default (\(words))"
+    static func defaultTitle(isNew: Bool, classDays: Int = MeetingSettings.classDays) -> String {
+        let days = defaultDays(isNew: isNew, classDays: classDays)
+        let words = words(schoolDays: days, capitalized: false)
+        return days != classDays ? "Default (\(words) while she's new)" : "Default (\(words))"
     }
 
     /// Her rhythm in words: "Every 2 weeks", "Every week (new)", "Off".
-    static func summary(choice: MeetingRhythmChoice, isNew: Bool) -> String {
-        guard let days = days(for: choice, isNew: isNew) else { return "Off" }
+    static func summary(
+        choice: MeetingRhythmChoice, isNew: Bool, classDays: Int = MeetingSettings.classDays
+    ) -> String {
+        guard let days = days(for: choice, isNew: isNew, classDays: classDays) else { return "Off" }
         let text = words(schoolDays: days)
-        return choice == .standard && isNew ? text + " while she's new" : text
+        return choice == .standard && days != classDays ? text + " while she's new" : text
+    }
+
+    /// Overdue: due, and a school day past the day she fell due (she missed
+    /// it), or never met this school year. Up next holds an overdue child's
+    /// meeting time and plans lessons around it (Danny, 2026-12-13).
+    static func isOverdue(_ status: MeetingRhythmStatus) -> Bool {
+        guard status.isDue else { return false }
+        guard let since = status.schoolDaysSince, let rhythm = status.rhythmDays else { return true }
+        return since > rhythm
     }
 
     // MARK: - Due
@@ -182,9 +211,9 @@ nonisolated enum MeetingRhythm {
 
     static func status(
         lastHeld: Date?, schoolDaysSince: Int?, choice: MeetingRhythmChoice, isNew: Bool,
-        epoch: Date? = SchoolYearCounters.epoch
+        epoch: Date? = SchoolYearCounters.epoch, classDays: Int = MeetingSettings.classDays
     ) -> MeetingRhythmStatus {
-        let rhythm = days(for: choice, isNew: isNew)
+        let rhythm = days(for: choice, isNew: isNew, classDays: classDays)
         let thisYear = lastHeld.map { held in epoch.map { held >= $0 } ?? true } ?? false
         return MeetingRhythmStatus(
             lastHeld: lastHeld,

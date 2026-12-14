@@ -48,6 +48,9 @@ nonisolated struct UpNextBusy: Sendable, Hashable {
     var title: String
     /// Upper-cased child IDs; empty for the whole class or the guide.
     var children: Set<String> = []
+    /// The booked meeting this stretch stands for (plan "Meetings at
+    /// times"): a pinned meeting, or an overdue child's held one.
+    var meetingID: String?
 
     func overlaps(start lessonStart: Int, end lessonEnd: Int) -> Bool {
         end > start && lessonStart < end && lessonEnd > start

@@ -81,6 +81,15 @@ extension SettingsView {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
+            SettingsGroup(
+                .meetings,
+                footer: "A child's own rhythm, on her page, overrides this. While she's new (her first six weeks, or "
+                    + "after a level change) she's met every week when the class meets less often."
+            ) {
+                MeetingSettingsView()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             SettingsGroup(.upNextExceptions) {
                 UpNextExceptionsView()
                     .frame(maxWidth: .infinity, alignment: .leading)
