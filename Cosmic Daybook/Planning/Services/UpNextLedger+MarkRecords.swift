@@ -89,7 +89,8 @@ extension UpNextLedger {
             },
             picks: ledger.picks,
             marksInRecords: true,
-            isSampleClass: ledger.isSampleClass
+            isSampleClass: ledger.isSampleClass,
+            addOnStore: ledger.addOnStore
         )
         return ledger
     }

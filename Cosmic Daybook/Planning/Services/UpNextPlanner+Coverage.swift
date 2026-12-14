@@ -32,7 +32,7 @@ nonisolated extension UpNextPlanner {
         // A second lesson the same day only in another subject, unless How it plans allows it.
         if input.settings.secondOtherSubject, (subjectDays[child]?[subject] ?? []).contains(date) { return true }
         return adolescents.contains(child) && hadLast(child: child, subject: subject, before: date)
-            && input.settings.adolescentSubjects.contains { other in
+            && (input.otherClass?.subjects ?? input.settings.adolescentSubjects).contains { other in
                 other != subject && !(subjectDays[child]?[other] ?? []).contains(date)
                     && !isBarred(child: child, subject: other, on: date)
                     && !offered(child: child, subject: other).isEmpty

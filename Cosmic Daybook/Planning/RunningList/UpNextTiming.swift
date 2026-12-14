@@ -21,6 +21,13 @@
 //    room first (`lessonWindows`), in list order, while they fit; each one
 //    placed there is then a stretch the guide is busy. One that doesn't fit
 //    flows on like any other lesson, and the turn's time left over is free.
+//  - With the Merged classes add-on on (`otherClassOnlyInWindows`), the
+//    other class's lessons go only into the teacher's times with them, which
+//    the day's lessons for them share evenly (rounded down to 5 minutes, no
+//    longer than a lesson's own length).
+//    One that doesn't fit waits for the next time with them: it never flows
+//    on into the rest of the day, and nothing moves it up into a gap. The
+//    whole time is theirs: no other lesson is given in it.
 //  - No child has two lessons in one half of the day (noon divides them):
 //    a lesson that would give her a second morning one waits for the
 //    afternoon, and one that would give her a second afternoon one goes to
@@ -75,6 +82,12 @@ nonisolated struct UpNextTimingDay: Sendable, Hashable {
     var lessonWindows: [UpNextBusy] = []
     /// The guide is out all day: no lessons.
     var guideIsOut = false
+    /// The other class (Merged classes add-on, upper-cased IDs): a lesson
+    /// with one of them is given only in `lessonWindows`.
+    var otherClassChildren: Set<String> = []
+    /// Whether the other class's lessons go only into the windows and the
+    /// windows are theirs alone (the add-on is on).
+    var otherClassOnlyInWindows = false
     /// Children away for a stretch: a co-teacher's group, leaving early.
     var childrenBusy: [UpNextBusy] = []
     /// Children absent all day (upper-cased IDs).
@@ -134,6 +147,9 @@ nonisolated struct UpNextTimedItem: Sendable, Hashable {
         case twiceInHalf(Set<String>, ScheduleDayHalf)
         /// A special case keeps it off the day or out of that half: its words.
         case specialCase(String)
+        /// One of the other class's lessons that has no room in the
+        /// teacher's time with them that day (`title`: "With the adolescents").
+        case waitsForOtherClassTime(String)
     }
 
     let id: String
@@ -256,7 +272,7 @@ nonisolated enum UpNextTiming {
                 }
                 let index = waiting[position]
                 let item = list[index]
-                if let reason = offDay(item, day: day) {
+                if let reason = offDay(item, day: day) ?? onlyInWindows(item, day: day) {
                     results[index].skipped[dayIndex] = reason
                     position += 1
                     continue
@@ -317,6 +333,9 @@ nonisolated enum UpNextTiming {
         _ list: [UpNextTimingItem], day: UpNextTimingDay, at place: (dayIndex: Int, cursor: Int),
         waiting: inout [Int], into results: inout [UpNextTimedItem]
     ) -> UpNextTimingDay {
+        if day.otherClassOnlyInWindows {
+            return placeOtherClass(list, day: day, at: place, waiting: &waiting, into: &results)
+        }
         var day = day
         for window in day.lessonWindows {
             var cursor = max(window.start, place.cursor)
@@ -378,7 +397,7 @@ nonisolated enum UpNextTiming {
             var best: (place: Int, start: Int)?
             for place in waiting.indices.dropFirst(position + 1) {
                 let item = list[waiting[place]]
-                guard !item.isPinned, offDay(item, day: day) == nil,
+                guard !item.isPinned, offDay(item, day: day) == nil, onlyInWindows(item, day: day) == nil,
                       let (start, _) = fit(item, day: day, from: cursor), start + item.length <= until,
                       item.specialCaseHalf(day, start: start) == nil,
                       doubled(item, start: start, day: day, dayIndex: dayIndex, list: list, results: results).isEmpty,
@@ -483,5 +502,63 @@ nonisolated extension UpNextTiming {
         if let words = item.specialCaseHalf(day, start: start) { return .specialCase(words) }
         let twice = doubled(item, start: start, day: day, dayIndex: dayIndex, list: list, results: results)
         return twice.isEmpty ? nil : .twiceInHalf(twice, ScheduleDayHalf(minute: start))
+    }
+}
+
+nonisolated extension UpNextTiming {
+
+    /// With the Merged classes add-on on: why one of the other class's
+    /// lessons isn't given in the open day (only in the teacher's time with
+    /// them, placed first by `placeOtherClass`).
+    static func onlyInWindows(_ item: UpNextTimingItem, day: UpNextTimingDay) -> UpNextTimedItem.Why? {
+        guard day.otherClassOnlyInWindows, !item.children.isDisjoint(with: day.otherClassChildren) else { return nil }
+        return .waitsForOtherClassTime(day.lessonWindows.first?.title ?? "Your time with them")
+    }
+
+    /// The other class's lessons into the teacher's times with them, in list
+    /// order: each time is shared evenly by the lessons waiting for it
+    /// (rounded down to 5 minutes, at least `minutesPerGroup`, at most the
+    /// lesson's own length), each placed
+    /// one after another while it fits before the time ends. Returns the day
+    /// with every time added as a stretch the guide is busy: the time is
+    /// theirs, whatever is left of it.
+    static func placeOtherClass(
+        _ list: [UpNextTimingItem], day: UpNextTimingDay, at place: (dayIndex: Int, cursor: Int),
+        waiting: inout [Int], into results: inout [UpNextTimedItem]
+    ) -> UpNextTimingDay {
+        var day = day
+        let theirs = { (item: UpNextTimingItem) in
+            !item.children.isDisjoint(with: day.otherClassChildren) && offDay(item, day: day) == nil
+        }
+        for window in day.lessonWindows where window.end > place.cursor {
+            let count = waiting.filter { theirs(list[$0]) }.count
+            guard count > 0 else { continue }
+            let groups = min(count, MergedClassesSettings.capacity(minutes: window.end - window.start))
+            let share = max(MergedClassesSettings.minutesPerGroup, (window.end - window.start) / groups / 5 * 5)
+            // Each lesson takes its share of the time, never longer than its own length.
+            var cursor = max(window.start, place.cursor)
+            var position = 0
+            while position < waiting.count {
+                let index = waiting[position]
+                var item = list[index]
+                if !item.isPinned { item.length = min(item.length, share) }
+                guard theirs(item), let (start, _) = fit(item, day: day, from: cursor),
+                      start + item.length <= window.end, item.specialCaseHalf(day, start: start) == nil
+                else {
+                    position += 1
+                    continue
+                }
+                results[index].dayIndex = place.dayIndex
+                results[index].start = start
+                results[index].end = start + item.length
+                day.guideBusy.append(UpNextBusy(start: start, end: start + item.length, title: window.title))
+                cursor = start + item.length
+                waiting.remove(at: position)
+            }
+        }
+        for window in day.lessonWindows {
+            day.guideBusy.append(UpNextBusy(start: window.start, end: window.end, title: window.title))
+        }
+        return day
     }
 }

@@ -30,7 +30,11 @@ nonisolated extension UpNextPlanner {
             func fits(_ half: UpNextHalf) -> Bool {
                 children.isDisjoint(with: away[half] ?? []) && children.isDisjoint(with: inHalf[half] ?? [])
             }
-            let half = fits(preferred) ? preferred : (fits(preferred.other) ? preferred.other : preferred)
+            var half = fits(preferred) ? preferred : (fits(preferred.other) ? preferred.other : preferred)
+            // The other class's lesson is in the teacher's time with them.
+            if let theirs = input.otherClass?.half[day.day], children.contains(where: adolescents.contains) {
+                half = theirs
+            }
             if !fits(half) {
                 let clash = children.intersection((away[half] ?? []).union(inHalf[half] ?? []))
                 for child in clash.sorted() {

@@ -309,6 +309,9 @@ nonisolated struct UpNextPlanner {
         let missing = input.absent[date] ?? []
         if isToday, input.todayWritten { return day }
         var settled = Set(day.picks.map(\.lessonID))
+        // The other class's lessons in the teacher's time with them first
+        // (Merged classes add-on); after it, none of them is in an upper round.
+        if input.otherClass != nil { planOtherClass(at: index, busy: &busy, settled: settled, day: &day) }
         // Each child's first lesson of the day, then, once no one is left
         // without one, a second for whoever has a first (in the other half
         // of the day; the timing rule places it only if there's time).

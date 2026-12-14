@@ -3,8 +3,9 @@
 //  Cosmic Daybook
 //
 //  What Schedules says about the days for Up next: who is absent or away
-//  for a half, and which days have the guide's turn in the adolescent room
-//  (the only days an adolescent is picked).
+//  for a half, which days have the guide's turn in the adolescent room, and
+//  (Merged classes add-on) the teacher's times with the other class, the
+//  only days and times one of them is picked.
 //
 
 import CoreData
@@ -13,11 +14,11 @@ import Foundation
 extension UpNextLoader {
 
     /// The line's children as the engine reads them: the upper children,
-    /// then the adolescents, each by name.
-    static func lineChildren(_ students: [CDStudent]) -> [UpNextChild] {
+    /// then the other class (`isAdolescent`: of `otherLevel`), each by name.
+    static func lineChildren(_ students: [CDStudent], otherLevel: CDStudent.Level = .adolescent) -> [UpNextChild] {
         students.compactMap { student in
             student.id.map {
-                UpNextChild(id: $0.uuidString, name: student.shortName, isAdolescent: student.level == .adolescent)
+                UpNextChild(id: $0.uuidString, name: student.shortName, isAdolescent: student.level == otherLevel)
             }
         }
         .sorted { ($0.isAdolescent ? 1 : 0, $0.name) < ($1.isAdolescent ? 1 : 0, $1.name) }
@@ -56,5 +57,30 @@ extension UpNextLoader {
             input.away[key] = halves
         }
         return days
+    }
+
+    /// The Merged classes add-on's rules for the engine: on each of `days`
+    /// with one of the teacher's times with the other class, how many small
+    /// groups the time holds and the half it starts in.
+    func otherClass(_ settings: MergedClassesSettings, days: [Date], away: [Date: AwayDay]) -> UpNextOtherClass {
+        var result = UpNextOtherClass(
+            subjects: settings.subjects, groupSize: settings.groupSize, capacity: [:], half: [:],
+            joinsSometimes: settings.joinsSometimes
+        )
+        for day in days {
+            let key = calendar.startOfDay(for: day)
+            let windows = MergedClassesWindows.windows(
+                on: key, settings: settings, turns: away[key]?.turns ?? [], calendar: calendar
+            )
+            guard let first = windows.first else { continue }
+            result.capacity[key] = MergedClassesWindows.capacity(windows)
+            result.half[key] = first.half
+        }
+        return result
+    }
+
+    /// A lesson's name, for one of the other class's plans outside the line.
+    func lessonName(_ lessonID: String) -> String {
+        SharedRecordReads.lessons(in: context).first { $0.id?.uuidString == lessonID }?.name ?? ""
     }
 }

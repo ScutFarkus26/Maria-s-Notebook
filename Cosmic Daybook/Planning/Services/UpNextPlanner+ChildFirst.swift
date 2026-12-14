@@ -108,7 +108,7 @@ nonisolated extension UpNextPlanner {
         }
     }
 
-    private mutating func add(
+    mutating func add(
         _ group: [Candidate], lessonID: String, second: Bool, busy: inout Set<String>, day: inout UpNextDay,
         why: String? = nil, specialCaseID: String? = nil
     ) {

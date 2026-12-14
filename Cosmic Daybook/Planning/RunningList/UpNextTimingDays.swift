@@ -24,13 +24,37 @@ nonisolated enum UpNextTimingDays {
     /// - the children away for a stretch (a co-teacher's group, leaving early)
     ///   and those absent all day.
     /// `adolescentIDs` are whom the guide's turn in the adolescent room is for.
+    /// With `otherClass` (the Merged classes add-on on), the teacher's times
+    /// with the other class are the windows, theirs alone
+    /// (`otherClassOnlyInWindows`); a turn that holds their lessons and
+    /// overlaps one isn't counted twice, and one that doesn't is a stretch
+    /// the guide is away.
     static func day(
-        from resolved: ScheduleDay, times: UpNextLedger.DayTimes, adolescentIDs: Set<String> = []
+        from resolved: ScheduleDay, times: UpNextLedger.DayTimes, adolescentIDs: Set<String> = [],
+        otherClass: (settings: MergedClassesSettings, children: Set<String>)? = nil,
+        calendar: Calendar = AppCalendar.shared
     ) -> UpNextTimingDay {
         let away = AwayTimes.day(from: resolved, adolescentIDs: adolescentIDs)
         var timing = UpNextTimingDay(day: resolved.day, start: times.start, cleanUp: times.cleanUp)
         timing.classBlocks = classBlocks(resolved)
-        for turn in away.turns {
+        if let otherClass {
+            let children = Set(otherClass.children.map { $0.uppercased() })
+            let windows = MergedClassesWindows.windows(
+                on: resolved.day, settings: otherClass.settings, turns: away.turns, calendar: calendar
+            )
+            timing.otherClassChildren = children
+            timing.otherClassOnlyInWindows = true
+            timing.lessonWindows = windows.map {
+                UpNextBusy(start: $0.start, end: $0.end, title: $0.title, children: children)
+            }
+            for turn in away.turns where !windows.contains(where: {
+                turn.holdsAdolescentLessons && $0.start < turn.endMinute && turn.startMinute < $0.end
+            }) {
+                let title = turn.roomName.isEmpty ? "your turn" : turn.roomName
+                timing.guideBusy.append(UpNextBusy(start: turn.startMinute, end: turn.endMinute, title: title))
+            }
+        }
+        for turn in away.turns where otherClass == nil {
             let busy = UpNextBusy(
                 start: turn.startMinute, end: turn.endMinute, title: turn.roomName.isEmpty ? "your turn" : turn.roomName
             )
@@ -86,11 +110,15 @@ nonisolated enum UpNextTimingDays {
     /// cases), before held meetings are placed.
     /// `meetingsFrom`: on today, the minute an overdue child's meeting may
     /// start from at the earliest (a lesson under way ends), past now.
+    /// The Merged classes add-on is read from the ledger's store
+    /// (`UpNextLedger.addOnStore`) unless `mergedClasses` is passed; off, the
+    /// other class has no window and nothing of theirs is timed.
     @MainActor
     static func days(
         from first: Date, count: Int, searchDays: Int = 21,
         ledger: UpNextLedger, in context: NSManagedObjectContext, calendar: Calendar = AppCalendar.shared,
-        meetingsFrom: Int? = nil
+        meetingsFrom: Int? = nil,
+        mergedClasses: MergedClassesResolved? = nil
     ) -> [UpNextTimingDay] {
         let start = calendar.startOfDay(for: first)
         guard count > 0, let last = calendar.date(byAdding: .day, value: searchDays, to: start) else { return [] }
@@ -108,7 +136,14 @@ nonisolated enum UpNextTimingDays {
         let childrenAway = ScheduleChildrenAway.days(
             from: start, through: lastSchoolDay, in: context, calendar: calendar
         )
-        let adolescentIDs = Set(ScheduleLessonPlan.studentLevels(in: context).filter { $0.value == .adolescent }.keys)
+        let addOn = mergedClasses
+            ?? MergedClassesAddOn.resolved(in: context, store: ledger.addOnStore, today: start, calendar: calendar)
+        let otherLevel = addOn.settings.level
+        let adolescentIDs = addOn.isOn
+            ? Set(ScheduleLessonPlan.studentLevels(in: context).filter { $0.value == otherLevel }.keys)
+            : []
+        let otherClass: (settings: MergedClassesSettings, children: Set<String>)? =
+            addOn.isOn ? (settings: addOn.settings, children: adolescentIDs) : nil
         // The booked meetings that hold time: pinned ones and overdue
         // children's (plan "Meetings at times").
         let meetings = MeetingRequests.load(
@@ -125,7 +160,9 @@ nonisolated enum UpNextTimingDays {
             // How it plans' rules and the special cases first, so a held
             // meeting never lands in time a child isn't available.
             let timing = withRules(
-                Self.day(from: resolved, times: ledger.dayTimes(on: day), adolescentIDs: adolescentIDs),
+                Self.day(from: resolved, times: ledger.dayTimes(on: day), adolescentIDs: adolescentIDs,
+                    otherClass: otherClass, calendar: calendar
+                ),
                 exceptions: exceptions, calendar: calendar
             )
             let from = MeetingTime.nowMinute(on: day, calendar: calendar).map { max($0, meetingsFrom ?? $0) }

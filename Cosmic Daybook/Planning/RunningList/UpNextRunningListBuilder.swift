@@ -115,6 +115,7 @@ nonisolated enum UpNextRunningWords {
             "\(PresentationSessionSummary.list(children.map { names[$0] ?? "A child" }.sorted())) already "
                 + "\(children.count == 1 ? "has" : "have") a lesson this \(half == .morning ? "morning" : "afternoon")"
         case .specialCase(let words): words
+        case .waitsForOtherClassTime(let title): "Waits for your time \(title.lowercased())"
         }
     }
 
@@ -266,7 +267,19 @@ extension UpNextRunningListBuilder {
             from: now, count: 5, ledger: ledger, in: context,
             meetingsFrom: underWayEnd(picks, ledger: ledger, now: now, calendar: calendar)
         )
-        var list = build(picks: picks, ledger: ledger, days: days, now: now, calendar: calendar)
+        // The other class's own plans outside the line (Merged classes add-on):
+        // timed into the teacher's time with them. Already on the calendar, so
+        // nothing writes them.
+        let theirs = loaded.input.otherClassPlans.map { plan in
+            Pick(
+                lessonID: plan.lessonID,
+                lessonName: loaded.input.otherClassLessonNames[plan.lessonID] ?? "A lesson",
+                children: plan.children,
+                childNames: plan.children.map { names[$0.uppercased()] ?? "A child" }.joined(separator: ", "),
+                planID: plan.id
+            )
+        }
+        var list = build(picks: picks + theirs, ledger: ledger, days: days, now: now, calendar: calendar)
         list.names = names.merging(groupNames(days, known: names, context: context)) { first, _ in first }
         return list
     }

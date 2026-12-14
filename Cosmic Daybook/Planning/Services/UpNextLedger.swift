@@ -34,6 +34,10 @@ struct UpNextLedger {
     var marksInRecords = false
     /// Whether this is the Sample Class's own ledger (`sampleClass`).
     var isSampleClass = false
+    /// Where Up next reads the Merged classes add-on's switch and settings
+    /// (`MergedClassesAddOn.resolved`): iCloud key-value storage, or memory
+    /// for an in-memory ledger, so a test never reads the real store.
+    var addOnStore: UpNextSettingsStore.Backing = .synced
 
     static var synced: UpNextLedger {
         UpNextLedger(
@@ -54,7 +58,9 @@ struct UpNextLedger {
     static func inMemory() -> UpNextLedger {
         final class Box { var values: [String: [String]] = [:] }
         let box = Box()
-        return UpNextLedger(read: { box.values[$0] ?? [] }, write: { box.values[$0] = $1 })
+        var ledger = UpNextLedger(read: { box.values[$0] ?? [] }, write: { box.values[$0] = $1 })
+        ledger.addOnStore = .memory()
+        return ledger
     }
 
     // MARK: - Keys

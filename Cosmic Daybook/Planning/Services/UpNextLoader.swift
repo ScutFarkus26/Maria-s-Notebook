@@ -3,8 +3,9 @@
 //  Cosmic Daybook
 //
 //  Reads the notebook into an `UpNextInput` for the Up next trial: the upper
-//  elementary roster and the adolescents (Math and Geometry, on the days of
-//  the guide's turn in the adolescent room), the six subjects' strands in library order (less the
+//  elementary roster and, while the Merged classes add-on is on, the other
+//  class (its subjects, only in the teacher's times with them, with the
+//  lessons already planned for them), the six subjects' strands in library order (less the
 //  lessons marked Not a lesson), the record, the plans on the calendar, who
 //  is absent or with a co-teacher, the school calendar, and the trial's own
 //  marks from `UpNextLedger`. It writes nothing.
@@ -42,10 +43,15 @@ struct UpNextLoader {
     /// How many weekdays after today the preview shows.
     static let previewWeekdays = 4
 
-    /// `settings` nil reads the day's own (`UpNextSettingsStore.settings(for:)`).
-    func load(today date: Date = Date(), settings: UpNextSettings? = nil) -> Loaded {
+    /// `settings` nil reads the day's own (`UpNextSettingsStore.settings(for:)`);
+    /// `mergedClasses` nil reads the add-on from the ledger's store.
+    func load(
+        today date: Date = Date(), settings: UpNextSettings? = nil, mergedClasses: MergedClassesResolved? = nil
+    ) -> Loaded {
         let today = calendar.startOfDay(for: date)
         let settings = settings ?? UpNextSettingsStore.settings(for: today, calendar: calendar)
+        let addOn = mergedClasses
+            ?? MergedClassesAddOn.resolved(in: context, store: ledger.addOnStore, today: today, calendar: calendar)
         let isSchoolDay = SchoolDayChecker.isSchoolDay(today, using: context)
         let past = schoolDays(before: today, count: UpNextPlanner.gridDays - 1)
         let previewDays = weekdays(after: today, count: Self.previewWeekdays).map { day in
@@ -54,10 +60,12 @@ struct UpNextLoader {
         let upcoming = previewDays.filter(\.isSchoolDay).map(\.day)
 
         let students = DataQueryService(context: context).fetchAllStudents(excludeWithdrawn: true)
-        // The upper children, then the adolescents (Math and Geometry on turn days).
-        let children = students.filter { $0.level == .upper } + students.filter { $0.level == .adolescent }
+        // The upper children, then the other class while the Merged classes add-on is on.
+        let otherLevel = addOn.settings.level
+        let others = addOn.isOn ? students.filter { $0.level == otherLevel } : []
+        let children = students.filter { $0.level == .upper } + others
         let childIDs = children.compactMap { $0.id?.uuidString }
-        let adolescentIDs = Set(students.filter { $0.level == .adolescent }.compactMap { $0.id?.uuidString })
+        let adolescentIDs = Set(others.compactMap { $0.id?.uuidString })
 
         let library = lineLibrary()
         // The shared whole-record read: kept until the record changes.
@@ -73,14 +81,15 @@ struct UpNextLoader {
         let last = upcoming.last ?? today
         let calendarPlans = readPlans(
             from: first, through: last, today: today, library: library,
-            roster: (line: Set(childIDs), adolescents: adolescentIDs)
+            roster: (line: Set(childIDs), adolescents: adolescentIDs),
+            joiners: addOn.isOn ? addOn.settings.joinsSometimes : []
         )
 
         var input = UpNextInput(
             today: today,
             pastSchoolDays: past,
             upcomingSchoolDays: upcoming,
-            children: Self.lineChildren(children),
+            children: Self.lineChildren(children, otherLevel: otherLevel),
             lessons: library.lessons,
             strandLessons: library.strandLessons,
             currentStrands: currentStrands(children: childIDs, library: library, given: given, today: today),
@@ -92,12 +101,17 @@ struct UpNextLoader {
         input.ready = readyLessons(library: library, roster: Set(childIDs))
         input.wholeClassStrands = wholeClassStrands(library: library)
         input.otherLessons = calendarPlans.otherLessons
+        input.otherClassPlans = calendarPlans.otherClassPlans
+        input.otherClassLessonNames = calendarPlans.otherClassLessonNames
         applyMarks(to: &input, children: childIDs)
         input.stalePractice = settings.practiceFirst
             ? stalePractice(children: Set(childIDs), library: library, today: today, days: settings.practiceStaleDays)
             : [:]
         input.settings = settings
         let away = fillAway(&input, from: today, through: last)
+        if addOn.isOn {
+            input.otherClass = otherClass(addOn.settings, days: [today] + upcoming, away: away)
+        }
         // Exceptions beat Schedules' days (Settings › Up next › Exceptions).
         UpNextException.apply(ledger.withRecords(in: context).exceptions, to: &input, calendar: calendar)
         return Loaded(
@@ -161,15 +175,18 @@ struct UpNextLoader {
         var plans: [UpNextPlan] = []
         var unrecorded: [UpNextPlan] = []
         var otherLessons: [Date: Int] = [:]
+        var otherClassPlans: [UpNextPlan] = []
+        var otherClassLessonNames: [String: String] = [:]
         var objectIDs: [String: NSManagedObjectID] = [:]
     }
 
     /// The line's open plans from `first` through `last` (today's that Up next
     /// wrote are not targets; earlier ones Danny answered "not given" drop
-    /// out), and the adolescents' lessons each day outside the line's library.
+    /// out), and the other class's plans outside the line's library (none
+    /// while the Merged classes add-on is off), with any joiners on them.
     func readPlans(
         from first: Date, through last: Date, today: Date, library: Library,
-        roster: (line: Set<String>, adolescents: Set<String>)
+        roster: (line: Set<String>, adolescents: Set<String>), joiners: Set<String> = []
     ) -> CalendarPlans {
         let ledger = ledger.withRecords(in: context)
         let written = ledger.written(on: today)
@@ -183,8 +200,17 @@ struct UpNextLoader {
             let ours = children.filter(roster.line.contains)
             guard !ours.isEmpty, !assignment.isGiven else { continue }
             guard library.lessons[assignment.lessonID] != nil else {
-                // An adolescent lesson outside the line's library: counted only.
-                if children.contains(where: roster.adolescents.contains) { result.otherLessons[day, default: 0] += 1 }
+                // Counted for Today's summary; from today on, timed into their time.
+                guard children.contains(where: roster.adolescents.contains) else { continue }
+                result.otherLessons[day, default: 0] += 1
+                if day >= today {
+                    let theirs = ours.filter { roster.adolescents.contains($0) || joiners.contains($0.uppercased()) }
+                    result.otherClassPlans.append(UpNextPlan(
+                        id: id, lessonID: assignment.lessonID, day: day, children: theirs.sorted()
+                    ))
+                    result.objectIDs[id] = assignment.objectID
+                    result.otherClassLessonNames[assignment.lessonID] = lessonName(assignment.lessonID)
+                }
                 continue
             }
             var plan = UpNextPlan(id: id, lessonID: assignment.lessonID, day: day, children: ours.sorted())

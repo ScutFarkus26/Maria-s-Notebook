@@ -59,11 +59,14 @@ struct UpNextWriterTests {
     @Test("Upper elementary children are in the line, then the adolescents, with the strand of their latest lesson")
     func loadsTheLine() throws {
         let fixture = try seed()
+        // The adolescents are on the line only with the Merged classes add-on on.
+        MergedClassesAddOn.setEnabled(true, in: fixture.ledger.addOnStore)
         let loaded = loader(fixture).load(today: fixture.today)
 
         #expect(loaded.isSchoolDay)
         #expect(loaded.input.children.map(\.name) == ["Ava U", "Bea U", "Cai U", "Dina O"])
         #expect(loaded.input.children.map(\.isAdolescent) == [false, false, false, true])
+        #expect(loader(fixture).load(today: fixture.today, mergedClasses: .off).input.children.count == 3)
         let ava = try #require(fixture.children[0].id?.uuidString)
         #expect(loaded.input.currentStrands[ava]?[.math] == [UpNextStrand(area: "Math", sequence: "Fractions")])
         // No Geometry yet: Danny picks it.
