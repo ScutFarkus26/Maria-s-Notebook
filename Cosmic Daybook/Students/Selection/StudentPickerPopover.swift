@@ -390,9 +390,11 @@ extension StudentPickerPopover {
             in: viewContext
         )
         readyIDs = Set(readiness.ready.compactMap(UUID.init(uuidString:)))
-        checkFirst = Dictionary(uniqueKeysWithValues: readiness.checkFirst.compactMap { key, reason in
+        // Two spellings of one ID parse to the same UUID: keep the first
+        // rather than trap on a duplicate key.
+        checkFirst = Dictionary(readiness.checkFirst.compactMap { key, reason in
             UUID(uuidString: key).map { ($0, reason) }
-        })
+        }, uniquingKeysWith: { first, _ in first })
     }
 
     /// The enrolled children on offer.

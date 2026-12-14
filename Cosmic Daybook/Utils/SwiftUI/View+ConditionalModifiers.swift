@@ -17,13 +17,4 @@ extension View {
             self
         }
     }
-
-    /// Disables animation when the condition is true.
-    /// - Parameter condition: When true, animation is disabled
-    /// - Returns: View with conditional animation
-    func disableAnimation(when condition: Bool) -> some View {
-        self.transaction { tx in
-            if condition { tx.animation = nil }
-        }
-    }
 }
