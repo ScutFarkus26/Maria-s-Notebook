@@ -50,11 +50,18 @@ Design: plan doc https://claude.ai/artifact/83jRGV67smMut134T8Xq2i, mockups http
 - The switches for Keep a strand moving, Variety and No strand waits more than, and the code behind them (`strandLimitOn`).
 - Nothing else is removed; the Ideas list is the place for wishes the blocks can't say, so no free-form rule is added.
 
+## Also in this branch (for build 072)
+
+- **Adolescents step, renamed only.** The step reads "A group with its own time". Its code stays in its own view (`UpNextOwnTimeGroupView`) because it moves to a "Merged classes" add-on later.
+- **iPad crash on the sidebar button (build 071).** The class-and-year footer in the tab sidebar's bottom bar used `ViewThatFits`, and that hit a SwiftUI precondition while UIKit sized the sidebar. On iOS the footer is now always stacked; the Mac is unchanged. Own commit.
+- **"Syncing from iCloud…" stayed over the tab bar.** Local saves kept restarting the import-finished timer. Now only a real import event (in the last 30 s) restarts it, and a finished import clears the note. Own commit, with a test.
+- **Base compile fixes** on meetings-at-times: `MeetingDueBooking.Child` is Equatable, and MeetingSettingsView listens for `.syncedPreferencesDidChange`.
+
 ## Progress
 
-- [ ] 1 Plan
-- [ ] 2 Model and storage
-- [ ] 3 Built-in rules
+- [x] 1 Plan
+- [x] 2 Model and storage
+- [x] 3 Built-in rules
 - [ ] 4 Planner
 - [ ] 5 Ends and check-in
 - [ ] 6 Settings page
