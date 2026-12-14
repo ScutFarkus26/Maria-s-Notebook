@@ -185,6 +185,11 @@ final class CloudKitSyncStatusService {
     /// Debounce that clears `isImportingFromCloud` once CloudKit import activity
     /// goes quiet. (Re)armed by `noteCloudImportActivity()`.
     var cloudImportDebounceTask: Task<Void, Never>?
+    /// When CloudKit last started or finished a `setup`/`import` event. Remote
+    /// changes keep the overlay up only shortly after one: Core Data posts a
+    /// remote change for every local save too, and an app that saves every few
+    /// seconds kept "Syncing from iCloud…" up for good (iPad, 2026-12-14).
+    @ObservationIgnored var lastCloudImportEventAt: Date?
 
     /// Pending sync count - tracks how many saves are waiting for CloudKit confirmation
     var pendingSyncCount: Int = 0

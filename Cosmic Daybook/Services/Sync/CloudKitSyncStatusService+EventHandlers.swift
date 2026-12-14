@@ -131,13 +131,18 @@ extension CloudKitSyncStatusService {
     /// it proves nothing about iCloud: it doesn't stamp a sync, clear the
     /// error, zero the waiting count or cancel the save's offline check. Only
     /// a successful import or export event does (`handleSuccessfulCloudKitEvent`).
-    func handleRemoteChange() {
+    func handleRemoteChange(now: Date = Date()) {
         // If an import is in flight, this remote change is part of its incoming
         // stream — keep the "Syncing from iCloud…" overlay alive until it quiets.
-        if isImportingFromCloud {
-            noteCloudImportActivity()
-        }
+        // Only shortly after an import event, though: this device's own saves
+        // post remote changes too, and they must not hold the overlay up.
+        guard isImportingFromCloud, let last = lastCloudImportEventAt,
+              now.timeIntervalSince(last) < Self.importStreamWindow else { return }
+        noteCloudImportActivity()
     }
+
+    /// How long after an import event remote changes still count as its records arriving.
+    static let importStreamWindow: TimeInterval = 30
 
     func handleLocalSave() {
         // Local save occurred - CloudKit will sync automatically
@@ -224,6 +229,7 @@ extension CloudKitSyncStatusService {
                 currentOperation = "CloudKit event in progress"
             }
             if type == .setup || type == .import {
+                lastCloudImportEventAt = Date()
                 noteCloudImportActivity()
             }
             updateSyncHealth()
@@ -237,7 +243,17 @@ extension CloudKitSyncStatusService {
         // Re-arm the debounce so the overlay rides the incoming changes and
         // clears only once they actually quiet.
         if type == .setup || type == .import {
-            noteCloudImportActivity()
+            lastCloudImportEventAt = Date()
+            if type == .import, succeeded {
+                // An import event ends only once everything it fetched is in the
+                // store, so there is nothing left to wait for: the note goes now,
+                // also when the import brought nothing.
+                cloudImportDebounceTask?.cancel()
+                isImportingFromCloud = false
+            } else if succeeded {
+                noteCloudImportActivity()
+            }
+            // A failed one leaves the note to its quiet-period clear.
         }
 
         // Dated by when it finished: an event buffered until `configure` is

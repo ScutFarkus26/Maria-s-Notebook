@@ -135,6 +135,26 @@ struct SyncStatusTruthTests {
         }
     }
 
+    @Test("The Syncing from iCloud note goes once an import finishes, and this device's own saves don't hold it up")
+    func overlayClearsAfterImport() async {
+        await withSavedDefaults {
+            let service = makeService()
+            FirstDownloadGate.arm()
+            service.noteCloudImportActivity()
+            #expect(service.isImportingFromCloud)
+            // A remote change long after the last import event is a local save, not records arriving.
+            service.lastCloudImportEventAt = Date(timeIntervalSinceNow: -120)
+            service.cloudImportDebounceTask?.cancel()
+            service.cloudImportDebounceTask = nil
+            service.handleRemoteChange()
+            #expect(service.cloudImportDebounceTask == nil)
+            // A finished import, even one that brought nothing, clears it at once.
+            finish(service, .import, store: "shared-store")
+            #expect(!service.isImportingFromCloud)
+            FirstDownloadGate.open()
+        }
+    }
+
     // MARK: #6b Retries
 
     @Test("A retry logs no tap, stamps nothing and keeps the error")
