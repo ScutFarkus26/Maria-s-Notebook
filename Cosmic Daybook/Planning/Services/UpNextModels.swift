@@ -154,8 +154,8 @@ nonisolated struct UpNextSettings: Sendable, Equatable {
     /// Safety limit: no child goes more than this many school days without a lesson.
     var childLimitOn = true
     var childLimitDays = 2
-    /// Safety limit: no strand of hers waits more than this many weeks.
-    var strandLimitOn = false
+    /// Built in (plan "Up next in three layers"): no strand of hers waits
+    /// more than this many weeks. Always on; the number is a More rule.
     var strandLimitWeeks = 2
     /// Practice comes before the next lesson in a strand (step 3).
     var practiceFirst = true
@@ -182,6 +182,9 @@ nonisolated struct UpNextSettings: Sendable, Equatable {
     var adolescentStart = 10 * 60 + 15
     var adolescentLength = 45
     var adolescentDays = ["Tuesday", "Thursday"]
+    /// "Still need these?" asks about special cases that stay, this many
+    /// weeks after they were added or last kept; 0 never asks.
+    var checkInWeeks = 6
 
     func mode(_ subject: UpNextSubject) -> UpNextMode {
         let mode = modes[subject] ?? .standard(for: subject)

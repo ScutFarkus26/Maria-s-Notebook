@@ -42,11 +42,9 @@ extension UpNextHowItPlansView {
                 tag(\.childLimitDays)
             }
             UpNextRuleRow {
-                Toggle("No strand waits more than", isOn: binding(\.strandLimitOn)).fixedSize()
+                Text("No strand waits more than")
                 UpNextNumberPill(value: binding(\.strandLimitWeeks), range: 1...8,
                                  label: "No strand waits more than", words: UpNextRulesWords.weeks)
-                    .disabled(!model.draft.strandLimitOn)
-                tag(\.strandLimitOn)
                 tag(\.strandLimitWeeks)
             }
         }

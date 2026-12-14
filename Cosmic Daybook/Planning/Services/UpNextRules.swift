@@ -28,8 +28,11 @@ nonisolated enum UpNextLeadRule: String, Sendable, Codable, Hashable, CaseIterab
 
     /// Today's order before the settings existed.
     static let standardOrder: [UpNextLeadRule] = [.longest, .untouchedStrand, .missesAhead, .momentum, .variety]
-    /// Rules that didn't exist before: off unless Danny turns them on.
-    static let standardOff: Set<UpNextLeadRule> = [.missesAhead, .momentum, .variety]
+    /// Off unless the teacher turns it on.
+    static let standardOff: Set<UpNextLeadRule> = [.missesAhead]
+    /// Always on, with no switch (plan "Up next in three layers", Danny
+    /// 2026-12-13: so nothing stalls). A saved switch that turned one off is ignored.
+    static let builtIn: Set<UpNextLeadRule> = [.longest, .momentum, .variety]
 
     var title: String {
         switch self {
@@ -54,8 +57,8 @@ nonisolated enum UpNextLeadRule: String, Sendable, Codable, Hashable, CaseIterab
 
 nonisolated extension UpNextSettings {
 
-    /// Whether a lead rule counts (Longest is always on).
-    func isOn(_ rule: UpNextLeadRule) -> Bool { rule == .longest || !leadRulesOff.contains(rule) }
+    /// Whether a lead rule counts (the built-in ones always do).
+    func isOn(_ rule: UpNextLeadRule) -> Bool { UpNextLeadRule.builtIn.contains(rule) || !leadRulesOff.contains(rule) }
 
     /// Every lead rule in Danny's order, switched off or not; each appears once.
     var fullLeadOrder: [UpNextLeadRule] {
@@ -80,6 +83,8 @@ nonisolated extension UpNextSettings {
         copy.untouchedSchoolDays = clamp(untouchedSchoolDays, 1...20)
         copy.childLimitDays = clamp(childLimitDays, 1...10)
         copy.strandLimitWeeks = clamp(strandLimitWeeks, 1...8)
+        copy.checkInWeeks = clamp(checkInWeeks, 0...26)
+        copy.leadRulesOff.subtract(UpNextLeadRule.builtIn)
         copy.practiceStaleDays = clamp(practiceStaleDays, 1...30)
         copy.bestGroupFrom = clamp(bestGroupFrom, 1...12)
         copy.bigGroupShare = clamp(bigGroupShare, 10...100)
@@ -99,7 +104,7 @@ extension UpNextSettings: Codable {
         case leadOrder, leadRulesOff, untouchedSchoolDays, childLimitOn, childLimitDays, strandLimitOn
         case strandLimitWeeks, practiceFirst, practiceStaleDays, usePrerequisites, bestGroupFrom, bigGroupShare
         case onePerHalf, secondOtherSubject, warnTwoInHalf, groupWaitsDays, adolescentSubjects
-        case adolescentStart, adolescentLength, adolescentDays
+        case adolescentStart, adolescentLength, adolescentDays, checkInWeeks
     }
 
     /// Any setting missing reads its standard value, and an unknown lead
@@ -119,12 +124,12 @@ extension UpNextSettings: Codable {
             leadOrder = raw.compactMap(UpNextLeadRule.init(rawValue:))
         }
         if let raw = try? values.decodeIfPresent([String].self, forKey: .leadRulesOff) {
-            leadRulesOff = Set(raw.compactMap(UpNextLeadRule.init(rawValue:)))
+            leadRulesOff = Set(raw.compactMap(UpNextLeadRule.init(rawValue:))).subtracting(UpNextLeadRule.builtIn)
         }
         read(.untouchedSchoolDays, into: &untouchedSchoolDays)
         read(.childLimitOn, into: &childLimitOn)
         read(.childLimitDays, into: &childLimitDays)
-        read(.strandLimitOn, into: &strandLimitOn)
+        // strandLimitOn is no longer read: the strand limit is built in.
         read(.strandLimitWeeks, into: &strandLimitWeeks)
         read(.practiceFirst, into: &practiceFirst)
         read(.practiceStaleDays, into: &practiceStaleDays)
@@ -142,6 +147,7 @@ extension UpNextSettings: Codable {
         read(.adolescentStart, into: &adolescentStart)
         read(.adolescentLength, into: &adolescentLength)
         read(.adolescentDays, into: &adolescentDays)
+        read(.checkInWeeks, into: &checkInWeeks)
     }
 
     nonisolated func encode(to encoder: any Encoder) throws {
@@ -152,11 +158,13 @@ extension UpNextSettings: Codable {
         try values.encode(notReadyFlag, forKey: .notReadyFlag)
         try values.encode(modes, forKey: .modes)
         try values.encode(leadOrder.map(\.rawValue), forKey: .leadOrder)
-        try values.encode(leadRulesOff.map(\.rawValue).sorted(), forKey: .leadRulesOff)
+        // The built-ins are never written as off, so an older build plans them too.
+        try values.encode(leadRulesOff.subtracting(UpNextLeadRule.builtIn).map(\.rawValue).sorted(), forKey: .leadRulesOff)
         try values.encode(untouchedSchoolDays, forKey: .untouchedSchoolDays)
         try values.encode(childLimitOn, forKey: .childLimitOn)
         try values.encode(childLimitDays, forKey: .childLimitDays)
-        try values.encode(strandLimitOn, forKey: .strandLimitOn)
+        // Written as on for older builds, which still read the switch.
+        try values.encode(true, forKey: .strandLimitOn)
         try values.encode(strandLimitWeeks, forKey: .strandLimitWeeks)
         try values.encode(practiceFirst, forKey: .practiceFirst)
         try values.encode(practiceStaleDays, forKey: .practiceStaleDays)
@@ -171,5 +179,6 @@ extension UpNextSettings: Codable {
         try values.encode(adolescentStart, forKey: .adolescentStart)
         try values.encode(adolescentLength, forKey: .adolescentLength)
         try values.encode(adolescentDays, forKey: .adolescentDays)
+        try values.encode(checkInWeeks, forKey: .checkInWeeks)
     }
 }

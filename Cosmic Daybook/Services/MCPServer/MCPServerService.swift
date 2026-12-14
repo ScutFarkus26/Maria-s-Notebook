@@ -63,6 +63,8 @@ final class MCPServerService {
     func applySettings() {
         let enabled = isEnabled
         updateEnabledMarker(enabled)
+        // Settings › Up next's AI assistant part shows on every device while this is on.
+        UpNextAssistant.shareConnected(enabled)
         if enabled {
             start()
         } else {

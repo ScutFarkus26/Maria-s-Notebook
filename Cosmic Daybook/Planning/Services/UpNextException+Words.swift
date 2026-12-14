@@ -39,7 +39,33 @@ nonisolated extension UpNextException {
             }
         case .pauseSubject:
             return "pauses \(subject?.title ?? "a subject")"
+        case .moveUp:
+            return "goes first among the children due" + (subject.map { " in \($0.title)" } ?? "")
+        case .moveDown:
+            return "goes last among the children due" + (subject.map { " in \($0.title)" } ?? "")
+        case .onlyIn:
+            let others = children.dropFirst().map(names)
+            let with = others.isEmpty ? "" : " (with " + others.formatted(.list(type: .and)) + ")"
+            return "has \(subject?.title ?? "a subject") only" + dayWords() + with
+        case .notOn:
+            return "has no " + (subject.map { "\($0.title) " } ?? "") + "lessons" + dayWords()
+        case .atMostPerWeek:
+            let count = perWeek ?? 1
+            return "has at most \(count) \(subject?.title ?? "") lesson\(count == 1 ? "" : "s") a week"
         }
+    }
+
+    /// " on Mondays and Wednesdays in the morning", " in the afternoon", "".
+    private func dayWords() -> String {
+        let names = (days ?? []).map { Self.weekdayName($0) + "s" }
+        let on = names.isEmpty ? "" : " on " + names.formatted(.list(type: .and))
+        let partWords = part == .allDay ? "" : (part == .morning ? " in the morning" : " in the afternoon")
+        return on + partWords
+    }
+
+    /// " until she catches up with her group", or "" with no end of its own.
+    func endWords() -> String {
+        endsWhen.map { " until \($0.title)" } ?? ""
     }
 
     /// " on Wednesday afternoons", " on Dec 17 in the morning", " all day".
@@ -58,14 +84,17 @@ nonisolated extension UpNextException {
     /// "every week", "Dec 17 only", "until Dec 23", "ended Dec 4".
     func howLong(today: Date, calendar: Calendar = AppCalendar.shared) -> String {
         if hasEnded(before: today, calendar: calendar), let last = lastDay.flatMap({ UpNextLedger.day(from: $0) }) {
-            return "ended \(Self.shortDate(last))"
+            return endedReason ?? "ended \(Self.shortDate(last))"
         }
         switch span {
         case .oneDay: return (day.flatMap { UpNextLedger.day(from: $0) }.map(Self.shortDate) ?? "one day") + " only"
-        case .everyWeek: return kind.isPair || kind == .pauseSubject ? "until removed" : "every week"
+        case .everyWeek:
+            if let endsWhen { return "until \(endsWhen.title)" }
+            return kind == .unavailable || kind == .twoInHalf ? "every week" : "until removed"
         case .untilDate:
             let start = from.flatMap { UpNextLedger.day(from: $0) }.map { "from \(Self.shortDate($0)) " } ?? ""
-            return start + "until " + (until.flatMap { UpNextLedger.day(from: $0) }.map(Self.shortDate) ?? "a date")
+            let date = until.flatMap { UpNextLedger.day(from: $0) }.map(Self.shortDate) ?? "a date"
+            return start + "until " + date + (endsWhen.map { ", or until \($0.title)" } ?? "")
         }
     }
 

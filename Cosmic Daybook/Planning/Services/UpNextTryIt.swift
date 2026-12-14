@@ -91,8 +91,7 @@ nonisolated extension UpNextSettings {
         number("A strand untouched for", old.untouchedSchoolDays, untouchedSchoolDays, " school days")
         onOff("No child more than \(childLimitDays) school days without a lesson", old.childLimitOn, childLimitOn)
         if childLimitOn, old.childLimitOn { number("Days without a lesson", old.childLimitDays, childLimitDays) }
-        onOff("No strand waits more than \(strandLimitWeeks) weeks", old.strandLimitOn, strandLimitOn)
-        if strandLimitOn, old.strandLimitOn { number("Strand wait", old.strandLimitWeeks, strandLimitWeeks, " weeks") }
+        number("No strand waits more than", old.strandLimitWeeks, strandLimitWeeks, " weeks")
         onOff("Practice before the next lesson", old.practiceFirst, practiceFirst)
         number("Practice untouched", old.practiceStaleDays, practiceStaleDays, " days")
         onOff("Wait for prerequisites", old.usePrerequisites, usePrerequisites)
@@ -113,6 +112,7 @@ nonisolated extension UpNextSettings {
             != (adolescentStart, adolescentLength, adolescentDays) {
             lines.append("Adolescents' default time")
         }
+        number("Still need these? every", old.checkInWeeks, checkInWeeks, " weeks")
         if UpNextSubject.allCases.contains(where: { old.mode($0) != mode($0) }) {
             lines.append("How a subject is planned")
         }

@@ -21,6 +21,9 @@ import Foundation
 nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
     enum Kind: String, Sendable, Hashable, Codable, CaseIterable {
         case unavailable, keepApart, keepWith, twoInHalf, pauseSubject
+        // Plan "Up next in three layers", step 2. An older build can't read
+        // an entry of these kinds and keeps it untouched.
+        case moveUp, moveDown, onlyIn, notOn, atMostPerWeek
 
         var title: String {
             switch self {
@@ -29,11 +32,63 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
             case .keepWith: "keep with"
             case .twoInHalf: "may have 2 in a half day"
             case .pauseSubject: "pause a subject"
+            case .moveUp: "move up"
+            case .moveDown: "move down"
+            case .onlyIn: "only in"
+            case .notOn: "not on"
+            case .atMostPerWeek: "at most a number a week"
             }
         }
 
         /// Two children (apart, with) rather than one.
         var isPair: Bool { self == .keepApart || self == .keepWith }
+        /// Only in may name several children; the rest one (or a pair).
+        var allowsSeveral: Bool { self == .onlyIn }
+        /// Kinds a subject belongs to: required for pause, only in and at most; optional for move up, move down and not on.
+        var takesSubject: Bool {
+            [.pauseSubject, .moveUp, .moveDown, .onlyIn, .notOn, .atMostPerWeek].contains(self)
+        }
+        var needsSubject: Bool { self == .pauseSubject || self == .onlyIn || self == .atMostPerWeek }
+        /// Kinds a part of the day and weekdays belong to.
+        var takesDays: Bool { [.unavailable, .twoInHalf, .onlyIn, .notOn].contains(self) }
+    }
+
+    /// Ends on its own when the app can see the goal is met (plan "Up next
+    /// in three layers", step 5).
+    enum EndsWhen: String, Sendable, Hashable, Codable, CaseIterable {
+        /// She reaches her group's place in the strand (move up, two in a half day).
+        case caughtUp
+        /// `lessonID` is given to her.
+        case lessonGiven
+        /// She masters `lessonID`.
+        case mastered
+        /// Her open practice is caught up.
+        case practiceCaughtUp
+        /// `workID` is finished.
+        case workFinished
+        /// Attendance shows her present again (isn't available).
+        case backInSchool
+
+        var title: String {
+            switch self {
+            case .caughtUp: "she catches up with her group"
+            case .lessonGiven: "the lesson is given"
+            case .mastered: "she masters the lesson"
+            case .practiceCaughtUp: "her practice is caught up"
+            case .workFinished: "the work is finished"
+            case .backInSchool: "she's back in school"
+            }
+        }
+
+        /// The ends that fit a kind.
+        static func choices(for kind: Kind) -> [EndsWhen] {
+            switch kind {
+            case .moveUp, .twoInHalf: [.caughtUp, .lessonGiven, .mastered, .practiceCaughtUp]
+            case .unavailable: [.backInSchool]
+            case .pauseSubject, .atMostPerWeek, .moveDown: [.lessonGiven, .mastered, .practiceCaughtUp, .workFinished]
+            case .onlyIn, .notOn, .keepApart, .keepWith: []
+            }
+        }
     }
 
     enum Span: String, Sendable, Hashable, Codable, CaseIterable {
@@ -92,6 +147,37 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
     /// Turned off: the last day it held (yyyy-MM-dd).
     var endedOn: String?
 
+    // Plan "Up next in three layers". Every field below is optional, so an
+    // entry saved before reads as before; an older build that saves an
+    // entry again drops them (it then reads as an ordinary case).
+
+    /// Only in / not on: the weekdays (1 Sunday … 7 Saturday); nil, every day.
+    var weekdays: [Int]?
+    /// At most a number a week: how many lessons in `subject`.
+    var perWeek: Int?
+    /// Ends on its own when this is met.
+    var endsWhen: EndsWhen?
+    /// The lesson for `lessonGiven` and `mastered`.
+    var lessonID: String?
+    /// The work for `workFinished`.
+    var workID: String?
+    /// Why it ended on its own: "Ruth caught up Jan 6".
+    var endedReason: String?
+    /// When it was added (or a suggestion taken): the newer of two that clash wins.
+    var addedAt: Date?
+    /// The day "Still need these?" was last answered Keep (yyyy-MM-dd), or
+    /// the day this build first read an entry saved without `addedAt`.
+    var keptOn: String?
+
+    /// Added by the assistant (`fromNote`, the flag `up_next_exceptions` has always set).
+    var isFromAssistant: Bool { fromNote }
+
+    /// The weekdays it names: `weekdays`, else its one `weekday`, else nil (every day).
+    var days: [Int]? {
+        if let weekdays, !weekdays.isEmpty { return weekdays.sorted() }
+        return weekday.map { [$0] }
+    }
+
     // MARK: When it holds
 
     /// The last day it holds, if it ends: its one day, its until date, or the day it was turned off.
@@ -108,10 +194,14 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
         case .oneDay:
             return day == stamp
         case .everyWeek, .untilDate:
-            guard kind == .unavailable || kind == .twoInHalf, let weekday else { return true }
-            return weekday == dayOfWeek
+            // Only in limits a subject to its days, so it holds every day.
+            guard kind != .onlyIn, kind.takesDays, let days else { return true }
+            return days.contains(dayOfWeek)
         }
     }
+
+    /// Only in: whether `weekday` is one of its days (none named: every day).
+    func allowsDay(_ dayOfWeek: Int) -> Bool { days?.contains(dayOfWeek) ?? true }
 
     func holds(on date: Date, calendar: Calendar) -> Bool {
         holds(on: UpNextLedger.dayString(date, calendar: calendar), weekday: calendar.component(.weekday, from: date))
@@ -136,6 +226,11 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
     func turnedBackOn(today: Date = Date(), calendar: Calendar = AppCalendar.shared) -> UpNextException? {
         var copy = self
         copy.endedOn = nil
+        // Turned back on, it stays until turned off: its goal was met once.
+        copy.endedReason = nil
+        copy.endsWhen = nil
+        copy.lessonID = nil
+        copy.workID = nil
         let todayStamp = UpNextLedger.dayString(today, calendar: calendar)
         // Its own end still ahead (turned off early): just on again.
         if let last = copy.lastDay, last >= todayStamp { return copy }
@@ -144,7 +239,7 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
         // two needs a weekday for that (else she'd be out every day): one
         // with none, or a one-day one, goes back to Danny to say when.
         if kind == .unavailable || kind == .twoInHalf {
-            guard span == .untilDate, copy.weekday != nil else { return nil }
+            guard span == .untilDate, copy.days != nil else { return nil }
         }
         (copy.span, copy.day, copy.until, copy.from) = (.everyWeek, nil, nil, nil)
         return copy
@@ -152,8 +247,20 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
 
     var isComplete: Bool {
         let people = Set(children)
-        guard kind.isPair ? people.count == 2 : people.count == 1 else { return false }
-        if kind == .pauseSubject, subject == nil { return false }
+        if kind.isPair {
+            guard people.count == 2 else { return false }
+        } else if kind.allowsSeveral {
+            guard !people.isEmpty, people.count == children.count else { return false }
+        } else {
+            guard people.count == 1 else { return false }
+        }
+        if kind.needsSubject, subject == nil { return false }
+        if kind == .onlyIn, days == nil, part == .allDay { return false }
+        if kind == .notOn, days == nil, part == .allDay { return false }
+        if kind == .atMostPerWeek, (perWeek ?? 0) < 1 { return false }
+        if let endsWhen, !EndsWhen.choices(for: kind).contains(endsWhen) { return false }
+        if endsWhen == .lessonGiven || endsWhen == .mastered, lessonID == nil { return false }
+        if endsWhen == .workFinished, workID == nil { return false }
         if span == .oneDay, day == nil { return false }
         if span == .untilDate, until == nil { return false }
         if span == .untilDate, let from, let until, from > until { return false }
@@ -168,14 +275,32 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
         var copy = self
         if copy.span != .oneDay { copy.day = nil }
         if copy.span != .untilDate { copy.until = nil; copy.from = nil }
-        if copy.kind != .pauseSubject { copy.subject = nil }
-        if copy.kind != .unavailable && copy.kind != .twoInHalf {
+        if !copy.kind.takesSubject { copy.subject = nil }
+        if !copy.kind.takesDays {
             copy.weekday = nil
             copy.part = .allDay
         }
+        if copy.kind == .onlyIn || copy.kind == .notOn {
+            // Several weekdays live in `weekdays`; one is kept there too.
+            if let days = copy.days { copy.weekdays = Array(Set(days.filter { (1...7).contains($0) })).sorted() }
+            copy.weekday = nil
+            if copy.weekdays?.isEmpty == true { copy.weekdays = nil }
+        } else {
+            copy.weekdays = nil
+        }
+        if copy.kind == .atMostPerWeek {
+            copy.perWeek = copy.perWeek.map { min(max($0, 1), 10) }
+        } else {
+            copy.perWeek = nil
+        }
+        if let ends = copy.endsWhen, !EndsWhen.choices(for: copy.kind).contains(ends) { copy.endsWhen = nil }
+        if copy.endsWhen != .lessonGiven && copy.endsWhen != .mastered { copy.lessonID = nil }
+        if copy.endsWhen != .workFinished { copy.workID = nil }
         if copy.kind == .twoInHalf, copy.part == .allDay { copy.part = .morning }
-        if !copy.kind.isPair { copy.children = Array(copy.children.prefix(1)) }
+        if !copy.kind.isPair && !copy.kind.allowsSeveral { copy.children = Array(copy.children.prefix(1)) }
         copy.children = copy.children.filter { !$0.isEmpty }
+        var seen = Set<String>()
+        copy.children = copy.children.filter { seen.insert($0.uppercased()).inserted }
         let note = copy.note?.trimmingCharacters(in: .whitespaces) ?? ""
         copy.note = note.isEmpty ? nil : note
         return copy
@@ -218,6 +343,8 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
                 for day in [input.today] + input.upcomingSchoolDays where exception.holds(on: day, calendar: calendar) {
                     input.mayDoubleUp[day, default: []].formUnion(children.map { $0.uppercased() })
                 }
+            case .moveUp, .moveDown, .onlyIn, .notOn, .atMostPerWeek:
+                continue
             }
         }
     }

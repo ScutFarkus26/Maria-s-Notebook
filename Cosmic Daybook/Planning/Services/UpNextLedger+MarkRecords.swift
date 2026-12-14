@@ -23,7 +23,7 @@ extension UpNextLedger {
     /// per-day ones.
     nonisolated static var recordKeys: Set<String> {
         Set([heldKey, postponedKey, notGivenKey, countsAsKey, presentAgainKey, pairsKey, wroteGroupsKey, swapsKey, exceptionsKey])
-            .union(runningListKeys)
+            .union(runningListKeys).union(recordsOnlyKeys)
     }
     nonisolated static var recordKeyPrefixes: [String] {
         [notReadyKeyPrefix, writtenKeyPrefix] + recordsOnlyKeyPrefixes
@@ -34,8 +34,13 @@ extension UpNextLedger {
     /// back by the recorder's Undo where a key-value copy would not be.
     nonisolated static var recordsOnlyKeyPrefixes: [String] { [shakyKeyPrefix, notReadyWhyKeyPrefix] }
 
+    /// Whole keys kept as records alone (plan "Up next in three layers"):
+    /// the assistant's suggestions, ideas and proposals, which no older build
+    /// may read, so a suggestion never plans a day there.
+    nonisolated static var recordsOnlyKeys: Set<String> { [suggestedExceptionsKey, ideasKey, proposalsKey] }
+
     nonisolated static func keepsRecordsOnly(_ key: String) -> Bool {
-        recordsOnlyKeyPrefixes.contains { key.hasPrefix($0) && key.count > $0.count }
+        recordsOnlyKeys.contains(key) || recordsOnlyKeyPrefixes.contains { key.hasPrefix($0) && key.count > $0.count }
     }
 
     /// Whether the marks under `key` are kept as records.
