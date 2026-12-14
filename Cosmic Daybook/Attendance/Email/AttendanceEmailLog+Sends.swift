@@ -190,17 +190,23 @@ extension AttendanceEmailLog {
     /// or nil when nothing was sent or nothing changed since. One record per
     /// child, the one the grid shows (`deduplicatedPerStudentDay`). Today's
     /// ParentLocker send is left out: ParentLocker follows today's marks as
-    /// they change.
+    /// they change. ParentLocker records only the morning's whole-class send,
+    /// and the day's later marks go up as they're made with no record of
+    /// their own, so for it only a change made after the day ended counts:
+    /// every past day used to say "3 changes since 8:21 AM" for the Lates
+    /// and pickups it had already taken.
     static func changesSinceReported(
         on day: Date, now: Date = Date(), in context: NSManagedObjectContext
     ) -> ChangesSinceReported? {
         guard let send = latestSend(on: day, in: context) else { return nil }
         if send.channel == .parentLocker, AppCalendar.isSameDay(day, now) { return nil }
+        let threshold = send.channel == .parentLocker
+            ? max(send.sentAt, AppCalendar.dayRange(for: day).end) : send.sentAt
         let request = CDFetchRequest(CDAttendanceRecord.self)
         request.predicate = AppCalendar.dayPredicate(on: day)
         scopeToClassroom(request, in: context)
         let changed = context.safeFetch(request).deduplicatedPerStudentDay()
-            .filter { ($0.modifiedAt ?? .distantPast) > send.sentAt }
+            .filter { ($0.modifiedAt ?? .distantPast) > threshold }
         return changed.isEmpty ? nil : ChangesSinceReported(count: changed.count, send: send)
     }
 

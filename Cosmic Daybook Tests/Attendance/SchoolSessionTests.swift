@@ -241,6 +241,52 @@ struct ChangedSinceReportedTests {
         #expect(later.line(for: day).hasSuffix(" · Update it in ParentLocker"))
     }
 
+    @Test("A past ParentLocker day counts only the changes made after it ended")
+    func parentLockerPastDayCountsAfterTheDay() throws {
+        let ctx = try CoreDataTestHelpers.makeContext()
+        let day = try tuesday()
+        let store = CDAttendanceStore(context: ctx, role: .leadGuide)
+        let maya = CoreDataTestHelpers.seedStudent(in: ctx, firstName: "Maya")
+        let ari = CoreDataTestHelpers.seedStudent(in: ctx, firstName: "Ari")
+        AttendanceEmailLog.recordSend(
+            on: day, role: .leadGuide, channel: .parentLocker, now: try at(8, 21, on: day), in: ctx
+        )
+        // Maya came in late at 10:30: ParentLocker took that mark as it was made.
+        try store.mark(student: maya, status: .tardy, on: day)
+        try store.mark(student: ari, status: .present, on: day)
+        for record in try store.loadRecords(for: day) { record.modifiedAt = try at(10, 30, on: day) }
+        let wednesday = AppCalendar.addingDays(1, to: day)
+        #expect(
+            AttendanceEmailLog.changesSinceReported(on: day, now: try at(9, 0, on: wednesday), in: ctx) == nil,
+            "a same-day change already went up"
+        )
+
+        // Wednesday morning Ari's Tuesday is put right: ParentLocker no longer follows Tuesday.
+        let ariRecord = try #require(try store.loadRecords(for: day).first { $0.studentIDUUID == ari.id })
+        ariRecord.modifiedAt = try at(8, 15, on: wednesday)
+        let changes = try #require(
+            AttendanceEmailLog.changesSinceReported(on: day, now: try at(9, 0, on: wednesday), in: ctx)
+        )
+        #expect(changes.count == 1)
+        #expect(changes.line(for: day).hasSuffix(" · Update it in ParentLocker"))
+    }
+
+    @Test("An email day still counts a change made later the same day")
+    func emailDayCountsSameDayChanges() throws {
+        let ctx = try CoreDataTestHelpers.makeContext()
+        let day = try tuesday()
+        let store = CDAttendanceStore(context: ctx, role: .leadGuide)
+        let maya = CoreDataTestHelpers.seedStudent(in: ctx, firstName: "Maya")
+        AttendanceEmailLog.recordSend(on: day, role: .leadGuide, now: try at(9, 2, on: day), in: ctx)
+        try store.mark(student: maya, status: .tardy, on: day)
+        for record in try store.loadRecords(for: day) { record.modifiedAt = try at(10, 30, on: day) }
+        let wednesday = AppCalendar.addingDays(1, to: day)
+        let changes = try #require(
+            AttendanceEmailLog.changesSinceReported(on: day, now: try at(9, 0, on: wednesday), in: ctx)
+        )
+        #expect(changes.count == 1)
+    }
+
     // MARK: - A1
 
     @Test("An arrival-closed note is never counted as a send")
