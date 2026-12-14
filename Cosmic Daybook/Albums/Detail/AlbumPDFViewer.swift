@@ -4,7 +4,9 @@
 // the surrounding view (and menu bar) imperative control (zoom, paging,
 // find, printing, selection); InkController owns the PencilKit canvases
 // PDFKit lays over each page on iOS; ThumbnailStripView wraps the
-// page-thumbnail rail.
+// page-thumbnail rail. A viewer under `\.pagesScroll` (a lesson's remade
+// pages) also says when it is read down from the top and back
+// (`LessonPagesFill.swift`).
 
 import SwiftUI
 import PDFKit
@@ -207,8 +209,10 @@ struct AlbumPDFViewer {
                                                name: .PDFViewSelectionChanged, object: view)
     }
 
-    private func apply(_ view: PDFView, coordinator: Coordinator) {
+    private func apply(_ view: PDFView, coordinator: Coordinator, pagesScroll: PagesScrollAction?) {
         coordinator.parent = self
+        coordinator.pagesScroll = pagesScroll
+        coordinator.watchScroll()
         proxy?.pdfView = view
         if view.document !== document {
             // A library reload hands the reader a fresh copy of the same PDF: keep
@@ -231,8 +235,88 @@ struct AlbumPDFViewer {
         /// The search term marked now, put back when the document is swapped.
         private(set) var appliedHighlight: String?
         weak var pdfView: PDFView?
+        /// Told when the pages are read down from the top and back to it.
+        var pagesScroll: PagesScrollAction?
+        /// Whether `pagesScroll` was last told the pages are read down.
+        private var pagesScrolledDown = false
+        #if os(iOS)
+        private weak var watchedScrollView: UIScrollView?
+        private var offsetWatch: NSKeyValueObservation?
+        #else
+        private weak var watchedClipView: NSClipView?
+        #endif
+        private var watchAttempts = 0
 
         init(parent: AlbumPDFViewer) { self.parent = parent }
+
+        // MARK: Read down from the top
+
+        /// Starts following the PDF's scrolling once there is someone to
+        /// tell. PDFKit builds its scroll view after the first layout, so
+        /// this looks again briefly until it is there.
+        func watchScroll() {
+            guard pagesScroll != nil, let view = pdfView else { return }
+            #if os(iOS)
+            guard watchedScrollView == nil else { return }
+            if let scrollView = Self.scrollView(in: view) {
+                watchedScrollView = scrollView
+                offsetWatch = scrollView.observe(\.contentOffset, options: [.new]) { [weak self] _, _ in
+                    Task { @MainActor [weak self] in self?.scrollMoved() }
+                }
+                return
+            }
+            #else
+            guard watchedClipView == nil else { return }
+            if let clip = view.documentView?.enclosingScrollView?.contentView {
+                watchedClipView = clip
+                clip.postsBoundsChangedNotifications = true
+                NotificationCenter.default.addObserver(self, selector: #selector(clipMoved),
+                                                       name: NSView.boundsDidChangeNotification, object: clip)
+                return
+            }
+            #endif
+            guard watchAttempts < 40 else { return }
+            watchAttempts += 1
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(50))
+                self?.watchScroll()
+            }
+        }
+
+        #if os(iOS)
+        private static func scrollView(in view: UIView) -> UIScrollView? {
+            for subview in view.subviews {
+                if let scrollView = subview as? UIScrollView { return scrollView }
+                if let found = scrollView(in: subview) { return found }
+            }
+            return nil
+        }
+        #else
+        @objc func clipMoved() {
+            // Bounced like pageChanged: the header folding changes SwiftUI
+            // state, never inside AppKit's scroll pass.
+            Task { [weak self] in self?.scrollMoved() }
+        }
+        #endif
+
+        /// How far the pages are read down from the top of the first page.
+        private var distanceFromTop: CGFloat? {
+            #if os(iOS)
+            guard let scrollView = watchedScrollView else { return nil }
+            return scrollView.contentOffset.y + scrollView.adjustedContentInset.top
+            #else
+            guard let clip = watchedClipView, let document = clip.documentView else { return nil }
+            return document.isFlipped ? clip.bounds.minY : document.frame.height - clip.bounds.maxY
+            #endif
+        }
+
+        private func scrollMoved() {
+            guard let pagesScroll, let offset = distanceFromTop else { return }
+            let down = PagesScrollFold.isScrolledDown(offset: offset, wasScrolledDown: pagesScrolledDown)
+            guard down != pagesScrolledDown else { return }
+            pagesScrolledDown = down
+            pagesScroll(down)
+        }
 
         /// Navigates to the jump's page. PDFView silently drops go(to:) before
         /// its first layout, so retry briefly until the view has real bounds.
@@ -316,7 +400,7 @@ extension AlbumPDFViewer: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: PDFView, context: Context) {
-        apply(nsView, coordinator: context.coordinator)
+        apply(nsView, coordinator: context.coordinator, pagesScroll: context.environment.pagesScroll)
     }
 }
 #else
@@ -330,7 +414,7 @@ extension AlbumPDFViewer: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: PDFView, context: Context) {
-        apply(uiView, coordinator: context.coordinator)
+        apply(uiView, coordinator: context.coordinator, pagesScroll: context.environment.pagesScroll)
     }
 }
 

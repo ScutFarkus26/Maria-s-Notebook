@@ -104,10 +104,17 @@ struct LessonDetailView: View {
     /// Non-nil while Save is refused: the lesson's sub-area already has one by
     /// that name (`LessonRepository.CreationError`, Add Lesson's wording).
     @State var saveRefusal: String?
+    /// The header folded to one line so the pages fill the screen
+    /// (`LessonPagesFill.swift`): reading the remade pages down folds it,
+    /// back to their top unfolds it, and Fill Screen toggles it by hand.
+    @State var pagesFill = false
 
     var body: some View {
+        // Copied out for the @Sendable length closure below.
+        let fill = pagesFill && !isEditing
+        ScrollViewReader { scroller in
         ScrollView {
-            VStack(alignment: .leading, spacing: AppTheme.Spacing.medium) {
+            VStack(alignment: .leading, spacing: fill ? AppTheme.Spacing.compact : AppTheme.Spacing.medium) {
                 if isEditing {
                     Group {
                         Text(lesson.name.isEmpty ? "Untitled Lesson" : lesson.name)
@@ -116,20 +123,40 @@ struct LessonDetailView: View {
                     }
                     .padding(.horizontal, AppTheme.Spacing.xlarge)
                 } else {
-                    LessonPageHeader(
-                        lesson: lesson, standing: standing, onOpen: onOpen, onGive: onGive
-                    )
+                    Group {
+                        if fill {
+                            LessonPagesFoldedHeader(lesson: lesson, onGive: onGive)
+                        } else {
+                            LessonPageHeader(
+                                lesson: lesson, standing: standing, onOpen: onOpen, onGive: onGive
+                            )
+                        }
+                    }
                     .padding(.horizontal, AppTheme.Spacing.xlarge)
-                    // Edge to edge: the pages fill the pane's width, no frame.
+                    // Edge to edge: the pages fill the pane's width, no frame;
+                    // folded, they take all of its height under the one line.
                     // @Sendable keeps the length closure off the main actor:
                     // iPadOS 27 calls it on SwiftUI's async render thread.
-                    LessonPagesView(lesson: lesson, albumStart: albumStart)
-                        .containerRelativeFrame(.vertical) { @Sendable height, _ in max(420, height * 0.8) }
+                    LessonPagesView(lesson: lesson, albumStart: albumStart, fillsScreen: $pagesFill)
+                        .containerRelativeFrame(.vertical) { @Sendable height, _ in
+                            fill ? max(420, height - 52) : max(420, height * 0.8)
+                        }
+                        .environment(\.pagesScroll, PagesScrollAction { scrolledDown in
+                            guard scrolledDown != pagesFill else { return }
+                            withAnimation(.snappy) { pagesFill = scrolledDown }
+                        })
                     folds
                         .padding(.horizontal, AppTheme.Spacing.xlarge)
                 }
             }
-            .padding(.vertical, AppTheme.Spacing.large)
+            .padding(.top, fill ? 0 : AppTheme.Spacing.large)
+            .padding(.bottom, AppTheme.Spacing.large)
+            .id(Self.topID)
+        }
+        // Folding keeps the pages in view: the one line goes to the top.
+        .onChange(of: pagesFill) { _, folded in
+            if folded { withAnimation(.snappy) { scroller.scrollTo(Self.topID, anchor: .top) } }
+        }
         }
         .frame(minWidth: 420, minHeight: 480)
         .toolbar { lessonToolbar }
@@ -162,6 +189,8 @@ struct LessonDetailView: View {
             seedDrafts()
         }
     }
+
+    private static let topID = "lessonPageTop"
 
     @ToolbarContentBuilder
     private var lessonToolbar: some ToolbarContent {
