@@ -1,30 +1,14 @@
 // TodayViewMeetingsSection.swift
-// "Due for a meeting" under Also today (hidden when nobody is due), the row a
-// booked meeting has among the lessons at its time (`TodayMeetingRow`, plan
-// "Meetings at times"), and the supporting functions (start, done, move,
-// clear a meeting; lesson plan resolution).
+// The row a booked meeting has among the lessons at its time
+// (`TodayMeetingRow`, plan "Meetings at times"), and the supporting functions
+// (start, done, move, Not Today; lesson plan resolution). Today's "Due for a
+// meeting" list was taken out on 2026-12-14: Up next books the children due.
 
 import SwiftUI
 import CoreData
 import OSLog
 
 extension TodayView {
-
-    // MARK: - Due for a meeting
-
-    /// The children past their meeting rhythm, under Also today. Booked
-    /// meetings are rows among the lessons instead.
-    @ViewBuilder
-    var meetingsListSection: some View {
-        if !viewModel.meetingsDue.isEmpty {
-            Section {
-                TodayMeetingsDueLine(children: viewModel.meetingsDue) { startDueMeeting(with: $0) }
-                    .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
-            } header: {
-                sectionHeader("Meetings")
-            }
-        }
-    }
 
     /// A booked meeting's row among the lessons, at its time (plan "Meetings
     /// at times"). As the Next row it carries Meet now (⌘↩).
@@ -49,7 +33,7 @@ extension TodayView {
     /// it isn't drawn as the Next card.
     func isPassedOrUnplaced(_ meeting: CDScheduledMeeting) -> Bool {
         switch meetingTimeState(meeting) {
-        case .noRoom, .away, .passed: true
+        case .noRoom, .nextDay, .away, .passed: true
         default: false
         }
     }
@@ -68,6 +52,7 @@ extension TodayView {
         case .held: return .held
         case .gap: return .placed
         case .noRoom: return .noRoom
+        case .nextDay: return .nextDay
         case .away: return .away
         }
     }
@@ -99,8 +84,7 @@ extension TodayView {
             changeTime: { openChangeMeeting(meeting) },
             letTodayPlace: { viewModel.pinMeeting(meeting, at: nil) },
             moveDay: { openChangeMeeting(meeting) },
-            skip: { skipMeeting(meeting) },
-            remove: { clearScheduledMeeting(meeting) },
+            notToday: { notToday(meeting) },
             pin: { viewModel.pinMeeting(meeting, at: $0) },
             tomorrow: { moveMeetingToNextDay(meeting) },
             later: laterAction(meeting)
@@ -157,12 +141,6 @@ extension TodayView {
         selectedMeetingID = meetingID
     }
 
-    /// Opens a meeting with a child due on her rhythm; no booking to clear.
-    func startDueMeeting(with studentID: UUID) {
-        selectedMeetingID = nil
-        selectedMeetingStudentID = studentID
-    }
-
     func clearScheduledMeeting(_ meeting: CDScheduledMeeting) {
         guard let meetingID = meeting.id else { return }
         MeetingScheduler.clearMeeting(id: meetingID, context: viewContext)
@@ -179,11 +157,12 @@ extension TodayView {
         }
     }
 
-    /// Skip this time: today's booking goes; she stays due, so Up next
-    /// books her again on the next school day.
-    func skipMeeting(_ meeting: CDScheduledMeeting) {
+    /// Not Today: today's booking goes; she stays due, so Up next books her
+    /// again on the next school day. (To stop her meetings, her rhythm is Off
+    /// on her page.)
+    func notToday(_ meeting: CDScheduledMeeting) {
         clearScheduledMeeting(meeting)
-        toast("Skipped for today")
+        toast("Not today: Up next books her again next school day")
     }
 
     /// Tomorrow: the booking moves to the next school day, its time cleared.
@@ -216,52 +195,5 @@ extension TodayView {
     func openLessonPlan(for presentation: CDLessonAssignment) {
         guard let lesson = lessonForPresentation(presentation) else { return }
         LessonPlanDocument.open(for: lesson)
-    }
-}
-
-// MARK: - Due for a Meeting
-
-/// "Due for a meeting": the children most past their meeting rhythm, each
-/// with how long it has been and Start Meeting.
-struct TodayMeetingsDueLine: View {
-    let children: [TodayMeetingsDue.Child]
-    let onStart: (UUID) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label {
-                Text("Due for a meeting")
-            } icon: {
-                RosterOverdueMark()
-            }
-            .font(.scaled(.subheadline, mac: 14, weight: .semibold))
-            .foregroundStyle(RosterStyle.overdue)
-            .accessibilityAddTraits(.isHeader)
-
-            ForEach(children) { child in
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(child.name)
-                            .font(.body)
-                        if !child.detail.isEmpty {
-                            Text(child.detail)
-                                .font(.scaled(.caption, mac: 12))
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer(minLength: 8)
-                    Button {
-                        onStart(child.id)
-                    } label: {
-                        Label("Start Meeting", systemImage: "play.fill")
-                            .labelStyle(.titleAndIcon)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .accessibilityLabel("Start meeting with \(child.name)")
-                }
-            }
-        }
-        .padding(.vertical, 2)
     }
 }

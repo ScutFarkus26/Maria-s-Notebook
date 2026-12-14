@@ -5,10 +5,15 @@
 //
 // Every meeting lasts `MeetingSettings.lengthMinutes` (10). Three kinds:
 // - Pinned (a set time): it stays at its time, whatever else is there.
-// - Held (no set time, the child overdue on her meeting rhythm): it takes
-//   the first free stretch from the day's start before the lessons are timed,
-//   and the timing rule plans lessons around it (Danny, 2026-12-13: "once a
-//   child is overdue, her meeting holds 10 minutes and lessons fit around it").
+// - Held (no set time, the child overdue on her meeting rhythm): before the
+//   lessons are timed it takes the next free stretch from now (today) or the
+//   day's start, ahead of the other unset meetings, most overdue first, and
+//   the timing rule plans lessons around it (Danny, 2026-12-13: "once a child
+//   is overdue, her meeting holds 10 minutes and lessons fit around it", then
+//   "an overdue child should be scheduled the next available time"). If its
+//   time passes unmet it moves to the next free stretch by itself; only a
+//   pinned time turns amber. No free stretch left on the day: it is the
+//   first meeting of the next school day (`nextDay`).
 // - In a gap (no set time, not overdue): after the lessons are timed, the
 //   first free stretch from now (today) or the day's start, before clean-up.
 //   It never pushes a lesson. No stretch: "No free time today".
@@ -32,6 +37,11 @@ nonisolated struct MeetingRequest: Sendable, Hashable {
     var setMinute: Int?
     /// Overdue on her rhythm: holds its time before lessons are timed.
     var holdsTime = false
+    /// How far past her rhythm she is (`MeetingRhythmStatus.overdueBy`):
+    /// the most overdue is placed first.
+    var overdueBy = 0
+    /// Held over from an earlier day with no free time left: first of all.
+    var carriedOver = false
 }
 
 /// Where one meeting goes.
@@ -45,6 +55,9 @@ nonisolated struct PlacedMeeting: Sendable, Hashable {
         case gap
         /// No free stretch before clean-up.
         case noRoom
+        /// Held, but no free stretch left on the day: the first meeting of
+        /// the next school day.
+        case nextDay
         /// A child in it is absent, or the guide is out.
         case away
     }
@@ -70,19 +83,35 @@ nonisolated enum MeetingPlacement {
     static var length: Int { MeetingSettings.lengthMinutes }
 
     /// Step one, before lessons are timed: the pinned meetings at their
-    /// times and the held ones in the first free stretches from the day's
-    /// start. Pinned first, so a held one steps around them.
-    static func holds(_ requests: [MeetingRequest], day: UpNextTimingDay) -> [PlacedMeeting] {
+    /// times and the held ones in the next free stretches from `from` (now on
+    /// today; nil for another day, from the day's start), most overdue first.
+    /// Pinned first, so a held one steps around them.
+    static func holds(_ requests: [MeetingRequest], day: UpNextTimingDay, from: Int? = nil) -> [PlacedMeeting] {
         var placed: [PlacedMeeting] = []
         for request in requests {
             guard let minute = request.setMinute else { continue }
             placed.append(PlacedMeeting(id: request.id, start: minute, how: .pinned))
         }
         let context = Context(day: day, lessons: [], requests: requests)
-        for request in requests where request.setMinute == nil && request.holdsTime {
-            placed.append(place(request, in: context, placed: placed, from: nil, as: .held))
+        for request in heldInOrder(requests) {
+            placed.append(place(request, in: context, placed: placed, from: from, as: .held))
         }
         return placed
+    }
+
+    /// The held requests (no set time, overdue) in the order they're
+    /// placed: one carried over from an earlier day first, then the most
+    /// overdue, then as given.
+    static func heldInOrder(_ requests: [MeetingRequest]) -> [MeetingRequest] {
+        requests.enumerated()
+            .filter { $0.element.setMinute == nil && $0.element.holdsTime }
+            .sorted { lhs, rhs in
+                let left = lhs.element, right = rhs.element
+                if left.carriedOver != right.carriedOver { return left.carriedOver }
+                if left.overdueBy != right.overdueBy { return left.overdueBy > right.overdueBy }
+                return lhs.offset < rhs.offset
+            }
+            .map(\.element)
     }
 
     /// `day` with its pinned and held meetings as stretches the guide is
@@ -117,10 +146,11 @@ nonisolated enum MeetingPlacement {
         return result
     }
 
-    /// Step two, after lessons are timed: every meeting placed. Pinned and
-    /// held ones keep the minutes `day` already carries (or work them out
-    /// when it carries none); the rest go into free gaps from `from`, one
-    /// after another so two never share a stretch.
+    /// Step two, after lessons are timed: every meeting placed. Pinned ones
+    /// keep their times; held ones keep the minutes `day` already carries
+    /// unless that time has passed (then, or when it carries none, the next
+    /// free stretch from `from`, most overdue first); the rest go into free
+    /// gaps from `from`, one after another so two never share a stretch.
     ///
     /// - `day`: the day as the timing rule read it, with `applying` done when
     ///   the meetings were fed in.
@@ -135,15 +165,23 @@ nonisolated enum MeetingPlacement {
         bare.guideBusy.removeAll { $0.meetingID != nil }
         let context = Context(day: bare, lessons: lessons, requests: requests)
         var placed: [PlacedMeeting] = []
-        let fixed = requests.filter { $0.setMinute != nil || $0.holdsTime }
-        for request in fixed {
-            if let minute = request.setMinute {
-                placed.append(PlacedMeeting(id: request.id, start: minute, how: .pinned))
-            } else if let minute = known[request.id] {
+        for request in requests {
+            guard let minute = request.setMinute else { continue }
+            placed.append(PlacedMeeting(id: request.id, start: minute, how: .pinned))
+        }
+        // Held times still ahead (or under way) stay; the rest are placed
+        // again after them, so a moved one never takes another's stretch.
+        let held = heldInOrder(requests)
+        var moving: [MeetingRequest] = []
+        for request in held {
+            if let minute = known[request.id], minute + length > (from ?? .min) {
                 placed.append(PlacedMeeting(id: request.id, start: minute, how: .held))
             } else {
-                placed.append(place(request, in: context, placed: placed, from: nil, as: .held))
+                moving.append(request)
             }
+        }
+        for request in moving {
+            placed.append(place(request, in: context, placed: placed, from: from, as: .held))
         }
         for request in requests where request.setMinute == nil && !request.holdsTime {
             placed.append(place(request, in: context, placed: placed, from: from, as: .gap))
@@ -211,7 +249,7 @@ nonisolated enum MeetingPlacement {
             return PlacementLesson(start: start, end: start + length, children: byID[meeting.id] ?? [])
         }
         guard let start = firstFree(for: request.children, day: day, busy: context.lessons + taken, from: from)
-        else { return PlacedMeeting(id: request.id, start: nil, how: .noRoom) }
+        else { return PlacedMeeting(id: request.id, start: nil, how: how == .held ? .nextDay : .noRoom) }
         return PlacedMeeting(id: request.id, start: start, how: how)
     }
 

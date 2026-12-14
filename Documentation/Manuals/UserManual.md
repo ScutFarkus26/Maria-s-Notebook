@@ -174,7 +174,7 @@ If a child still has practice open from an earlier lesson in the same sequence, 
 
 Student meetings booked for today are rows among the lessons, in Morning or Afternoon (see Morning and Afternoon). Tap one to open the meeting and record notes; its **…** menu has **Start Meeting** and **Remove**.
 
-Under Also today › Meetings and work, **Due for a meeting** names up to three children who are most past their meeting rhythm (never met this year first), leaving out anyone absent or already booked today. Each has **Start Meeting**, which opens the meeting with her straight away. It shows whenever someone is due.
+Up next books the children who are due for a meeting, so Today has no separate list of them. A child who is overdue gets the next free 10 minutes, and her meeting moves on by itself if that time passes. **Not Today** (in a meeting's **…** menu, or a swipe on iPhone) takes it off today; she stays due, so Up next books her again the next school day. To stop a child's meetings, set her rhythm to Off on her page.
 
 ### Scheduled Check-Ins
 
@@ -751,7 +751,7 @@ Each child has a rhythm: how often you mean to meet her. The choices are **Defau
 
 Weeks are counted in school days (a week is five), from her last finished meeting. She is **due** when that many school days have gone by, or when she hasn't met yet this school year. A child set to Off is never due.
 
-The rhythm drives three places: the roster's **Met** warning, Today's **Due for a meeting** line, and the Meetings **Queue**, which puts a child in Up Next by her own rhythm (the queue's single "Meet Every" setting was taken out). Claude can read it (`student_record` says her rhythm, her last meeting and whether she is due) and set it (`update_student`).
+The rhythm drives three places: the roster's **Met** warning, the meetings Up next books on Today, and the Meetings **Queue**, which puts a child in Up Next by her own rhythm (the queue's single "Meet Every" setting was taken out). Claude can read it (`student_record` says her rhythm, her last meeting and whether she is due) and set it (`update_student`).
 
 ## Meeting Prompts
 

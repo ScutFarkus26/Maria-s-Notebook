@@ -269,24 +269,6 @@ nonisolated enum MeetingRhythm {
         return result
     }
 
-    /// Up to `limit` due children, most overdue first (never met first),
-    /// leaving out the ones in `excluding` (absent today). Ties keep the
-    /// order of `ids`.
-    static func mostOverdue(
-        _ ids: [UUID], statuses: [UUID: MeetingRhythmStatus], excluding: Set<UUID> = [], limit: Int = 3
-    ) -> [UUID] {
-        let index = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-        return ids
-            .filter { statuses[$0]?.isDue == true && !excluding.contains($0) }
-            .sorted { lhs, rhs in
-                let left = statuses[lhs]?.overdueBy ?? 0
-                let right = statuses[rhs]?.overdueBy ?? 0
-                return left != right ? left > right : (index[lhs] ?? 0) < (index[rhs] ?? 0)
-            }
-            .prefix(limit)
-            .map(\.self)
-    }
-
     // MARK: - Writing
 
     /// Sets her rhythm on her record, stamping `modifiedAt`. Saves nothing.

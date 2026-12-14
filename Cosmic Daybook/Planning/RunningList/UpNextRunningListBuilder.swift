@@ -240,13 +240,15 @@ extension UpNextRunningListBuilder {
             loaded.input.children.map { ($0.id.uppercased(), $0.name) }, uniquingKeysWith: { first, _ in first }
         )
         let exceptions = ledger.exceptions
-        let days = UpNextTimingDays.days(from: now, count: 5, ledger: ledger, in: context)
+        // The special cases' limits read the days before meetings are booked
+        // in: they need only each day's halves and rules.
+        let ruleDays = UpNextTimingDays.days(from: now, count: 5, ledger: ledger, in: context)
             .map { UpNextTimingDays.withRules($0, exceptions: exceptions, calendar: calendar) }
         let picks = (result.today.picks + result.preview.flatMap(\.picks)).map { pick in
             let plan = pick.planID.flatMap { loaded.plansByID[$0] ?? loaded.plansByID[$0.uppercased()] }
                 .flatMap { context.existing(CDLessonAssignment.self, $0) }
             let limits = UpNextTimingDays.limits(
-                for: pick, days: days, exceptions: exceptions, names: names, calendar: calendar
+                for: pick, days: ruleDays, exceptions: exceptions, names: names, calendar: calendar
             )
             return Pick(
                 lessonID: pick.lessonID,
@@ -261,9 +263,29 @@ extension UpNextRunningListBuilder {
                 limits: limits
             )
         }
+        let days = UpNextTimingDays.days(
+            from: now, count: 5, ledger: ledger, in: context,
+            meetingsFrom: underWayEnd(picks, ledger: ledger, now: now, calendar: calendar)
+        )
+            .map { UpNextTimingDays.withRules($0, exceptions: exceptions, calendar: calendar) }
         var list = build(picks: picks, ledger: ledger, days: days, now: now, calendar: calendar)
         list.names = names.merging(groupNames(days, known: names, context: context)) { first, _ in first }
         return list
+    }
+
+    /// When the lessons started today and not yet given end (each runs its
+    /// length, and on until now), so an overdue child's meeting waits for
+    /// them; nil with none under way.
+    static func underWayEnd(_ picks: [Pick], ledger: UpNextLedger, now: Date, calendar: Calendar) -> Int? {
+        let started = ledger.started
+        let nowMinute = minute(of: now, calendar: calendar)
+        let ends = picks.compactMap { pick -> Int? in
+            guard pick.givenAt == nil, let begun = pick.planID.flatMap({ started[$0.uppercased()] }),
+                  calendar.isDate(begun, inSameDayAs: now) else { return nil }
+            let length = ledger.lessonLengths[pick.lessonID.uppercased()] ?? ledger.standardLength
+            return max(minute(of: begun, calendar: calendar) + length, nowMinute)
+        }
+        return ends.max()
     }
 
     /// The names of children in the days' groups (Kodesh, Book Club) who

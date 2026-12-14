@@ -14,7 +14,9 @@ Mockups: https://claude.ai/artifact/QeRUGJ7cKiqwZss3guk9No.
 3. A meeting with no set time only fills gaps and never pushes a lesson. One with a set time is pinned: Up next's timing plans lessons around it.
 4. A quick Done with no notes is fine.
 5. (2026-12-14) "Book due, overdue holds time": Up next books children due for a meeting into free gaps; once a child is overdue, her meeting holds 10 minutes and lessons fit around it. No double-booking; rhythm Off is respected.
-6. (2026-12-14) Class default rhythm in Settings (every day, every week, 2, 3 or 4 weeks; standard 2 weeks), each child can override, including Every day.
+6. (2026-12-14) "An overdue child should be scheduled the next available time": an overdue child's meeting goes to the next free 10 minutes from now (today) or the day's start (later days), ahead of the other unset meetings, most overdue first. It still holds its time (lessons plan around it). If that time passes unmet it moves to the next free time by itself, with no amber band (the band is only for times Danny pinned). No free time left today: she is the first meeting tomorrow.
+7. (2026-12-14) Class default rhythm in Settings (every day, every week, 2, 3 or 4 weeks; standard 2 weeks), each child can override, including Every day.
+8. (2026-12-14) Cuts: keep Done so far's "Completed Meetings" list; Skip This Time and Remove Meeting become one **Not Today** (menu, context menu, swipe Done / Later / Not Today): today's booking goes and she stays due, so Up next books her again the next school day (stopping her meetings is rhythm Off on her page); drop Today's "Due for a meeting" list (`TodayMeetingsDue`, `TodayMeetingsDueLine`, `meetingsDue`, `MeetingRhythm.mostOverdue`), so the Also today line is "Work and schedule"; drop the old saved-place meeting helper (`TodayRunningOrder.place` / `hasUnsaved`).
 
 ## How the time is stored
 
@@ -29,7 +31,7 @@ Date audit (every reader and writer of `CDScheduledMeeting.date`): readers all c
 - `Planning/RunningList/MeetingPlacement.swift` (pure): pinned, held and gap placement, free-start chips, `MeetingDueBooking` (who to book, who holds time).
 - `MeetingRequests.swift`: reads a range's bookings into requests; `UpNextTimingDays.days` adds pinned and held meetings as guide-busy time so Up next plans around them.
 - `UpNextMeetingBooking.swift`: in the Mac's morning write, books every enrolled child who is due, present and has no booking ahead (rhythm Off skipped).
-- Today: `TodayMeetingTimes` places meetings by time in the Morning/Afternoon lists (`TodayRunningOrder.placeByTime`), met meetings stay dimmed in place ("✓ Met with X"), counts in the headings. New `TodayMeetingRow` (time column, Meet now / Done / Her page, ••• menu: Change time…, Let Today place it, Move to another day…, Skip this time, Open her page, Remove meeting; amber "Time passed · next free time is H:MM" with Move to / Meet now / Tomorrow; iPhone swipes Done / Later / Skip and a context menu). Dragging a meeting pins it. The Next card skips unplaced or passed meetings.
+- Today: `TodayMeetingTimes` places meetings by time in the Morning/Afternoon lists (`TodayRunningOrder.placeByTime`), met meetings stay dimmed in place ("✓ Met with X"), counts in the headings. New `TodayMeetingRow` (time column, Meet now / Done / Her page, ••• menu: Change time…, Let Today place it, Move to another day…, Not Today, Open her page; amber "Time passed · next free time is H:MM" with Move to / Meet now / Tomorrow; iPhone swipes Done / Later / Not Today and a context menu). Dragging a meeting pins it. The Next card skips unplaced or passed meetings.
 - Quick Done (`MeetingQuickDone.swift`): a completed meeting with no notes, and the booking closes.
 - Booking sheets (Today's Add Meeting / Change time, the child's meeting button) gain an optional time row with free-time chips (`MeetingTimeChips`).
 - Settings › Up next › Meetings: the class rhythm, the length (read only) and a line on how Up next books.
@@ -44,15 +46,15 @@ Date audit (every reader and writer of `CDScheduledMeeting.date`): readers all c
 
 ## Caveats
 
-- Overdue held meetings are placed from the start of the day (stable, not chasing the clock); if that time has passed the row shows the amber band.
+- Overdue held meetings follow the clock (decision 6 above, replacing "from the start of the day"): Up next holds the next free stretch from its last refresh; Today re-places one whose time passed unmet at the next free stretch around the list's lessons, which only move at Up next's next refresh. A held meeting with no free time left shows "No free time left · she'll be met first thing next school day"; the next day's timing holds its first stretch (`MeetingRequests.holding(carried:)`), and the next morning's write books her again for that day.
 - Auto-booking runs only in the Mac's morning write, once a day.
 - Lessons not in the running list count for placement only when they have a set time.
 - Held meetings are added before Up next's "unavailable" exceptions are applied; untested together.
-- Skip and Remove both delete the booking (Skip's message says "Skipped for today").
+- Not Today deletes today's booking (its message says Up next books her again next school day).
+- An overdue child's held meeting waits for a lesson under way (`UpNextRunningListBuilder.underWayEnd`): started and not yet given, its length or until now.
 - Not done: the Meetings queue's date sheet (`MeetingDatePickerSheet`) still books a day only; `student_record` shows no time.
 - Unchecked: whether History shows a quick Done as a blank row.
 
-## Possible cuts (Danny decides)
+## Cuts (Danny decided 2026-12-14)
 
-- `TodayRunningOrder.place` / `hasUnsaved`: unused now, kept only for their tests.
-- Done today's "Completed Meetings" section repeats the met rows now shown in place.
+See decision 8: the Completed Meetings list stays; the due list and the saved-place helper are gone; Skip and Remove are one Not Today.

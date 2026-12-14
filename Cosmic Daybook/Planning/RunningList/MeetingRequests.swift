@@ -23,12 +23,28 @@ nonisolated struct MeetingRequests: Sendable {
         byDay[calendar.startOfDay(for: day)] ?? []
     }
 
-    /// `day` with its pinned and held meetings as stretches the guide is busy.
-    func holding(on day: UpNextTimingDay, calendar: Calendar = AppCalendar.shared) -> UpNextTimingDay {
-        let requests = requests(on: day.day, calendar: calendar)
-        guard !requests.isEmpty else { return day }
-        let placed = MeetingPlacement.holds(requests, day: day)
-        return MeetingPlacement.applying(placed, of: requests, to: day, titles: titles)
+    /// `day` with its pinned and held meetings as stretches the guide is
+    /// busy, held ones from `from` (now on today). `carried`: held meetings
+    /// an earlier day had no free time left for, placed first. Returns the
+    /// held meetings this day has no free time left for, for the next.
+    func holding(
+        on day: UpNextTimingDay, from: Int? = nil, carried: [MeetingRequest] = [],
+        calendar: Calendar = AppCalendar.shared
+    ) -> (day: UpNextTimingDay, leftOver: [MeetingRequest]) {
+        let carriedIDs = Set(carried.map(\.id))
+        let own = requests(on: day.day, calendar: calendar).filter { !carriedIDs.contains($0.id) }
+        let requests = carried.map { request in
+            var request = request
+            request.carriedOver = true
+            return request
+        } + own
+        guard !requests.isEmpty else { return (day, []) }
+        let placed = MeetingPlacement.holds(requests, day: day, from: from)
+        let leftIDs = Set(placed.filter { $0.how == .nextDay }.map(\.id))
+        return (
+            MeetingPlacement.applying(placed, of: requests, to: day, titles: titles),
+            requests.filter { leftIDs.contains($0.id) }
+        )
     }
 }
 
@@ -76,8 +92,10 @@ extension MeetingRequests {
             let keys = Set(children.map { $0.uuidString.uppercased() })
             // A group's sitting holds no time: only one child's own overdue meeting does.
             let holds = !booking.isGroupMeeting && !keys.isDisjoint(with: result.overdue)
+            let overdueBy = holds
+                ? keys.compactMap { key in result.statuses[key].map(\.overdueBy) }.max() ?? 0 : 0
             result.byDay[calendar.startOfDay(for: date), default: []].append(MeetingRequest(
-                id: id, children: keys, setMinute: booking.setMinute, holdsTime: holds
+                id: id, children: keys, setMinute: booking.setMinute, holdsTime: holds, overdueBy: overdueBy
             ))
             let who = children.compactMap { names[$0] }
             result.titles[id] = who.isEmpty ? "a meeting" : "Meeting with " + PresentationSessionSummary.list(who)

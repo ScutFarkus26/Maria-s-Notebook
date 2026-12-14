@@ -49,8 +49,8 @@ struct TodaySectionVisibilityTests {
     func alsoTodayLines() {
         #expect(TodayAlsoToday.allCases == [.whosNext, .meetingsAndWork, .todosAndRest])
         #expect(TodayAlsoToday.whosNext.sections == [.nextUp, .restOfWeek, .readyForNext, .followingPresentations])
-        // Booked meetings have no time of day, so they live here with Due for a meeting.
-        #expect(TodayAlsoToday.meetingsAndWork.sections == [.meetings, .goneQuiet, .schedule])
+        // Booked meetings are rows among the lessons; the due list went on 2026-12-14.
+        #expect(TodayAlsoToday.meetingsAndWork.sections == [.goneQuiet, .schedule])
         #expect(
             TodayAlsoToday.todosAndRest.sections
                 == [.todos, .dayCards, .watching, .recentNotes, .calendarEvents, .doneToday]

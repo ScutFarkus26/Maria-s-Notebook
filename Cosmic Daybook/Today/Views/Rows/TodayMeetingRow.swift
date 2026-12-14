@@ -4,8 +4,9 @@
 // stands on her rhythm, what it's about and how its time was set, then
 // Meet now, Done and Her page, and a … menu. As the next thing to do it is
 // drawn as the Next card with her last meeting. A pinned time that passed
-// unmet turns amber with the next free time. On a narrow screen (iPhone,
-// iPad mini) the buttons give way to a swipe (Done, Later, Skip) and the
+// unmet turns amber with the next free time; an overdue child's held time
+// moves on to the next free time by itself. On a narrow screen (iPhone,
+// iPad mini) the buttons give way to a swipe (Done, Later, Not Today) and the
 // context menu.
 
 import SwiftUI
@@ -26,6 +27,9 @@ struct TodayMeetingRow: View {
         case placed
         /// No free stretch today.
         case noRoom
+        /// Overdue, and no free stretch left today: she's the first meeting
+        /// of the next school day.
+        case nextDay
         /// She is absent, or the guide is out.
         case away
         /// A pinned time passed unmet; the next free stretch, if any.
@@ -53,8 +57,9 @@ struct TodayMeetingRow: View {
         var changeTime: () -> Void
         var letTodayPlace: () -> Void
         var moveDay: () -> Void
-        var skip: () -> Void
-        var remove: () -> Void
+        /// Today's booking goes; she stays due, so Up next books her again
+        /// next school day.
+        var notToday: () -> Void
         var pin: (Int) -> Void
         var tomorrow: () -> Void
         /// The next free time after the one it has (swipe's Later); nil when none.
@@ -106,6 +111,7 @@ struct TodayMeetingRow: View {
             }
             if case .passed(let next) = model.state { passedBand(next) }
             if model.state == .noRoom { noRoomBand }
+            if model.state == .nextDay { nextDayBand }
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .contain)
@@ -118,7 +124,7 @@ struct TodayMeetingRow: View {
                 Button("Later", action: later)
                     .tint(.orange)
             }
-            Button("Skip", action: actions.skip)
+            Button("Not Today", action: actions.notToday)
                 .tint(.gray)
         }
         .confirmationDialog("Who is it with?", isPresented: isAsking, titleVisibility: .visible) {
@@ -144,7 +150,7 @@ struct TodayMeetingRow: View {
     private var timeColor: Color {
         switch model.state {
         case .passed: .orange
-        case .noRoom, .away: .secondary
+        case .noRoom, .nextDay, .away: .secondary
         default: .teal
         }
     }
@@ -204,10 +210,9 @@ struct TodayMeetingRow: View {
             Button("Let Today Place It", systemImage: "wand.and.stars", action: actions.letTodayPlace)
         }
         Button("Move to Another Day…", systemImage: "calendar", action: actions.moveDay)
-        Button("Skip This Time", systemImage: "forward", action: actions.skip)
+        Button("Not Today", systemImage: "forward", action: actions.notToday)
         Divider()
         Button("Open Her Page", systemImage: "person.crop.circle") { run(.page) }
-        Button("Remove Meeting", systemImage: "calendar.badge.minus", role: .destructive, action: actions.remove)
     }
 
     private var isPassed: Bool {
@@ -248,6 +253,13 @@ struct TodayMeetingRow: View {
                 .controlSize(.small)
         }
         .padding(.leading, 54)
+    }
+
+    private var nextDayBand: some View {
+        Label("No free time left · she'll be met first thing next school day", systemImage: "clock.arrow.circlepath")
+            .font(AppTheme.ScaledFont.caption)
+            .foregroundStyle(.secondary)
+            .padding(.leading, 54)
     }
 
     private var spokenLabel: String {
