@@ -122,6 +122,19 @@ nonisolated struct MergedClassesSettings: Codable, Sendable, Equatable {
         return result
     }
 
+    /// The other class split into groups of about `groupSize` (at most
+    /// `limit`), then each joiner added to the smallest group so far: a group
+    /// always has one of the other class, never joiners alone.
+    func groups<Child>(_ others: [Child], joiners: [Child], limit: Int = .max) -> [[Child]] {
+        var result = groups(others, limit: limit)
+        guard !result.isEmpty else { return [] }
+        for joiner in joiners {
+            let smallest = result.indices.min { result[$0].count < result[$1].count } ?? 0
+            result[smallest].append(joiner)
+        }
+        return result
+    }
+
     /// What older builds read in Up next's `UpNext.rules`: the days of the
     /// times in school-week order, the first time's start and length, and
     /// the subjects. Nil without a time.

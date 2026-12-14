@@ -1,9 +1,8 @@
 // MergedClassesWindows.swift
 // The teacher's times with the other class on one day: the one place Up
 // next's loader, its timing and Today read them from (plan "Merged classes
-// add-on"). The add-on's own times when it has any; otherwise, for a
-// notebook set up before the add-on, the guide's turns in the adolescent
-// room (`AwayTurn.holdsAdolescentLessons`). Never both, so nothing doubles.
+// add-on"): the add-on's own times, less any the guide's turn in the
+// adolescent room was cancelled over that day.
 
 import Foundation
 
@@ -27,22 +26,28 @@ nonisolated struct MergedClassWindow: Sendable, Hashable {
 }
 
 nonisolated enum MergedClassesWindows {
-    /// The windows on `day`, earliest first. `turns` are that day's guide
-    /// turns (`AwayDay.turns`); they count only when `settings` has no time.
+    /// The windows on `day`, earliest first: the add-on's own times on that
+    /// weekday (an unset add-on has already read the guide's turns into
+    /// them, `MergedClassesLegacy`; saved settings with no time plan
+    /// nothing). `turns` are that day's guide turns as Schedules resolves
+    /// them (`AwayDay.turns`); `weeklyTurns` the guide's weekly blocks in the
+    /// adolescent room. A time that one of those weekly blocks overlaps is
+    /// skipped on a day Schedules has no turn of theirs over it (the block
+    /// was cancelled for that day).
     static func windows(
-        on day: Date, settings: MergedClassesSettings, turns: [AwayTurn], calendar: Calendar
+        on day: Date, settings: MergedClassesSettings, turns: [AwayTurn],
+        weeklyTurns: [MergedClassesLegacy.Turn] = [], calendar: Calendar
     ) -> [MergedClassWindow] {
-        if settings.hasTimes {
-            return settings.times(onDay: day, calendar: calendar).map {
-                MergedClassWindow(start: $0.start, end: $0.end, title: settings.blockTitle, fromTurn: false)
+        let weekday = MergedClassesSettings.weekday(of: day, calendar: calendar)
+        let todays = turns.filter(\.holdsAdolescentLessons)
+        return settings.times(onDay: day, calendar: calendar)
+            .filter { time in
+                let weekly = weeklyTurns.contains {
+                    $0.weekday == weekday && $0.start < time.end && time.start < $0.start + $0.length
+                }
+                return !weekly || todays.contains { $0.startMinute < time.end && time.start < $0.endMinute }
             }
-        }
-        return turns.filter(\.holdsAdolescentLessons)
-            .map {
-                MergedClassWindow(
-                    start: $0.startMinute, end: $0.endMinute, title: settings.blockTitle, fromTurn: true
-                )
-            }
+            .map { MergedClassWindow(start: $0.start, end: $0.end, title: settings.blockTitle, fromTurn: false) }
             .sorted { $0.start < $1.start }
     }
 

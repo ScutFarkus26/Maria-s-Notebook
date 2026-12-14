@@ -53,14 +53,26 @@ nonisolated enum MergedClassesLegacy {
 
         /// Days saved and not empty.
         var hasDays: Bool { !(days ?? []).isEmpty }
+
+        /// Days saved that someone chose: not empty and not the old
+        /// standard (Tuesday and Thursday), which every How it plans save on
+        /// an older build wrote whether or not the teacher had the other class.
+        var hasChosenDays: Bool {
+            guard let days, !days.isEmpty else { return false }
+            return Set(days) != Set(MergedClassesLegacy.oldStandardDays)
+        }
     }
 
-    /// Whether the notebook was set up before the add-on: Up next has saved
-    /// adolescent days, or the guide teaches a weekly block in the
-    /// adolescent room. A bare room isn't enough: every notebook gets a
-    /// starter "Adolescent room" lane.
+    /// The adolescent days Up next's standard had before the add-on.
+    static let oldStandardDays = ["Tuesday", "Thursday"]
+
+    /// Whether the notebook was set up before the add-on: the guide teaches
+    /// a weekly block in the adolescent room, or Up next has saved adolescent
+    /// days other than the old standard (which older builds saved for every
+    /// notebook). A bare room isn't enough: every notebook gets a starter
+    /// "Adolescent room" lane.
     static func hasSetup(rules: SavedRules, turns: [Turn]) -> Bool {
-        rules.hasDays || !turns.isEmpty
+        rules.hasChosenDays || !turns.isEmpty
     }
 
     /// The settings a notebook set up before the add-on reads as.

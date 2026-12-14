@@ -40,10 +40,34 @@ struct MergedClassesAddOnTests {
         let fresh = MergedClassesAddOn.resolve(store: .memory(), signals: Self.signals([]))
         #expect(!fresh.isOn)
 
-        // Saved Up next days count as a setup too.
+        // Saved Up next days someone chose count as a setup too.
         let store = UpNextSettingsStore.Backing.memory()
         store.set(#"{"adolescentDays":["Tuesday"]}"#, UpNextSettingsStore.rulesKey)
         #expect(MergedClassesAddOn.resolve(store: store, signals: Self.signals(["Adolescent"])).isOn)
+    }
+
+    @Test("The old standard Tue/Thu days, which older builds saved for every notebook, don't turn it on")
+    func oldStandardDaysAloneStayOff() {
+        let store = UpNextSettingsStore.Backing.memory()
+        store.set(#"{"adolescentDays":["Tuesday","Thursday"]}"#, UpNextSettingsStore.rulesKey)
+        #expect(!MergedClassesAddOn.resolve(store: store, signals: Self.signals(["Upper", "Adolescent"])).isOn)
+        // With the guide's turn it is on, and the times still come from the turn.
+        let withTurn = MergedClassesAddOn.resolve(
+            store: store, signals: Self.signals(["Upper", "Adolescent"], turns: [Self.tuesdayTurn])
+        )
+        #expect(withTurn.isOn)
+        #expect(withTurn.settings.times.map(\.weekday) == ["Tuesday"])
+    }
+
+    @Test("Before My Class is read, only a stored switch counts; the Sample Class follows My Class")
+    func sampleClassFollowsMyClass() throws {
+        let stack = try CoreDataTestHelpers.makeInMemoryStack()
+        let store = UpNextSettingsStore.Backing.memory()
+        #expect(!MergedClassesAddOn.resolve(store: store, signals: .empty).isOn)
+        MergedClassesAddOn.setEnabled(true, in: store)
+        #expect(MergedClassesAddOn.resolve(store: store, signals: .empty).isOn)
+        // An ordinary notebook reads its own signals.
+        #expect(!UpNextLedger.isSampleClass(stack.viewContext))
     }
 
     @Test("A notebook with only the starter lanes and adolescents starts off")
@@ -241,19 +265,50 @@ struct MergedClassesAddOnTests {
         ).isEmpty)
     }
 
-    @Test("Without times of its own, the windows are the guide's turns in the adolescent room")
-    func windowsFallBackToTurns() throws {
+    @Test("Saved settings with no time plan nothing, whatever the turns")
+    func noTimesNoWindows() throws {
         let inRoom = AwayTurn(
             blockID: UUID(), roomName: "Adolescent room", holdsAdolescentLessons: true, startMinute: 615, endMinute: 660
         )
-        let elsewhere = AwayTurn(
-            blockID: UUID(), roomName: "Art room", holdsAdolescentLessons: false, startMinute: 540, endMinute: 600
-        )
         let windows = MergedClassesWindows.windows(
-            on: try Self.day(15), settings: .standard, turns: [inRoom, elsewhere], calendar: AppCalendar.shared
+            on: try Self.day(15), settings: .standard, turns: [inRoom], calendar: AppCalendar.shared
         )
-        #expect(windows.map(\.start) == [615])
-        #expect(windows.first?.fromTurn == true)
+        #expect(windows.isEmpty)
+    }
+
+    @Test("A day Schedules cancels the guide's turn has no time with them")
+    func cancelledTurnSkipsTheWindow() throws {
+        var settings = MergedClassesSettings.standard
+        settings.times = [.init(weekday: "Tuesday", start: 615, length: 45)]
+        let inRoom = AwayTurn(
+            blockID: UUID(), roomName: "Adolescent room", holdsAdolescentLessons: true, startMinute: 615, endMinute: 660
+        )
+        let tuesday = try Self.day(15)
+        // The turn is there that day: the time stands.
+        #expect(MergedClassesWindows.windows(
+            on: tuesday, settings: settings, turns: [inRoom], weeklyTurns: [Self.tuesdayTurn],
+            calendar: AppCalendar.shared
+        ).map(\.start) == [615])
+        // Cancelled that day: no time.
+        #expect(MergedClassesWindows.windows(
+            on: tuesday, settings: settings, turns: [], weeklyTurns: [Self.tuesdayTurn], calendar: AppCalendar.shared
+        ).isEmpty)
+        // A time no weekly turn backs stands on its own.
+        #expect(MergedClassesWindows.windows(
+            on: tuesday, settings: settings, turns: [], weeklyTurns: [Self.thursdayTurn], calendar: AppCalendar.shared
+        ).map(\.start) == [615])
+    }
+
+    @Test("Joiners join groups of the other class, never a group of their own")
+    func joinersSpreadIntoGroups() {
+        var settings = MergedClassesSettings.standard
+        settings.groupSize = 2
+        let groups = settings.groups(["teen"], joiners: ["a", "b", "c"], limit: 3)
+        #expect(groups == [["teen", "a", "b", "c"]])
+        let six = settings.groups(["t1", "t2", "t3", "t4"], joiners: ["a"], limit: 3)
+        #expect(six.count == 2)
+        #expect(six.allSatisfy { $0.contains { $0.hasPrefix("t") } })
+        #expect(settings.groups([String](), joiners: ["a"]).isEmpty)
     }
 
     @Test("Joiners live in the settings JSON, not in the notebook's model")

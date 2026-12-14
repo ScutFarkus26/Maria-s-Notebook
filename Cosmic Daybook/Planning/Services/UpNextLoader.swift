@@ -110,7 +110,13 @@ struct UpNextLoader {
         input.settings = settings
         let away = fillAway(&input, from: today, through: last)
         if addOn.isOn {
-            input.otherClass = otherClass(addOn.settings, days: [today] + upcoming, away: away)
+            input.otherClass = otherClass(
+                addOn.settings, days: [today] + upcoming, away: away, weeklyTurns: addOn.weeklyTurns
+            )
+            // Their plans on a day with no time with them stay where the
+            // calendar has them: not timed, and not counted in another day's time.
+            let windowDays = input.otherClass?.capacity ?? [:]
+            input.otherClassPlans.removeAll { windowDays[$0.day] == nil }
         }
         // Exceptions beat Schedules' days (Settings › Up next › Exceptions).
         UpNextException.apply(ledger.withRecords(in: context).exceptions, to: &input, calendar: calendar)

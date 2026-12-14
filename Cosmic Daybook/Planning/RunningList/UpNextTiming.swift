@@ -123,6 +123,10 @@ nonisolated struct UpNextTimingItem: Sendable, Hashable {
     /// Special cases (plan "Up next in three layers"): day (as in
     /// `UpNextTimingDay.day`) → the half it may be given in, or not that day.
     var limits: [Date: UpNextTimingLimit] = [:]
+    /// The school day it was planned for (start of day), when known: one of
+    /// the other class's lessons goes into the teacher's time with them on
+    /// that day or later, never an earlier one.
+    var plannedDay: Date?
 }
 
 /// Where one lesson falls.
@@ -527,22 +531,29 @@ nonisolated extension UpNextTiming {
         waiting: inout [Int], into results: inout [UpNextTimedItem]
     ) -> UpNextTimingDay {
         var day = day
+        let dayStart = day.day
         let theirs = { (item: UpNextTimingItem) in
             !item.children.isDisjoint(with: day.otherClassChildren) && offDay(item, day: day) == nil
+                && (item.plannedDay.map { $0 <= dayStart } ?? true)
         }
         for window in day.lessonWindows where window.end > place.cursor {
+            // The time is shared by the lessons planned for this day (and any
+            // still waiting from an earlier one), never a later day's.
             let count = waiting.filter { theirs(list[$0]) }.count
             guard count > 0 else { continue }
             let groups = min(count, MergedClassesSettings.capacity(minutes: window.end - window.start))
             let share = max(MergedClassesSettings.minutesPerGroup, (window.end - window.start) / groups / 5 * 5)
-            // Each lesson takes its share of the time, never longer than its own length.
+            // Each lesson takes its share of the time, never longer than its own
+            // length; a child has one lesson in each of these times.
             var cursor = max(window.start, place.cursor)
+            var placedChildren = Set<String>()
             var position = 0
             while position < waiting.count {
                 let index = waiting[position]
                 var item = list[index]
                 if !item.isPinned { item.length = min(item.length, share) }
-                guard theirs(item), let (start, _) = fit(item, day: day, from: cursor),
+                guard theirs(item), item.children.isDisjoint(with: placedChildren),
+                      let (start, _) = fit(item, day: day, from: cursor),
                       start + item.length <= window.end, item.specialCaseHalf(day, start: start) == nil
                 else {
                     position += 1
@@ -552,6 +563,7 @@ nonisolated extension UpNextTiming {
                 results[index].start = start
                 results[index].end = start + item.length
                 day.guideBusy.append(UpNextBusy(start: start, end: start + item.length, title: window.title))
+                placedChildren.formUnion(item.children)
                 cursor = start + item.length
                 waiting.remove(at: position)
             }

@@ -189,7 +189,47 @@ struct UpNextMergedClassesTests {
         let timing = UpNextTiming.schedule(items, days: [day], nowMinute: nil)
         for (index, pick) in picks.enumerated() where pick.children.contains(where: teens.contains) {
             let timed = timing.item("\(index)")
-            #expect(timed?.dayIndex != 0 || (timed?.start ?? 0) >= 615 && (timed?.end ?? .max) <= 660)
+            #expect(timed?.dayIndex == 0)
+            #expect((timed?.start ?? 0) >= 615 && (timed?.end ?? .max) <= 660)
         }
+    }
+
+    @Test("Timing: a later day's group never takes this day's time, and a child has one lesson in it")
+    func laterDayGroupWaitsForItsDay() {
+        let tuesday = UpNextFixture.day(0)
+        let thursday = UpNextFixture.day(2)
+        let teens = Set(["T1", "T2", "T3", "T4", "T5", "T6"])
+        func window(_ date: Date) -> UpNextTimingDay {
+            var day = UpNextTimingDay(day: date, start: 8 * 60 + 45, cleanUp: 15 * 60 + 15)
+            day.lessonWindows = [UpNextBusy(start: 615, end: 660, title: "With the adolescents", children: teens)]
+            day.otherClassChildren = teens
+            day.otherClassOnlyInWindows = true
+            return day
+        }
+        let items = [
+            UpNextTimingItem(id: "tue-a", children: ["T1", "T2", "T3"], length: 30, plannedDay: tuesday),
+            UpNextTimingItem(id: "tue-b", children: ["T4", "T5", "T6"], length: 30, plannedDay: tuesday),
+            UpNextTimingItem(id: "thu-a", children: ["T1", "T2", "T3"], length: 30, plannedDay: thursday)
+        ]
+        let timing = UpNextTiming.schedule(items, days: [window(tuesday), window(thursday)], nowMinute: nil)
+        // Tuesday's two groups share the time: 22 minutes each, rounded to 20.
+        #expect(timing.item("tue-a")?.dayIndex == 0)
+        #expect(timing.item("tue-b")?.dayIndex == 0)
+        #expect(timing.item("tue-a")?.end == 635)
+        #expect(timing.item("tue-b")?.start == 635)
+        // Thursday's group waits for Thursday.
+        #expect(timing.item("thu-a")?.dayIndex == 1)
+        #expect(timing.item("thu-a")?.start == 615)
+    }
+
+    @Test("Loader: their plan on a day with no time with them isn't timed or counted")
+    func planOnDayWithoutTimeIsLeftAlone() throws {
+        let book = try notebook()
+        let wednesday = try Self.day(16)
+        planOutsideTheLine([book.sara], on: wednesday, in: book.context)
+        let loaded = UpNextLoader(context: book.context, ledger: .inMemory())
+            .load(today: try Self.day(14), mergedClasses: MergedClassesResolved(isOn: true, settings: Self.tuesdays))
+        #expect(loaded.input.otherClassPlans.isEmpty)
+        #expect(loaded.input.otherClass?.capacity[wednesday] == nil)
     }
 }

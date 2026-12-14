@@ -67,7 +67,9 @@ nonisolated extension UpNextPlanner {
                 }
             guard let (lessonID, members) = groups.min(by: { otherClassComesFirst($0, $1) }) else { break }
             theirSettled.insert(lessonID)
-            for group in sizing.groups(members, limit: remaining) {
+            let others = members.filter { adolescents.contains($0.child) }
+            let joiners = members.filter { !adolescents.contains($0.child) }
+            for group in sizing.groups(others, joiners: joiners, limit: remaining) {
                 add(group, lessonID: lessonID, second: false, busy: &busy, day: &day, why: Self.otherClassWhy)
                 remaining -= 1
             }

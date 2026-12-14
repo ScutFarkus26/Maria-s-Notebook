@@ -14,6 +14,14 @@ import Foundation
 
 nonisolated enum UpNextTimingDays {
 
+    /// The Merged classes add-on as the timing day reads it: its settings,
+    /// the other class's children, and the guide's weekly turns.
+    nonisolated struct OtherClass: Sendable {
+        var settings: MergedClassesSettings
+        var children: Set<String>
+        var weeklyTurns: [MergedClassesLegacy.Turn] = []
+    }
+
     /// One resolved day as the timing rule reads it:
     /// - the class's own blocks: a room's blocks (not the adolescent room's)
     ///   that nobody teaches and that name no children, as lunch, recess,
@@ -31,7 +39,7 @@ nonisolated enum UpNextTimingDays {
     /// the guide is away.
     static func day(
         from resolved: ScheduleDay, times: UpNextLedger.DayTimes, adolescentIDs: Set<String> = [],
-        otherClass: (settings: MergedClassesSettings, children: Set<String>)? = nil,
+        otherClass: OtherClass? = nil,
         calendar: Calendar = AppCalendar.shared
     ) -> UpNextTimingDay {
         let away = AwayTimes.day(from: resolved, adolescentIDs: adolescentIDs)
@@ -40,7 +48,8 @@ nonisolated enum UpNextTimingDays {
         if let otherClass {
             let children = Set(otherClass.children.map { $0.uppercased() })
             let windows = MergedClassesWindows.windows(
-                on: resolved.day, settings: otherClass.settings, turns: away.turns, calendar: calendar
+                on: resolved.day, settings: otherClass.settings, turns: away.turns,
+                weeklyTurns: otherClass.weeklyTurns, calendar: calendar
             )
             timing.otherClassChildren = children
             timing.otherClassOnlyInWindows = true
@@ -58,8 +67,10 @@ nonisolated enum UpNextTimingDays {
             let busy = UpNextBusy(
                 start: turn.startMinute, end: turn.endMinute, title: turn.roomName.isEmpty ? "your turn" : turn.roomName
             )
-            if turn.holdsAdolescentLessons {
+            if turn.holdsAdolescentLessons, !away.adolescentIDs.isEmpty {
                 // The adolescents' lesson time: theirs first, the rest free.
+                // With nobody it's for (the Merged classes add-on off), it is
+                // a stretch the guide is away like any other turn.
                 timing.lessonWindows.append(UpNextBusy(
                     start: busy.start, end: busy.end, title: busy.title, children: away.adolescentIDs
                 ))
@@ -142,8 +153,9 @@ nonisolated enum UpNextTimingDays {
         let adolescentIDs = addOn.isOn
             ? Set(ScheduleLessonPlan.studentLevels(in: context).filter { $0.value == otherLevel }.keys)
             : []
-        let otherClass: (settings: MergedClassesSettings, children: Set<String>)? =
-            addOn.isOn ? (settings: addOn.settings, children: adolescentIDs) : nil
+        let otherClass: OtherClass? =
+            addOn.isOn
+            ? OtherClass(settings: addOn.settings, children: adolescentIDs, weeklyTurns: addOn.weeklyTurns) : nil
         // The booked meetings that hold time: pinned ones and overdue
         // children's (plan "Meetings at times").
         let meetings = MeetingRequests.load(

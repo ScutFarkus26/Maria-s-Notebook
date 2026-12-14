@@ -148,6 +148,8 @@ enum UpNextRunningListBuilder {
         /// The special cases' limits on its days (`UpNextTimingDays.limits`);
         /// none for Danny's own plans. A pin overrides them.
         var limits: [Date: UpNextTimingLimit] = [:]
+        /// The school day it was planned for (start of day), when known.
+        var plannedDay: Date?
     }
 
     /// The list from the picks in the engine's order (today's, then each day
@@ -189,7 +191,8 @@ enum UpNextRunningListBuilder {
             let isPinned = pins.contains { $0.sameLesson(as: token) }
             return UpNextTimingItem(
                 id: token.text, children: Set(token.children), length: length, state: state, movedOff: movedOff,
-                isPinned: isPinned, limits: isPinned ? [:] : pick.limits
+                isPinned: isPinned, limits: isPinned ? [:] : pick.limits,
+                plannedDay: pick.plannedDay.map { calendar.startOfDay(for: $0) }
             )
         }
         let firstIsToday = days.first.map { calendar.isDate($0.day, inSameDayAs: today) } ?? false
@@ -244,7 +247,10 @@ extension UpNextRunningListBuilder {
         // The special cases' limits read the days before meetings are booked
         // in: they need only each day's halves and rules.
         let ruleDays = UpNextTimingDays.days(from: now, count: 5, ledger: ledger, in: context)
-        let picks = (result.today.picks + result.preview.flatMap(\.picks)).map { pick in
+        let picks = ([result.today] + result.preview).flatMap { day in
+            day.picks.map { (day: day.day, pick: $0) }
+        }.map { planned in
+            let pick = planned.pick
             let plan = pick.planID.flatMap { loaded.plansByID[$0] ?? loaded.plansByID[$0.uppercased()] }
                 .flatMap { context.existing(CDLessonAssignment.self, $0) }
             let limits = UpNextTimingDays.limits(
@@ -260,7 +266,8 @@ extension UpNextRunningListBuilder {
                 readyChecks: pick.readyChecks,
                 why: pick.why,
                 specialCaseID: pick.specialCaseID,
-                limits: limits
+                limits: limits,
+                plannedDay: planned.day
             )
         }
         let days = UpNextTimingDays.days(
@@ -276,7 +283,8 @@ extension UpNextRunningListBuilder {
                 lessonName: loaded.input.otherClassLessonNames[plan.lessonID] ?? "A lesson",
                 children: plan.children,
                 childNames: plan.children.map { names[$0.uppercased()] ?? "A child" }.joined(separator: ", "),
-                planID: plan.id
+                planID: plan.id,
+                plannedDay: plan.day
             )
         }
         var list = build(picks: picks + theirs, ledger: ledger, days: days, now: now, calendar: calendar)

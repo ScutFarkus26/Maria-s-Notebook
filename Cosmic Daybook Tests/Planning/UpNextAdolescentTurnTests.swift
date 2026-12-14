@@ -98,5 +98,7 @@ struct UpNextAdolescentTurnTests {
         )
         #expect(offDays.first?.lessonWindows.allSatisfy { $0.children.isEmpty } == true)
         #expect(offDays.first?.otherClassOnlyInWindows == false)
+        // Off, his turn there is a stretch he is away, not free lesson time.
+        #expect(offDays.first?.guideBusy.contains { $0.start == 615 && $0.end == 660 } == true)
     }
 }

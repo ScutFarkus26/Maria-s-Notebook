@@ -62,7 +62,10 @@ extension UpNextLoader {
     /// The Merged classes add-on's rules for the engine: on each of `days`
     /// with one of the teacher's times with the other class, how many small
     /// groups the time holds and the half it starts in.
-    func otherClass(_ settings: MergedClassesSettings, days: [Date], away: [Date: AwayDay]) -> UpNextOtherClass {
+    func otherClass(
+        _ settings: MergedClassesSettings, days: [Date], away: [Date: AwayDay],
+        weeklyTurns: [MergedClassesLegacy.Turn] = []
+    ) -> UpNextOtherClass {
         var result = UpNextOtherClass(
             subjects: settings.subjects, groupSize: settings.groupSize, capacity: [:], half: [:],
             joinsSometimes: settings.joinsSometimes
@@ -70,7 +73,8 @@ extension UpNextLoader {
         for day in days {
             let key = calendar.startOfDay(for: day)
             let windows = MergedClassesWindows.windows(
-                on: key, settings: settings, turns: away[key]?.turns ?? [], calendar: calendar
+                on: key, settings: settings, turns: away[key]?.turns ?? [], weeklyTurns: weeklyTurns,
+                calendar: calendar
             )
             guard let first = windows.first else { continue }
             result.capacity[key] = MergedClassesWindows.capacity(windows)
@@ -79,8 +83,11 @@ extension UpNextLoader {
         return result
     }
 
-    /// A lesson's name, for one of the other class's plans outside the line.
-    func lessonName(_ lessonID: String) -> String {
-        SharedRecordReads.lessons(in: context).first { $0.id?.uuidString == lessonID }?.name ?? ""
+    /// A lesson's name, for one of the other class's plans outside the line;
+    /// nil when it has none, so the row says "A lesson".
+    func lessonName(_ lessonID: String) -> String? {
+        let name = SharedRecordReads.lessons(in: context).first { $0.id?.uuidString == lessonID }?.name ?? ""
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 }

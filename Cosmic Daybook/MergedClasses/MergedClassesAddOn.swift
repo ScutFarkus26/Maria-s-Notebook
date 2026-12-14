@@ -14,6 +14,9 @@ import SwiftUI
 nonisolated struct MergedClassesResolved: Sendable, Equatable {
     var isOn: Bool
     var settings: MergedClassesSettings
+    /// The guide's weekly blocks in the adolescent room, so a day Schedules
+    /// cancels one has no time with them (`MergedClassesWindows`).
+    var weeklyTurns: [MergedClassesLegacy.Turn] = []
 
     /// Off: what a view sees where no notebook set it.
     static let off = MergedClassesResolved(isOn: false, settings: .standard)
@@ -42,6 +45,9 @@ final class MergedClassesAddOn {
         var levels: Set<String>
         /// The guide's weekly blocks in the adolescent room still in effect.
         var turns: [MergedClassesLegacy.Turn]
+
+        /// Nothing read yet: only a stored switch and saved settings count.
+        static let empty = Signals(levels: [], turns: [])
     }
 
     // MARK: - The gate
@@ -53,7 +59,13 @@ final class MergedClassesAddOn {
         in context: NSManagedObjectContext, store: Backing = .synced, today: Date = Date(),
         calendar: Calendar = AppCalendar.shared
     ) -> MergedClassesResolved {
-        resolve(store: store, signals: readSignals(in: context, today: today, calendar: calendar))
+        // The Sample Class follows My Class (its made-up children and times
+        // would turn the add-on on for a teacher who never set it), so Up
+        // next, timing, the ready check and Today all agree there.
+        if UpNextLedger.isSampleClass(context) {
+            return resolve(store: store, signals: shared.signals ?? .empty)
+        }
+        return resolve(store: store, signals: readSignals(in: context, today: today, calendar: calendar))
     }
 
     /// The same, from signals already read.
@@ -66,7 +78,7 @@ final class MergedClassesAddOn {
             hasOtherClassChildren: signals.levels.contains(settings.level.rawValue),
             hasLegacySetup: MergedClassesLegacy.hasSetup(rules: rules, turns: signals.turns)
         )
-        return MergedClassesResolved(isOn: isOn, settings: settings)
+        return MergedClassesResolved(isOn: isOn, settings: settings, weeklyTurns: signals.turns)
     }
 
     /// The notebook's signals: which levels it has, and the guide's weekly
@@ -102,11 +114,11 @@ final class MergedClassesAddOn {
 
     /// The add-on in My Class, as it stands. Reading it registers the caller
     /// with Observation, so a switch flipped here or on another device
-    /// redraws it. Off until `refreshSignals` has read My Class.
+    /// redraws it. Until `refreshSignals` has read My Class, only a stored
+    /// switch and saved settings count.
     var current: MergedClassesResolved {
         _ = synced.changeCount
-        guard let signals else { return .off }
-        return Self.resolve(store: .synced, signals: signals)
+        return Self.resolve(store: .synced, signals: signals ?? .empty)
     }
 
     var isOn: Bool { current.isOn }

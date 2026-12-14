@@ -13,6 +13,11 @@ extension TodayViewModel {
     /// Sets the day's blocks and the Schedule section's rows (the turn a
     /// block stands for left out).
     func applyMergedClasses(day: Date, scheduleDay: ScheduleDay, lessons: [CDLessonAssignment]) {
+        // Today can load before the scene's task reads My Class; read it now
+        // so an unset switch that follows the notebook isn't off for a first load.
+        if MergedClassesAddOn.shared.signals == nil, !UpNextLedger.isSampleClass(context) {
+            MergedClassesAddOn.shared.refreshSignals(in: context, force: true)
+        }
         let blocks = Self.mergedClassBlocks(
             day: day, scheduleDay: scheduleDay, lessons: lessons, studentsByID: studentsByID,
             calendar: AppCalendar.shared
@@ -31,7 +36,8 @@ extension TodayViewModel {
     ) -> [TodayMergedClassBlock] {
         guard addOn.isOn, scheduleDay.isSchoolDay else { return [] }
         let windows = MergedClassesWindows.windows(
-            on: day, settings: addOn.settings, turns: AwayTimes.day(from: scheduleDay).turns, calendar: calendar
+            on: day, settings: addOn.settings, turns: AwayTimes.day(from: scheduleDay).turns,
+            weeklyTurns: addOn.weeklyTurns, calendar: calendar
         )
         guard !windows.isEmpty else { return [] }
         let level = addOn.settings.level
