@@ -149,6 +149,7 @@ extension CloudKitSyncStatusService {
     /// the stopped flag before `configure` (`followStoppedFlagBeforeConfigure`).
     func receive(_ event: CloudKitEventValues) {
         followAccountReadiness(event)
+        followCloudImportInFlight(event)
         guard handlesCloudKitEvents else {
             guard event.isFinished else { return }
             followStoppedFlagBeforeConfigure(event)

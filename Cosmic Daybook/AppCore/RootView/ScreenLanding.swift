@@ -37,8 +37,10 @@ nonisolated enum WholeClassTab: String, CaseIterable, Identifiable, Hashable, Se
     }
 }
 
-/// The Settings categories a retired row lands on, by `SettingsCategory` raw value.
+/// The Settings categories a retired row lands on, by `SettingsCategory` raw
+/// value; a Why line that names a special case lands on Up next.
 nonisolated enum SettingsLanding: String, Hashable, Sendable {
     case schoolCalendar
     case schedules
+    case upNext
 }

@@ -124,8 +124,12 @@ struct SyncStatusTruthTests {
             #expect(service.isFirstDownload)
             service.noteCloudImportActivity()
             #expect(service.isImportingFromCloud)
+            let armed = service.cloudImportDebounceTask
+            // Just after an import event, a remote change is records arriving: it re-arms the clear.
+            service.lastCloudImportFinishedAt = Date()
             service.handleRemoteChange()
             #expect(service.isImportingFromCloud)
+            #expect(service.cloudImportDebounceTask != armed)
             service.cloudImportDebounceTask?.cancel()
 
             FirstDownloadGate.open()
@@ -135,25 +139,8 @@ struct SyncStatusTruthTests {
         }
     }
 
-    @Test("The Syncing from iCloud note goes once an import finishes, and this device's own saves don't hold it up")
-    func overlayClearsAfterImport() async {
-        await withSavedDefaults {
-            let service = makeService()
-            FirstDownloadGate.arm()
-            service.noteCloudImportActivity()
-            #expect(service.isImportingFromCloud)
-            // A remote change long after the last import event is a local save, not records arriving.
-            service.lastCloudImportEventAt = Date(timeIntervalSinceNow: -120)
-            service.cloudImportDebounceTask?.cancel()
-            service.cloudImportDebounceTask = nil
-            service.handleRemoteChange()
-            #expect(service.cloudImportDebounceTask == nil)
-            // A finished import, even one that brought nothing, clears it at once.
-            finish(service, .import, store: "shared-store")
-            #expect(!service.isImportingFromCloud)
-            FirstDownloadGate.open()
-        }
-    }
+    // The note's other tests (which store's import ends it, long imports,
+    // this device's own saves) are in `SyncStatusTruthTests+ImportNote`.
 
     // MARK: #6b Retries
 

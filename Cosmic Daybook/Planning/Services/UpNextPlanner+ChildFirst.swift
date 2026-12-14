@@ -199,10 +199,11 @@ nonisolated extension UpNextPlanner {
         let heldIDs = Set(held.map(\.lessonID))
         let free = options.filter { !heldIDs.contains($0.lessonID) }
         var pool = free.isEmpty ? options : free
-        if moves { pool = preferringMoves(pool, for: lead, on: date) }
-        // Safety limit (step 2): a strand waiting past it goes before any other.
+        // Safety limit (step 2): a strand waiting past it goes before any
+        // other, a move up's or move down's subject included.
         let pastLimit = pool.filter { isPastStrandLimit($0, on: date) }
         if !pastLimit.isEmpty { pool = pastLimit }
+        if moves { pool = preferringMoves(pool, for: lead, on: date) }
         let longest = pool.map { wait($0, on: date) }.max() ?? 0
         let best = pool.filter { wait($0, on: date) >= longest - Self.aboutAsLong }.max { lhs, rhs in
             let left = (lhs.firstForLesson ? 1 : 0, isOverdue(lhs, date) ? 1 : 0, groupScore(size(lhs)))

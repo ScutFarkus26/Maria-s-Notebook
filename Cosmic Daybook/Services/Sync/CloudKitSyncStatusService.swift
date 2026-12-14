@@ -182,14 +182,24 @@ final class CloudKitSyncStatusService {
     @ObservationIgnored var lifecycleObservers: [any NSObjectProtocol] = []
     static let syncDatePersistInterval: Duration = .seconds(60)
 
-    /// Debounce that clears `isImportingFromCloud` once CloudKit import activity
-    /// goes quiet. (Re)armed by `noteCloudImportActivity()`.
+    /// Clears `isImportingFromCloud` once no setup or import holds it and import
+    /// activity has been quiet for `cloudImportQuietPeriod`. (Re)armed by
+    /// `noteCloudImportActivity()` and by every finished setup or import.
     var cloudImportDebounceTask: Task<Void, Never>?
-    /// When CloudKit last started or finished a `setup`/`import` event. Remote
-    /// changes keep the overlay up only shortly after one: Core Data posts a
-    /// remote change for every local save too, and an app that saves every few
-    /// seconds kept "Syncing from iCloud…" up for good (iPad, 2026-12-14).
-    @ObservationIgnored var lastCloudImportEventAt: Date?
+    /// How long import activity must be quiet before the note goes; a test sets its own.
+    @ObservationIgnored var cloudImportQuietPeriod: Duration = .seconds(5)
+    /// The setup and import events under way on the notebook's and the
+    /// classroom share's stores, with when each began. They hold the note
+    /// (`cloudImportHoldRemaining`): a new device downloads both stores at
+    /// once, and the share's small import, finishing first, took the note down
+    /// while the notebook was still downloading (review of 2026-12-14).
+    @ObservationIgnored var cloudImportsInFlight: [CloudImportKey: Date] = [:]
+    /// When CloudKit last finished a `setup`/`import` event. With none in
+    /// flight, remote changes keep the overlay up only shortly after one: Core
+    /// Data posts a remote change for every local save too, and an app that
+    /// saves every few seconds kept "Syncing from iCloud…" up for good (iPad,
+    /// 2026-12-14).
+    @ObservationIgnored var lastCloudImportFinishedAt: Date?
 
     /// Pending sync count - tracks how many saves are waiting for CloudKit confirmation
     var pendingSyncCount: Int = 0
@@ -212,8 +222,9 @@ final class CloudKitSyncStatusService {
     /// pass writes UserDefaults and the sync history, so a burst is handled once.
     var remoteChangeDebounce: Duration = .milliseconds(500)
 
-    /// Diagnostics: how many debounced remote-change passes have run this session.
-    private(set) var remoteChangeHandlingCount = 0
+    /// Diagnostics: how many debounced remote-change passes have run this
+    /// session (`scheduleRemoteChangeHandling`, in `+ImportNote`).
+    var remoteChangeHandlingCount = 0
 
     /// The CloudKit event listener and its center: one per process, started by whichever comes first,
     /// the stores opening (`beginEarlyEventCapture`) or `configure`; reconfiguring doesn't end it.
@@ -285,6 +296,8 @@ final class CloudKitSyncStatusService {
         // stack must keep them.)
         if stack !== coreDataStack {
             storeHealth = CloudKitStoreHealth()
+            // Nor do events under way on another stack's stores hold the note.
+            if stack !== earlyCaptureStack { cloudImportsInFlight = [:] }
         }
         self.coreDataStack = stack
         watchForFirstDownloadIfPending()
@@ -309,24 +322,6 @@ final class CloudKitSyncStatusService {
             }
             self?.startObservingStoreChanges()
         })
-    }
-
-    // MARK: - Remote-change debounce
-
-    /// Coalesces a burst of remote-change notifications into a single
-    /// `handleRemoteChange` once they go quiet for `remoteChangeDebounce`.
-    func scheduleRemoteChangeHandling() {
-        pendingRemoteChangeTask?.cancel()
-        pendingRemoteChangeTask = Task { [weak self] in
-            guard let self else { return }
-            do {
-                try await Task.sleep(for: self.remoteChangeDebounce)
-            } catch {
-                return // superseded by a newer notification
-            }
-            self.remoteChangeHandlingCount += 1
-            self.handleRemoteChange()
-        }
     }
 
     // MARK: - Manual Sync

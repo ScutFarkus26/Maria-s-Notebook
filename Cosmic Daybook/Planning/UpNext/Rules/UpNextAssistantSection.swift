@@ -6,12 +6,14 @@
 //  step 6), shown only while an assistant is connected through the app's
 //  connector: what it may do (one choice), its suggested special cases
 //  (Add it / No thanks), its proposed changes to More rules (Look at it puts
-//  one into the page's draft, so What you changed and When should this
-//  start confirm it as any change; it goes once that change is in effect),
+//  that one change into the page's draft, keeping the rest of the draft, so
+//  What you changed and When should this start confirm it as any change; it
+//  goes once that change is in effect),
 //  and its ideas, the wishes the blocks can't say yet. All of it is kept as
 //  records only (`UpNextLedger+Assistant`), so it never plans a day.
 //
 
+import Combine
 import CoreData
 import SwiftUI
 
@@ -52,6 +54,9 @@ struct UpNextAssistantSection: View {
         }
         .onAppear(perform: load)
         .onReceive(NotificationCenter.default.publisher(for: UpNextLedger.didWrite)) { _ in load() }
+        // A suggestion, idea or proposal made on another device (the Mac the
+        // assistant talks to) arrives as the import's save of its marks.
+        .onReceive(Self.markSaves()) { _ in load() }
         .onReceive(NotificationCenter.default.publisher(for: .syncedPreferencesDidChange)) { _ in
             permission = UpNextAssistant.permission
         }
@@ -72,18 +77,25 @@ struct UpNextAssistantSection: View {
 
     private var permissionPicker: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Picker("The assistant may", selection: Binding(
-                get: { permission },
-                set: { new in
-                    permission = new
-                    UpNextAssistant.setPermission(new)
-                }
-            )) {
-                ForEach(UpNextAssistantPermission.allCases, id: \.self) { choice in
-                    Text(choice == .addSpecialCases ? "Add special cases (you can undo)" : choice.title).tag(choice)
-                }
+            // Outside a Form, an iPhone or iPad menu picker shows only its value: the label is drawn here.
+            LabeledContent("The assistant may") {
+                picker.labelsHidden()
             }
             Text(permission.detail).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var picker: some View {
+        Picker("The assistant may", selection: Binding(
+            get: { permission },
+            set: { new in
+                permission = new
+                UpNextAssistant.setPermission(new)
+            }
+        )) {
+            ForEach(UpNextAssistantPermission.allCases, id: \.self) { choice in
+                Text(choice == .addSpecialCases ? "Add special cases (you can undo)" : choice.title).tag(choice)
+            }
         }
     }
 
@@ -102,10 +114,10 @@ struct UpNextAssistantSection: View {
                         Text("Why: " + note).font(.caption).foregroundStyle(.secondary)
                     }
                     HStack {
-                        Button("Add it") { accept(suggestion) }
+                        Button { accept(suggestion) } label: { choiceLabel("Add it") }
                             .buttonStyle(.borderedProminent)
                             .disabled(!suggestion.isComplete)
-                        Button("No thanks") { decline(suggestion) }
+                        Button { decline(suggestion) } label: { choiceLabel("No thanks") }
                             .buttonStyle(.bordered)
                     }
                     .controlSize(.small)
@@ -138,11 +150,22 @@ struct UpNextAssistantSection: View {
                     if lookingAt?.id == proposal.id {
                         Text("It's in What you changed, under More rules. Choose when it starts there, or forget it.")
                             .font(.caption).foregroundStyle(Garden.accent)
+                    } else if proposal.ruleSetting == nil || proposal.value == nil {
+                        // Saved by an earlier version as a whole set of settings:
+                        // which of them was the change can't be told, so it can't
+                        // go into the draft without undoing other changes.
+                        Text("This one was made by an earlier version and can't be looked at here. "
+                            + "Ask the assistant again if you still want it.")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button { decline(proposal) } label: { choiceLabel("Remove") }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                     } else {
                         HStack {
-                            Button("Look at it") { look(at: proposal) }
+                            Button { look(at: proposal) } label: { choiceLabel("Look at it") }
                                 .buttonStyle(.borderedProminent)
-                            Button("No thanks") { decline(proposal) }
+                            Button { decline(proposal) } label: { choiceLabel("No thanks") }
                                 .buttonStyle(.bordered)
                         }
                         .controlSize(.small)
@@ -181,6 +204,20 @@ struct UpNextAssistantSection: View {
         }
     }
 
+    /// A choice's words with a 44-point target to tap on iPhone and iPad (`upNextHitTarget`).
+    private func choiceLabel(_ title: String) -> some View {
+        Text(title).upNextHitTarget()
+    }
+
+    /// Saves of Up next's marks on any context, the import's among them, on the main run loop.
+    nonisolated static func markSaves() -> some Publisher<Void, Never> {
+        NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)
+            // @Sendable: runs on the saving context's queue.
+            .filter { @Sendable note in ManagedObjectChangeScope.saveTouches(["UpNextMark"], in: note.userInfo) }
+            .map { @Sendable _ in () }
+            .receive(on: RunLoop.main)
+    }
+
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6, content: content)
             .padding(10)
@@ -216,16 +253,17 @@ struct UpNextAssistantSection: View {
         saveAndLoad()
     }
 
-    /// Into the draft, keeping the subjects' modes (only Subjects sets them).
+    /// Its one change into the draft, on top of whatever else the draft
+    /// holds; Try it's result, which was for the draft before, goes.
     private func look(at proposal: UpNextRuleProposal) {
-        var settings = proposal.settings
-        settings.modes = model.draft.modes
-        model.draft = settings.clamped()
-        guard model.hasChanges else {
-            // Already how it plans: nothing to look at.
+        guard let changed = proposal.applied(to: model.draft)?.clamped(),
+              proposal.applied(to: model.saved)?.clamped() != model.saved else {
+            // Already how it plans (or not readable): nothing to look at.
             decline(proposal)
             return
         }
+        model.discardDraft()
+        model.draft = changed
         lookingAt = (proposal.id, model.appliedCount)
     }
 

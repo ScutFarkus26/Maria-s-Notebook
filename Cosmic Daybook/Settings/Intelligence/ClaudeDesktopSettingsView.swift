@@ -42,8 +42,12 @@ struct ClaudeDesktopSettingsView: View {
                 ClaudeDesktopFolderList()
             }
         }
-        .onChange(of: mcpServerEnabled) { _, _ in
+        .onChange(of: mcpServerEnabled) { _, isOn in
             MCPServerService.shared.applySettings()
+            // The teacher turned the connector off here: Up next's AI assistant
+            // part goes on every device. Only this toggle says so (`applySettings`
+            // only ever shares on).
+            if !isOn { UpNextAssistant.shareConnected(false) }
         }
     }
 

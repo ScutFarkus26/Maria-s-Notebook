@@ -6,66 +6,15 @@
 //  the basics and More rules of Settings › Up next, proposes a change to one
 //  of them (only when the teacher allowed it; the teacher OKs it in the app,
 //  so it never applies a setting itself), or leaves an idea the blocks can't
-//  say. Proposals and ideas are kept as records only (`UpNextLedger+Assistant`).
+//  say. Proposals and ideas are kept as records only (`UpNextLedger+Assistant`);
+//  a proposal keeps only its one change, so OKing it never puts back any
+//  other setting.
 //
 
 import CoreData
 import Foundation
 
 extension MCPNotebookTools {
-
-    /// One setting Claude may propose a change to.
-    private struct ProposableSetting {
-        let key: String
-        let title: String
-        /// The numbers it takes; nil for an on/off setting.
-        let range: ClosedRange<Int>?
-        let change: (inout UpNextSettings, Int) -> Void
-
-        static func number(
-            _ key: String, _ title: String, _ range: ClosedRange<Int>,
-            _ change: @escaping (inout UpNextSettings, Int) -> Void
-        ) -> ProposableSetting {
-            ProposableSetting(key: key, title: title, range: range, change: change)
-        }
-
-        /// An on/off setting: 1 is on, 0 is off.
-        static func flag(
-            _ key: String, _ title: String, _ change: @escaping (inout UpNextSettings, Bool) -> Void
-        ) -> ProposableSetting {
-            ProposableSetting(key: key, title: title, range: nil, change: { settings, value in
-                change(&settings, value != 0)
-            })
-        }
-    }
-
-    private static let proposableSettings: [ProposableSetting] = [
-        .number("largest_group", "Largest group", 1...12) { $0.largestGroup = $1 },
-        .number("best_group_from", "Best size from", 1...12) { $0.bestGroupFrom = $1 },
-        .number("wait_for_group_days", "Hold a lone child (school days)", 0...5) { $0.waitForGroupDays = $1 },
-        .number("postpones", "Wait for absent children (school days)", 0...3) { $0.postpones = $1 },
-        .number("not_ready_flag", "Ask after not ready (times)", 1...5) { $0.notReadyFlag = $1 },
-        .number("group_waits_days", "Group waits for not ready (days)", 0...5) { $0.groupWaitsDays = $1 },
-        .flag("child_limit_on", "No child goes too long without a lesson") { $0.childLimitOn = $1 },
-        .number("child_limit_days", "Days without a lesson", 1...10) { $0.childLimitDays = $1 },
-        .number("strand_limit_weeks", "No strand waits more than (weeks)", 1...8) { $0.strandLimitWeeks = $1 },
-        .flag("practice_first", "Practice before the next lesson") { $0.practiceFirst = $1 },
-        .number("practice_stale_days", "Practice untouched (days)", 1...30) { $0.practiceStaleDays = $1 },
-        .flag("use_prerequisites", "Wait for prerequisites") { $0.usePrerequisites = $1 },
-        .number("big_group_share", "Big subjects as one group when due for (percent)", 10...100) {
-            $0.bigGroupShare = $1
-        },
-        .flag("one_per_half", "One lesson a half day") { $0.onePerHalf = $1 },
-        .flag("second_other_subject", "Second lesson in another subject") { $0.secondOtherSubject = $1 },
-        .flag("warn_two_in_half", "Ask before two in one half") { $0.warnTwoInHalf = $1 },
-        .number("untouched_school_days", "A strand untouched for (school days)", 1...20) {
-            $0.untouchedSchoolDays = $1
-        },
-        .flag("misses_ahead_on", "Lessons she'll miss goes first") { settings, isOn in
-            if isOn { settings.leadRulesOff.remove(.missesAhead) } else { settings.leadRulesOff.insert(.missesAhead) }
-        },
-        .number("check_in_weeks", "Still need these? every (weeks, 0 never)", 0...26) { $0.checkInWeeks = $1 }
-    ]
 
     static func upNextSettingsTool(context: @escaping MCPContextProvider) -> MCPToolDefinition {
         MCPToolDefinition(
@@ -77,17 +26,17 @@ extension MCPNotebookTools {
                 + "one change to one setting (setting, value, and why); allowed only when the teacher chose "
                 + "\"Also propose changes to More rules\", and it never applies anything: it waits for the "
                 + "teacher's OK in Settings › Up next. Settings: "
-                + proposableSettings.map(\.key).joined(separator: ", ") + ". Numbers are whole numbers; "
+                + UpNextRuleSetting.all.map(\.key).joined(separator: ", ") + ". Numbers are whole numbers; "
                 + "child_limit_on, practice_first, use_prerequisites, one_per_half, second_other_subject, "
                 + "warn_two_in_half and misses_ahead_on take true or false. action idea: leave a wish the "
                 + "blocks of up_next_exceptions can't say (text); asking the same one again counts it. "
-                + "Never write your own rules.",
+                + "Proposing the same change again doesn't add a second one. Never write your own rules.",
             inputSchema: [
                 "type": "object",
                 "properties": [
                     "action": ["type": "string", "enum": ["read", "propose", "idea"]],
                     "setting": [
-                        "type": "string", "enum": .array(proposableSettings.map { .string($0.key) }),
+                        "type": "string", "enum": .array(UpNextRuleSetting.all.map { .string($0.key) }),
                         "description": "For propose: the setting to change"
                     ],
                     "value": ["type": ["number", "boolean"], "description": "For propose: the new value"],
@@ -97,11 +46,12 @@ extension MCPNotebookTools {
             ],
             annotations: .write,
             handler: { arguments in
-                let modelContext = context()
-                return try upNextSettings(
-                    arguments, in: modelContext, base: .synced, permission: UpNextAssistant.permission,
-                    store: .synced
-                )
+                try undoingOnFailure(context()) { modelContext in
+                    try upNextSettings(
+                        arguments, in: modelContext, base: .synced, permission: UpNextAssistant.permission,
+                        store: .synced
+                    )
+                }
             }
         )
     }
@@ -118,6 +68,7 @@ extension MCPNotebookTools {
         let reply: String
         switch action {
         case "read":
+            MCPCallOutcome.markNothingWritten()
             return readSettings(ledger: ledger, permission: permission, store: store)
         case "propose":
             reply = try propose(arguments, ledger: ledger, permission: permission, store: store, now: now)
@@ -149,41 +100,75 @@ extension MCPNotebookTools {
                     + "teacher instead, use action idea."
             )
         }
-        let key = try requireString(arguments, "setting").lowercased()
-        guard let setting = proposableSettings.first(where: { $0.key == key }) else {
-            throw MCPToolError("setting is one of: " + proposableSettings.map(\.key).joined(separator: ", ") + ".")
+        let key = try requireString(arguments, "setting")
+        guard let setting = UpNextRuleSetting.named(key) else {
+            throw MCPToolError("setting is one of: " + UpNextRuleSetting.all.map(\.key).joined(separator: ", ") + ".")
         }
-        var number = 0
-        if let range = setting.range {
-            guard let value = arguments["value"]?.intValue else {
-                throw MCPToolError(
-                    "\(setting.title) needs a whole number from \(range.lowerBound) to \(range.upperBound)."
-                )
-            }
-            guard range.contains(value) else {
-                throw MCPToolError(
-                    "\(setting.title) goes from \(range.lowerBound) to \(range.upperBound), not \(value)."
-                )
-            }
-            number = value
-        } else {
-            guard let value = arguments["value"]?.boolValue else {
-                throw MCPToolError("\(setting.title) is on or off: pass value true or false.")
-            }
-            number = value ? 1 : 0
-        }
+        let number = try proposedValue(arguments, for: setting)
         let standing = UpNextSettingsStore.standing(in: store)
         var proposed = standing
         setting.change(&proposed, number)
+        try checkGroupSizes(proposed, changing: setting)
         proposed = proposed.clamped()
-        let words = proposed.changes(from: standing)
-        guard !words.isEmpty else { throw MCPToolError("That is already how it is, so there is nothing to propose.") }
+        guard proposed != standing else {
+            throw MCPToolError("That is already how it is, so there is nothing to propose.")
+        }
+        let value = setting.value(proposed)
+        if let same = ledger.ruleProposals.first(where: { $0.setting == setting.key && $0.value == value }) {
+            MCPCallOutcome.markNothingWritten()
+            return "Already proposed: " + same.words.joined(separator: "; ") + " [id=\(same.id)]. It still waits "
+                + "for the teacher's OK in Settings › Up next; nothing new was saved."
+        }
+        var words = proposed.changes(from: standing)
+        if words.isEmpty {
+            // A number whose rule is off (Days without a lesson while that
+            // limit is off): the page's words leave it out, so say it here.
+            words = [
+                "\(setting.title) \(setting.value(standing)) → \(value) (it counts once its rule is turned on)"
+            ]
+        }
         let why = arguments["why"]?.stringValue?.trimmed()
-        ledger.saveProposal(UpNextRuleProposal(
-            words: words, why: why?.isEmpty == false ? why : nil, settings: proposed, proposedAt: now
-        ))
-        return "Proposed: " + words.joined(separator: "; ")
+        let proposal = UpNextRuleProposal(
+            words: words, why: why?.isEmpty == false ? why : nil, setting: setting.key, value: value,
+            proposedAt: now
+        )
+        ledger.saveProposal(proposal)
+        return "Proposed: " + words.joined(separator: "; ") + " [id=\(proposal.id)]"
             + ". It waits for the teacher's OK in Settings › Up next; nothing has changed yet."
+    }
+
+    /// `value` as the setting takes it: a whole number in its range, or true or false.
+    private static func proposedValue(_ arguments: [String: JSONValue], for setting: UpNextRuleSetting) throws -> Int {
+        guard let range = setting.range else {
+            guard let value = arguments["value"]?.boolValue else {
+                throw MCPToolError("\(setting.title) is on or off: pass value true or false.")
+            }
+            return value ? 1 : 0
+        }
+        guard let value = arguments["value"]?.intValue else {
+            throw MCPToolError("\(setting.title) needs a whole number from \(range.lowerBound) to \(range.upperBound).")
+        }
+        guard range.contains(value) else {
+            throw MCPToolError("\(setting.title) goes from \(range.lowerBound) to \(range.upperBound), not \(value).")
+        }
+        return value
+    }
+
+    /// Best size from can't be more than the largest group (asked only of a
+    /// change to either, so settings already crossed don't block another).
+    private static func checkGroupSizes(_ proposed: UpNextSettings, changing setting: UpNextRuleSetting) throws {
+        guard ["largest_group", "best_group_from"].contains(setting.key),
+              proposed.bestGroupFrom > proposed.largestGroup else { return }
+        if setting.key == "largest_group" {
+            throw MCPToolError(
+                "The largest group can't be smaller than Best size from, which is \(proposed.bestGroupFrom). "
+                    + "Propose a smaller best_group_from first."
+            )
+        }
+        throw MCPToolError(
+            "Best size from can't be more than the largest group, which is \(proposed.largestGroup). "
+                + "Propose a larger largest_group first."
+        )
     }
 
     // MARK: - Read

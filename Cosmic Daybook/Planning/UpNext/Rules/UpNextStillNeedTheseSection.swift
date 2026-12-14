@@ -40,7 +40,8 @@ struct UpNextStillNeedTheseSection: View {
     }
 
     var body: some View {
-        if !due.isEmpty {
+        // A failed save shows even if the list it came from is gone.
+        if !due.isEmpty || failed {
             Section {
                 ForEach(due) { row($0) }
                 if failed {
@@ -51,7 +52,7 @@ struct UpNextStillNeedTheseSection: View {
             } header: {
                 ReadyHeading(title: "Still need these?")
             } footer: {
-                Text("Special cases that stay until you turn them off. Keep asks again in a few weeks.")
+                Text("Special cases that have been on a while. Keep asks again in a few weeks.")
             }
             .onAppear { roster = UpNextExceptionChild.roster(in: viewContext) }
         }
@@ -80,16 +81,14 @@ struct UpNextStillNeedTheseSection: View {
 
     private func buttons(_ exception: UpNextException) -> some View {
         HStack(spacing: 8) {
-            Button("End") { end(exception) }
-                .buttonStyle(.bordered)
-                .frame(minHeight: 44)
+            // The 44 points to tap are inside each label, so a tap beside the capsule lands.
+            Button { end(exception) } label: { UpNextCapsuleLabel(title: "End") }
                 .accessibilityLabel("End: \(exception.sentence(names: name, today: today))")
-            Button("Keep") { keep(exception) }
-                .buttonStyle(.borderedProminent)
-                .frame(minHeight: 44)
+            Button { keep(exception) } label: { UpNextCapsuleLabel(title: "Keep", look: .prominent) }
                 .accessibilityLabel("Keep: \(exception.sentence(names: name, today: today))")
         }
-        .controlSize(.small)
+        // Each its own button: a tap on the row mustn't press both.
+        .buttonStyle(.plain)
         .fixedSize()
     }
 
@@ -111,9 +110,14 @@ struct UpNextStillNeedTheseSection: View {
         save(copy)
     }
 
+    /// Saves the change; one that couldn't be saved is put back as it was, so
+    /// its row stays to try again and the message shows beside it.
     private func save(_ exception: UpNextException) {
-        UpNextLedger.synced.forClass(of: viewContext).withRecords(in: viewContext).saveException(exception)
+        let ledger = UpNextLedger.synced.forClass(of: viewContext).withRecords(in: viewContext)
+        let before = ledger.exceptions.first { $0.id == exception.id }
+        ledger.saveException(exception)
         failed = viewContext.hasChanges && !saveCoordinator.save(viewContext, reason: "Up next check-in")
+        if failed, let before { ledger.saveException(before) }
         onChange()
     }
 }

@@ -22,8 +22,11 @@ extension UpNextLedger {
     /// The keys kept as records, and the prefixes of the per-child and
     /// per-day ones.
     nonisolated static var recordKeys: Set<String> {
-        Set([heldKey, postponedKey, notGivenKey, countsAsKey, presentAgainKey, pairsKey, wroteGroupsKey, swapsKey, exceptionsKey])
-            .union(runningListKeys).union(recordsOnlyKeys)
+        Set([
+            heldKey, postponedKey, notGivenKey, countsAsKey, presentAgainKey, pairsKey, wroteGroupsKey, swapsKey,
+            exceptionsKey
+        ])
+        .union(runningListKeys).union(recordsOnlyKeys)
     }
     nonisolated static var recordKeyPrefixes: [String] {
         [notReadyKeyPrefix, writtenKeyPrefix] + recordsOnlyKeyPrefixes
@@ -79,6 +82,10 @@ extension UpNextLedger {
                 )
                 if !recordsOnly { storedWrite(key, value) }
                 UpNextMarkStore.set(key: key, from: current, to: value ?? [], in: context)
+                // A key-value write announces itself (`synced`); a records-only
+                // one (a suggestion, an idea, a proposal) must too, so a page
+                // that shows them reads them again.
+                if recordsOnly { NotificationCenter.default.post(name: Self.didWrite, object: nil) }
             },
             picks: ledger.picks,
             marksInRecords: true,

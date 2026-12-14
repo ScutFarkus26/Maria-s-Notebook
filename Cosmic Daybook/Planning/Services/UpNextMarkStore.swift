@@ -115,6 +115,20 @@ nonisolated enum UpNextMarkStore {
         return changed
     }
 
+    /// After `set` put `new` in where `old` was (an entry rewritten in
+    /// place), gives `new`'s record the earliest creation time of `old`'s
+    /// records, so it keeps its place in the order `entries` reads records
+    /// in. Returns whether it changed one.
+    @discardableResult
+    static func keepPlace(key: String, of old: String, for new: String, in context: NSManagedObjectContext) -> Bool {
+        let all = records(key: key, in: context)
+        guard let created = all.filter({ $0.entry == old }).compactMap(\.createdAt).min(),
+              let record = deciding(all.filter { $0.entry == new })[new], record.removedAt == nil,
+              record.createdAt.map({ $0 > created }) ?? true else { return false }
+        record.createdAt = created
+        return true
+    }
+
     private static func stamp(
         _ entry: String, key: String, removed: Bool, record: CDUpNextMark?,
         in context: NSManagedObjectContext, now: Date

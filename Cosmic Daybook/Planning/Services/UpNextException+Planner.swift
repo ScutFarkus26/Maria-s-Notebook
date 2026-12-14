@@ -68,7 +68,8 @@ nonisolated extension UpNextException {
     }
 
     /// The special cases in force on each of the line's days, for each of
-    /// their children still on the line.
+    /// their children still on the line that no newer case overrules them
+    /// for (`inForce` settles a clash child by child).
     private static func applySpecialCases(
         _ special: [UpNextException], to input: inout UpNextInput, calendar: Calendar
     ) {

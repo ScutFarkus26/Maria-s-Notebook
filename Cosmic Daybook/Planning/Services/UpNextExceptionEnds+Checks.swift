@@ -154,19 +154,22 @@ extension UpNextExceptionEnds.Pass {
     /// or no strand has a group to compare with.
     private func caughtUp(_ child: String, subject: UpNextSubject?) -> Date? {
         let line = input
-        let mine = line.currentStrands[child] ?? [:]
+        // Her id as the line spells it: a special case may keep it in another case.
+        let her = line.children.map(\.id).first { $0.caseInsensitiveCompare(child) == .orderedSame } ?? child
+        let mine = line.currentStrands[her] ?? [:]
         let strands = (subject.map { [$0] } ?? UpNextSubject.allCases).flatMap { mine[$0] ?? [] }
         var latest: Date?
         for strand in strands {
             guard let lessons = line.strandLessons[strand] else { continue }
             let place = { (who: String) in lessons.firstIndex { line.given[who]?[$0] == nil } ?? lessons.count }
             let others = line.children.map(\.id).filter { other in
-                other != child && (line.currentStrands[other]?.values.contains { $0.contains(strand) } ?? false)
+                other.caseInsensitiveCompare(her) != .orderedSame
+                    && (line.currentStrands[other]?.values.contains { $0.contains(strand) } ?? false)
             }
             guard others.count >= 2 else { continue }
-            let hers = place(child)
+            let hers = place(her)
             guard others.filter({ place($0) <= hers }).count * 2 > others.count else { return nil }
-            let last = lessons.compactMap { line.given[child]?[$0]?.max() }.max() ?? .distantPast
+            let last = lessons.compactMap { line.given[her]?[$0]?.max() }.max() ?? .distantPast
             latest = max(latest ?? .distantPast, last)
         }
         return latest

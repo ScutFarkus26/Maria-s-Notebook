@@ -73,6 +73,8 @@ extension CloudKitSyncStatusService {
         }
         cloudImportDebounceTask?.cancel()
         isImportingFromCloud = false
+        // The events under way may never finish now; they mustn't hold the note.
+        cloudImportsInFlight = [:]
 
         let isEnabled = UserDefaults.standard.object(
             forKey: UserDefaultsKeys.enableCloudKitSync
@@ -98,51 +100,8 @@ extension CloudKitSyncStatusService {
         }
     }
 
-    /// Marks CloudKit import activity as ongoing and (re)arms a debounce that
-    /// clears `isImportingFromCloud` after a short quiet period.
-    ///
-    /// `NSPersistentCloudKitContainer` posts only a single, near-instant `import`
-    /// event, but the records it pulls keep streaming into the store for much
-    /// longer — Apple notes a first import "can take minutes, or longer" (TN3163) —
-    /// generating a continuous flow of `NSPersistentStoreRemoteChange` notifications.
-    /// Clearing the flag on the brief event boundary made the "Syncing from iCloud…"
-    /// overlay flash for a single frame (or never paint at all). Keeping it set
-    /// until that activity quiets keeps the overlay visible for the whole import.
-    func noteCloudImportActivity() {
-        // A device that holds its data locally gets `setup`/`import` events on
-        // every launch, which are just noise. Show the overlay only during the
-        // first download into a fresh store (a new device, or after Reset Local Cache).
-        guard isFirstDownload else { return }
-        isImportingFromCloud = true
-        cloudImportDebounceTask?.cancel()
-        cloudImportDebounceTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: .seconds(5))
-                guard !Task.isCancelled else { return }
-            } catch {
-                return  // cancelled by newer activity
-            }
-            self?.isImportingFromCloud = false
-        }
-    }
-
-    /// A burst of remote-change notifications has gone quiet. Core Data posts
-    /// one for every write to the store, this device's own saves included, so
-    /// it proves nothing about iCloud: it doesn't stamp a sync, clear the
-    /// error, zero the waiting count or cancel the save's offline check. Only
-    /// a successful import or export event does (`handleSuccessfulCloudKitEvent`).
-    func handleRemoteChange(now: Date = Date()) {
-        // If an import is in flight, this remote change is part of its incoming
-        // stream — keep the "Syncing from iCloud…" overlay alive until it quiets.
-        // Only shortly after an import event, though: this device's own saves
-        // post remote changes too, and they must not hold the overlay up.
-        guard isImportingFromCloud, let last = lastCloudImportEventAt,
-              now.timeIntervalSince(last) < Self.importStreamWindow else { return }
-        noteCloudImportActivity()
-    }
-
-    /// How long after an import event remote changes still count as its records arriving.
-    static let importStreamWindow: TimeInterval = 30
+    // The "Syncing from iCloud…" note (`noteCloudImportActivity`,
+    // `handleRemoteChange`) is in `+ImportNote`.
 
     func handleLocalSave() {
         // Local save occurred - CloudKit will sync automatically
@@ -229,8 +188,7 @@ extension CloudKitSyncStatusService {
                 currentOperation = "CloudKit event in progress"
             }
             if type == .setup || type == .import {
-                lastCloudImportEventAt = Date()
-                noteCloudImportActivity()
+                noteCloudImportStarted(type: type, startDate: startDate, storeIdentifier: storeIdentifier)
             }
             updateSyncHealth()
             return
@@ -238,27 +196,18 @@ extension CloudKitSyncStatusService {
 
         let typeDescription = Self.eventTypeName(type)
         if currentOperation != nil { currentOperation = nil }
-        // Don't clear `isImportingFromCloud` on the event boundary — the brief
-        // event is finished but the record stream it started keeps arriving.
-        // Re-arm the debounce so the overlay rides the incoming changes and
-        // clears only once they actually quiet.
-        if type == .setup || type == .import {
-            lastCloudImportEventAt = Date()
-            if type == .import, succeeded {
-                // An import event ends only once everything it fetched is in the
-                // store, so there is nothing left to wait for: the note goes now,
-                // also when the import brought nothing.
-                cloudImportDebounceTask?.cancel()
-                isImportingFromCloud = false
-            } else if succeeded {
-                noteCloudImportActivity()
-            }
-            // A failed one leaves the note to its quiet-period clear.
-        }
-
         // Dated by when it finished: an event buffered until `configure` is
         // handled later than it happened.
         let finishedAt = endDate ?? Date()
+        // This event no longer holds the "Syncing from iCloud…" note, which
+        // goes once nothing else is in flight and a quiet period has passed:
+        // not at once, and not when only the classroom share has caught up.
+        if type == .setup || type == .import {
+            noteCloudImportFinished(
+                type: type, succeeded: succeeded, startDate: startDate,
+                storeIdentifier: storeIdentifier, finishedAt: finishedAt
+            )
+        }
         let store = syncedStore(forIdentifier: storeIdentifier)
         storeHealth.recordFinishedEvent(store: store, type: type, succeeded: succeeded, error: error, at: finishedAt)
 

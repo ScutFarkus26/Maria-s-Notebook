@@ -190,7 +190,7 @@ struct UpNextExceptionTests {
         #expect(read.questions.map(\.name) == ["Leah"])
         #expect(read.unknown == ["Zoe"])
         #expect(read.exception.kind == .keepApart)
-        #expect(read.exception.fromNote)
+        #expect(!read.exception.fromNote)
     }
 
     @Test("A filled form becomes the exception")

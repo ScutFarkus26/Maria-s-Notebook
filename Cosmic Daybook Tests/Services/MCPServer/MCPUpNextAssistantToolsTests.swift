@@ -172,8 +172,13 @@ struct MCPUpNextAssistantToolsTests {
         ], permission: .proposeRules)
         #expect(reply.contains("waits"))
         let proposal = try #require(fixture.ledger.ruleProposals.first)
-        #expect(proposal.settings.largestGroup == 4 && proposal.why == "Smaller groups")
-        #expect(proposal.words == proposal.settings.changes(from: before))
+        // Only the change is kept, never a whole set of settings.
+        #expect(proposal.setting == "largest_group" && proposal.value == 4 && proposal.settings == nil)
+        #expect(proposal.why == "Smaller groups")
+        #expect(reply.contains("[id=\(proposal.id)]"))
+        let applied = try #require(proposal.applied(to: before))
+        #expect(applied.largestGroup == 4)
+        #expect(proposal.words == applied.changes(from: before))
         #expect(UpNextSettingsStore.standing(in: fixture.store) == before)
         // A value that changes nothing is refused.
         #expect(throws: MCPToolError.self) {

@@ -86,7 +86,8 @@ nonisolated enum UpNextExceptionReading {
         exception.subject = form.subject.flatMap(UpNextSubject.subject(forArea:))
         let note = form.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         exception.note = note.isEmpty ? nil : note
-        exception.fromNote = true
+        // The teacher's own words, typed or said: not the assistant's
+        // (`fromNote`, which `up_next_exceptions` sets itself).
         result.exception = exception
         return result
     }

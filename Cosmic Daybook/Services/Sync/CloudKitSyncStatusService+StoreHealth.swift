@@ -141,6 +141,8 @@ extension CloudKitSyncStatusService {
         UserDefaults.standard.removeObject(forKey: UserDefaultsKeys.cloudKitLastSuccessfulImportStartByStore)
         UserDefaults.standard.removeObject(forKey: UserDefaultsKeys.cloudKitLastSuccessfulExportStartByStore)
         lastSuccessfulSync = nil
+        cloudImportsInFlight = [:]
+        lastCloudImportFinishedAt = nil
         storeHealth = CloudKitStoreHealth()
         let foundByAttach = stoppedSince.filter { stopSources.byAttach.contains($0.key) }
         if stoppedSince != foundByAttach { stoppedSince = foundByAttach }

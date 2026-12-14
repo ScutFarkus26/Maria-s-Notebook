@@ -201,3 +201,102 @@ struct UpNextRulesSettingsTests {
     }
 
 }
+
+/// Settings saved before the built-ins are saved again once for older
+/// builds, and "Still need these?" keeps its own key (plan "Up next in three
+/// layers", review fixes).
+@Suite("Up next: settings saved again for older builds")
+@MainActor
+struct UpNextSettingsOlderBuildsTests {
+
+    private func json(_ text: Any?) throws -> [String: Any] {
+        let string = try #require(text as? String)
+        return try #require(try JSONSerialization.jsonObject(with: Data(string.utf8)) as? [String: Any])
+    }
+
+    @Test("What an older build reads as off is saved as on, the rest as it was, and only once")
+    func savedAgain() throws {
+        let store = UpNextSettingsStore.Backing.memory()
+        let old = #"{"largestGroup":4,"leadRulesOff":["missesAhead","momentum"],"somethingNew":7,"#
+            + #""strandLimitOn":false}"#
+        store.set(old, UpNextSettingsStore.rulesKey)
+        let missing = #"{"before":{"largestGroup":5},"oneDay":"2026-12-15","until":"2026-12-20"}"#
+        store.set(missing, UpNextSettingsStore.scheduleKey)
+
+        #expect(UpNextSettingsStore.saveAgainForOlderBuilds(in: store))
+        let rules = try json(store.get(UpNextSettingsStore.rulesKey))
+        #expect(rules["strandLimitOn"] as? Bool == true)
+        #expect(rules["leadRulesOff"] as? [String] == ["missesAhead"])
+        #expect(rules["largestGroup"] as? Int == 4)
+        #expect(rules["somethingNew"] as? Int == 7)
+        let schedule = try json(store.get(UpNextSettingsStore.scheduleKey))
+        let before = try #require(schedule["before"] as? [String: Any])
+        #expect(before["strandLimitOn"] as? Bool == true)
+        #expect(before["leadRulesOff"] as? [String] == ["missesAhead"])
+        #expect(before["largestGroup"] as? Int == 5)
+        #expect(schedule["until"] as? String == "2026-12-20")
+        #expect(schedule["oneDaySettings"] == nil)
+
+        // A second run finds nothing to do and writes nothing.
+        let (rulesText, scheduleText) = (
+            store.get(UpNextSettingsStore.rulesKey) as? String, store.get(UpNextSettingsStore.scheduleKey) as? String
+        )
+        #expect(!UpNextSettingsStore.saveAgainForOlderBuilds(in: store))
+        #expect(store.get(UpNextSettingsStore.rulesKey) as? String == rulesText)
+        #expect(store.get(UpNextSettingsStore.scheduleKey) as? String == scheduleText)
+    }
+
+    @Test("Nothing saved, nothing written; settings this build saved are already right")
+    func nothingToSave() throws {
+        let empty = UpNextSettingsStore.Backing.memory()
+        #expect(!UpNextSettingsStore.saveAgainForOlderBuilds(in: empty))
+        #expect(empty.get(UpNextSettingsStore.rulesKey) == nil)
+        #expect(empty.get(UpNextSettingsStore.scheduleKey) == nil)
+        #expect(empty.get(UpNextSettingsStore.checkInWeeksKey) == nil)
+
+        let store = UpNextSettingsStore.Backing.memory()
+        var settings = UpNextSettings.standard
+        settings.largestGroup = 4
+        UpNextSettingsStore.saveStanding(settings, in: store)
+        let text = store.get(UpNextSettingsStore.rulesKey) as? String
+        #expect(!UpNextSettingsStore.saveAgainForOlderBuilds(in: store))
+        #expect(store.get(UpNextSettingsStore.rulesKey) as? String == text)
+    }
+
+    @Test("Still need these? keeps its own key: an older build's save can't put it back to 6")
+    func checkInOwnKey() throws {
+        let store = UpNextSettingsStore.Backing.memory()
+        var settings = UpNextSettings.standard
+        settings.checkInWeeks = 3
+        UpNextSettingsStore.saveStanding(settings, in: store)
+        #expect(store.get(UpNextSettingsStore.checkInWeeksKey) as? Int == 3)
+
+        // An older build saves the rules again without the field.
+        store.set(#"{"largestGroup":4,"strandLimitOn":true,"leadRulesOff":[]}"#, UpNextSettingsStore.rulesKey)
+        #expect(UpNextSettingsStore.standing(in: store).checkInWeeks == 3)
+        let day = try CoreDataTestHelpers.day("2026-12-15")
+        var oneDay = UpNextSettings.standard
+        oneDay.checkInWeeks = 9
+        UpNextSettingsStore.setSchedule(
+            UpNextRulesSchedule(oneDay: "2026-12-15", oneDaySettings: oneDay), in: store
+        )
+        #expect(UpNextSettingsStore.settings(for: day, calendar: AppCalendar.shared, in: store).checkInWeeks == 3)
+    }
+
+    @Test("A value saved only in the rules moves to its own key the first time")
+    func checkInMoves() throws {
+        let store = UpNextSettingsStore.Backing.memory()
+        let saved = #"{"checkInWeeks":4,"leadRulesOff":["missesAhead"],"strandLimitOn":true}"#
+        store.set(saved, UpNextSettingsStore.rulesKey)
+        #expect(UpNextSettingsStore.standing(in: store).checkInWeeks == 4)
+        #expect(UpNextSettingsStore.saveAgainForOlderBuilds(in: store))
+        #expect(store.get(UpNextSettingsStore.checkInWeeksKey) as? Int == 4)
+        #expect(!UpNextSettingsStore.saveAgainForOlderBuilds(in: store))
+
+        // The standard value needs no key of its own.
+        let standard = UpNextSettingsStore.Backing.memory()
+        standard.set(#"{"checkInWeeks":6,"leadRulesOff":[],"strandLimitOn":true}"#, UpNextSettingsStore.rulesKey)
+        #expect(!UpNextSettingsStore.saveAgainForOlderBuilds(in: standard))
+        #expect(standard.get(UpNextSettingsStore.checkInWeeksKey) == nil)
+    }
+}

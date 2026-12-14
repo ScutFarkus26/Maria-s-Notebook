@@ -55,13 +55,24 @@ struct UpNextExceptionsView: View {
             }
             .onChange(of: pending, initial: true) { _, id in
                 guard !id.isEmpty else { return }
-                request = id
+                // One asked for over a minute ago is let go unshown.
+                let askedAt = UserDefaults.standard.double(forKey: UpNextSpecialCaseLink.pendingAtKey)
+                if let fresh = UpNextSpecialCaseLink.request(id, askedAt: askedAt) { request = fresh }
                 pending = ""
             }
             .task(id: request) { await show(request, with: proxy) }
         }
-        .onAppear(perform: load)
-        .onChange(of: reloadToken) { _, _ in load() }
+        .onAppear(perform: appear)
+        .onChange(of: reloadToken) { _, _ in reload() }
+        // Changes made elsewhere while the list is open: the assistant's or
+        // Claude's writes here, and special cases arriving from another device.
+        .onReceive(NotificationCenter.default.publisher(for: UpNextLedger.didWrite)) { _ in reload() }
+        .onReceive(NotificationCenter.default.publisher(for: .syncedPreferencesDidChange)) { _ in reload() }
+        .onReceive(NotificationCenter.default.publisher(
+            for: .NSManagedObjectContextObjectsDidChange, object: viewContext
+        )) { note in
+            if !ManagedObjectChangeScope.touched(Self.markEntity, in: note.userInfo).isEmpty { reload() }
+        }
         .sheet(item: $editing) { draft in
             UpNextExceptionBuilder(
                 exception: draft, roster: roster, isNew: !exceptions.contains { $0.id == draft.id }
@@ -73,6 +84,9 @@ struct UpNextExceptionsView: View {
             }
         }
     }
+
+    /// The records special cases are kept in: the model's name for `CDUpNextMark`.
+    private static let markEntity: Set<String> = ["UpNextMark"]
 
     private static let subjectKinds: Set<UpNextException.Kind> = [
         .pauseSubject, .moveUp, .moveDown, .onlyIn, .notOn, .atMostPerWeek
@@ -113,9 +127,11 @@ struct UpNextExceptionsView: View {
                         + ", until removed.")
                         .font(.callout)
                     Spacer()
-                    Button("Remove", role: .destructive) { removePair(pair) }
-                        .buttonStyle(.borderless)
-                        .upNextHitTarget()
+                    Button(role: .destructive) { removePair(pair) } label: {
+                        Text("Remove").upNextHitTarget()
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Remove: \(name(pair.first)) and \(name(pair.second))")
                 }
                 .padding(10)
                 .background(Garden.paper, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -125,13 +141,11 @@ struct UpNextExceptionsView: View {
     }
 
     @ViewBuilder private var endedSection: some View {
-        let ended = exceptions.filter {
-            $0.hasEnded(before: today, calendar: AppCalendar.shared)
-                && !$0.isLetGo(on: today, calendar: AppCalendar.shared)
-        }
+        let ended = endedExceptions
         if !ended.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Ended").font(.subheadline.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 Text("Kept here for 30 days.").font(.caption).foregroundStyle(.secondary)
                 ForEach(ended) { exception in
                     ViewThatFits(in: .horizontal) {
@@ -151,45 +165,16 @@ struct UpNextExceptionsView: View {
         }
     }
 
-    /// The sentence, which ends with why it ended ("Ruth caught up Jan 6").
-    private func endedWords(_ exception: UpNextException) -> some View {
-        Text(exception.sentence(names: name, today: today))
-            .font(.callout).foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func turnBackOnButton(_ exception: UpNextException) -> some View {
-        Button("Turn back on") { turnBackOn(exception) }
-            .buttonStyle(.borderless)
-            .upNextHitTarget()
-    }
-
     private func row(_ exception: UpNextException) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(exception.sentence(names: name, today: today))
-                    .font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
-                if exception.isFromAssistant {
-                    Text("Assistant")
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1)
-                        .background(Garden.accent.opacity(0.14), in: Capsule())
-                        .foregroundStyle(Garden.accent)
-                }
-                if let winner = winner(over: exception) {
-                    Text("Overruled by the newer: " + winner.sentence(names: name, today: today))
-                        .font(.caption).foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
+            rowWords(exception)
             Spacer(minLength: 6)
             if canUndo(exception) {
-                Button("Undo") { remove(exception) }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .accessibilityLabel("Undo what the assistant added")
+                Button { remove(exception) } label: {
+                    UpNextCapsuleLabel(title: "Undo")
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Undo what the assistant added")
             }
             Menu {
                 Button("Change…") { editing = exception }
@@ -221,13 +206,23 @@ struct UpNextExceptionsView: View {
         roster.first { $0.id.caseInsensitiveCompare(id) == .orderedSame }?.name ?? "A child"
     }
 
-    private func load() {
+    /// Once each time the list is shown: the roster, letting go of those
+    /// ended over 30 days ago (a write, so never in `body` or on every
+    /// change), then the lists.
+    private func appear() {
         roster = UpNextExceptionChild.roster(in: viewContext)
-        let ledger = ledger
         ledger.letGoOfOldExceptions(today: today)
-        exceptions = ledger.exceptions
-        pairs = ledger.pairs
         saveIfNeeded()
+        reload()
+    }
+
+    /// Reads the lists again, and only reads: safe on every change notice.
+    private func reload() {
+        let ledger = ledger
+        let read = ledger.exceptions
+        if read != exceptions { exceptions = read }
+        let readPairs = ledger.pairs
+        if readPairs != pairs { pairs = readPairs }
     }
 
     private func save(_ exception: UpNextException) {
@@ -236,7 +231,7 @@ struct UpNextExceptionsView: View {
         if exception.addedAt == nil { exception.addedAt = Date() }
         ledger.saveException(exception)
         saveIfNeeded()
-        load()
+        reload()
     }
 
     private func turnOff(_ exception: UpNextException) {
@@ -261,6 +256,8 @@ struct UpNextExceptionsView: View {
             draft.lessonID = nil
             draft.workID = nil
             draft.keptOn = kept
+            draft.endSeenOn = nil
+            draft.addedAt = Date()
             draft.span = .oneDay
             draft.day = nil
             draft.until = nil
@@ -271,13 +268,13 @@ struct UpNextExceptionsView: View {
     private func remove(_ exception: UpNextException) {
         ledger.removeException(id: exception.id)
         saveIfNeeded()
-        load()
+        reload()
     }
 
     private func removePair(_ pair: UpNextPair) {
         ledger.setPair(pair, on: false)
         saveIfNeeded()
-        load()
+        reload()
     }
 
     private func saveIfNeeded() {
@@ -294,6 +291,17 @@ extension UpNextExceptionsView {
         return exceptions.first { $0.id == id }
     }
 
+    /// The row as VoiceOver reads it: "Ruth is away Tuesday. Added by the
+    /// assistant. Overruled by the newer special case: …".
+    private func spokenRow(_ exception: UpNextException) -> String {
+        var parts = [exception.sentence(names: name, today: today)]
+        if exception.isFromAssistant { parts.append("Added by the assistant.") }
+        if let winner = winner(over: exception) {
+            parts.append("Overruled by the newer special case: " + winner.sentence(names: name, today: today))
+        }
+        return parts.joined(separator: " ")
+    }
+
     /// The assistant added it today, and may add them: Undo takes it away.
     private func canUndo(_ exception: UpNextException) -> Bool {
         guard exception.isFromAssistant, UpNextAssistant.permission >= .addSpecialCases,
@@ -305,14 +313,17 @@ extension UpNextExceptionsView {
 
     /// Scrolls to the special case a Why line opened, outlines it, and lets
     /// the request go.
+    /// A second Why line tapped meanwhile restarts this task with its own
+    /// id: the one cancelled stops where it is and leaves `request` alone.
     private func show(_ id: String?, with proxy: ScrollViewProxy) async {
         guard let id else { return }
-        if exceptions.isEmpty { load() }
+        // Added since the list last read (by Claude, or on another device).
+        if !exceptions.contains(where: { $0.id == id }) { reload() }
         // The page settles first, as a search jump does.
         try? await Task.sleep(for: .milliseconds(400))
         guard !Task.isCancelled else { return }
         guard exceptions.contains(where: { $0.id == id }) else {
-            request = nil
+            if request == id { request = nil }
             return
         }
         adaptiveWithAnimation(.easeInOut(duration: 0.35)) {
@@ -320,29 +331,62 @@ extension UpNextExceptionsView {
         }
         highlighted = id
         try? await Task.sleep(for: .seconds(1.5))
-        adaptiveWithAnimation(.easeOut(duration: 0.6)) { highlighted = nil }
-        request = nil
+        // Its own outline goes either way; a newer jump draws its own.
+        if highlighted == id { adaptiveWithAnimation(.easeOut(duration: 0.6)) { highlighted = nil } }
+        guard !Task.isCancelled else { return }
+        if request == id { request = nil }
     }
 }
 
-/// A child on the roster, for the special-case builder and the box.
-struct UpNextExceptionChild: Identifiable, Hashable, Sendable {
-    let id: String
-    let name: String
-    /// First name, last name and nickname, for matching what Danny typed.
-    let words: [String]
+// MARK: - Ended, and a row's words
 
-    @MainActor
-    static func roster(in context: NSManagedObjectContext) -> [UpNextExceptionChild] {
-        DataQueryService(context: context).fetchAllStudents(excludeWithdrawn: true)
-            .compactMap { student in
-                student.id.map {
-                    UpNextExceptionChild(
-                        id: $0.uuidString, name: student.shortName,
-                        words: [student.firstName, student.lastName, student.nickname ?? ""].filter { !$0.isEmpty }
-                    )
-                }
+extension UpNextExceptionsView {
+    private var endedExceptions: [UpNextException] {
+        exceptions.filter {
+            $0.hasEnded(before: today, calendar: AppCalendar.shared)
+                && !$0.isLetGo(on: today, calendar: AppCalendar.shared)
+        }
+    }
+
+    /// The sentence, which ends with why it ended ("Ruth caught up Jan 6").
+    private func endedWords(_ exception: UpNextException) -> some View {
+        Text(exception.sentence(names: name, today: today))
+            .font(.callout).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel("Ended: \(exception.sentence(names: name, today: today))")
+    }
+
+    private func turnBackOnButton(_ exception: UpNextException) -> some View {
+        Button { turnBackOn(exception) } label: {
+            Text("Turn back on").upNextHitTarget()
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("Turn back on: \(exception.sentence(names: name, today: today))")
+    }
+
+    /// A running one's words: the sentence, the Assistant tag, and the newer
+    /// one that overrules it, read by VoiceOver as one sentence.
+    private func rowWords(_ exception: UpNextException) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(exception.sentence(names: name, today: today))
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+            if exception.isFromAssistant {
+                Text("Assistant")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(Garden.accent.opacity(0.14), in: Capsule())
+                    .foregroundStyle(Garden.accent)
             }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            if let winner = winner(over: exception) {
+                Text("Overruled by the newer: " + winner.sentence(names: name, today: today))
+                    .font(.caption).foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        // One element for VoiceOver: the sentence, who added it, and what overrules it.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenRow(exception))
     }
 }

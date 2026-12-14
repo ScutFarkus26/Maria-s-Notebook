@@ -90,7 +90,7 @@ nonisolated extension UpNextSettings {
         if old.activeLeadOrder != activeLeadOrder { lines.append("Who goes first: a new order") }
         number("A strand untouched for", old.untouchedSchoolDays, untouchedSchoolDays, " school days")
         onOff("No child more than \(childLimitDays) school days without a lesson", old.childLimitOn, childLimitOn)
-        if childLimitOn, old.childLimitOn { number("Days without a lesson", old.childLimitDays, childLimitDays) }
+        if childLimitOn == old.childLimitOn { number("Days without a lesson", old.childLimitDays, childLimitDays) }
         number("No strand waits more than", old.strandLimitWeeks, strandLimitWeeks, " weeks")
         onOff("Practice before the next lesson", old.practiceFirst, practiceFirst)
         number("Practice untouched", old.practiceStaleDays, practiceStaleDays, " days")

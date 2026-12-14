@@ -160,6 +160,57 @@ enum UpNextRulesWords {
     }
 }
 
+/// The face of a small capsule button ("End", "Keep", "Undo", a weekday):
+/// drawn at its small size, with the 44 points to tap inside the label, so a
+/// tap beside the capsule still lands. Use with `.buttonStyle(.plain)`.
+struct UpNextCapsuleLabel: View {
+    enum Look {
+        /// Tinted with the accent (End, Undo).
+        case tinted
+        /// Filled with the accent (Keep).
+        case prominent
+        /// A choice, as the chips are: filled and outlined while on.
+        case choice(isOn: Bool)
+    }
+
+    let title: String
+    var look: Look = .tinted
+
+    var body: some View {
+        Text(title)
+            .font(.callout.weight(.medium))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .foregroundStyle(foreground)
+            .background(fill, in: Capsule())
+            .overlay(Capsule().strokeBorder(outline))
+            .upNextHitTarget()
+    }
+
+    private var foreground: Color {
+        switch look {
+        case .tinted: Garden.accent
+        case .prominent: .white
+        case .choice: .primary
+        }
+    }
+
+    private var fill: Color {
+        switch look {
+        case .tinted: Garden.accent.opacity(0.12)
+        case .prominent: Garden.accent
+        case .choice(let isOn): isOn ? Garden.accent.opacity(0.18) : Garden.paper
+        }
+    }
+
+    private var outline: Color {
+        switch look {
+        case .tinted, .prominent: .clear
+        case .choice(let isOn): isOn ? Garden.accent : Color.secondary.opacity(0.3)
+        }
+    }
+}
+
 extension View {
     /// At least 44 points to tap on iPhone and iPad, the glyph drawn as before.
     func upNextHitTarget() -> some View {

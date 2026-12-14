@@ -91,6 +91,7 @@ nonisolated enum BackupPreferencesService {
         // Up next's How it plans (UpNextSettingsStore.rulesKey, .scheduleKey), synced.
         "UpNext.rules",
         "UpNext.rulesSchedule",
+        "UpNext.checkInWeeks",
         // Todos
         UserDefaultsKeys.todoTagOrder,
         UserDefaultsKeys.todoHideCompleted,

@@ -176,7 +176,7 @@ struct UpNextExceptionFixesTests {
 }
 
 /// The daily pass (plan "Up next in three layers", step 5): an old entry
-/// gets `keptOn` once, a case whose goal the notebook shows met ends on the
+/// is left as it is, a case whose goal the notebook shows met ends on the
 /// day the data shows with a fixed sentence, the same on every run, and an
 /// entry this build can't read is kept.
 @Suite("Up next: special cases end on their own")
@@ -193,7 +193,9 @@ struct UpNextSpecialCaseEndsTests {
 
     /// One daily pass on the day `iso`: whether it changed anything.
     private func run(_ ledger: UpNextLedger, _ context: NSManagedObjectContext, on iso: String) throws -> Bool {
-        UpNextExceptionEnds.run(ledger: ledger, context: context, today: try day(iso), calendar: calendar)
+        UpNextExceptionEnds.run(
+            ledger: ledger, context: context, today: try day(iso), calendar: calendar, firstDownloadPending: false
+        )
     }
 
     /// Ruth Stern ("Ruth S") and Long Division, given to her on `given`.
@@ -213,19 +215,20 @@ struct UpNextSpecialCaseEndsTests {
         return (ruthID, lessonID)
     }
 
-    @Test("An entry with neither date gets keptOn once; one with addedAt never does")
-    func keptOnOnce() throws {
+    @Test("An entry with neither date is left as it is: no device stamps its own day on it")
+    func oldEntryUntouched() throws {
         let context = try CoreDataTestHelpers.makeContext()
         let ledger = UpNextLedger.inMemory()
         let legacy = UpNextException(kind: .keepApart, children: ["A", "B"])
         let added = UpNextException(kind: .moveUp, children: ["C"], addedAt: try day("2026-10-01"))
         ledger.withRecords(in: context).saveException(legacy)
         ledger.withRecords(in: context).saveException(added)
-        #expect(try run(ledger, context, on: "2026-11-02"))
-        #expect(entries(ledger, context).map(\.keptOn) == ["2026-11-02", nil])
-        #expect(entries(ledger, context).map(\.id) == [legacy.id, added.id])
+        let before = ledger.withRecords(in: context).read(UpNextLedger.exceptionsKey)
+        #expect(try run(ledger, context, on: "2026-11-02") == false)
         #expect(try run(ledger, context, on: "2026-11-20") == false)
-        #expect(entries(ledger, context).map(\.keptOn) == ["2026-11-02", nil])
+        #expect(ledger.withRecords(in: context).read(UpNextLedger.exceptionsKey) == before)
+        #expect(entries(ledger, context).map(\.keptOn) == [nil, nil])
+        #expect(entries(ledger, context).map(\.id) == [legacy.id, added.id])
     }
 
     @Test("An entry this build can't read, or can't read whole, is kept as it is")
@@ -255,14 +258,15 @@ struct UpNextSpecialCaseEndsTests {
             addedAt: try day("2026-11-02")
         )
         ledger.withRecords(in: context).saveException(moveUp)
+        #expect(try run(ledger, context, on: "2026-11-06"))
         let today = try day("2026-11-06")
-        #expect(UpNextExceptionEnds.run(ledger: ledger, context: context, today: today, calendar: calendar))
         let ended = try #require(entries(ledger, context).first)
         #expect(ended.endedOn == "2026-11-04")
         #expect(ended.endedReason == "Ruth S had Long Division Nov 4")
+        #expect(ended.endSeenOn == "2026-11-06")
         #expect(ended.hasEnded(before: today, calendar: calendar))
         // The same data gives the same entry: a second run changes nothing.
-        #expect(!UpNextExceptionEnds.run(ledger: ledger, context: context, today: today, calendar: calendar))
+        #expect(try run(ledger, context, on: "2026-11-06") == false)
         #expect(entries(ledger, context).count == 1)
     }
 
@@ -305,7 +309,7 @@ struct UpNextSpecialCaseEndsTests {
         #expect(ended.holds(on: back, calendar: calendar) == false)
     }
 
-    @Test("Still need these? asks once the weeks have passed, only of one that stays")
+    @Test("Still need these? asks once the weeks have passed, of one that stays or waits on its own end")
     func checkIn() throws {
         let start = try day("2026-11-02")
         let before = try #require(calendar.date(byAdding: .day, value: 41, to: start))
@@ -314,9 +318,23 @@ struct UpNextSpecialCaseEndsTests {
         #expect(!kept.needsCheckIn(today: before, weeks: 6, calendar: calendar))
         #expect(kept.needsCheckIn(today: due, weeks: 6, calendar: calendar))
         #expect(!kept.needsCheckIn(today: due, weeks: 0, calendar: calendar))
+        // An end of its own that never comes: asked too.
         kept.endsWhen = .caughtUp
+        #expect(kept.needsCheckIn(today: due, weeks: 6, calendar: calendar))
+        // Turned off, or with a date to end it: never asked.
+        kept.endedOn = "2026-11-03"
         #expect(!kept.needsCheckIn(today: due, weeks: 6, calendar: calendar))
+        let until = UpNextException(
+            kind: .pauseSubject, children: ["A"], span: .untilDate, until: "2027-06-01", subject: .math,
+            keptOn: "2026-11-02"
+        )
+        #expect(!until.needsCheckIn(today: due, weeks: 6, calendar: calendar))
+        // Neither date: the clock starts on the fixed day, on every device alike.
         let neither = UpNextException(kind: .moveUp, children: ["A"])
-        #expect(!neither.needsCheckIn(today: due, weeks: 6, calendar: calendar))
+        let clock = try day(UpNextException.clockStartWithoutDates)
+        let early = try #require(calendar.date(byAdding: .day, value: 41, to: clock))
+        let late = try #require(calendar.date(byAdding: .day, value: 42, to: clock))
+        #expect(!neither.needsCheckIn(today: early, weeks: 6, calendar: calendar))
+        #expect(neither.needsCheckIn(today: late, weeks: 6, calendar: calendar))
     }
 }

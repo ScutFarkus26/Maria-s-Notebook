@@ -21,15 +21,24 @@ nonisolated struct UpNextIdea: Sendable, Hashable, Codable, Identifiable {
     var lastAsked: Date?
 }
 
-/// A change to How it plans the assistant proposed: the whole settings it
-/// would make, and the words for it. The teacher OKs it in the app, where it
-/// goes into the draft and "When should this start?" as any change does.
+/// A change to How it plans the assistant proposed: one setting and its new
+/// value, and the words for it. The teacher OKs it in the app, where Look at
+/// it puts that one change into the draft (keeping the rest of the draft)
+/// and "When should this start?" confirms it as any change.
 nonisolated struct UpNextRuleProposal: Sendable, Equatable, Codable, Identifiable {
     var id: String = UUID().uuidString
     /// "Largest group 5 → 4".
     var words: [String]
     var why: String?
-    var settings: UpNextSettings
+    /// The setting's key (`UpNextRuleSetting.key`) and its new value (1 on,
+    /// 0 off for an on/off one). Nil in a proposal saved before only the
+    /// change was kept.
+    var setting: String?
+    var value: Int?
+    /// A proposal saved before kept the whole settings it would make. Still
+    /// read, so it can be shown and declined, but never put into the draft:
+    /// which of its values were the change can't be told any more.
+    var settings: UpNextSettings?
     var proposedAt: Date?
 }
 
@@ -105,6 +114,11 @@ extension UpNextLedger {
         replace(Self.proposalsKey, id: id, with: nil)
     }
 
+    /// A suggestion the same as `exception` apart from its id and dates, if one waits.
+    func suggestion(matching exception: UpNextException) -> UpNextException? {
+        suggestedExceptions.first { $0.isSameCase(as: exception) }
+    }
+
     // MARK: Entries
 
     /// The entries under `key` with the one whose id is `id` replaced by
@@ -130,6 +144,111 @@ extension UpNextLedger {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         return (try? encoder.encode(value)).flatMap { String(data: $0, encoding: .utf8) }
+    }
+}
+
+@MainActor
+extension UpNextRuleProposal {
+    /// The setting it changes, when it says one this build knows.
+    var ruleSetting: UpNextRuleSetting? { setting.flatMap(UpNextRuleSetting.named) }
+
+    /// `settings` with this proposal's one change made; nil for a proposal
+    /// saved before only the change was kept, or one this build can't read.
+    func applied(to settings: UpNextSettings) -> UpNextSettings? {
+        guard let rule = ruleSetting, let value else { return nil }
+        var copy = settings
+        rule.change(&copy, value)
+        return copy
+    }
+}
+
+nonisolated extension UpNextException {
+    /// The same special case apart from its id, the day it was added or
+    /// kept, why it ended, and who added it (children in any order).
+    func isSameCase(as other: UpNextException) -> Bool {
+        func plain(_ exception: UpNextException) -> UpNextException {
+            var copy = exception
+            copy.id = ""
+            copy.addedAt = nil
+            copy.keptOn = nil
+            copy.endedOn = nil
+            copy.endedReason = nil
+            copy.endSeenOn = nil
+            copy.fromNote = false
+            copy.children = copy.children.map { $0.uppercased() }.sorted()
+            return copy
+        }
+        return plain(self) == plain(other)
+    }
+}
+
+/// One setting of How it plans the assistant may propose a change to
+/// (`up_next_settings` action propose), and how a proposal's change is put
+/// into the page's draft (`UpNextAssistantSection`).
+@MainActor
+struct UpNextRuleSetting {
+    /// The name Claude uses: "largest_group".
+    let key: String
+    let title: String
+    /// The numbers it takes; nil for an on/off setting (1 on, 0 off).
+    let range: ClosedRange<Int>?
+    let value: (UpNextSettings) -> Int
+    let change: (inout UpNextSettings, Int) -> Void
+
+    static func number(
+        _ key: String, _ title: String, _ range: ClosedRange<Int>,
+        _ keyPath: WritableKeyPath<UpNextSettings, Int>
+    ) -> UpNextRuleSetting {
+        UpNextRuleSetting(
+            key: key, title: title, range: range,
+            value: { $0[keyPath: keyPath] }, change: { $0[keyPath: keyPath] = $1 }
+        )
+    }
+
+    static func flag(
+        _ key: String, _ title: String, _ keyPath: WritableKeyPath<UpNextSettings, Bool>
+    ) -> UpNextRuleSetting {
+        UpNextRuleSetting(
+            key: key, title: title, range: nil,
+            value: { $0[keyPath: keyPath] ? 1 : 0 }, change: { $0[keyPath: keyPath] = $1 != 0 }
+        )
+    }
+
+    static let all: [UpNextRuleSetting] = [
+        .number("largest_group", "Largest group", 1...12, \.largestGroup),
+        .number("best_group_from", "Best size from", 1...12, \.bestGroupFrom),
+        .number("wait_for_group_days", "Hold a lone child (school days)", 0...5, \.waitForGroupDays),
+        .number("postpones", "Wait for absent children (school days)", 0...3, \.postpones),
+        .number("not_ready_flag", "Ask after not ready (times)", 1...5, \.notReadyFlag),
+        .number("group_waits_days", "Group waits for not ready (days)", 0...5, \.groupWaitsDays),
+        .flag("child_limit_on", "No child goes too long without a lesson", \.childLimitOn),
+        .number("child_limit_days", "Days without a lesson", 1...10, \.childLimitDays),
+        .number("strand_limit_weeks", "No strand waits more than (weeks)", 1...8, \.strandLimitWeeks),
+        .flag("practice_first", "Practice before the next lesson", \.practiceFirst),
+        .number("practice_stale_days", "Practice untouched (days)", 1...30, \.practiceStaleDays),
+        .flag("use_prerequisites", "Wait for prerequisites", \.usePrerequisites),
+        .number("big_group_share", "Big subjects as one group when due for (percent)", 10...100, \.bigGroupShare),
+        .flag("one_per_half", "One lesson a half day", \.onePerHalf),
+        .flag("second_other_subject", "Second lesson in another subject", \.secondOtherSubject),
+        .flag("warn_two_in_half", "Ask before two in one half", \.warnTwoInHalf),
+        .number("untouched_school_days", "A strand untouched for (school days)", 1...20, \.untouchedSchoolDays),
+        UpNextRuleSetting(
+            key: "misses_ahead_on", title: "Lessons she'll miss goes first", range: nil,
+            value: { $0.leadRulesOff.contains(.missesAhead) ? 0 : 1 },
+            change: { settings, value in
+                if value != 0 {
+                    settings.leadRulesOff.remove(.missesAhead)
+                } else {
+                    settings.leadRulesOff.insert(.missesAhead)
+                }
+            }
+        ),
+        .number("check_in_weeks", "Still need these? every (weeks, 0 never)", 0...26, \.checkInWeeks)
+    ]
+
+    static func named(_ key: String) -> UpNextRuleSetting? {
+        let key = key.trimmingCharacters(in: .whitespaces).lowercased()
+        return all.first { $0.key == key }
     }
 }
 
@@ -185,7 +304,10 @@ enum UpNextAssistant {
         return SyncedPreferencesStore.shared.get(key: UpNextAssistantPermission.connectedKey) as? Bool ?? false
     }
 
-    /// The Mac shares its switch (`MCPServerService.applySettings`).
+    /// The Mac shares its switch: on from `MCPServerService.applySettings`
+    /// whenever the connector is on, off only from the Settings toggle when
+    /// the teacher turns it off, so another Mac with the connector off never
+    /// hides the AI assistant part on every device.
     static func shareConnected(_ isOn: Bool) {
         let store = SyncedPreferencesStore.shared
         if store.get(key: UpNextAssistantPermission.connectedKey) as? Bool != isOn {

@@ -64,7 +64,10 @@ final class MCPServerService {
         let enabled = isEnabled
         updateEnabledMarker(enabled)
         // Settings › Up next's AI assistant part shows on every device while this is on.
-        UpNextAssistant.shareConnected(enabled)
+        // Only ever written on here: another Mac with the connector off, or this one
+        // launching with it off, must not hide the part everywhere. The Settings toggle
+        // writes off when the teacher turns the connector off (`ClaudeDesktopSettingsView`).
+        if enabled { UpNextAssistant.shareConnected(true) }
         if enabled {
             start()
         } else {

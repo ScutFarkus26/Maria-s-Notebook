@@ -73,6 +73,11 @@ struct UpNextExceptionBuilder: View {
             }
             if kind == .twoInHalf, exception.part == .allDay { exception.part = .morning }
         }
+        .onChange(of: exception.subject) { _, _ in
+            // A lesson chosen under the old subject would end it on the wrong
+            // lesson (the chooser offers only the subject's lessons): choose again.
+            exception.lessonID = nil
+        }
     }
 
     // MARK: - Who
@@ -136,13 +141,21 @@ struct UpNextExceptionBuilder: View {
                     Text(exception.kind == .onlyIn ? "Only on" : "Not on")
                     FlowLayout(spacing: 6) {
                         ForEach(2...6, id: \.self) { day in
-                            Toggle(String(UpNextException.weekdayName(day).prefix(3)), isOn: weekdayBinding(day))
-                                .toggleStyle(.button)
-                                .accessibilityLabel(UpNextException.weekdayName(day))
+                            let isOn = weekdayBinding(day)
+                            // A chip, as More rules draws them: the 44 points to
+                            // tap are inside the label, around the capsule.
+                            Button { isOn.wrappedValue.toggle() } label: {
+                                UpNextCapsuleLabel(
+                                    title: String(UpNextException.weekdayName(day).prefix(3)),
+                                    look: .choice(isOn: isOn.wrappedValue)
+                                )
+                            }
+                            .accessibilityLabel(UpNextException.weekdayName(day))
+                            .accessibilityAddTraits(isOn.wrappedValue ? [.isToggle, .isSelected] : .isToggle)
                         }
                     }
                     // Each its own button: a tap on the row mustn't press them all.
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.plain)
                     Text("Choose days, a part of the day, or both.").font(.caption).foregroundStyle(.secondary)
                 }
             }

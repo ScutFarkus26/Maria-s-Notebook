@@ -12,6 +12,12 @@
 //  (Today, Tomorrow only, Going forward) is kept at `UpNext.rulesSchedule`,
 //  and `settings(for:)` is the one place that resolves a day's settings.
 //
+//  "Still need these?" every so many weeks keeps its own key too
+//  (`checkInWeeksKey`): an older build that saves `UpNext.rules` again
+//  leaves it out. Settings saved before the strand wait limit, Keep a strand
+//  moving and Variety became built in are saved again once, so an older
+//  build plans with them on as well (`saveAgainForOlderBuilds`).
+//
 //  Each subject's mode is set only by Subjects (`setMode`): How it plans
 //  never writes a mode, and a day's settings always carry the standing
 //  modes, so an applied or undone change can't put an old mode back.
@@ -30,6 +36,7 @@ enum UpNextSettingsStore {
     static let notReadyFlagKey = UpNextLedger.keyPrefix + "notReadyFlag"
     static let rulesKey = UpNextLedger.keyPrefix + "rules"
     static let scheduleKey = UpNextLedger.keyPrefix + "rulesSchedule"
+    static let checkInWeeksKey = UpNextLedger.keyPrefix + "checkInWeeks"
 
     /// Where the settings are read and written: iCloud key-value storage,
     /// or memory for tests.
@@ -78,6 +85,8 @@ enum UpNextSettingsStore {
         settings.waitForGroupDays = value(waitForGroupKey, standard.waitForGroupDays, 0...5)
         settings.postpones = value(postponesKey, standard.postpones, 0...3)
         settings.notReadyFlag = value(notReadyFlagKey, standard.notReadyFlag, 1...5)
+        // Its own key, else (saved before it had one) the value in the rules.
+        if let weeks = store.get(checkInWeeksKey) as? Int { settings.checkInWeeks = weeks }
         settings.modes = [:]
         for subject in UpNextSubject.allCases {
             if let raw = store.get(modeKey(subject)) as? String, let mode = UpNextMode(rawValue: raw) {
@@ -99,6 +108,10 @@ enum UpNextSettingsStore {
         }
         if old.postpones != settings.postpones { store.set(settings.postpones, postponesKey) }
         if old.notReadyFlag != settings.notReadyFlag { store.set(settings.notReadyFlag, notReadyFlagKey) }
+        // Against the key itself, so a value read from the rules is written to its own key too.
+        if (store.get(checkInWeeksKey) as? Int) != settings.checkInWeeks {
+            store.set(settings.checkInWeeks, checkInWeeksKey)
+        }
         if let text = encode(settings) { store.set(text, rulesKey) }
         NotificationCenter.default.post(name: UpNextLedger.didWrite, object: nil)
     }
@@ -151,6 +164,89 @@ enum UpNextSettingsStore {
         if schedule(in: store) != saved.schedule { setSchedule(saved.schedule, in: store) }
     }
 
+    // MARK: Saved again for older builds
+
+    /// Saves again what older builds read as the strand wait limit, Keep a
+    /// strand moving or Variety switched off (plan "Up next in three
+    /// layers": built in now, and written as on so an older build plans the
+    /// same day): the standing settings and both of the schedule's. Only
+    /// those two fields change, in the JSON as saved, so a newer build's
+    /// fields stay; what already reads on is left alone, so a second run
+    /// writes nothing and nothing answers its own write. Nothing saved,
+    /// nothing written: a device iCloud hasn't caught up yet would put the
+    /// standard settings over the teacher's. Also gives "Still need these?"
+    /// its own key the first time, when the rules hold a value of their own.
+    /// Returns whether it wrote anything.
+    @discardableResult
+    static func saveAgainForOlderBuilds(in store: Backing = .synced) -> Bool {
+        var wrote = false
+        if let text = store.get(rulesKey) as? String, let saved = jsonObject(text),
+           let patched = onForOlderBuilds(saved), let again = jsonText(patched) {
+            store.set(again, rulesKey)
+            wrote = true
+        }
+        if let text = store.get(scheduleKey) as? String, var saved = jsonObject(text) {
+            var patchedAny = false
+            for key in ["before", "oneDaySettings"] {
+                guard let settings = saved[key] as? [String: Any], let patched = onForOlderBuilds(settings)
+                else { continue }
+                saved[key] = patched
+                patchedAny = true
+            }
+            if patchedAny, let again = jsonText(saved) {
+                store.set(again, scheduleKey)
+                wrote = true
+            }
+        }
+        if store.get(checkInWeeksKey) == nil, let text = store.get(rulesKey) as? String,
+           let weeks = decode(text)?.checkInWeeks, weeks != UpNextSettings.standard.checkInWeeks {
+            store.set(min(max(weeks, 0), 26), checkInWeeksKey)
+            wrote = true
+        }
+        if wrote { NotificationCenter.default.post(name: UpNextLedger.didWrite, object: nil) }
+        return wrote
+    }
+
+    /// Saved settings (as JSON) with the wait limit on and no built-in rule
+    /// off, or nil when an older build already reads them so. A missing
+    /// switch counts as off, as older builds read it.
+    nonisolated static func onForOlderBuilds(_ saved: [String: Any]) -> [String: Any]? {
+        let builtIn = Set(UpNextLeadRule.builtIn.map(\.rawValue))
+        let off = saved["leadRulesOff"] as? [String]
+        let limitOn = (saved["strandLimitOn"] as? Bool) == true
+        guard !limitOn || (off.map({ !builtIn.isDisjoint(with: $0) }) ?? true) else { return nil }
+        var patched = saved
+        patched["strandLimitOn"] = true
+        patched["leadRulesOff"] = (off ?? UpNextLeadRule.standardOff.map(\.rawValue))
+            .filter { !builtIn.contains($0) }.sorted()
+        return patched
+    }
+
+    /// `saveAgainForOlderBuilds` once a launch, and not before the app has
+    /// been looking for ten minutes: at launch iCloud may still be bringing
+    /// a newer copy of the settings, which a save from this device's older
+    /// copy would overwrite.
+    static func saveAgainForOlderBuildsOnce(now: Date = Date()) {
+        guard !savedAgainThisLaunch else { return }
+        let first = firstAskedToSaveAgain ?? now
+        firstAskedToSaveAgain = first
+        guard now.timeIntervalSince(first) >= 10 * 60 else { return }
+        savedAgainThisLaunch = true
+        saveAgainForOlderBuilds()
+    }
+
+    private static var firstAskedToSaveAgain: Date?
+    private static var savedAgainThisLaunch = false
+
+    nonisolated private static func jsonObject(_ text: String) -> [String: Any]? {
+        (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any]
+    }
+
+    nonisolated private static func jsonText(_ object: [String: Any]) -> String? {
+        (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]))
+            .flatMap { String(data: $0, encoding: .utf8) }
+    }
+
     static func encode(_ settings: UpNextSettings) -> String? {
         (try? JSONEncoder().encode(settings)).flatMap { String(data: $0, encoding: .utf8) }
     }
@@ -194,6 +290,9 @@ nonisolated struct UpNextRulesSchedule: Sendable, Equatable, Codable {
             settings = before
         }
         settings.modes = standing.modes
+        // Not a rule for planning a day: always the standing one (its own
+        // key), which an older build's saved change can't put back to 6.
+        settings.checkInWeeks = standing.checkInWeeks
         return settings
     }
 

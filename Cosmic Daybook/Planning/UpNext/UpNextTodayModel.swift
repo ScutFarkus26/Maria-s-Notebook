@@ -113,11 +113,15 @@ final class UpNextTodayModel {
         "ScheduledMeeting", "StudentMeeting"
     ]
 
-    @ObservationIgnored private var changes: ManagedObjectChangeFlag?
+    @ObservationIgnored private(set) var changes: ManagedObjectChangeFlag?
     @ObservationIgnored private var refreshedDay: Date?
+    /// Whether the first download from iCloud is still under way (the
+    /// special cases' pass waits for it); tests answer for themselves.
+    @ObservationIgnored var firstDownloadPending: () -> Bool = { FirstDownloadGate.isPending() }
 
     /// Today's reload: redraws only when `day` is today and something it
     /// reads changed (or the day turned). Any other day hides the section.
+    /// On the device that adds the picks, the upkeep comes first (`keepUp`).
     func refreshIfNeeded(context: NSManagedObjectContext, day: Date, now: Date = Date()) {
         guard calendar.isDate(day, inSameDayAs: now) else {
             isActive = false
@@ -131,23 +135,26 @@ final class UpNextTodayModel {
         // An answer saved on the iPhone or iPad arrives as a top-up request.
         let topUp = writesPicks && ledger.topUpRequested(on: today)
         // How it plans' "Today" asked on another device: plan the rest of today again.
-        if writesPicks, ledger.withRecords(in: context).replanRequested(on: today) {
-            refreshedDay = today
-            replanRestOfToday(context: context, now: now)
-            return
-        }
-        guard changed || topUp || refreshedDay != today || !isActive else { return }
+        let replan = writesPicks && ledger.withRecords(in: context).replanRequested(on: today)
+        guard replan || changed || topUp || refreshedDay != today || !isActive else { return }
         refreshedDay = today
-        refresh(context: context, now: now)
+        keepUp(context: context, now: now)
+        if replan {
+            replanRestOfToday(context: context, now: now)
+        } else {
+            refresh(context: context, now: now)
+        }
     }
 
     /// Reads the line for `now`'s day (by default the day it already shows),
-    /// writes today's picks if they haven't been, and rebuilds everything shown.
+    /// writes today's picks if they haven't been, and rebuilds everything
+    /// shown. It changes no special case: a read-only look (Ready for
+    /// tomorrow, a child's page, Claude's running list) only reads.
     func refresh(context: NSManagedObjectContext, now: Date? = nil) {
         let now = now ?? readOnDayOff ?? loaded?.input.today ?? Date()
         let ledger = ledger.withRecords(in: context)
         let loader = UpNextLoader(context: context, ledger: ledger, calendar: calendar)
-        var loaded = load(loader, ledger: ledger, context: context, now: now)
+        var loaded = loader.load(today: now)
         readOnDayOff = nil
         if !loaded.isSchoolDay, looksAheadOnDaysOff, let ahead = nextSchoolDay(after: now, context: context) {
             loaded = loader.load(today: ahead)
@@ -200,19 +207,6 @@ final class UpNextTodayModel {
         lessonNames = loaded.input.lessons.mapValues(\.name)
         isActive = true
         rebuild(result: result, loaded: loaded, context: context)
-    }
-
-    /// Reads the line for `now` after the special cases' daily pass: those
-    /// whose goal is met end and old ones are let go (`UpNextExceptionEnds`;
-    /// plan "Up next in three layers", step 5). Read again when it changed any.
-    private func load(
-        _ loader: UpNextLoader, ledger: UpNextLedger, context: NSManagedObjectContext, now: Date
-    ) -> UpNextLoader.Loaded {
-        let loaded = loader.load(today: now)
-        let changed = UpNextExceptionEnds.run(
-            ledger: ledger, context: context, today: now, calendar: calendar, input: loaded.input
-        )
-        return changed ? loader.load(today: now) : loaded
     }
 
     /// The first school day after `day`, within three weeks.

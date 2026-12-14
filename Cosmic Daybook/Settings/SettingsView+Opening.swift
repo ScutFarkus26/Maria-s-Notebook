@@ -8,6 +8,8 @@ extension SettingsView {
     /// it beside the sidebar, or pushes its pane on iPhone.
     func openCategory(_ category: SettingsCategory) {
         if isCompact {
+            // Already on top (a second Why-line jump): no second copy of the pane.
+            guard compactPath.last?.category != category else { return }
             push(SettingsPaneRoute(category: category))
         } else {
             selectedCategoryRaw = category.rawValue

@@ -161,18 +161,23 @@ extension UpNextTimingDays {
     /// What the special cases ask of Up next's pick on each of `days`
     /// (`UpNextTimingItem.limits`): the half it may be given in, or not that
     /// day. Only in and not on in its subject, for any of its children, the
-    /// newer winning a clash; `names` (upper-cased id → name) words the quiet
-    /// note. None for Danny's own plans or a lesson given: special cases
-    /// bind only Up next's own picks.
+    /// newer winning a clash child by child (`inForce`, as the planner reads
+    /// them): one overruled for the pick's children asks nothing of it.
+    /// `names` (upper-cased id → name) words the quiet note. None for
+    /// Danny's own plans or a lesson given: special cases bind only Up
+    /// next's own picks.
     nonisolated static func limits(
         for pick: UpNextPick, days: [UpNextTimingDay], exceptions: [UpNextException], names: [String: String],
         calendar: Calendar
     ) -> [Date: UpNextTimingLimit] {
         guard !pick.isTarget, !pick.isGiven else { return [:] }
         let children = Set(pick.children.map { $0.uppercased() })
+        let isMine = { (exception: UpNextException) in
+            exception.children.contains { children.contains($0.uppercased()) }
+        }
         let mine = exceptions.filter { exception in
             (exception.kind == .onlyIn || exception.kind == .notOn) && exception.subject == pick.subject
-                && exception.children.contains { children.contains($0.uppercased()) }
+                && isMine(exception)
         }
         guard !mine.isEmpty else { return [:] }
         let name = { (child: String) in names[child.uppercased()] ?? "A child" }
@@ -180,7 +185,8 @@ extension UpNextTimingDays {
         for day in days {
             var allowed = Set(ScheduleDayHalf.allCases)
             var words: String?
-            for exception in UpNextException.inForce(mine, on: day.day, calendar: calendar) {
+            // In force for the children the newer cases leave it, which may not be the pick's.
+            for exception in UpNextException.inForce(mine, on: day.day, calendar: calendar) where isMine(exception) {
                 let halves = exception.allowedHalves(on: day.day, calendar: calendar)
                 guard halves.count < ScheduleDayHalf.allCases.count else { continue }
                 allowed.formIntersection(halves)
