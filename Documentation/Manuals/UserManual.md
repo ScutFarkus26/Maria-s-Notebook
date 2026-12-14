@@ -137,7 +137,15 @@ The day's lessons and booked meetings are split in two, in the order you mean to
 
 Every child gets one lesson before anyone gets a second, and no child gets two in the morning or two in the afternoon. A second lesson goes in the other half when there's time, and it is in a different subject. When you pin a lesson, plan one or ask Claude for one that would give a child two in one half, Up next asks first. When time runs out, the line under **Morning** says who has no lesson today; they go first the next school day.
 
-Up next plans the adolescents too, in Math and Geometry only, on the days you have a turn in the adolescent room: **Settings › Schedules › Add the Adolescents' Math Time** adds Tuesday and Thursday 10:15–11:00, which you can move on the Schedules page. Their lessons go into that time first, with any upper elementary child on the same lesson; one that doesn't fit takes its place in the day like any other. On the week grid they're listed after the upper children, marked **Adolescent**, with their other subjects **Not planned**.
+**Merged classes (add-on).** If you teach two classes merged into one, such as upper elementary and adolescents, turn on **Settings › Add-ons › Merged classes**. There you choose:
+
+- the other class (Adolescent unless you change it)
+- your times with them: a day, a start and a length, with **Add a time** for more
+- the subjects Up next plans for them (Math and Geometry to start)
+- the lesson group size (about 3)
+- any upper elementary children who join them sometimes
+
+Up next plans the other class only inside your times with them. First come the lessons you already planned for them that day, in any subject. Then Up next fills the time with their best next lessons, split into small groups that share it. It never groups them with upper elementary children, except the children on your joins-sometimes list. A lesson that doesn't fit waits for your next time with them; it never moves to another part of the day. On the week grid they're listed after the upper children, marked **Adolescent**, with their other subjects **Not planned**. On Today your time with them shows as one teal block, "With the adolescents 10:15–11:00", with the small-group lessons inside. While the add-on is on, **Settings › Up next** shows a one-line summary of it with **Change in Add-ons**. Turning it off hides all of this and deletes nothing. Attendance is the same either way.
 
 A meeting you book for today lands right after the lesson you're on, and stays where it lands until you move it. When a meeting is next, it is drawn as the **Next** row with a **Start** button (⌘↩); for a group booking, Start asks which child you're meeting first.
 
