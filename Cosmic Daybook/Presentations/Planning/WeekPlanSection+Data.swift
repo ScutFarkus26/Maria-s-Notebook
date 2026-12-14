@@ -47,7 +47,23 @@ extension WeekPlanSection {
             using: viewContext
         )
         leadingDay = days.first { $0 >= startDate } ?? days.last
+        // The scroll position alone missed the day when the new columns
+        // weren't laid out yet: the strip opened with Monday off the left.
+        stripPinRequest &+= 1
         await refreshCheckIns()
+    }
+
+    /// Puts `leadingDay` at the leading edge once the strip has laid out,
+    /// without animation, holding it as a window grown in front does so the
+    /// scroll view's own reports meanwhile aren't taken for the guide's.
+    /// Never while she is scrolling.
+    func pinLeadingDayAfterLayout(proxy: ScrollViewProxy) async {
+        await Task.yield()
+        guard let day = leadingDay, days.contains(day), !stripSettle.isScrolling else { return }
+        stripSettle.pin(day)
+        pinLeadingDay(day, proxy: proxy)
+        try? await Task.sleep(for: Self.pinCap)
+        stripSettle.releasePin(holding: day)
     }
 
     /// Days on screen now: from the leading day, as many as fit across.

@@ -79,6 +79,9 @@ struct WeekPlanSection: View {
     /// The strip's measured width, which the day columns share between them.
     /// Zero until the first layout, which reads as the minimum column width.
     @State var stripWidth: CGFloat = 0
+    /// Bumped when the strip should put `leadingDay` back at its leading edge
+    /// once laid out: a fresh window, or a new width (`pinLeadingDayAfterLayout`).
+    @State var stripPinRequest = 0
     /// Who is away with a co-teacher on each day of the window, keyed by
     /// start of day (WeekPlanSection+Away.swift).
     @State var awayDays: [Date: AwayDay] = [:]
@@ -113,9 +116,15 @@ struct WeekPlanSection: View {
                 dayStrip(proxy)
             }
             .task {
-                startDate = AppCalendar.startOfDay(Date())
                 refreshCardData()
-                await reloadDays()
+                // One build of the window: a start carried over from before
+                // midnight changes here and `onChange(of: startDate)` builds it.
+                let today = AppCalendar.startOfDay(Date())
+                if startDate == today {
+                    await reloadDays()
+                } else {
+                    startDate = today
+                }
             }
             .task(id: focusedPresentationID) {
                 await revealFocusedPresentation(proxy)
@@ -125,6 +134,9 @@ struct WeekPlanSection: View {
             }
             .onChange(of: leadingDay) { _, _ in
                 leadingDayChanged(proxy: proxy)
+            }
+            .onChange(of: stripPinRequest) { _, _ in
+                Task { await pinLeadingDayAfterLayout(proxy: proxy) }
             }
             .onChange(of: visibleKindsRaw) { _, _ in
                 Task { await refreshCheckIns() }
@@ -306,6 +318,9 @@ struct WeekPlanSection: View {
             proxy.size.width
         } action: { width in
             stripWidth = width
+            // The columns took a new width, so the day on the leading edge
+            // has slid; put it back (the first layout included).
+            stripPinRequest &+= 1
         }
         // Read again when the cards near the screen, the Show menu or the
         // work behind them change: one key, so one read per change.
