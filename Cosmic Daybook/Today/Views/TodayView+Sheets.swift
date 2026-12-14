@@ -265,6 +265,8 @@ struct TodayViewSheets: ViewModifier {
                     }
                 }
         }
+        // Wide enough for the fields and the row of children (it opened narrow on the Mac).
+        .sheetSizing(.medium)
     }
 
     private func noteEditSheet(_ note: CDNote) -> some View {

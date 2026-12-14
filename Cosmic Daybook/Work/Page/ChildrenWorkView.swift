@@ -26,6 +26,8 @@ struct ChildrenWorkView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(SaveCoordinator.self) private var saveCoordinator
     @Environment(\.dependencies) private var dependencies
+    /// The window's: a logged button goes on Edit › Undo (⌘Z) as well as the toast.
+    @Environment(\.undoManager) private var undoManager
     #if !os(macOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -56,6 +58,9 @@ struct ChildrenWorkView: View {
             Divider()
             content(board, childID: childID)
         }
+        // Held at the top: with nothing left open the page shrank and was
+        // centered, so the children jumped to the middle of the pane.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .task(id: focusedWorkID) {
             guard let focusedWorkID,
                   let work = openWork.first(where: { $0.id == focusedWorkID }),
@@ -90,11 +95,13 @@ struct ChildrenWorkView: View {
     }
 
     private func sideBySide(_ board: ChildrenWorkBoard, childID: UUID?) -> some View {
-        HStack(spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
             childList(board, childID: childID)
                 .frame(width: 240)
+                .frame(maxHeight: .infinity, alignment: .top)
             Divider()
             childDetail(board, childID: childID)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
 
@@ -202,6 +209,7 @@ struct ChildrenWorkView: View {
                 systemImage: "checkmark.circle",
                 description: Text("When a child has work to do, she shows here.")
             )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -230,7 +238,9 @@ struct ChildrenWorkView: View {
 
     // MARK: - Writes
 
-    /// Logs one button on some rows in one save, with Undo in the toast.
+    /// Logs one button on some rows in one save, with Undo in the toast and
+    /// on Edit › Undo (⌘Z), which stays after the toast has gone. Whichever
+    /// is used first takes it back; the other then does nothing.
     private func log(_ rows: [CDWorkModel], _ action: ChildrenWorkRules.Action) {
         let toasts = dependencies.toastService
         let context = viewContext
@@ -240,13 +250,27 @@ struct ChildrenWorkView: View {
                 rows.map { WorkLogService.Entry(work: $0, status: action.status) },
                 context: context, saveCoordinator: coordinator
             )
-            toasts.show(action.toast(count: receipt.rows), type: .success, duration: 5, undoAction: {
+            let step = LoggedStep(receipt.token)
+            let takeBack = {
+                guard let token = step.take() else { return }
                 do {
-                    try WorkLogService.undo(receipt.token, context: context, saveCoordinator: coordinator)
+                    try WorkLogService.undo(token, context: context, saveCoordinator: coordinator)
                 } catch {
                     toasts.showError("Couldn't undo that. Try again.")
                 }
+            }
+            let manager = undoManager
+            toasts.show(action.toast(count: receipt.rows), type: .success, duration: 5, undoAction: {
+                manager?.removeAllActions(withTarget: step)
+                takeBack()
             })
+            if let manager {
+                manager.registerUndo(withTarget: step) { _ in
+                    // Undo runs on the main thread, from the menu or the keyboard.
+                    MainActor.assumeIsolated { takeBack() }
+                }
+                manager.setActionName(action.toast(count: receipt.rows))
+            }
         } catch {
             toasts.showError("Couldn't save that. Try again.")
         }
@@ -260,5 +284,22 @@ struct ChildrenWorkView: View {
             dependencies.toastService.showError("Couldn't move it to the next stage. Try again.")
             return
         }
+    }
+}
+
+/// One logged button's receipt, shared by the toast's Undo and Edit › Undo
+/// so it is taken back once: a second undo of a spent receipt would put back
+/// rows the guide has changed since.
+private final class LoggedStep {
+    private var token: WorkLogService.UndoToken?
+
+    init(_ token: WorkLogService.UndoToken) {
+        self.token = token
+    }
+
+    /// The receipt, the first time only.
+    func take() -> WorkLogService.UndoToken? {
+        defer { token = nil }
+        return token
     }
 }

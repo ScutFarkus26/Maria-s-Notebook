@@ -259,11 +259,14 @@ struct RootView: View {
                 // so a banner above pushes them down instead of sitting under
                 // them (they covered Sample Class's "Return to My Class").
                 // Today's own toolbar carries them instead: the overlay sat on
-                // its ‹ Today › buttons.
+                // its ‹ Today › buttons. Students' "Find a child" field sits in
+                // that corner too, so it goes there as well (the Mac hides its
+                // search beside that field); the sidebar's foot keeps the class
+                // and the year.
                 mainContent
                     .environment(\.todayCornerControls, cornerControls(showsSchoolYear: false))
                     .overlay(alignment: .topTrailing) {
-                        if selectedNavItem.canonical != .today {
+                        if ![.today, .students].contains(selectedNavItem.canonical) {
                             searchAndSyncOverlay
                         }
                     }
@@ -325,10 +328,18 @@ struct RootView: View {
             // AppKit-backed split view never moves its columns, so the banner
             // drew on top of the first rows and the student record's header and
             // swallowed the clicks meant for their buttons.
+            //
+            // Today draws them itself, at the top of its own page: above it,
+            // its closed todo inspector laid the toolbar's fade over the
+            // attendance band (a closed `.inspector` below other content does).
+            let isToday = selectedNavItem.canonical == .today
             VStack(spacing: 0) {
-                warningBanners
+                if !isToday {
+                    warningBanners
+                }
                 RootDetailContent(selectedNavItem: selectedNavItem)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .environment(\.todayWarningBanners, isToday ? AnyView(warningBanners) : nil)
             }
             .navigationTitle(selectedNavItem.displayName)
             #else

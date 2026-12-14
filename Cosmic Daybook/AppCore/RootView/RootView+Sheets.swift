@@ -93,6 +93,8 @@ extension RootView {
                     }
                 }
         }
+        // Wide enough for the fields and the row of children (it opened narrow on the Mac).
+        .sheetSizing(.medium)
     }
 
     /// Delay slightly to allow the sheet dismiss animation to complete.

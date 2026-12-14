@@ -92,3 +92,12 @@ extension RootView {
         }
     }
 }
+
+#if os(macOS)
+extension EnvironmentValues {
+    /// The window's banners for Today to draw at the top of its own page on
+    /// the Mac, inside the content its todo inspector is attached to. Nil on
+    /// every other page, whose banners RootView stacks above it.
+    @Entry var todayWarningBanners: AnyView?
+}
+#endif

@@ -108,6 +108,7 @@ struct SchoolYearRolloverView: View {
             Section {
                 DatePicker("Effective date", selection: $viewModel.plan.effectiveDate, displayedComponents: .date)
                 Toggle("Log an observation for each change", isOn: $viewModel.plan.writeNotes)
+                yearInProgressRow
             } footer: {
                 effectiveDateFooter
             }
@@ -223,6 +224,7 @@ struct SchoolYearRolloverView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 departureEffects
+                yearInProgressRow
             } footer: {
                 effectiveDateFooter
             }
@@ -294,19 +296,28 @@ private extension SchoolYearRolloverView {
     }
 }
 
-/// The effective date's footer: what the date means for the lens, and a plain
-/// warning when it falls inside the year still under way (2026-10-11 hunt, #35).
+/// The effective date's footer, what the date means for the lens, and the plain
+/// warning row when it falls inside the year still under way (2026-10-11 hunt, #35).
 private extension SchoolYearRolloverView {
-    var effectiveDateFooter: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let warning = viewModel.yearInProgressWarning(store: store) {
-                Label(warning, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-            }
-            Text(viewModel.lensFootnote(store: store))
-                .foregroundStyle(.secondary)
+    /// The warning, as a row of its own: in the footer it ran off the
+    /// sheet's edge on one line instead of wrapping.
+    @ViewBuilder
+    var yearInProgressRow: some View {
+        if let warning = viewModel.yearInProgressWarning(store: store) {
+            Label(warning, systemImage: "exclamationmark.triangle.fill")
+                .font(.footnote)
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .font(.footnote)
+    }
+
+    var effectiveDateFooter: some View {
+        Text(viewModel.lensFootnote(store: store))
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

@@ -155,8 +155,7 @@ struct SchedulesSettingsView: View {
                 .disabled(pageModel?.hasLanes != true)
             }
             if !missing.isEmpty {
-                Text("Lunch 11:30–12:30, recess 12:30–1:00 and quiet time 1:00–1:30, Monday to Friday. "
-                    + "Change them later on the Schedules page.")
+                Text(SchedulesSettingsTime.standardBlocksLine(missing))
                     .font(.caption2).foregroundStyle(.secondary)
             }
             if offersAdolescentTurn {
@@ -270,6 +269,22 @@ enum SchedulesSettingsTime {
         let lower = titles.map { $0.lowercased() }
         guard lower.count > 1 else { return lower.first ?? "" }
         return lower.dropLast().joined(separator: ", ") + " and " + (lower.last ?? "")
+    }
+
+    /// The line under the Add button, naming only the blocks it adds:
+    /// "Quiet time 1:00–1:30, Monday to Friday. Change it later on the
+    /// Schedules page." It used to name all three whatever was missing.
+    static func standardBlocksLine(_ missing: [String]) -> String {
+        let blocks = UpNextClassDay.standardBlocks.filter { missing.contains($0.title) }
+        let parts = blocks.enumerated().map { index, block in
+            let title = index == 0 ? block.title : block.title.lowercased()
+            let range = "\(TimetableDay.clockText(block.start))–\(TimetableDay.clockText(block.start + block.length))"
+            return "\(title) \(range)"
+        }
+        guard let last = parts.last else { return "" }
+        let named = parts.count > 1 ? parts.dropLast().joined(separator: ", ") + " and " + last : last
+        let them = parts.count > 1 ? "them" : "it"
+        return named + ", Monday to Friday. Change \(them) later on the Schedules page."
     }
 
     /// The days from `day` on with times of their own, in order.

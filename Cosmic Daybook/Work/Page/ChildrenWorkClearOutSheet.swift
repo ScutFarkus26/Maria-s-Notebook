@@ -18,16 +18,32 @@ struct ChildrenWorkClearOutSheet: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if board.oldItems.isEmpty {
-                    ContentUnavailableView(
-                        "All Cleared Out",
-                        systemImage: "checkmark.circle",
-                        description: Text("Nothing from before November is still open.")
-                    )
-                } else {
-                    list
+            VStack(spacing: 0) {
+                #if os(macOS)
+                // A Mac sheet has no title bar: the title sits at the top of the page.
+                Text("Clear Out")
+                    .font(.title2.bold())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                #endif
+                Group {
+                    if board.oldItems.isEmpty {
+                        ContentUnavailableView(
+                            "All Cleared Out",
+                            systemImage: "checkmark.circle",
+                            description: Text("Nothing from before November is still open.")
+                        )
+                    } else {
+                        list
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            // The last one logged: nothing is left to clear, so the sheet goes
+            // and the page's toast keeps its Undo.
+            .onChange(of: board.oldItems.isEmpty) { _, isEmpty in
+                if isEmpty { dismiss() }
             }
             .navigationTitle("Clear Out")
             #if os(iOS)
