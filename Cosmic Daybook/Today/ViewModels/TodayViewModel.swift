@@ -41,6 +41,9 @@ final class TodayViewModel {
     @ObservationIgnored let reloadInputs: ManagedObjectChangeFlag
     /// How many times `reload()` has run (for tests pinning the change gate).
     @ObservationIgnored private(set) var reloadCount = 0
+    /// Whether `reload()` has run once: until then an empty list means "not
+    /// read yet", not "nothing scheduled".
+    private(set) var hasLoaded = false
 
     // MARK: - Inputs
 
@@ -382,5 +385,6 @@ final class TodayViewModel {
         if errorCollector.hasErrors {
             showFetchErrorToast(errorCollector)
         }
+        if !hasLoaded { hasLoaded = true }
     }
 }

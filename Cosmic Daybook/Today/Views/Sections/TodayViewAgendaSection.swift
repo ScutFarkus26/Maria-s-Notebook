@@ -36,8 +36,11 @@ extension TodayView {
             TodayEventRows(day: viewModel.date)
             if viewModel.agendaItems.isEmpty {
                 // The agenda never hides: on macOS it is a whole column, and
-                // "nothing planned" is the answer the guide came for.
-                emptyStateText("Nothing scheduled for today.")
+                // "nothing planned" is the answer the guide came for, once
+                // the day has been read (not before the first load).
+                if viewModel.hasLoaded {
+                    emptyStateText("Nothing scheduled for today.")
+                }
             } else {
                 // One list with a heading row per half, so a lesson can be
                 // dragged from one half to the other (`TodayDayHalves`).
