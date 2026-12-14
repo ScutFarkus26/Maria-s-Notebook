@@ -4,8 +4,9 @@
 // there is a nickname or a practice line, one for the short practice
 // instruction (schema 29, plan "Work page"). Both are printed on the work
 // list as "Practice · <nickname>: <practice line>". Each saves when the
-// guide presses Return or leaves the field; Claude's update_lesson writes
-// the same two fields.
+// guide presses Return or leaves the field, or the page; Claude's
+// update_lesson writes the same two fields, and a change from there or from
+// sync shows at once unless the guide is typing here.
 
 import CoreData
 import SwiftUI
@@ -17,6 +18,8 @@ struct LessonNicknameField: View {
     @State private var nickname = ""
     @State private var practiceLine = ""
     @FocusState private var focused: Field?
+    /// The lesson the text was read from: an edit saves only to that one.
+    @State private var loadedFrom: NSManagedObjectID?
 
     private enum Field { case nickname, practice }
 
@@ -29,10 +32,19 @@ struct LessonNicknameField: View {
         }
         .font(AppTheme.ScaledFont.callout)
         .onAppear(perform: load)
-        .onChange(of: lesson.objectID) { load() }
+        .onChange(of: lesson.objectID) { old, _ in
+            // Another lesson in the same place: an edit still open goes to
+            // the lesson it was typed for.
+            if let previous = viewContext.existing(CDLesson.self, old) { save(to: previous) }
+            load()
+        }
+        .onChange(of: lesson.nickname) { if focused == nil { load() } }
+        .onChange(of: lesson.practiceLine) { if focused == nil { load() } }
         .onChange(of: focused) { old, _ in
             if old != nil { save() }
         }
+        // Focus may already be gone by now; `save` does nothing unchanged.
+        .onDisappear { save() }
     }
 
     private var showsPracticeLine: Bool {
@@ -57,21 +69,25 @@ struct LessonNicknameField: View {
     private func load() {
         nickname = lesson.nickname ?? ""
         practiceLine = lesson.practiceLine ?? ""
+        loadedFrom = lesson.objectID
     }
 
-    private func save() {
+    private func save() { save(to: lesson) }
+
+    private func save(to target: CDLesson) {
+        guard !target.isDeleted, target.objectID == loadedFrom else { return }
         let newName = nickname.trimmed()
         let newLine = practiceLine.trimmed()
-        let storedName = (lesson.nickname ?? "").trimmed()
-        let storedLine = (lesson.practiceLine ?? "").trimmed()
+        let storedName = (target.nickname ?? "").trimmed()
+        let storedLine = (target.practiceLine ?? "").trimmed()
         guard newName != storedName || newLine != storedLine else { return }
-        let before = (lesson.nickname, lesson.practiceLine)
-        lesson.nickname = newName.isEmpty ? nil : newName
-        lesson.practiceLine = newLine.isEmpty ? nil : newLine
+        let before = (target.nickname, target.practiceLine)
+        target.nickname = newName.isEmpty ? nil : newName
+        target.practiceLine = newLine.isEmpty ? nil : newLine
         guard viewContext.safeSave() else {
-            lesson.nickname = before.0
-            lesson.practiceLine = before.1
-            load()
+            target.nickname = before.0
+            target.practiceLine = before.1
+            if target == lesson { load() }
             ToastService.shared.showError("Couldn't save the nickname. Try again.")
             return
         }

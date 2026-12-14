@@ -73,6 +73,36 @@ extension UpNextTodayModelTests {
     }
 }
 
+extension UpNextTodayModelTests {
+
+    @Test("A Sample Class with no strand picked plans nothing, and says which subjects have none")
+    func sampleWithNoStrandSaysWhy() throws {
+        clearSampleSuite()
+        defer { clearSampleSuite() }
+        let context = try CoreDataTestHelpers.makeContext()
+        for number in 1...3 {
+            let lesson = CoreDataTestHelpers.seedLesson(
+                in: context, name: "Fractions \(number)", area: "Math", sequence: "Fractions"
+            )
+            lesson.orderInSequence = Int64(number)
+        }
+        for name in ["Ava", "Bea"] {
+            _ = CoreDataTestHelpers.seedStudent(in: context, firstName: name, lastName: "Upper", level: .upper)
+        }
+        #expect(CoreDataTestHelpers.save(context))
+        try makeSampleClass(context)
+        let today = try CoreDataTestHelpers.day("2026-11-30")
+        let model = UpNextTodayModel()
+        model.useSampleClass()
+        model.refresh(context: context, now: today)
+
+        let list = UpNextRunningListBuilder.build(from: model, context: context, now: today)
+        #expect(list.rows.isEmpty)
+        #expect(model.waitingOnMac == nil)
+        #expect(model.noStrandLines.contains { $0.hasPrefix("Math has no strand for 2 children") })
+    }
+}
+
 /// Opening the Sample Class names its store's coordinator, which is how the
 /// ledger knows it is there.
 @Suite("Up next › Sample Class store")

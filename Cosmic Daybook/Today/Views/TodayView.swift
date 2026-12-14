@@ -329,6 +329,10 @@ struct TodayView: View {
             todayAnchor = AppCalendar.startOfDay(coerced)
         }
         handleDayChange()
+        // The first read at once, not after the 400 ms debounce the lines
+        // above asked for (it clears that request, so the debounce reads
+        // nothing more): a new window showed "Nothing scheduled" meanwhile.
+        if !viewModel.hasLoaded { viewModel.reload() }
         // Await the sync — cancellation propagates automatically when view disappears
         await calendarSync
     }

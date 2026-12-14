@@ -23,10 +23,10 @@ struct ReadyForTomorrowTests {
     private func lesson(
         _ name: String, start: Int?, hasPages: Bool = true, materials: [String] = [], practice: String? = nil,
         notReady: [ReadyForTomorrow.NotReady] = [], openWork: [ReadyForTomorrow.ChildWork] = [],
-        children: [UUID] = [], plan: NSManagedObjectID? = nil
+        children: [UUID] = [], plan: NSManagedObjectID? = nil, id: String? = nil
     ) -> ReadyForTomorrow.Lesson {
         var lesson = ReadyForTomorrow.Lesson(
-            id: name, lessonID: UUID(), name: name, fullName: name, childIDs: children, childNames: "",
+            id: id ?? name, lessonID: UUID(), name: name, fullName: name, childIDs: children, childNames: "",
             start: start, isEstimate: true, planObjectID: plan, hasPages: hasPages, materials: materials,
             practiceLine: practice
         )
@@ -200,7 +200,19 @@ struct ReadyForTomorrowTests {
         ]
         ready.blocks = [.init(id: "lunch", start: 11 * 60 + 30, time: "11:30–12:30", title: "Lunch", detail: "",
                               isBlock: true)]
-        ready.reminders = ["To do: Call the library"]
+        ready.reminders = ["To do: Call the library", "Overdue: Noa's form", "Day note: Fire drill",
+                           "Meeting with Noa S"]
+        ready.events = ["Book Club at 9:00"]
+        // The day sheet is for an assistant or a sub: the calendar, never
+        // the guide's own reminders.
+        let sheet = try #require(UpNextDaySheet.document(pages: [AnyView(ReadyDaySheetPage(ready: ready))]))
+        let sheetText = sheet.string ?? ""
+        #expect(sheetText.contains("Book Club at 9:00"))
+        for word in ["To do:", "Overdue:", "Day note", "Meeting with"] {
+            #expect(!sheetText.contains(word), "The day sheet printed \(word)")
+        }
+        #expect(ready.lookOver.map(\.text).suffix(2) == ["Meeting with Noa S", "Book Club at 9:00"])
+
         let pages: [(String, AnyView)] = [
             ("day-sheet", AnyView(ReadyDaySheetPage(ready: ready))),
             ("set-out", AnyView(ReadySetOutPage(ready: ready))),
@@ -219,5 +231,87 @@ struct ReadyForTomorrowTests {
                 try data.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
             }
         }
+    }
+}
+
+// MARK: - Review fixes (2026-12-13)
+
+extension ReadyForTomorrowTests {
+
+    @Test("Two lessons with one name keep their own shelf, getting-ready and not-ready rows")
+    func idsStayUnique() {
+        let noa = UUID()
+        let eli = UUID()
+        var ready = ReadyForTomorrow(day: friday, dayName: "Monday")
+        let notReady = ReadyForTomorrow.NotReady(childName: "Noa S", readiness: .notYet, reason: "Practice first.")
+        ready.lessons = [
+            lesson("Fractions", start: 9 * 60, materials: ["Circles"], notReady: [notReady, notReady],
+                   openWork: [.init(childID: noa, childName: "Noa S", work: "Book")], children: [noa], id: "plan-1"),
+            lesson("Fractions", start: 13 * 60, materials: ["Squares"],
+                   openWork: [.init(childID: eli, childName: "Eli R", work: "Book"),
+                              .init(childID: eli, childName: "Eli R", work: "Book")],
+                   children: [eli], id: "plan-2")
+        ]
+        let shelf = ready.shelf.map(\.id)
+        #expect(shelf == ["plan-1", "plan-2"])
+        let gettingReady = ready.gettingReady.map(\.id)
+        #expect(gettingReady.count == 3)
+        #expect(Set(gettingReady).count == gettingReady.count)
+        let lookOver = ready.lookOver.map(\.id)
+        #expect(lookOver.count == 2)
+        #expect(Set(lookOver).count == lookOver.count)
+    }
+
+    @Test("A timed event with no start reads as its name, not as an all-day one")
+    func eventLines() throws {
+        let nine = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 9)))
+        #expect(ReadyForTomorrow.eventLine(title: "Book Club", start: nine, isAllDay: false, calendar: calendar)
+            == "Book Club at 9:00")
+        #expect(ReadyForTomorrow.eventLine(title: "Book Club", start: nil, isAllDay: false, calendar: calendar)
+            == "Book Club")
+        #expect(ReadyForTomorrow.eventLine(title: "Field trip", start: nil, isAllDay: true, calendar: calendar)
+            == "All day: Field trip")
+    }
+
+    @Test("Late in the day, today's lessons still open aren't listed as the next day's")
+    func todaysOpenLessonsStayToday() throws {
+        let context = try CoreDataTestHelpers.makeInMemoryStack().viewContext
+        let thursday = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 9)))
+        let afterCleanUp = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 15, minute: 20))
+        )
+        let fridayStart = calendar.startOfDay(for: friday)
+        let fractions = CoreDataTestHelpers.seedLesson(in: context, name: "Fractions", area: "Math", sequence: "F")
+        fractions.id = UUID()
+        let verbs = CoreDataTestHelpers.seedLesson(in: context, name: "Verbs", area: "Language", sequence: "V")
+        verbs.id = UUID()
+        let plan = CDLessonAssignment(context: context)
+        plan.id = UUID()
+        plan.lessonID = fractions.id?.uuidString ?? ""
+        plan.schedule(onDay: thursday, using: calendar)
+        let planID = try #require(plan.id?.uuidString.uppercased())
+
+        let picks = [
+            UpNextRunningListBuilder.Pick(
+                lessonID: fractions.id?.uuidString ?? "", lessonName: "Fractions", children: ["A"],
+                childNames: "A", planID: planID
+            ),
+            UpNextRunningListBuilder.Pick(
+                lessonID: verbs.id?.uuidString ?? "", lessonName: "Verbs", children: ["B"], childNames: "B"
+            )
+        ]
+        let days = [
+            UpNextTimingDay(day: calendar.startOfDay(for: thursday), start: 525, cleanUp: 915),
+            UpNextTimingDay(day: fridayStart, start: 525, cleanUp: 915)
+        ]
+        let list = UpNextRunningListBuilder.build(
+            picks: picks, ledger: .inMemory(), days: days, now: afterCleanUp, calendar: calendar
+        )
+        // The list itself times today's open lesson onto Friday.
+        #expect(list.rows(onDay: 1).map(\.lessonName) == ["Fractions", "Verbs"])
+
+        let ready = ReadyForTomorrow.load(today: afterCleanUp, runningList: list, context: context)
+        #expect(calendar.isDate(ready.day, inSameDayAs: fridayStart))
+        #expect(ready.lessons.map(\.name) == ["Verbs"])
     }
 }

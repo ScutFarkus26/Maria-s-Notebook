@@ -7,6 +7,7 @@
 // Everything is read-only but Move (the plan to another day) and Open
 // lesson. A shelf row tapped fades for this viewing only.
 
+import Combine
 import CoreData
 import SwiftUI
 
@@ -16,6 +17,9 @@ struct ReadyForTomorrowSections: View {
     var reloadToken = 0
     /// Reads (again): on appearing and when `reloadToken` moves.
     let onLoad: () -> Void
+    /// Reads again after a lesson or plan was saved elsewhere; `onLoad`
+    /// when nil.
+    var onSaved: (() -> Void)?
     /// After Move: the caller reads again.
     let onChange: () -> Void
 
@@ -25,8 +29,16 @@ struct ReadyForTomorrowSections: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var part: Part = .runThrough
     @State private var checkedOff: Set<String> = []
-    @State private var moving: NSManagedObjectID?
+    /// The Look over row whose Move… is open.
+    @State private var moving: String?
     @State private var message: String?
+    /// The `reloadToken` last read for; nil before the first read.
+    @State private var loadedFor: Int?
+    /// Set by any save of a lesson (its materials, nickname, write-up) or a
+    /// plan (the next day's lessons), here or elsewhere; cleared by each read.
+    @State private var changes: ManagedObjectChangeFlag?
+    /// Counts those saves, so a read waits for a burst to settle.
+    @State private var saves = 0
 
     enum Part: String, CaseIterable, Identifiable {
         case runThrough = "Run through"
@@ -35,20 +47,19 @@ struct ReadyForTomorrowSections: View {
         var id: String { rawValue }
     }
 
-    private var isNarrow: Bool { sizeClass == .compact }
+    /// iPhone, a narrow window, and the iPad mini, whose tabs hand each page
+    /// the iPad's regular size class (`RootAdaptiveTabs.usesBottomTabBar`).
+    private var isNarrow: Bool {
+        #if os(iOS)
+        sizeClass == .compact || RootAdaptiveTabs.usesBottomTabBar
+        #else
+        sizeClass == .compact
+        #endif
+    }
 
     var body: some View {
         Group {
-            // The header always draws, so it carries the loading and the day
-            // picker: on the Group they would be copied onto every section.
             headerSection
-                .onAppear(perform: onLoad)
-                .onChange(of: reloadToken) { onLoad() }
-                .modifier(DayPickerPresentation(
-                    isPresented: Binding(get: { moving != nil }, set: { if !$0 { moving = nil } }),
-                    initialDay: ready?.day,
-                    onPick: move
-                ))
             if let ready {
                 if isNarrow {
                     pickerSection
@@ -86,10 +97,25 @@ struct ReadyForTomorrowSections: View {
                 Text(message).font(AppTheme.ScaledFont.caption).foregroundStyle(.secondary)
             }
         } header: {
+            // The header always draws, so it carries the loading: a modifier
+            // on a Section or the Group is copied onto every row, and each
+            // copy would read again. Rows come and go as the list scrolls, so
+            // a read happens only for a token not read yet.
             HStack(alignment: .firstTextBaseline) {
                 ReadyHeading(title: ready?.title ?? "Next school day")
                 Spacer(minLength: 8)
                 if let ready { printMenu(ready) }
+            }
+            .onAppear(perform: loadIfNeeded)
+            .onChange(of: reloadToken) { loadIfNeeded() }
+            .onReceive(Self.inputSaves()) { saves &+= 1 }
+            // A save seen here (or missed while scrolled away) reads again,
+            // unless a read since has already taken it in: this page's own
+            // answers and moves read at once, and their saves ask no more.
+            .task(id: saves) {
+                do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+                guard ready != nil, let changes, changes.consume(pendingIn: viewContext) else { return }
+                (onSaved ?? onLoad)()
             }
         }
     }
@@ -147,7 +173,7 @@ struct ReadyForTomorrowSections: View {
             ForEach(ready.shelf) { group in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(group.lessonName).font(AppTheme.ScaledFont.calloutSemibold)
-                    ForEach(group.items, id: \.self) { item in shelfRow(item, lesson: group.lessonName) }
+                    ForEach(group.items, id: \.self) { item in shelfRow(item, group: group.id) }
                 }
                 .padding(.vertical, 2)
             }
@@ -171,10 +197,22 @@ struct ReadyForTomorrowSections: View {
                     .buttonStyle(.bordered).controlSize(.small)
                     .frame(minHeight: 44)
             case .clash(let plan?):
-                Button("Move…") { moving = plan }
+                // The day picker hangs on this button, so the Mac's popover
+                // points at it; keyed by the row, as two lines can name one plan.
+                Button("Move…") { moving = item.id }
                     .buttonStyle(.bordered).controlSize(.small)
                     .frame(minHeight: 44)
                     .accessibilityLabel("Move this lesson to another day")
+                    .modifier(DayPickerPresentation(
+                        isPresented: Binding(
+                            get: { moving == item.id },
+                            set: { if !$0, moving == item.id { moving = nil } }
+                        ),
+                        initialDay: ready?.day,
+                        // The plan from the row: the picker clears `moving`
+                        // before it hands back the day.
+                        onPick: { day in move(plan, to: day) }
+                    ))
             case .clash(nil), .notReady, .reminder:
                 EmptyView()
             }
@@ -190,8 +228,8 @@ struct ReadyForTomorrowSections: View {
         }
     }
 
-    private func shelfRow(_ item: String, lesson: String) -> some View {
-        let key = "\(lesson)|\(item)"
+    private func shelfRow(_ item: String, group: String) -> some View {
+        let key = "\(group)|\(item)"
         let isChecked = checkedOff.contains(key)
         return Button {
             if isChecked { checkedOff.remove(key) } else { checkedOff.insert(key) }
@@ -212,7 +250,7 @@ struct ReadyForTomorrowSections: View {
     @ViewBuilder
     private func theDay(_ ready: ReadyForTomorrow) -> some View {
         Section {
-            ForEach(ready.goodToKnow, id: \.self) { line in
+            ForEach(Array(ready.goodToKnow.enumerated()), id: \.offset) { _, line in
                 Text(line).font(AppTheme.ScaledFont.callout)
             }
             half("Morning", ready.morning)
@@ -263,6 +301,39 @@ struct ReadyForTomorrowSections: View {
 
 extension ReadyForTomorrowSections {
 
+    // MARK: - Loading
+
+    /// What "Ready for <day>" reads that Today's own reload doesn't follow.
+    nonisolated static let inputEntities: Set<String> = ["Lesson", "LessonAssignment"]
+
+    /// Saves touching `inputEntities`, on any context, on the main run loop.
+    nonisolated static func inputSaves() -> some Publisher<Void, Never> {
+        let entities = inputEntities
+        return NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)
+            .filter { @Sendable note in ManagedObjectChangeScope.saveTouches(entities, in: note.userInfo) }
+            .map { @Sendable _ in () }
+            .receive(on: RunLoop.main)
+    }
+
+    private func loadIfNeeded() {
+        guard loadedFor != reloadToken || ready == nil else { return }
+        loadedFor = reloadToken
+        load()
+    }
+
+    /// Reads now, taking in every change saved so far.
+    private func load() {
+        if let changes {
+            _ = changes.consume(pendingIn: viewContext)
+        } else {
+            changes = ManagedObjectChangeFlag(
+                entityNames: Self.inputEntities, context: viewContext, listensForImportSignal: false
+            )
+            _ = changes?.consume(pendingIn: viewContext)
+        }
+        onLoad()
+    }
+
     // MARK: - Children
 
     @ViewBuilder
@@ -298,8 +369,7 @@ extension ReadyForTomorrowSections {
         openURL(url)
     }
 
-    private func move(to day: Date) {
-        guard let objectID = moving else { return }
+    private func move(_ objectID: NSManagedObjectID, to day: Date) {
         moving = nil
         guard let plan = viewContext.existing(CDLessonAssignment.self, objectID), !plan.isDeleted,
               !plan.isGiven else {
@@ -308,7 +378,10 @@ extension ReadyForTomorrowSections {
             return
         }
         let transaction = ContextMutationTransaction(context: viewContext)
-        plan.schedule(onDay: day, using: AppCalendar.shared)
+        // A move expresses a day: a set time stays, as Today's Bump keeps it.
+        plan.schedule(onDay: day, keepingTimeUsing: AppCalendar.shared)
+        // Earlier work's check-ins follow the lesson (the lesson loop).
+        PracticeCheckInTiming.followPlannedLessons([plan], in: viewContext)
         guard dependencies.saveCoordinator.save(viewContext, reason: "Ready for tomorrow: move", alertOnFailure: false)
         else {
             transaction.rollback()
@@ -316,22 +389,10 @@ extension ReadyForTomorrowSections {
             return
         }
         transaction.commit()
+        // The caller reads again now; the save itself needs no second read.
+        _ = changes?.consume(pendingIn: viewContext)
         PresentationDetailUtilities.notifyInboxRefresh()
-        message = "Moved to \(day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))."
+        message = "Moved to \(day.formatted(ReadyForTomorrow.dateStyle().weekday(.wide).month(.abbreviated).day()))."
         onChange()
-    }
-}
-
-/// The small upper-case heading the wrap-up's sections use.
-struct ReadyHeading: View {
-    let title: String
-
-    var body: some View {
-        Text(title)
-            .font(AppTheme.ScaledFont.caption)
-            .fontWeight(.medium)
-            .foregroundStyle(.secondary)
-            .textCase(.uppercase)
-            .tracking(0.8)
     }
 }

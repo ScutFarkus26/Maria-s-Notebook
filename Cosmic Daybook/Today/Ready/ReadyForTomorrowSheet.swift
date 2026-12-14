@@ -21,8 +21,9 @@ struct ReadyForTomorrowSheet: View {
             #endif
             .navigationTitle(ready?.title ?? "Wrap Up")
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", action: onClose)
+                // Nothing here is saved, so a plain close, not a confirm.
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close, action: onClose)
                 }
             }
         }

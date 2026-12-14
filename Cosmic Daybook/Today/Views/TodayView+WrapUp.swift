@@ -110,7 +110,10 @@ extension TodayView {
             name: { displayNameForID($0) },
             upNext: viewModel.upNext,
             onGivenSheet: { plan, day in openGiven(plan, on: day) },
-            onChange: { viewModel.reload() }
+            onChange: {
+                viewModel.reload()
+                return wrapUpReloadToken
+            }
         )
         Section {
             Button {
