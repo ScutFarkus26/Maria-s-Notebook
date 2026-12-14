@@ -49,7 +49,7 @@ extension TodayView {
     /// it isn't drawn as the Next card.
     func isPassedOrUnplaced(_ meeting: CDScheduledMeeting) -> Bool {
         switch meetingTimeState(meeting) {
-        case .noRoom, .away, .passed: true
+        case .noRoom, .nextDay, .away, .passed: true
         default: false
         }
     }
@@ -68,6 +68,7 @@ extension TodayView {
         case .held: return .held
         case .gap: return .placed
         case .noRoom: return .noRoom
+        case .nextDay: return .nextDay
         case .away: return .away
         }
     }

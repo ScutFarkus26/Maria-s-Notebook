@@ -109,13 +109,20 @@ nonisolated enum UpNextTimingDays {
         let meetings = MeetingRequests.load(
             from: start, through: lastSchoolDay, in: context, calendar: calendar
         )
+        // A held meeting with no free time left on its day is the first of the next.
+        var carried: [MeetingRequest] = []
         return schoolDays.map { day in
             let resolved = ScheduleDayResolver.resolve(ScheduleDayResolver.Input(
                 day: day, lanes: timetable.lanes, blocks: timetable.blocks, changes: timetable.changes,
                 isSchoolDay: true, childrenAway: childrenAway[day] ?? [], calendar: calendar
             ))
             let timing = Self.day(from: resolved, times: ledger.dayTimes(on: day), adolescentIDs: adolescentIDs)
-            return meetings.holding(on: timing)
+            let held = meetings.holding(
+                on: timing, from: MeetingTime.nowMinute(on: day, calendar: calendar), carried: carried,
+                calendar: calendar
+            )
+            carried = held.leftOver
+            return held.day
         }
     }
 }

@@ -132,7 +132,8 @@ extension TodayMeetingTimes {
         var bare = day
         bare.guideBusy.removeAll { $0.meetingID != nil }
         for request in requests {
-            guard let id = UUID(uuidString: request.id), let start = self.placed[id]?.start,
+            // Only a pinned time can pass: a held one has already moved on.
+            guard request.setMinute != nil, let id = UUID(uuidString: request.id), let start = self.placed[id]?.start,
                   start + MeetingPlacement.length <= from else { continue }
             let others = placed.compactMap { meeting -> PlacementLesson? in
                 guard meeting.id != request.id, let other = meeting.start else { return nil }

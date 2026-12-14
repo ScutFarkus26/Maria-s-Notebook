@@ -103,6 +103,71 @@ struct MeetingPlacementTests {
         #expect(holds.first { $0.id == "H" }?.how == .held)
     }
 
+    @Test("Today, a held meeting takes the next free stretch from now, not the day's start")
+    func heldFromNow() {
+        let requests = [MeetingRequest(id: "H", children: [Self.ben], holdsTime: true)]
+        let holds = MeetingPlacement.holds(requests, day: Self.day(), from: Self.minute(10, 2))
+        #expect(starts(holds) == ["H": Self.minute(10, 2)])
+        // Lunch is in the way: after it.
+        let atLunch = MeetingPlacement.holds(requests, day: Self.day(), from: Self.minute(11, 25))
+        #expect(starts(atLunch) == ["H": Self.minute(12, 30)])
+    }
+
+    @Test("The most overdue child is placed first, and held meetings go ahead of the other unset ones")
+    func mostOverdueFirst() {
+        let requests = [
+            MeetingRequest(id: "G", children: ["Cleo"]),
+            MeetingRequest(id: "H1", children: [Self.ava], holdsTime: true, overdueBy: 1),
+            MeetingRequest(id: "H2", children: [Self.ben], holdsTime: true, overdueBy: 5)
+        ]
+        let holds = MeetingPlacement.holds(requests, day: Self.day())
+        #expect(starts(holds) == ["H2": Self.minute(8, 45), "H1": Self.minute(8, 55)])
+        let day = MeetingPlacement.applying(holds, of: requests, to: Self.day())
+        let placed = MeetingPlacement.place(requests, day: day, lessons: [], from: nil)
+        #expect(starts(placed) == ["G": Self.minute(9, 5), "H1": Self.minute(8, 55), "H2": Self.minute(8, 45)])
+    }
+
+    @Test("A held time passed unmet moves to the next free stretch by itself; one still ahead stays")
+    func heldMovesOn() {
+        let requests = [
+            MeetingRequest(id: "H", children: [Self.ben], holdsTime: true),
+            MeetingRequest(id: "P", children: [Self.ava], setMinute: Self.minute(9))
+        ]
+        let holds = MeetingPlacement.holds(requests, day: Self.day())
+        #expect(starts(holds) == ["H": Self.minute(8, 45), "P": Self.minute(9)])
+        let day = MeetingPlacement.applying(holds, of: requests, to: Self.day())
+        let lessons = [Self.lesson(Self.minute(9, 30), Self.minute(10))]
+        // Still under way at 8:50: it stays.
+        let early = MeetingPlacement.place(requests, day: day, lessons: lessons, from: Self.minute(8, 50))
+        #expect(early.first { $0.id == "H" }?.start == Self.minute(8, 45))
+        // 9:30 and unmet: the next free stretch, after the lesson; no amber.
+        let later = MeetingPlacement.place(requests, day: day, lessons: lessons, from: Self.minute(9, 30))
+        #expect(later.first { $0.id == "H" }?.start == Self.minute(10))
+        #expect(later.first { $0.id == "H" }?.how == .held)
+        // The pinned one keeps its time, passed or not.
+        #expect(later.first { $0.id == "P" }?.start == Self.minute(9))
+    }
+
+    @Test("No free time left today: a held meeting is the first meeting of the next school day")
+    func heldNextDay() {
+        let requests = [MeetingRequest(id: "H", children: [Self.ben], holdsTime: true)]
+        let holds = MeetingPlacement.holds(requests, day: Self.day(), from: Self.minute(15, 10))
+        #expect(holds.first?.how == .nextDay)
+        #expect(holds.first?.start == nil)
+
+        let calendar = AppCalendar.shared
+        let today = calendar.startOfDay(for: Self.monday)
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        var meetings = MeetingRequests()
+        meetings.byDay[today] = requests
+        meetings.byDay[tomorrow] = [MeetingRequest(id: "T", children: [Self.ava], holdsTime: true, overdueBy: 9)]
+        let first = meetings.holding(on: Self.day(), from: Self.minute(15, 10), calendar: calendar)
+        #expect(first.leftOver.map(\.id) == ["H"])
+        var next = UpNextTimingDay(day: tomorrow, start: Self.minute(8, 45), cleanUp: Self.minute(15, 15))
+        next = meetings.holding(on: next, carried: first.leftOver, calendar: calendar).day
+        #expect(MeetingPlacement.held(in: next) == ["H": Self.minute(8, 45), "T": Self.minute(8, 55)])
+    }
+
     @Test("Held and pinned meetings reach the timing rule as the guide's busy time, so lessons plan around them")
     func timingPlansAround() {
         let requests = [MeetingRequest(id: "P", children: [Self.ava], setMinute: Self.minute(9))]

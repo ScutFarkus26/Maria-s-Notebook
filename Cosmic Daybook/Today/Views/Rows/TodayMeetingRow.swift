@@ -4,7 +4,8 @@
 // stands on her rhythm, what it's about and how its time was set, then
 // Meet now, Done and Her page, and a … menu. As the next thing to do it is
 // drawn as the Next card with her last meeting. A pinned time that passed
-// unmet turns amber with the next free time. On a narrow screen (iPhone,
+// unmet turns amber with the next free time; an overdue child's held time
+// moves on to the next free time by itself. On a narrow screen (iPhone,
 // iPad mini) the buttons give way to a swipe (Done, Later, Skip) and the
 // context menu.
 
@@ -26,6 +27,9 @@ struct TodayMeetingRow: View {
         case placed
         /// No free stretch today.
         case noRoom
+        /// Overdue, and no free stretch left today: she's the first meeting
+        /// of the next school day.
+        case nextDay
         /// She is absent, or the guide is out.
         case away
         /// A pinned time passed unmet; the next free stretch, if any.
@@ -106,6 +110,7 @@ struct TodayMeetingRow: View {
             }
             if case .passed(let next) = model.state { passedBand(next) }
             if model.state == .noRoom { noRoomBand }
+            if model.state == .nextDay { nextDayBand }
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .contain)
@@ -144,7 +149,7 @@ struct TodayMeetingRow: View {
     private var timeColor: Color {
         switch model.state {
         case .passed: .orange
-        case .noRoom, .away: .secondary
+        case .noRoom, .nextDay, .away: .secondary
         default: .teal
         }
     }
@@ -248,6 +253,13 @@ struct TodayMeetingRow: View {
                 .controlSize(.small)
         }
         .padding(.leading, 54)
+    }
+
+    private var nextDayBand: some View {
+        Label("No free time left today · she'll be the first meeting tomorrow", systemImage: "clock.arrow.circlepath")
+            .font(AppTheme.ScaledFont.caption)
+            .foregroundStyle(.secondary)
+            .padding(.leading, 54)
     }
 
     private var spokenLabel: String {

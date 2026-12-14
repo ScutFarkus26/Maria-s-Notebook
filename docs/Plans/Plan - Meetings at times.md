@@ -14,7 +14,8 @@ Mockups: https://claude.ai/artifact/QeRUGJ7cKiqwZss3guk9No.
 3. A meeting with no set time only fills gaps and never pushes a lesson. One with a set time is pinned: Up next's timing plans lessons around it.
 4. A quick Done with no notes is fine.
 5. (2026-12-14) "Book due, overdue holds time": Up next books children due for a meeting into free gaps; once a child is overdue, her meeting holds 10 minutes and lessons fit around it. No double-booking; rhythm Off is respected.
-6. (2026-12-14) Class default rhythm in Settings (every day, every week, 2, 3 or 4 weeks; standard 2 weeks), each child can override, including Every day.
+6. (2026-12-14) "An overdue child should be scheduled the next available time": an overdue child's meeting goes to the next free 10 minutes from now (today) or the day's start (later days), ahead of the other unset meetings, most overdue first. It still holds its time (lessons plan around it). If that time passes unmet it moves to the next free time by itself, with no amber band (the band is only for times Danny pinned). No free time left today: she is the first meeting tomorrow.
+7. (2026-12-14) Class default rhythm in Settings (every day, every week, 2, 3 or 4 weeks; standard 2 weeks), each child can override, including Every day.
 
 ## How the time is stored
 
@@ -44,7 +45,7 @@ Date audit (every reader and writer of `CDScheduledMeeting.date`): readers all c
 
 ## Caveats
 
-- Overdue held meetings are placed from the start of the day (stable, not chasing the clock); if that time has passed the row shows the amber band.
+- Overdue held meetings follow the clock (decision 6 above, replacing "from the start of the day"): Up next holds the next free stretch from its last refresh; Today re-places one whose time passed unmet at the next free stretch around the list's lessons, which only move at Up next's next refresh. A held meeting with no free time left shows "No free time left today · she'll be the first meeting tomorrow"; the next day's timing holds its first stretch (`MeetingRequests.holding(carried:)`), and the next morning's write books her again for that day.
 - Auto-booking runs only in the Mac's morning write, once a day.
 - Lessons not in the running list count for placement only when they have a set time.
 - Held meetings are added before Up next's "unavailable" exceptions are applied; untested together.
