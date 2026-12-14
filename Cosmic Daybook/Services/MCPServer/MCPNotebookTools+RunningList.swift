@@ -236,7 +236,7 @@ extension MCPNotebookTools {
         for token in pinned { ledger.setPinned(false, token) }
         modelContext.rollback()
         throw MCPToolError(
-            questions.joined(separator: " ") + " Nothing was changed. Ask Danny; if he says yes, "
+            questions.joined(separator: " ") + " Nothing was changed. Ask the teacher; if they say yes, "
                 + "call arrange_up_next again with confirm: true."
         )
     }

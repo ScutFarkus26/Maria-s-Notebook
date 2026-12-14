@@ -114,6 +114,20 @@ struct MCPToolRegistryTests {
         }
     }
 
+    @Test("No tool's help names a real person or the adolescent room: it says the teacher")
+    func descriptionsNameNoOne() throws {
+        let stack = try CoreDataTestHelpers.makeInMemoryStack()
+        let context = stack.viewContext
+        let encoder = JSONEncoder()
+        for tool in MCPNotebookTools.makeTools(context: { context }) {
+            let schema = String(decoding: try encoder.encode(tool.inputSchema), as: UTF8.self)
+            let text = tool.description + " " + schema
+            for name in ["Danny", "Devora", "adolescent room"] {
+                #expect(text.range(of: name, options: .caseInsensitive) == nil, "\(tool.name) names \(name)")
+            }
+        }
+    }
+
     @Test("No listed tool's text sends Claude to a retired name")
     func listedToolsNameNoRetiredTool() throws {
         let stack = try CoreDataTestHelpers.makeInMemoryStack()

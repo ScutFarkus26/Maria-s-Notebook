@@ -19,12 +19,12 @@ extension MCPNotebookTools {
         MCPToolDefinition(
             name: "weekly_schedules",
             title: "Weekly Schedules",
-            description: "The Schedules timetables: the lanes (our class and the adolescent room are rooms; "
-                + "the guide and Morah Devora are people) and each lane's weekly blocks by weekday, time, "
-                + "teacher and children. Pass date to see that one day worked out instead: the blocks that "
-                + "apply, that day's changes (cancelled, changed, one-offs, who is out), the guide's "
-                + "planned lessons by name (all-adolescent lessons sit inside his turn in the adolescent "
-                + "room), and gentle warnings. Block ids shown here are what change_schedule_day takes.",
+            description: "The Schedules timetables: the lanes (rooms, and people such as the teacher and "
+                + "co-teachers) and each lane's weekly blocks by weekday, time, teacher and children. Pass "
+                + "date to see that one day worked out instead: the blocks that apply, that day's changes "
+                + "(cancelled, changed, one-offs, who is out), the teacher's planned lessons by name (a "
+                + "lesson for another class sits inside the teacher's time with that class, when there is "
+                + "one), and gentle warnings. Block ids shown here are what change_schedule_day takes.",
             inputSchema: [
                 "type": "object",
                 "properties": [

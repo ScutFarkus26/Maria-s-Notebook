@@ -288,4 +288,27 @@ struct ScheduleDayResolverTests {
         #expect(entries[0].roomLaneID == nil)
         #expect(day.now(at: Support.minutes(11, 45)).last?.block == nil, "a block's end isn't in it")
     }
+
+    @Test("A one-class teacher with no adolescent room: no turns, no turn notes, no turn warnings")
+    func noAdolescentRoomNoAdolescentPlacementOrWarning() {
+        let morning = Support.block(ourClass, .monday, Support.minutes(9), 120, "Morning work", teacher: guide)
+        let algebra = ScheduleLessonSnapshot(id: UUID(), title: "Algebra", half: .morning, studentIDs: [Support.ari])
+        let timed = ScheduleLessonSnapshot(
+            id: UUID(), title: "Maps", half: .morning, minute: Support.minutes(9, 30), studentIDs: [Support.lucy]
+        )
+        let day = ScheduleDayResolver.resolve(ScheduleDayResolver.Input(
+            day: Support.monday, lanes: [ourClass, guide], blocks: [morning], lessons: [algebra, timed],
+            studentLevels: Support.levels, calendar: Support.calendar
+        ))
+        #expect(day.lane(ourClass.id)?.items.first?.block?.lessons.isEmpty == true)
+        #expect(day.warnings.isEmpty, "no 'no turn' or 'during your turn' warning")
+        guard case .halfList(_, let list)? = day.lane(guide.id)?.items.first(where: {
+            if case .halfList = $0.kind { true } else { false }
+        })?.kind else {
+            Issue.record("the morning list is there")
+            return
+        }
+        #expect(list.map(\.snapshot.title) == ["Algebra"])
+        #expect(list.first?.note == nil)
+    }
 }

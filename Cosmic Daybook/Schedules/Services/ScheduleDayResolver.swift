@@ -24,8 +24,10 @@ import Foundation
 ///    turn that half it stays in the list with a note. A lesson that mixes
 ///    levels stays in the list. Only the adolescent room's blocks are those
 ///    turns (`turnRoomIDs`), not a block he teaches in our class: the room
-///    stored as the adolescent room, else one whose name says so, else any
-///    room's. On a day he is out (Out Today) his lessons are set aside.
+///    stored as the adolescent room, else one whose name says so. With no
+///    such room there are no turns: every lesson stays in his list, with no
+///    turn notes or warnings (a one-class teacher never sees them). On a day
+///    he is out (Out Today) his lessons are set aside.
 /// 6. **Warnings**, gentle: a child with another person during one of the
 ///    guide's timed lessons (taken as `LessonLength.assumedMinutes` long), or
 ///    in the same half as an untimed one; an adolescents-only lesson with no turn that
@@ -52,13 +54,13 @@ nonisolated enum ScheduleDayResolver {
     /// The rooms where a block the guide teaches is his turn for his
     /// adolescents' lessons: the room stored as the adolescent room; with
     /// none stored, those whose name says so; with none of those either,
-    /// every room. Today's "Your turn" reads the same rooms.
+    /// none (no every-room fallback, so a one-class teacher's own blocks are
+    /// never "turns"). Today's "Your turn" reads the same rooms.
     static func turnRoomIDs(in lanes: [TimetableLaneSnapshot]) -> Set<UUID> {
         let rooms = lanes.filter { $0.kind == .room }
         let stored = rooms.filter(\.isAdolescentRoom)
         if !stored.isEmpty { return Set(stored.map(\.id)) }
-        let named = rooms.filter(isAdolescentRoom)
-        return Set((named.isEmpty ? rooms : named).map(\.id))
+        return Set(rooms.filter(isAdolescentRoom).map(\.id))
     }
 
     // MARK: - Resolving
@@ -123,8 +125,8 @@ nonisolated enum ScheduleDayResolver {
         let personIDs: Set<UUID>
         let roomIDs: Set<UUID>
         /// The rooms where a block the guide teaches is his turn for his
-        /// adolescents' lessons: the adolescent room, or every room when no
-        /// room's name says which it is.
+        /// adolescents' lessons: the adolescent room; empty when there is
+        /// none.
         let turnRoomIDs: Set<UUID>
         let levels: [String: CDStudent.Level]
 
@@ -263,7 +265,7 @@ nonisolated enum ScheduleDayResolver {
                 placement.all.append(lesson)
                 continue
             }
-            if onlyAdolescents, halfTurns.isEmpty {
+            if onlyAdolescents, halfTurns.isEmpty, !context.turnRoomIDs.isEmpty {
                 lesson.note = noTurnNote(snapshot.half)
                 placement.warnings.append(.adolescentLessonWithoutTurn(
                     lessonID: snapshot.id, lessonTitle: snapshot.title, half: snapshot.half

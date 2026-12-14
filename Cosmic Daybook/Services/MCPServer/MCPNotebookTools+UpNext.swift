@@ -176,7 +176,7 @@ extension MCPNotebookTools {
                     "confirm": [
                         "type": "boolean",
                         "description": .string("Only after the guide says yes: plan it even when a child "
-                            + "already has two of his plans that day")
+                            + "already has two of the teacher's plans that day")
                     ]
                 ],
                 "required": ["lesson", "students", "date"]
@@ -204,7 +204,8 @@ extension MCPNotebookTools {
         if arguments["confirm"]?.boolValue != true,
            let question = try halfDayQuestion(lesson: lesson, students: students, day: start, in: modelContext) {
             throw MCPToolError(
-                question + " Nothing was planned. Ask Danny; if he says yes, call set_target again with confirm: true."
+                question + " Nothing was planned. Ask the teacher; if they say yes, call set_target again "
+                    + "with confirm: true."
             )
         }
         do {
@@ -374,11 +375,11 @@ extension MCPNotebookTools {
         MCPToolDefinition(
             name: "keep_together",
             title: "Keep Children Together or Apart",
-            description: "Danny's keep together / keep apart pairs, read by Up next when it forms groups: two "
+            description: "The teacher's keep together / keep apart pairs, read by Up next when it forms groups: two "
                 + "kept apart are never in one small group (whole-class lessons and Biology, Geography and "
                 + "History take everyone), two kept together go in the same group when a lesson is "
                 + "split. Give two students and how (together, apart, or clear to remove the pair). With no "
-                + "students, lists the pairs and the changes Danny made by hand to Up next's groups lately.",
+                + "students, lists the pairs and the changes the teacher made by hand to Up next's groups lately.",
             inputSchema: [
                 "type": "object",
                 "properties": [

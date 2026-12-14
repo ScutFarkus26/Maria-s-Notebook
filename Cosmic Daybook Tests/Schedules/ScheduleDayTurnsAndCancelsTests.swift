@@ -39,17 +39,28 @@ struct ScheduleDayTurnsAndCancelsTests {
         #expect(both.lane(ourClass.id)?.items.first?.block?.lessons.isEmpty == true)
         #expect(both.warnings.isEmpty)
 
-        // When no room's name says which is the adolescent room, any room he teaches counts, as before.
-        let renamed = TimetableLaneSnapshot(id: room.id, name: "Room 12", kind: .room, sortOrder: 1)
-        let unnamed = ScheduleDayResolver.resolve(ScheduleDayResolver.Input(
-            day: Support.monday, lanes: [ourClass, renamed, guide], blocks: [generalStudies], lessons: [algebra],
-            studentLevels: Support.levels, calendar: Support.calendar
-        ))
-        #expect(unnamed.lane(ourClass.id)?.items.first?.block?.lessons.map(\.id) == [algebra.id])
         #expect(ScheduleDayResolver.isAdolescentRoom(room))
         #expect(ScheduleDayResolver.isAdolescentRoom(TimetableLaneSnapshot(name: "The Adolescents", kind: .room)))
         #expect(!ScheduleDayResolver.isAdolescentRoom(ourClass))
         #expect(!ScheduleDayResolver.isAdolescentRoom(TimetableLaneSnapshot(name: "Adolescent helper", kind: .person)))
+    }
+
+    @Test("With no room stored or named as the adolescent room, no room holds turns")
+    func unnamedRoomsAreNotTurnRooms() {
+        let generalStudies = Support.block(
+            ourClass, .monday, Support.minutes(9), 120, "General studies", teacher: guide
+        )
+        let algebra = ScheduleLessonSnapshot(id: UUID(), title: "Algebra", half: .morning, studentIDs: [Support.ari])
+        let renamed = TimetableLaneSnapshot(id: room.id, name: "Room 12", kind: .room, sortOrder: 1)
+        #expect(ScheduleDayResolver.turnRoomIDs(in: [ourClass, renamed, guide]).isEmpty)
+        let unnamed = ScheduleDayResolver.resolve(ScheduleDayResolver.Input(
+            day: Support.monday, lanes: [ourClass, renamed, guide], blocks: [generalStudies], lessons: [algebra],
+            studentLevels: Support.levels, calendar: Support.calendar
+        ))
+        // The lesson stays in the guide's list, with no note and no turn warning.
+        #expect(unnamed.lane(ourClass.id)?.items.first?.block?.lessons.isEmpty == true)
+        #expect(Set(Support.titles(guide, in: unnamed)) == ["turn:General studies", "morning:Algebra"])
+        #expect(unnamed.warnings.isEmpty)
     }
 
     @Test("A block cancelled for the day is off it, and kept aside with its own values to be brought back")

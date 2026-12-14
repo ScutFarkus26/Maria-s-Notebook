@@ -36,8 +36,8 @@ extension MCPNotebookTools {
     }
 
     private static let exceptionsDescription: String =
-        "Danny's Up next special cases: they beat Up next's rules until they end, but only for "
-            + "the lessons Up next picks itself, never for his own plans, and never over the basics "
+        "The teacher's Up next special cases: they beat Up next's rules until they end, but only for "
+            + "the lessons Up next picks itself, never for the teacher's own plans, and never over the basics "
             + "(fixed blocks, absences, group size, strand order). Build one from these blocks only. Kinds: "
             + "unavailable (a child isn't available on a weekday or a date, morning, afternoon or all day), "
             + "keep_apart and keep_with (two children), two_in_half (a child may have two lessons in one "

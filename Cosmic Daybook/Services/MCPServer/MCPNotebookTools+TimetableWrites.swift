@@ -54,7 +54,7 @@ extension MCPNotebookTools {
                     ],
                     "create_lane": [
                         "type": "boolean",
-                        "description": "Make a new person lane with this name when none matches (Morah Devora)"
+                        "description": "Make a new person lane with this name when none matches (a co-teacher's name)"
                     ],
                     "confirm": [
                         "type": "boolean",
@@ -80,7 +80,7 @@ extension MCPNotebookTools {
             "note": ["type": "string", "description": "An optional note"],
             "teacher": [
                 "type": "string",
-                "description": "Who teaches it: a person lane's name (Danny, Morah Devora) or any typed name"
+                "description": "Who teaches it: a person lane's name (the teacher, a co-teacher) or any typed name"
             ],
             "children": [
                 "type": "array",

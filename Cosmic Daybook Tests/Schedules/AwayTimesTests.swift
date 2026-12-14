@@ -204,6 +204,26 @@ struct AwayTimesTests {
         #expect(day.isEmpty)
     }
 
+    @Test("A turn in a room not stored or named as the adolescent room holds no adolescent lessons")
+    func turnInUnnamedRoomIsGuideBusy() {
+        let room12 = TimetableLaneSnapshot(id: room.id, name: "Room 12", kind: .room, sortOrder: 1)
+        let resolved = ScheduleDayResolver.resolve(ScheduleDayResolver.Input(
+            day: Support.monday, lanes: [ourClass, room12, guide, devora, nicole],
+            blocks: [block(room12, minutes(10), 45, "Math", children: [], teacher: guide)],
+            calendar: Support.calendar
+        ))
+        let turns = AwayTimes.day(from: resolved).turns
+        #expect(turns.count == 1)
+        #expect(turns.first?.holdsAdolescentLessons == false)
+        // The same turn in the adolescent room still holds them.
+        let named = AwayTimes.day(from: ScheduleDayResolver.resolve(ScheduleDayResolver.Input(
+            day: Support.monday, lanes: lanes,
+            blocks: [block(room, minutes(10), 45, "Math", children: [], teacher: guide)],
+            calendar: Support.calendar
+        ))).turns
+        #expect(named.first?.holdsAdolescentLessons == true)
+    }
+
     // MARK: - The words
 
     @Test("The card's line for a set time: leaves, is with, two children, and more")
