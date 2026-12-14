@@ -85,7 +85,7 @@ struct UpNextRunningListView: View {
             ContentUnavailableView {
                 Label("Nothing up next", systemImage: "list.number")
             } description: {
-                Text(model.waitingOnMac ?? "Up next fills this list on school days from the lessons each child needs.")
+                Text(emptyReason)
             }
         } else {
             switch mode {
@@ -94,6 +94,17 @@ struct UpNextRunningListView: View {
             case .children: UpNextRunningChildren(list: list, today: Date(), onOpen: open)
             }
         }
+    }
+
+    /// Why the list is empty: waiting on the Mac, else the subjects with no
+    /// strand picked (children with none are skipped there, so a class with
+    /// no picks, such as a new Sample Class, plans nothing), else the rule.
+    private var emptyReason: String {
+        if let waiting = model.waitingOnMac { return waiting }
+        let rule = "Up next fills this list on school days from the lessons each child needs."
+        guard !model.noStrandLines.isEmpty else { return rule }
+        let how = "Pick strands in Today's Week Grid (the + menu): tap a child's cell in that subject."
+        return ([rule] + model.noStrandLines + [how]).joined(separator: "\n\n")
     }
 
     // MARK: - List
