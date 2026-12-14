@@ -46,17 +46,22 @@ extension ScheduleDayResolverTests {
             id: UUID(), title: "Maps", half: .morning, minute: Support.minutes(10), order: 1,
             studentIDs: [Support.lucy, Support.ari]
         )
+        // Lucy has two lessons that morning, which warns on its own
+        // (ScheduleTwoInHalfTests); here only the co-teacher warnings count.
+        let withPerson = { (day: ScheduleDay) in
+            day.warnings.filter { if case .childWithPerson = $0 { true } else { false } }
+        }
         let day = Support.resolve(Support.monday, blocks: [group], lessons: [clear, clashing])
-        #expect(day.warnings.count == 1)
-        #expect(day.warnings.first?.lessonID == clashing.id)
+        #expect(withPerson(day).count == 1)
+        #expect(withPerson(day).first?.lessonID == clashing.id)
         let names = [Support.lucy: "Lucy T"]
-        #expect(day.warnings.first?.text { names[$0] }
+        #expect(withPerson(day).first?.text { names[$0] }
             == "Lucy T is with Morah Devora 9:50–10:20, during your 10:00 lesson.")
         // Two clashing lessons still give one warning per child and group.
         let alsoClashing = ScheduleLessonSnapshot(
             id: UUID(), title: "Art", half: .morning, order: 2, studentIDs: [Support.lucy]
         )
         let both = Support.resolve(Support.monday, blocks: [group], lessons: [clear, clashing, alsoClashing])
-        #expect(both.warnings.map(\.lessonID) == [clashing.id])
+        #expect(withPerson(both).map(\.lessonID) == [clashing.id])
     }
 }

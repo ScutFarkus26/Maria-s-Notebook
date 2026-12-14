@@ -33,7 +33,9 @@ import Foundation
 ///    one warning for the lessons set aside on a day he is out; two timed
 ///    lessons less than a lesson apart; a child in two people's blocks at
 ///    once, or a person with two blocks at once; and a child absent or
-///    leaving early (from attendance) during one of his lessons.
+///    leaving early (from attendance) during one of his lessons; and a
+///    child with two or more of his lessons in one half of the day, unless
+///    she may have two that half (`Input.mayDoubleUp`).
 nonisolated enum ScheduleDayResolver {
 
     /// The note on an adolescents-only lesson with no turn that half.
@@ -95,6 +97,9 @@ nonisolated enum ScheduleDayResolver {
             + lessonOverlapWarnings(placement.all)
             + blockOverlapWarnings(blocks.blocks, context: context)
             + childAwayWarnings(input.childrenAway, lessons: placement.all)
+            // Lessons set aside on a day he's out aren't given, so they don't count.
+            + (setAside.isEmpty
+                ? twoInHalfWarnings(uniqueLessons(input.lessons), mayDoubleUp: input.mayDoubleUp) : [])
         return ScheduleDay(
             day: day, isSchoolDay: true,
             lanes: dayLanes(blocks: blocks, placement: placement, guideLane: guideLane, context: context),
@@ -478,6 +483,10 @@ extension ScheduleDayResolver {
         var isSchoolDay: Bool
         /// The children away from class that day, from attendance.
         var childrenAway: [ScheduleChildAway]
+        /// The children an Up next exception lets have two lessons in each
+        /// half that day (upper-cased IDs, `UpNextException.mayDoubleUp`);
+        /// they aren't warned about two in one half. Empty on the Assistant.
+        var mayDoubleUp: [ScheduleDayHalf: Set<String>]
         var calendar: Calendar
 
         init(
@@ -489,6 +498,7 @@ extension ScheduleDayResolver {
             studentLevels: [String: CDStudent.Level] = [:],
             isSchoolDay: Bool = true,
             childrenAway: [ScheduleChildAway] = [],
+            mayDoubleUp: [ScheduleDayHalf: Set<String>] = [:],
             calendar: Calendar = AppCalendar.shared
         ) {
             self.day = day
@@ -499,6 +509,7 @@ extension ScheduleDayResolver {
             self.studentLevels = studentLevels
             self.isSchoolDay = isSchoolDay
             self.childrenAway = childrenAway
+            self.mayDoubleUp = mayDoubleUp
             self.calendar = calendar
         }
     }
