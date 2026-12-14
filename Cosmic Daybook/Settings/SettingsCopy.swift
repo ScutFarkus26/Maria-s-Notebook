@@ -18,6 +18,7 @@ enum SettingsCopy { // swiftlint:disable:this type_body_length
         // Up next
         case notesForClaude
         case upNext
+        case upNextMoreRules
         case upNextExceptions
         case upNextSubjects
         case upNextNotALesson
@@ -58,7 +59,8 @@ enum SettingsCopy { // swiftlint:disable:this type_body_length
         var category: SettingsCategory {
             switch self {
             case .schoolYearStart, .daysOff, .newYear: return .schoolYear
-            case .notesForClaude, .upNext, .upNextExceptions, .upNextSubjects, .upNextNotALesson, .meetings:
+            case .notesForClaude, .upNext, .upNextMoreRules, .upNextExceptions, .upNextSubjects, .upNextNotALesson,
+                 .meetings:
                 return .upNext
             case .schoolDay, .weeklyBlocks, .oneDayChanges: return .schedules
             case .classroomSharing: return .classroom
@@ -78,8 +80,9 @@ enum SettingsCopy { // swiftlint:disable:this type_body_length
             case .schoolYearStart: return "School year"
             case .daysOff: return "Days off"
             case .newYear: return "New year"
-            case .upNext: return "How Up next plans a day"
-            case .upNextExceptions: return "Exceptions"
+            case .upNext: return "The basics"
+            case .upNextMoreRules: return "More rules"
+            case .upNextExceptions: return "Special cases"
             case .upNextSubjects: return "Subjects and strands"
             case .upNextNotALesson: return "Not a lesson"
             case .meetings: return "Meetings"
@@ -114,6 +117,7 @@ enum SettingsCopy { // swiftlint:disable:this type_body_length
             case .daysOff: return "calendar"
             case .newYear: return "sparkles"
             case .upNext: return "arrow.triangle.2.circlepath"
+            case .upNextMoreRules: return "list.bullet.rectangle"
             case .upNextExceptions: return "person.crop.circle.badge.exclamationmark"
             case .upNextSubjects: return "square.stack.3d.up"
             case .upNextNotALesson: return "note.text"
@@ -162,16 +166,22 @@ enum SettingsCopy { // swiftlint:disable:this type_body_length
             case .oneDayChanges:
                 return ["One day", "Only this day", "Change that day", "Assembly", "Science day"]
             case .upNext:
-                return ["Up next", "How it plans", "Fill the day", "Who goes first", "Safety limits", "Her lesson",
-                        "Practice", "Prerequisites", "Build the group", "Largest group", "Best size",
-                        "Hold a lone child", "Wait for a group", "Big group", "How many a day", "Half day",
-                        "When things change", "Wait for absent children", "Not ready", "Adolescents",
+                return ["Up next", "How it plans", "Basics", "Fill the day", "Lesson length", "A lesson takes",
+                        "Largest group", "Groups of up to", "One lesson a morning", "Half day", "Album order",
+                        "Three strands", "Subjects", "In order", "When ready"]
+            case .upNextMoreRules:
+                return ["Rules", "Who goes first", "Lessons she'll miss", "Strand untouched", "Built in",
+                        "Keep a strand moving", "Variety", "Without a lesson", "Practice", "Prerequisites",
+                        "Best size", "Big group", "Hold a lone child", "Wait for a group", "Half the group out",
+                        "Wait for absent children", "Not ready", "Second lesson", "Two in a half day",
+                        "A group with its own time", "Adolescents", "No strand waits", "Still need these",
                         "Back to standard", "Try it", "When should this start"]
             case .upNextExceptions:
-                return ["Exceptions", "Isn't available", "Keep apart", "Keep together", "Keep with",
-                        "Two in a half day", "Pause a subject", "Type or say", "Turn back on"]
+                return ["Exceptions", "Special cases", "Isn't available", "Keep apart", "Keep together", "Keep with",
+                        "Two in a half day", "Pause a subject", "Move up", "Move down", "Only in", "Not on",
+                        "At most a week", "Ends on its own", "Type or say", "Turn back on"]
             case .upNextSubjects:
-                return ["Subjects", "Strands", "In order", "When ready", "Whole class for now", "Small groups"]
+                return ["Strands", "Whole class for now", "Small groups"]
             case .upNextNotALesson:
                 return ["Not a lesson", "Lessons", "Note for the guide", "Introduction"]
             case .meetings:

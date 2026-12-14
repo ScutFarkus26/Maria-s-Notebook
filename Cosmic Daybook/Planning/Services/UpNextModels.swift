@@ -304,6 +304,11 @@ nonisolated struct UpNextInput: Sendable {
     /// The days the guide has a turn in the adolescent room: the only days
     /// an adolescent is picked.
     var adolescentTurnDays: Set<Date> = []
+    /// Special cases (plan "Up next in three layers", step 4): day → child →
+    /// what the ones in force that day ask of her, keyed by the same day
+    /// values as `absent`. Filled by `UpNextException.apply`; empty, the
+    /// planner plans exactly as without them.
+    var specialCases: [Date: [String: UpNextSpecialCases]] = [:]
     var settings = UpNextSettings.standard
 }
 
@@ -336,6 +341,10 @@ nonisolated struct UpNextPick: Sendable, Hashable, Identifiable {
     /// Why it was picked, in a line ("Naomi waited longest (4 days); …"):
     /// words only, never read back by the planner.
     var why: String?
+    /// The special case (`UpNextException.id`) that moved her ahead, chose
+    /// the lesson or placed it (plan "Up next in three layers"); the Why
+    /// line ends with its words.
+    var specialCaseID: String?
 }
 
 /// A suggestion or question the line raises for Danny.

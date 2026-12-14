@@ -7,10 +7,12 @@ import Foundation
 
 /// Seeded, made-up classes for the parity check of plan "Up next rules in
 /// Settings": with every setting at its standard value the planner must give
-/// exactly what it gave before the settings existed. The fingerprints in
-/// `UpNextParityGolden` were taken from the engine at main 1239cf6ba by
-/// compiling this file with the engine's own files (`-D UPNEXT_PARITY_HARNESS`)
-/// and printing `UpNextParityScenarios.fingerprints()`.
+/// exactly what the fingerprints in `UpNextParityGolden` say. They were first
+/// taken from the engine at main 1239cf6ba by compiling this file with the
+/// engine's own files (`-D UPNEXT_PARITY_HARNESS`) and printing
+/// `UpNextParityScenarios.fingerprints()`; plan "Up next in three layers"
+/// changed the standard (momentum and variety built in), so they are taken
+/// again through `UpNextParityTests` (see there).
 enum UpNextParityScenarios {
     static let count = 300
 

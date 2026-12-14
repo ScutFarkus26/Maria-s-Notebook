@@ -43,7 +43,8 @@ nonisolated extension UpNextPlanner {
             // The class's card is the upper children's; adolescents aren't on it.
             for child in input.children.map(\.id)
             where !skipped.contains(child) && !adolescents.contains(child) && !isResting(child: child, subject: subject)
-                && !(subjectDays[child]?[subject] ?? []).contains(date) {
+                && !(subjectDays[child]?[subject] ?? []).contains(date)
+                && !isBarred(child: child, subject: subject, on: date) {
                 guard let lessonID = nextLesson(child: child, strand: strand), !settled.contains(lessonID),
                       !(isToday && notReady(child: child, lessonID: lessonID, today: true, on: date))
                 else { continue }

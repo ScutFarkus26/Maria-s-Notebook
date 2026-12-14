@@ -48,7 +48,8 @@ extension UpNextTodayModel {
             // The first one past clean-up says so; the ones after it follow it
             // without a reason. A child absent, away or moved at Start is not time.
             switch row.timed.skipped[0] ?? row.timed.why {
-            case .some(.absent), .some(.awayRestOfDay), .some(.moved), .some(.twiceInHalf): return false
+            case .some(.absent), .some(.awayRestOfDay), .some(.moved), .some(.twiceInHalf),
+                 .some(.specialCase): return false
             default: return true
             }
         }.count

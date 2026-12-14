@@ -2,25 +2,20 @@
 //  UpNextSettingsView.swift
 //  Cosmic Daybook
 //
-//  Settings › Up next: how each subject is planned (In order, When ready),
-//  each strand's Small groups or Whole class for now (schema 26), and, per
+//  Settings › Up next, below its four parts (`UpNextHowItPlansView`): each
+//  strand's Small groups or Whole class for now (schema 26), and, per
 //  lesson, Not a lesson (a note for the guide, which nothing gives, plans or
-//  counts). The planner's numbers are in How Up next plans a day.
+//  counts). How each subject is planned is in The basics.
 //
 
 import CoreData
 import SwiftUI
 
-/// Settings › Up next › Subjects and strands: how each subject is planned
-/// and each strand's Whole class for now. (The numbers that were here are in
-/// How Up next plans a day, `UpNextHowItPlansView`; pairs are Exceptions.)
+/// Settings › Up next › Subjects and strands: each strand's Whole class for
+/// now. (Each subject's mode is a chip in The basics.)
 struct UpNextSubjectsSettingsView: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            UpNextModesSettings()
-            Divider()
-            UpNextStrandSwitches()
-        }
+        UpNextStrandSwitches()
     }
 }
 
@@ -226,43 +221,5 @@ private struct UpNextStrandSwitches: View {
             transaction.commit()
         }
         load()
-    }
-}
-
-/// How each subject is planned: In order or When ready.
-private struct UpNextModesSettings: View {
-    @Environment(\.isSampleClassroom) private var isSampleClassroom
-    @State private var modes: [UpNextSubject: UpNextMode] = [:]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Subjects").font(.scaled(.subheadline, mac: 14, weight: .semibold))
-            ForEach(UpNextSubject.allCases, id: \.self) { subject in
-                let saved = modes[subject] ?? .standard(for: subject)
-                let mode = saved == .wholeClass ? UpNextMode.inOrder : saved
-                VStack(alignment: .leading, spacing: 2) {
-                    Picker(subject.title, selection: Binding(
-                        get: { mode },
-                        set: { new in
-                            guard !isSampleClassroom else { return }
-                            modes[subject] = new
-                            UpNextSettingsStore.setMode(new, for: subject)
-                        }
-                    )) {
-                        ForEach(UpNextMode.choices, id: \.self) { Text($0.title).tag($0) }
-                    }
-                    // My Class's setting: the Sample Class shows it, never changes it.
-                    .disabled(isSampleClassroom)
-                    Text(mode.explanation).font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
-                }
-            }
-            Text("A lesson for the whole class is one big group: Biology, Geography and History groups aren't split.")
-                .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
-            if isSampleClassroom {
-                Text("These are My Class's settings. Change them in My Class.")
-                    .font(.scaled(.caption2, mac: 12)).foregroundStyle(.secondary)
-            }
-        }
-        .onAppear { modes = UpNextSettingsStore.current.modes }
     }
 }

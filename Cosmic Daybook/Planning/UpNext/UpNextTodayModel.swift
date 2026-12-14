@@ -147,7 +147,7 @@ final class UpNextTodayModel {
         let now = now ?? readOnDayOff ?? loaded?.input.today ?? Date()
         let ledger = ledger.withRecords(in: context)
         let loader = UpNextLoader(context: context, ledger: ledger, calendar: calendar)
-        var loaded = loader.load(today: now)
+        var loaded = load(loader, ledger: ledger, context: context, now: now)
         readOnDayOff = nil
         if !loaded.isSchoolDay, looksAheadOnDaysOff, let ahead = nextSchoolDay(after: now, context: context) {
             loaded = loader.load(today: ahead)
@@ -200,6 +200,19 @@ final class UpNextTodayModel {
         lessonNames = loaded.input.lessons.mapValues(\.name)
         isActive = true
         rebuild(result: result, loaded: loaded, context: context)
+    }
+
+    /// Reads the line for `now` after the special cases' daily pass: those
+    /// whose goal is met end and old ones are let go (`UpNextExceptionEnds`;
+    /// plan "Up next in three layers", step 5). Read again when it changed any.
+    private func load(
+        _ loader: UpNextLoader, ledger: UpNextLedger, context: NSManagedObjectContext, now: Date
+    ) -> UpNextLoader.Loaded {
+        let loaded = loader.load(today: now)
+        let changed = UpNextExceptionEnds.run(
+            ledger: ledger, context: context, today: now, calendar: calendar, input: loaded.input
+        )
+        return changed ? loader.load(today: now) : loaded
     }
 
     /// The first school day after `day`, within three weeks.

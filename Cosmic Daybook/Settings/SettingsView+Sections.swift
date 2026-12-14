@@ -62,38 +62,19 @@ extension SettingsView {
 
     // MARK: - Up next
 
-    /// The running list's notes for Claude, then how Up next picks lessons.
+    /// One page (plan "Up next in three layers"): The basics, More rules
+    /// (with Meetings), Special cases and, while one is connected, the AI
+    /// assistant, each a numbered part that search can jump to; then the
+    /// strands, Not a lesson and the running list's notes for Claude.
     private var upNextPane: some View {
         VStack(spacing: SettingsStyle.groupSpacing) {
-            SettingsGroup(
-                .notesForClaude,
-                footer: "You add these by talking to Claude in chat. Read them here, and delete one when it's done."
-            ) {
-                UpNextNotesView()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            UpNextHowItPlansView()
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-            SettingsGroup(
-                .upNext,
-                footer: "Shared with your other devices, so each plans the same day."
-            ) {
-                UpNextHowItPlansView()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            SettingsGroup(
-                .meetings,
-                footer: "A child's own rhythm, on her page, overrides this. While she's new (her first six weeks, or "
-                    + "after a level change) she's met every week when the class meets less often."
-            ) {
-                MeetingSettingsView()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            SettingsGroup(.upNextExceptions) {
-                UpNextExceptionsView()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            Text("Shared with your other devices, so each plans the same day.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             SettingsGroup(.upNextSubjects) {
                 UpNextSubjectsSettingsView()
@@ -102,6 +83,14 @@ extension SettingsView {
 
             SettingsGroup(.upNextNotALesson) {
                 UpNextNotALessonView()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            SettingsGroup(
+                .notesForClaude,
+                footer: "You add these by talking to Claude in chat. Read them here, and delete one when it's done."
+            ) {
+                UpNextNotesView()
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }

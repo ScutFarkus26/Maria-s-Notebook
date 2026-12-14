@@ -2,31 +2,45 @@
 //  UpNextRulesControls.swift
 //  Cosmic Daybook
 //
-//  The pieces How it plans is built from (plan "Up next rules in Settings"):
-//  a numbered step, a number in a pill with − and +, and the small
-//  "changed · reset" tag a setting shows when it isn't its standard value.
+//  The pieces Settings › Up next is built from (plans "Up next rules in
+//  Settings" and "Up next in three layers"): a numbered part, a number in a
+//  pill with − and +, and the small "changed · reset" tag a setting shows
+//  when it isn't its standard value.
 //
 
 import SwiftUI
 
-/// One numbered step: "1  Fill the day", a line of what it does, its rows.
+/// One part of the Up next page: "1  The basics", a line of what it does,
+/// its rows. The AI assistant part wears a "+" in place of a number.
 struct UpNextRulesStep<Content: View>: View {
-    let number: Int
+    let badge: String
     let title: String
     var detail: String?
-    @ViewBuilder var content: Content
+    var content: Content
+
+    init(number: Int, title: String, detail: String? = nil, @ViewBuilder content: () -> Content) {
+        self.init(badge: "\(number)", title: title, detail: detail, content: content)
+    }
+
+    init(badge: String, title: String, detail: String? = nil, @ViewBuilder content: () -> Content) {
+        self.badge = badge
+        self.title = title
+        self.detail = detail
+        self.content = content()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Text("\(number)")
+                Text(badge)
                     .font(.headline)
                     .foregroundStyle(Garden.accent)
                     .frame(width: 30, height: 30)
                     .background(Garden.accent.opacity(0.14), in: Circle())
                     .accessibilityHidden(true)
                 Text(title).font(.headline)
-                    .accessibilityLabel("Step \(number), \(title)")
+                    .accessibilityLabel(Int(badge).map { "Part \($0), \(title)" } ?? title)
+                    .accessibilityAddTraits(.isHeader)
             }
             if let detail {
                 Text(detail).font(.subheadline).foregroundStyle(.secondary)

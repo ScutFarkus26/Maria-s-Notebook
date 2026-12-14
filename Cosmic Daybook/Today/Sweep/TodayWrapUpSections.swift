@@ -11,6 +11,9 @@
 //  3. Ready for the next school day (`ReadyForTomorrowSections`, plan
 //     "Ready for tomorrow"): the day, a run-through and who is getting
 //     ready, with a Print… menu.
+//  4. Still need these? (`UpNextStillNeedTheseSection`, plan "Up next in
+//     three layers"): special cases that stay, every few weeks; hidden
+//     when none is due.
 //
 //  Finish records a lesson for everyone there in one tap; with someone absent
 //  or `LessonSweep.Row.asksFirst` it opens "How did it go?" on that day.
@@ -46,6 +49,8 @@ struct TodayWrapUpSections: View {
     @State private var todays: [LessonSweep.Row] = []
     @State private var givenToday: [LessonSweep.Row] = []
     @State private var ready: ReadyForTomorrow?
+    /// Special cases "Still need these?" asks about (`UpNextStillNeedTheseSection`).
+    @State private var stillNeed: [UpNextException] = []
     @State private var last: LastAnswer?
     @State private var failure: String?
     @State private var showsAllEarlier = false
@@ -86,6 +91,7 @@ struct TodayWrapUpSections: View {
             ReadyForTomorrowSections(
                 ready: ready, reloadToken: reloadToken, onLoad: tokenMoved, onSaved: reload, onChange: answered
             )
+            UpNextStillNeedTheseSection(due: stillNeed, today: today, onChange: reload)
         }
     }
 
@@ -213,6 +219,7 @@ struct TodayWrapUpSections: View {
         givenToday = LessonSweep.givenWithoutWork(today: today, name: name, context: viewContext)
         let list = upNext.flatMap { $0.isActive ? UpNextRunningListBuilder.build(from: $0, context: viewContext) : nil }
         ready = ReadyForTomorrow.load(today: today, runningList: list, context: viewContext)
+        stillNeed = UpNextStillNeedTheseSection.due(today: today, context: viewContext)
     }
 
     // MARK: - Answers

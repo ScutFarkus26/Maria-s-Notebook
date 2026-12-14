@@ -378,7 +378,8 @@ nonisolated struct UpNextPlanner {
             for subject in UpNextSubject.allCases
             where countsTowardDay(subject) && plans(child: child, subject: subject)
                 && !isCovered(child: child, subject: subject, at: index)
-                && !isWaitingOnAnswer(child: child, subject: subject) {
+                && !isWaitingOnAnswer(child: child, subject: subject)
+                && !isBarred(child: child, subject: subject, on: date) {
                 for lessonID in offered(child: child, subject: subject) {
                     guard !settled.contains(lessonID), !waiting.contains(lessonID),
                           !(isToday && notReady(child: child, lessonID: lessonID, today: true, on: date))

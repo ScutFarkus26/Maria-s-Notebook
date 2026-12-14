@@ -34,6 +34,7 @@ nonisolated extension UpNextPlanner {
         return adolescents.contains(child) && hadLast(child: child, subject: subject, before: date)
             && input.settings.adolescentSubjects.contains { other in
                 other != subject && !(subjectDays[child]?[other] ?? []).contains(date)
+                    && !isBarred(child: child, subject: other, on: date)
                     && !offered(child: child, subject: other).isEmpty
             }
     }

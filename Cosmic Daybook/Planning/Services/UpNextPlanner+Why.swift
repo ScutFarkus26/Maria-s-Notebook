@@ -13,8 +13,12 @@ nonisolated extension UpNextPlanner {
     static let wholeClassWhy = "Whole class for now: everyone here who hasn't had it."
     static let bigGroupWhy = "Most of the class was due for it, so it's one big group."
 
-    /// Why the lead's lesson was chosen, and who joined her.
-    func why(lead: String, choice: Candidate, options: [Candidate], group: [Candidate], on date: Date) -> String {
+    /// Why the lead's lesson was chosen, and who joined her; `special`, a
+    /// special case's words ("Ruth goes first: move up in Geometry"), last.
+    func why(
+        lead: String, choice: Candidate, options: [Candidate], group: [Candidate], on date: Date,
+        adding special: String? = nil
+    ) -> String {
         let name = names[lead] ?? "She"
         var parts: [String] = []
         if choice.lastAnyDay == .distantPast {
@@ -37,6 +41,7 @@ nonisolated extension UpNextPlanner {
         if !others.isEmpty {
             parts.append(others.formatted(.list(type: .and)) + (others.count == 1 ? " was" : " were") + " ready")
         }
+        if let special { parts.append(special) }
         return parts.joined(separator: "; ") + "."
     }
 }

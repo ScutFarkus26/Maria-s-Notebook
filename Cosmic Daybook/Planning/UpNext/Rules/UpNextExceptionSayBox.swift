@@ -2,7 +2,7 @@
 //  UpNextExceptionSayBox.swift
 //  Cosmic Daybook
 //
-//  The box at the top of Exceptions: type (or dictate) "Naomi is out
+//  The box at the top of Special cases: type (or dictate) "Naomi is out
 //  Wednesday afternoons for OT" and Read it. The on-device model, or plain
 //  word-spotting when it can't, fills the form; the app matches the names
 //  and asks which child when one name fits two. Shows what it understood,
@@ -39,7 +39,8 @@ struct UpNextExceptionSayBox: View {
             if let result { understood(result) }
         }
         .padding(14)
-        .background(Garden.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        // Inside the Special cases card, so on the paper color.
+        .background(Garden.paper, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .onDisappear {
             readingTask?.cancel()
             readingTask = nil
@@ -79,7 +80,7 @@ struct UpNextExceptionSayBox: View {
             }
         }
         .padding(10)
-        .background(Garden.paper, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Garden.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     private var children: [UpNextExceptionReading.Child] {

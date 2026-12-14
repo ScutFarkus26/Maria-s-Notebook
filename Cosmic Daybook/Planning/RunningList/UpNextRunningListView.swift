@@ -12,6 +12,10 @@ struct UpNextRunningListView: View {
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(SaveCoordinator.self) private var saveCoordinator
     @Environment(\.isSampleClassroom) private var isSampleClassroom
+    @Environment(\.appRouter) private var appRouter
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettings
+    #endif
 
     enum Mode: String, CaseIterable, Identifiable {
         case list = "List", calendar = "Calendar", children = "Children"
@@ -120,7 +124,8 @@ struct UpNextRunningListView: View {
                             row: row, dayName: dayName, names: list.names,
                             onPin: { setPinned(!row.isPinned, row) },
                             onLength: { setLength($0, row) },
-                            onOpen: { open(row) }
+                            onOpen: { open(row) },
+                            onSpecialCase: openSpecialCase
                         )
                         if index == list.rows.count - 1, list.firstDayEndsBefore == list.rows.count { endsHereLine }
                     }
@@ -226,6 +231,15 @@ struct UpNextRunningListView: View {
         Binding(get: { printProblem != nil }, set: { if !$0 { printProblem = nil } })
     }
 
+    /// A Why line that names a special case opens it in Settings › Up next.
+    private func openSpecialCase(_ id: String) {
+        #if os(macOS)
+        UpNextSpecialCaseLink.open(id, router: appRouter) { openSettings() }
+        #else
+        UpNextSpecialCaseLink.open(id, router: appRouter) {}
+        #endif
+    }
+
     private func printDaySheet() {
         guard let document = UpNextDaySheet.document(list: list, today: Date()),
               PDFPrinting.present(document, jobName: "Day sheet") else {
@@ -244,6 +258,9 @@ struct UpNextRunningRowView: View {
     var onLength: ((Int?) -> Void)?
     /// A click or tap anywhere but the pin opens the lesson.
     var onOpen: (() -> Void)?
+    /// A Why line that names a special case opens it (by its id); without
+    /// this the line is plain words.
+    var onSpecialCase: ((String) -> Void)?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -275,7 +292,22 @@ struct UpNextRunningRowView: View {
                     }
                 }
                 if !row.isGiven, let why = row.why {
-                    Text("Why: " + why).font(AppTheme.ScaledFont.captionSmall).foregroundStyle(.secondary)
+                    if let id = row.specialCaseID, let onSpecialCase {
+                        Button { onSpecialCase(id) } label: {
+                            HStack(spacing: 3) {
+                                Text("Why: " + why)
+                                Image(systemName: "chevron.forward").imageScale(.small)
+                            }
+                            .font(AppTheme.ScaledFont.captionSmall)
+                            .upNextHitTarget()
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.tint)
+                        .help("Open this special case in Settings")
+                        .accessibilityHint("Opens the special case in Settings")
+                    } else {
+                        Text("Why: " + why).font(AppTheme.ScaledFont.captionSmall).foregroundStyle(.secondary)
+                    }
                 }
                 if let note = UpNextRunningWords.note(for: row.timed, names: names, dayName: dayName) {
                     Text(note).font(AppTheme.ScaledFont.captionSmall).foregroundStyle(.tertiary)

@@ -27,7 +27,9 @@
 //    the next day. Lessons pinned, given or started stay where they are
 //    (Danny confirms a pin that gives a child two; the day check warns).
 //  - A group with a child absent that day, or moved off the day at Start,
-//    goes to the next school day; the others carry on.
+//    goes to the next school day; the others carry on. So does one a
+//    special case keeps off the day (only in, not on), and one it keeps to
+//    the afternoon waits for it, as above (`UpNextTimingItem.limits`).
 //  - The first lesson that doesn't fit before clean-up ends the day. It and
 //    everything after it go to the next school day, first.
 //  - When the next lesson waits only because one of its children is away
@@ -105,6 +107,9 @@ nonisolated struct UpNextTimingItem: Sendable, Hashable {
     var movedOff: Set<Date> = []
     /// Pinned to its place: never moved up into a gap.
     var isPinned = false
+    /// Special cases (plan "Up next in three layers"): day (as in
+    /// `UpNextTimingDay.day`) → the half it may be given in, or not that day.
+    var limits: [Date: UpNextTimingLimit] = [:]
 }
 
 /// Where one lesson falls.
@@ -127,6 +132,8 @@ nonisolated struct UpNextTimedItem: Sendable, Hashable {
         /// These of its children already have a lesson in that half of the
         /// day (at most one in the morning and one in the afternoon).
         case twiceInHalf(Set<String>, ScheduleDayHalf)
+        /// A special case keeps it off the day or out of that half: its words.
+        case specialCase(String)
     }
 
     let id: String
@@ -267,15 +274,13 @@ nonisolated enum UpNextTiming {
                     dayEnded = true
                     break
                 }
-                let twice = doubled(
+                if let kept = keptFromHalf(
                     item, start: start, day: days[dayIndex], dayIndex: dayIndex, list: list, results: results
-                )
-                if !twice.isEmpty {
-                    let half = ScheduleDayHalf(minute: start)
-                    if half == .morning {
+                ) {
+                    if ScheduleDayHalf(minute: start) == .morning {
                         deferred = true
                     } else {
-                        results[index].skipped[dayIndex] = .twiceInHalf(twice, half)
+                        results[index].skipped[dayIndex] = kept
                     }
                     position += 1
                     continue
@@ -320,7 +325,8 @@ nonisolated enum UpNextTiming {
                 let index = waiting[position]
                 let item = list[index]
                 guard !item.children.isDisjoint(with: window.children), offDay(item, day: day) == nil,
-                      let (start, _) = fit(item, day: day, from: cursor), start + item.length <= window.end
+                      let (start, _) = fit(item, day: day, from: cursor), start + item.length <= window.end,
+                      item.specialCaseHalf(day, start: start) == nil
                 else {
                     position += 1
                     continue
@@ -374,6 +380,7 @@ nonisolated enum UpNextTiming {
                 let item = list[waiting[place]]
                 guard !item.isPinned, offDay(item, day: day) == nil,
                       let (start, _) = fit(item, day: day, from: cursor), start + item.length <= until,
+                      item.specialCaseHalf(day, start: start) == nil,
                       doubled(item, start: start, day: day, dayIndex: dayIndex, list: list, results: results).isEmpty,
                       item.children.isDisjoint(with: waitingChildren)
                           || ScheduleDayHalf(minute: start) != ScheduleDayHalf(minute: until)
@@ -417,7 +424,8 @@ nonisolated enum UpNextTiming {
         if day.guideIsOut { return .noRoom }
         if item.movedOff.contains(day.day) { return .moved }
         let absent = item.children.intersection(day.absent)
-        return absent.isEmpty ? nil : .absent(absent)
+        if !absent.isEmpty { return .absent(absent) }
+        return item.specialCaseOff(day).map { .specialCase($0) }
     }
 
     /// When the lesson would fit but for its children: the title of the first
@@ -460,5 +468,20 @@ nonisolated enum UpNextTiming {
         return (day.classBlocks + day.guideBusy + mine)
             .filter { $0.overlaps(start: start, end: end) }
             .min { ($0.end, $0.start, $0.title) < ($1.end, $1.start, $1.title) }
+    }
+}
+
+nonisolated extension UpNextTiming {
+
+    /// Why the lesson can't start at `start`, in that half of the day: a
+    /// special case keeps it to the other half, or some of its children
+    /// already have a lesson in this one (`doubled`).
+    private static func keptFromHalf(
+        _ item: UpNextTimingItem, start: Int, day: UpNextTimingDay, dayIndex: Int, list: [UpNextTimingItem],
+        results: [UpNextTimedItem]
+    ) -> UpNextTimedItem.Why? {
+        if let words = item.specialCaseHalf(day, start: start) { return .specialCase(words) }
+        let twice = doubled(item, start: start, day: day, dayIndex: dayIndex, list: list, results: results)
+        return twice.isEmpty ? nil : .twiceInHalf(twice, ScheduleDayHalf(minute: start))
     }
 }

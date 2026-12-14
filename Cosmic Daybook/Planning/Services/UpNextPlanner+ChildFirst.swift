@@ -95,18 +95,22 @@ nonisolated extension UpNextPlanner {
                 lessonID: choice.lessonID, members: keepingApart([choice] + joiners, missing: missing), missing: missing,
                 at: index, day: &day
             ) else { continue }
+            let special = specialCaseNote(lead: lead, choice: choice, options: options, size: size, on: date)
             for group in evenGroups(chosen) {
-                let line = group.contains { $0.child == lead }
-                    ? why(lead: lead, choice: choice, options: options[lead] ?? [], group: group, on: date)
+                let isLeads = group.contains { $0.child == lead }
+                let line = isLeads
+                    ? why(lead: lead, choice: choice, options: options[lead] ?? [], group: group, on: date,
+                          adding: special?.words)
                     : nil
-                add(group, lessonID: choice.lessonID, second: second, busy: &busy, day: &day, why: line)
+                add(group, lessonID: choice.lessonID, second: second, busy: &busy, day: &day, why: line,
+                    specialCaseID: isLeads ? special?.id : nil)
             }
         }
     }
 
     private mutating func add(
         _ group: [Candidate], lessonID: String, second: Bool, busy: inout Set<String>, day: inout UpNextDay,
-        why: String? = nil
+        why: String? = nil, specialCaseID: String? = nil
     ) {
         var pick = UpNextPick(
             lessonID: lessonID, subject: group[0].subject, children: group.map(\.child),
@@ -114,6 +118,7 @@ nonisolated extension UpNextPlanner {
         )
         pick.isSecond = second
         pick.why = why
+        pick.specialCaseID = specialCaseID
         pick.notes = suggestions(for: pick, lesson: input.lessons[lessonID], busy: busy)
         day.picks.append(pick)
         // Every lesson is the child's lesson, a whole-class card included (2026-12-11).
@@ -124,15 +129,22 @@ nonisolated extension UpNextPlanner {
         record(children: pick.children, lessonID: lessonID, subject: pick.subject, on: day.day)
     }
 
-    /// Who leads: a child past the safety limit first, then How it plans'
-    /// order (`UpNextPlanner+Lead`; by default the longest without any
-    /// lesson, then one with a strand that has gone a week untouched), then
-    /// by name.
-    private func leads(_ lhs: String, before rhs: String, options: [String: [Candidate]], on date: Date) -> Bool {
+    /// Who leads: a child past the safety limit first, then a move up or
+    /// move down (`UpNextPlanner+SpecialCases`; not with `moves` false), then
+    /// How it plans' order (`UpNextPlanner+Lead`; by default the longest
+    /// without any lesson, then one with a strand that has gone a week
+    /// untouched), then by name.
+    func leads(
+        _ lhs: String, before rhs: String, options: [String: [Candidate]], on date: Date, moves: Bool = true
+    ) -> Bool {
         let left = options[lhs]?.first?.lastAnyDay ?? .distantPast
         let right = options[rhs]?.first?.lastAnyDay ?? .distantPast
         let limit = (pastChildLimit(left, on: date), pastChildLimit(right, on: date))
         if limit.0 != limit.1 { return limit.0 }
+        if moves {
+            let rank = (moveRank(lhs, options: options, on: date), moveRank(rhs, options: options, on: date))
+            if rank.0 != rank.1 { return rank.0 > rank.1 }
+        }
         for rule in input.settings.activeLeadOrder {
             if rule == .longest {
                 if left != right { return left < right }
@@ -150,16 +162,44 @@ nonisolated extension UpNextPlanner {
     private mutating func choose(
         for lead: String, from options: [Candidate], size: (Candidate) -> Int, on date: Date, day: inout UpNextDay
     ) -> Candidate? {
+        let chosen = bestOption(for: lead, from: options, size: size, on: date)
+        if chosen.anyFree {
+            for option in chosen.held {
+                let key = UpNextEngine.holdKey(childID: lead, lessonID: option.lessonID)
+                heldSince[key] = heldSince[key] ?? date
+                if !day.held.contains(key) { day.held.append(key) }
+            }
+        }
+        return chosen.best
+    }
+
+    /// `bestOption`'s answer: her lesson, and the lessons held for a
+    /// classmate (recorded only when something else was left to her).
+    struct Choice {
+        let best: Candidate?
+        let held: [Candidate]
+        let anyFree: Bool
+    }
+
+    /// Her lesson, the lessons held for a classmate, and the rest. With
+    /// `moves` (`UpNextPlanner+SpecialCases`), a move up's subject is never
+    /// held and goes first, and a move down's goes last; without, the lesson
+    /// she'd have had but for them (the Why line compares the two).
+    func bestOption(
+        for lead: String, from options: [Candidate], size: (Candidate) -> Int, on date: Date, moves: Bool = true
+    ) -> Choice {
         let held = options.filter { option in
             let key = UpNextEngine.holdKey(childID: lead, lessonID: option.lessonID)
             guard size(option) == 1, mode(option.subject) == .inOrder, !adolescents.contains(lead),
                   wait(option, on: date) < week, !isPastStrandLimit(option, on: date),
+                  !(moves && isMovedUp(lead, subject: option.subject, on: date)),
                   someoneBehind(lessonID: option.lessonID, besides: [lead]) else { return false }
             return schoolDays(from: heldSince[key] ?? date, to: date) < input.settings.waitForGroupDays
         }
         let heldIDs = Set(held.map(\.lessonID))
         let free = options.filter { !heldIDs.contains($0.lessonID) }
         var pool = free.isEmpty ? options : free
+        if moves { pool = preferringMoves(pool, for: lead, on: date) }
         // Safety limit (step 2): a strand waiting past it goes before any other.
         let pastLimit = pool.filter { isPastStrandLimit($0, on: date) }
         if !pastLimit.isEmpty { pool = pastLimit }
@@ -172,14 +212,7 @@ nonisolated extension UpNextPlanner {
             if isMoving(lead, lhs) != isMoving(lead, rhs) { return !isMoving(lead, lhs) }
             return order(rhs).lexicographicallyPrecedes(order(lhs))
         }
-        if !free.isEmpty {
-            for option in held {
-                let key = UpNextEngine.holdKey(childID: lead, lessonID: option.lessonID)
-                heldSince[key] = heldSince[key] ?? date
-                if !day.held.contains(key) { day.held.append(key) }
-            }
-        }
-        return best
+        return Choice(best: best, held: held, anyFree: !free.isEmpty)
     }
 
     /// From `bestGroupFrom` (3) up is best, then a smaller group, then

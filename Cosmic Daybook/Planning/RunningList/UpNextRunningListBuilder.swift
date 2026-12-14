@@ -27,6 +27,9 @@ struct UpNextRunningRow: Identifiable, Hashable {
     var readyChecks: [String] = []
     /// "Naomi waited longest (4 days); …": why Up next picked it.
     var why: String?
+    /// The special case (`UpNextException.id`) that moved her ahead, chose
+    /// the lesson or placed it (`UpNextPick.specialCaseID`); its words end `why`.
+    var specialCaseID: String?
 
     var isGiven: Bool {
         if case .given = timed.state { return true }
@@ -111,6 +114,7 @@ nonisolated enum UpNextRunningWords {
         case .twiceInHalf(let children, let half):
             "\(PresentationSessionSummary.list(children.map { names[$0] ?? "A child" }.sorted())) already "
                 + "\(children.count == 1 ? "has" : "have") a lesson this \(half == .morning ? "morning" : "afternoon")"
+        case .specialCase(let words): words
         }
     }
 
@@ -138,6 +142,11 @@ enum UpNextRunningListBuilder {
         /// "Check Naomi is ready for Long Division."
         var readyChecks: [String] = []
         var why: String?
+        /// `UpNextPick.specialCaseID`.
+        var specialCaseID: String?
+        /// The special cases' limits on its days (`UpNextTimingDays.limits`);
+        /// none for Danny's own plans. A pin overrides them.
+        var limits: [Date: UpNextTimingLimit] = [:]
     }
 
     /// The list from the picks in the engine's order (today's, then each day
@@ -176,9 +185,10 @@ enum UpNextRunningListBuilder {
             let movedOff = Set(moved.compactMap { day, tokens in
                 tokens.contains { $0.sameLesson(as: token) } ? day : nil
             })
+            let isPinned = pins.contains { $0.sameLesson(as: token) }
             return UpNextTimingItem(
                 id: token.text, children: Set(token.children), length: length, state: state, movedOff: movedOff,
-                isPinned: pins.contains { $0.sameLesson(as: token) }
+                isPinned: isPinned, limits: isPinned ? [:] : pick.limits
             )
         }
         let firstIsToday = days.first.map { calendar.isDate($0.day, inSameDayAs: today) } ?? false
@@ -191,7 +201,7 @@ enum UpNextRunningListBuilder {
                 childNames: pick.childNames,
                 planID: token.planID, isPinned: pins.contains { $0.sameLesson(as: token) },
                 length: items[place].length, timed: timing.items[place], readyChecks: pick.readyChecks,
-                why: pick.why
+                why: pick.why, specialCaseID: pick.specialCaseID
             )
         }
         return UpNextRunningList(
@@ -229,9 +239,15 @@ extension UpNextRunningListBuilder {
         let names = Dictionary(
             loaded.input.children.map { ($0.id.uppercased(), $0.name) }, uniquingKeysWith: { first, _ in first }
         )
+        let exceptions = ledger.exceptions
+        let days = UpNextTimingDays.days(from: now, count: 5, ledger: ledger, in: context)
+            .map { UpNextTimingDays.withRules($0, exceptions: exceptions, calendar: calendar) }
         let picks = (result.today.picks + result.preview.flatMap(\.picks)).map { pick in
             let plan = pick.planID.flatMap { loaded.plansByID[$0] ?? loaded.plansByID[$0.uppercased()] }
                 .flatMap { context.existing(CDLessonAssignment.self, $0) }
+            let limits = UpNextTimingDays.limits(
+                for: pick, days: days, exceptions: exceptions, names: names, calendar: calendar
+            )
             return Pick(
                 lessonID: pick.lessonID,
                 lessonName: loaded.input.lessons[pick.lessonID]?.name ?? "A lesson",
@@ -240,11 +256,11 @@ extension UpNextRunningListBuilder {
                 planID: pick.planID,
                 givenAt: pick.isGiven ? plan?.presentedAt : nil,
                 readyChecks: pick.readyChecks,
-                why: pick.why
+                why: pick.why,
+                specialCaseID: pick.specialCaseID,
+                limits: limits
             )
         }
-        let days = UpNextTimingDays.days(from: now, count: 5, ledger: ledger, in: context)
-            .map { UpNextTimingDays.withRules($0, exceptions: ledger.exceptions, calendar: calendar) }
         var list = build(picks: picks, ledger: ledger, days: days, now: now, calendar: calendar)
         list.names = names.merging(groupNames(days, known: names, context: context)) { first, _ in first }
         return list

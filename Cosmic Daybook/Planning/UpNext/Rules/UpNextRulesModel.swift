@@ -27,6 +27,9 @@ final class UpNextRulesModel {
     private(set) var undo: (standing: UpNextSettings, schedule: UpNextRulesSchedule)?
     /// "Going forward from Monday", after a change.
     private(set) var appliedLine: String?
+    /// How many changes were put into effect while the page was open: an
+    /// assistant's proposal looked at goes once its change is (`UpNextAssistantSection`).
+    private(set) var appliedCount = 0
     /// Whether undoing the last change plans the rest of today again.
     @ObservationIgnored private var undoReplans = false
     private(set) var tryIt: UpNextTryIt.Comparison?
@@ -90,6 +93,7 @@ final class UpNextRulesModel {
             appliedLine = "From \(nextDayName) on. Today stays as it is."
         }
         undo = UpNextSettingsStore.apply(draft, start: rule, today: today, calendar: calendar, in: store)
+        appliedCount += 1
         undoReplans = start == .today
         if start == .today { Self.requestReplan(on: today, context: context, ledger: ledger) }
         saved = UpNextSettingsStore.standing(in: store)

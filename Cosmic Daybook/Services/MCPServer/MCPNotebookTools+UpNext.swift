@@ -22,7 +22,8 @@ extension MCPNotebookTools {
         [
             upNextTool(context: context), setTargetTool(context: context), markReadyTool(context: context),
             presentAgainTool(context: context), keepTogetherTool(context: context),
-            setStrandTool(context: context), upNextExceptionsTool(context: context)
+            setStrandTool(context: context), upNextExceptionsTool(context: context),
+            upNextSettingsTool(context: context)
         ] + runningListTools(context: context)
     }
 

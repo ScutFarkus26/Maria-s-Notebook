@@ -124,7 +124,8 @@ extension UpNextTimingDays {
 
     /// The day with How it plans' half-day rule and the exceptions that hold
     /// on it: one lesson a child in each half or not, who may have two in a
-    /// half, and who isn't available (plan "Up next rules in Settings").
+    /// half, and who isn't available (plan "Up next rules in Settings"; not
+    /// on with no subject counts too, plan "Up next in three layers").
     @MainActor
     static func withRules(
         _ day: UpNextTimingDay, exceptions: [UpNextException], calendar: Calendar
@@ -135,8 +136,11 @@ extension UpNextTimingDays {
             let allowed = UpNextException.mayDoubleUp(exceptions, on: day.day, in: half, calendar: calendar)
             if !allowed.isEmpty { day.mayDoubleUp[half] = allowed }
         }
-        for exception in exceptions
-        where exception.kind == .unavailable && exception.holds(on: day.day, calendar: calendar) {
+        let notOn = UpNextException.inForce(
+            exceptions.filter { $0.kind == .notOn && $0.subject == nil }, on: day.day, calendar: calendar
+        )
+        for exception in exceptions.filter({ $0.kind == .unavailable && $0.holds(on: day.day, calendar: calendar) })
+            + notOn {
             let children = Set(exception.children.map { $0.uppercased() })
             switch exception.part.half {
             case nil:
@@ -152,5 +156,39 @@ extension UpNextTimingDays {
             }
         }
         return day
+    }
+
+    /// What the special cases ask of Up next's pick on each of `days`
+    /// (`UpNextTimingItem.limits`): the half it may be given in, or not that
+    /// day. Only in and not on in its subject, for any of its children, the
+    /// newer winning a clash; `names` (upper-cased id → name) words the quiet
+    /// note. None for Danny's own plans or a lesson given: special cases
+    /// bind only Up next's own picks.
+    nonisolated static func limits(
+        for pick: UpNextPick, days: [UpNextTimingDay], exceptions: [UpNextException], names: [String: String],
+        calendar: Calendar
+    ) -> [Date: UpNextTimingLimit] {
+        guard !pick.isTarget, !pick.isGiven else { return [:] }
+        let children = Set(pick.children.map { $0.uppercased() })
+        let mine = exceptions.filter { exception in
+            (exception.kind == .onlyIn || exception.kind == .notOn) && exception.subject == pick.subject
+                && exception.children.contains { children.contains($0.uppercased()) }
+        }
+        guard !mine.isEmpty else { return [:] }
+        let name = { (child: String) in names[child.uppercased()] ?? "A child" }
+        var limits: [Date: UpNextTimingLimit] = [:]
+        for day in days {
+            var allowed = Set(ScheduleDayHalf.allCases)
+            var words: String?
+            for exception in UpNextException.inForce(mine, on: day.day, calendar: calendar) {
+                let halves = exception.allowedHalves(on: day.day, calendar: calendar)
+                guard halves.count < ScheduleDayHalf.allCases.count else { continue }
+                allowed.formIntersection(halves)
+                words = words ?? name(exception.children.first ?? "") + " " + exception.what(names: name)
+            }
+            guard let words, allowed.count < ScheduleDayHalf.allCases.count else { continue }
+            limits[day.day] = UpNextTimingLimit(half: allowed.first, words: words)
+        }
+        return limits
     }
 }

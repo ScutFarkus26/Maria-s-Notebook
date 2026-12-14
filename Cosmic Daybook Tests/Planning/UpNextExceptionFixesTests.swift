@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import Testing
 @testable import CosmicDaybook
@@ -171,5 +172,151 @@ struct UpNextExceptionFixesTests {
     func backedUp() {
         #expect(BackupPreferencesService.preferenceKeys.contains(UpNextSettingsStore.rulesKey))
         #expect(BackupPreferencesService.preferenceKeys.contains(UpNextSettingsStore.scheduleKey))
+    }
+}
+
+/// The daily pass (plan "Up next in three layers", step 5): an old entry
+/// gets `keptOn` once, a case whose goal the notebook shows met ends on the
+/// day the data shows with a fixed sentence, the same on every run, and an
+/// entry this build can't read is kept.
+@Suite("Up next: special cases end on their own")
+@MainActor
+struct UpNextSpecialCaseEndsTests {
+
+    private let calendar = AppCalendar.shared
+
+    private func entries(_ ledger: UpNextLedger, _ context: NSManagedObjectContext) -> [UpNextException] {
+        ledger.withRecords(in: context).exceptions
+    }
+
+    private func day(_ iso: String) throws -> Date { try CoreDataTestHelpers.day(iso) }
+
+    /// One daily pass on the day `iso`: whether it changed anything.
+    private func run(_ ledger: UpNextLedger, _ context: NSManagedObjectContext, on iso: String) throws -> Bool {
+        UpNextExceptionEnds.run(ledger: ledger, context: context, today: try day(iso), calendar: calendar)
+    }
+
+    /// Ruth Stern ("Ruth S") and Long Division, given to her on `given`.
+    private func seedRuth(
+        in context: NSManagedObjectContext, given: String
+    ) throws -> (ruth: String, lesson: String) {
+        let lesson = CoreDataTestHelpers.seedLesson(
+            in: context, name: "Long Division", area: "Math", sequence: "Division"
+        )
+        let ruth = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ruth", lastName: "Stern", level: .upper)
+        _ = PresentationFactory.makePresented(
+            lesson: lesson, students: [ruth], presentedAt: try day(given), context: context
+        )
+        #expect(CoreDataTestHelpers.save(context))
+        let ruthID = try #require(ruth.id?.uuidString)
+        let lessonID = try #require(lesson.id?.uuidString)
+        return (ruthID, lessonID)
+    }
+
+    @Test("An entry with neither date gets keptOn once; one with addedAt never does")
+    func keptOnOnce() throws {
+        let context = try CoreDataTestHelpers.makeContext()
+        let ledger = UpNextLedger.inMemory()
+        let legacy = UpNextException(kind: .keepApart, children: ["A", "B"])
+        let added = UpNextException(kind: .moveUp, children: ["C"], addedAt: try day("2026-10-01"))
+        ledger.withRecords(in: context).saveException(legacy)
+        ledger.withRecords(in: context).saveException(added)
+        #expect(try run(ledger, context, on: "2026-11-02"))
+        #expect(entries(ledger, context).map(\.keptOn) == ["2026-11-02", nil])
+        #expect(entries(ledger, context).map(\.id) == [legacy.id, added.id])
+        #expect(try run(ledger, context, on: "2026-11-20") == false)
+        #expect(entries(ledger, context).map(\.keptOn) == ["2026-11-02", nil])
+    }
+
+    @Test("An entry this build can't read, or can't read whole, is kept as it is")
+    func unreadableKept() throws {
+        let context = try CoreDataTestHelpers.makeContext()
+        let ledger = UpNextLedger.inMemory()
+        let records = ledger.withRecords(in: context)
+        let newer = #"{"children":["A"],"id":"N1","kind":"somethingNew","span":"everyWeek"}"#
+        // A kind this build knows, with a field it doesn't and neither date:
+        // stamping keptOn would drop the field, so it is left alone.
+        let partly = #"{"children":["A","B"],"fromNote":false,"id":"N2","kind":"keepApart","#
+            + #""part":"allDay","shade":"blue","span":"everyWeek"}"#
+        let read = try #require(UpNextLedger.exception(from: partly))
+        #expect(!UpNextExceptionEnds.readsWhole(partly, as: read))
+        records.write(UpNextLedger.exceptionsKey, [newer, partly])
+        #expect(try run(ledger, context, on: "2026-11-02") == false)
+        #expect(records.read(UpNextLedger.exceptionsKey) == [newer, partly])
+    }
+
+    @Test("Until the lesson is given: it ends the day she had it, in a fixed sentence")
+    func endsWhenGiven() throws {
+        let context = try CoreDataTestHelpers.makeContext()
+        let (ruth, lesson) = try seedRuth(in: context, given: "2026-11-04")
+        let ledger = UpNextLedger.inMemory()
+        let moveUp = UpNextException(
+            kind: .moveUp, children: [ruth], subject: .math, endsWhen: .lessonGiven, lessonID: lesson,
+            addedAt: try day("2026-11-02")
+        )
+        ledger.withRecords(in: context).saveException(moveUp)
+        let today = try day("2026-11-06")
+        #expect(UpNextExceptionEnds.run(ledger: ledger, context: context, today: today, calendar: calendar))
+        let ended = try #require(entries(ledger, context).first)
+        #expect(ended.endedOn == "2026-11-04")
+        #expect(ended.endedReason == "Ruth S had Long Division Nov 4")
+        #expect(ended.hasEnded(before: today, calendar: calendar))
+        // The same data gives the same entry: a second run changes nothing.
+        #expect(!UpNextExceptionEnds.run(ledger: ledger, context: context, today: today, calendar: calendar))
+        #expect(entries(ledger, context).count == 1)
+    }
+
+    @Test("A lesson given before the case was added doesn't end it")
+    func givenBeforeDoesNotEnd() throws {
+        let context = try CoreDataTestHelpers.makeContext()
+        let (ruth, lesson) = try seedRuth(in: context, given: "2026-10-20")
+        let ledger = UpNextLedger.inMemory()
+        let pause = UpNextException(
+            kind: .pauseSubject, children: [ruth], subject: .math, endsWhen: .lessonGiven, lessonID: lesson,
+            addedAt: try day("2026-11-02")
+        )
+        ledger.withRecords(in: context).saveException(pause)
+        #expect(try run(ledger, context, on: "2026-11-06") == false)
+        #expect(entries(ledger, context).first?.endedOn == nil)
+    }
+
+    @Test("Until she's back in school: she is away through the day before attendance shows her here")
+    func endsWhenBack() throws {
+        let context = try CoreDataTestHelpers.makeContext()
+        let student = CoreDataTestHelpers.seedStudent(in: context, firstName: "Ruth", lastName: "Stern", level: .upper)
+        let ruthID = try #require(student.id)
+        let absent = CoreDataTestHelpers.seedAttendance(in: context, studentID: ruthID, date: try day("2026-11-03"))
+        absent.status = .absent
+        let here = CoreDataTestHelpers.seedAttendance(in: context, studentID: ruthID, date: try day("2026-11-05"))
+        here.status = .present
+        #expect(CoreDataTestHelpers.save(context))
+        let ledger = UpNextLedger.inMemory()
+        let away = UpNextException(
+            kind: .unavailable, children: [ruthID.uuidString], endsWhen: .backInSchool,
+            addedAt: try day("2026-11-02")
+        )
+        ledger.withRecords(in: context).saveException(away)
+        #expect(try run(ledger, context, on: "2026-11-06"))
+        let ended = try #require(entries(ledger, context).first)
+        #expect(ended.endedOn == "2026-11-04")
+        #expect(ended.endedReason == "Ruth S was back Nov 5")
+        let (lastAway, back) = (try day("2026-11-04"), try day("2026-11-05"))
+        #expect(ended.holds(on: lastAway, calendar: calendar))
+        #expect(ended.holds(on: back, calendar: calendar) == false)
+    }
+
+    @Test("Still need these? asks once the weeks have passed, only of one that stays")
+    func checkIn() throws {
+        let start = try day("2026-11-02")
+        let before = try #require(calendar.date(byAdding: .day, value: 41, to: start))
+        let due = try #require(calendar.date(byAdding: .day, value: 42, to: start))
+        var kept = UpNextException(kind: .moveUp, children: ["A"], keptOn: "2026-11-02")
+        #expect(!kept.needsCheckIn(today: before, weeks: 6, calendar: calendar))
+        #expect(kept.needsCheckIn(today: due, weeks: 6, calendar: calendar))
+        #expect(!kept.needsCheckIn(today: due, weeks: 0, calendar: calendar))
+        kept.endsWhen = .caughtUp
+        #expect(!kept.needsCheckIn(today: due, weeks: 6, calendar: calendar))
+        let neither = UpNextException(kind: .moveUp, children: ["A"])
+        #expect(!neither.needsCheckIn(today: due, weeks: 6, calendar: calendar))
     }
 }

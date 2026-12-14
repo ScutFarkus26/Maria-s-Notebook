@@ -21,7 +21,6 @@ struct UpNextRulesSettingsTests {
         settings.leadRulesOff = [.missesAhead]
         settings.untouchedSchoolDays = 8
         settings.childLimitOn = false
-        settings.strandLimitOn = true
         settings.strandLimitWeeks = 3
         settings.practiceFirst = false
         settings.usePrerequisites = false
@@ -33,6 +32,7 @@ struct UpNextRulesSettingsTests {
         settings.adolescentSubjects = [.math]
         settings.adolescentStart = 9 * 60
         settings.adolescentDays = ["Monday"]
+        settings.checkInWeeks = 8
         let data = try JSONEncoder().encode(settings)
         let read = try JSONDecoder().decode(UpNextSettings.self, from: data)
         #expect(read == settings)
@@ -46,17 +46,37 @@ struct UpNextRulesSettingsTests {
         #expect(read.leadOrder == [.variety])
         #expect(read.fullLeadOrder.first == .variety)
         #expect(Set(read.fullLeadOrder) == Set(UpNextLeadRule.standardOrder))
-        // Variety is off by standard: listed, but it doesn't count.
-        #expect(!read.activeLeadOrder.contains(.variety))
+        // Variety is built in (plan "Up next in three layers"): it always
+        // counts. Lessons she'll miss is off by standard: listed, not counted.
+        #expect(read.activeLeadOrder.contains(.variety))
+        #expect(!read.activeLeadOrder.contains(.missesAhead))
         #expect(read.practiceStaleDays == UpNextSettings.standard.practiceStaleDays)
     }
 
-    @Test("Longest without a lesson is always on")
-    func longestAlwaysOn() {
+    @Test("Longest, momentum and variety are always on; lessons she'll miss is off by standard")
+    func builtInsAlwaysOn() {
         var settings = UpNextSettings.standard
-        settings.leadRulesOff.insert(.longest)
+        settings.leadRulesOff.formUnion([.longest, .momentum, .variety])
         #expect(settings.isOn(.longest))
-        #expect(!UpNextSettings.standard.isOn(.momentum))
+        #expect(settings.isOn(.momentum))
+        #expect(settings.isOn(.variety))
+        #expect(UpNextSettings.standard.isOn(.momentum))
+        #expect(!UpNextSettings.standard.isOn(.missesAhead))
+    }
+
+    @Test("Saved for older builds: the wait limit on, and a built-in never saved as off")
+    func savedForOlderBuilds() throws {
+        var settings = UpNextSettings.standard
+        settings.leadRulesOff = [.missesAhead, .momentum, .variety]
+        let data = try JSONEncoder().encode(settings)
+        let saved = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(saved["strandLimitOn"] as? Bool == true)
+        #expect(saved["leadRulesOff"] as? [String] == ["missesAhead"])
+        // A saved switch that turned a built-in off reads as on.
+        let old = #"{"leadRulesOff":["momentum","variety"],"strandLimitOn":false}"#
+        let read = try JSONDecoder().decode(UpNextSettings.self, from: Data(old.utf8))
+        #expect(read.isOn(.momentum) && read.isOn(.variety))
+        #expect(read.leadRulesOff.isEmpty)
     }
 
     // MARK: When it starts

@@ -2,28 +2,20 @@
 //  UpNextHowItPlansView+Steps.swift
 //  Cosmic Daybook
 //
-//  How it plans, steps 2 and 7: who goes first (the lead rules in order,
-//  each but the first with a switch, plus the two safety limits) and the
-//  adolescents' subjects and time.
+//  More rules › Who goes first: the lead rules in order (Longest, Keep a
+//  strand moving and Variety are built in, the others have a switch). Then
+//  the apply bar.
 //
 
 import SwiftUI
 
 extension UpNextHowItPlansView {
-    // MARK: - 2 Who goes first
+    // MARK: - Who goes first
 
     var whoGoesFirst: some View {
-        UpNextRulesStep(
-            number: 2, title: "Who goes first",
-            detail: "Children are taken in this order. Drag a rule, or use the arrows, to change the order."
-        ) {
-            VStack(spacing: 6) {
-                let order = model.draft.fullLeadOrder
-                ForEach(Array(order.enumerated()), id: \.element) { index, rule in
-                    leadRow(rule, index: index, count: order.count)
-                }
-            }
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
+                Text("Who goes first").font(.subheadline.weight(.semibold))
                 Spacer()
                 UpNextChangedTag(isChanged: leadChanged) {
                     model.draft.leadOrder = standard.leadOrder
@@ -31,21 +23,13 @@ extension UpNextHowItPlansView {
                     model.draft.untouchedSchoolDays = standard.untouchedSchoolDays
                 }
             }
-            Text("Safety limits").font(.subheadline.weight(.semibold)).padding(.top, 4)
-            UpNextRuleRow {
-                Toggle("No child goes more than", isOn: binding(\.childLimitOn)).fixedSize()
-                UpNextNumberPill(value: binding(\.childLimitDays), range: 1...10,
-                                 label: "No child goes without a lesson more than", words: UpNextRulesWords.schoolDays)
-                    .disabled(!model.draft.childLimitOn)
-                Text("without a lesson")
-                tag(\.childLimitOn)
-                tag(\.childLimitDays)
-            }
-            UpNextRuleRow {
-                Text("No strand waits more than")
-                UpNextNumberPill(value: binding(\.strandLimitWeeks), range: 1...8,
-                                 label: "No strand waits more than", words: UpNextRulesWords.weeks)
-                tag(\.strandLimitWeeks)
+            Text("Children are taken in this order. Drag a rule, or use the arrows, to change the order.")
+                .font(.caption).foregroundStyle(.secondary)
+            VStack(spacing: 6) {
+                let order = model.draft.fullLeadOrder
+                ForEach(Array(order.enumerated()), id: \.element) { index, rule in
+                    leadRow(rule, index: index, count: order.count)
+                }
             }
         }
     }
@@ -72,12 +56,14 @@ extension UpNextHowItPlansView {
                 } else {
                     Text(rule.title).font(.callout)
                 }
-                Text(rule.detail).font(.caption).foregroundStyle(.secondary)
+                if rule != .longest {
+                    Text(rule.detail).font(.caption).foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: 4)
             moveButtons(rule, index: index, count: count)
-            if rule == .longest {
-                Text("always on").font(.caption).foregroundStyle(.secondary)
+            if UpNextLeadRule.builtIn.contains(rule) {
+                Text("built in").font(.caption).foregroundStyle(.secondary)
             } else {
                 Toggle(rule.title, isOn: leadSwitch(rule)).labelsHidden()
             }
@@ -128,83 +114,12 @@ extension UpNextHowItPlansView {
             }
         )
     }
-
-    // MARK: - 7 Adolescents
-
-    var adolescents: some View {
-        UpNextRulesStep(
-            number: 7, title: "Adolescents",
-            detail: "The 7th and 8th graders get their own turn in these subjects, at this time."
-        ) {
-            UpNextRuleRow {
-                Text("Subjects")
-                ForEach(UpNextSubject.allCases, id: \.self) { subject in
-                    subjectChip(subject)
-                }
-                tag(\.adolescentSubjects)
-            }
-            UpNextRuleRow {
-                ForEach(Self.schoolWeekdays, id: \.self) { day in
-                    dayChip(day)
-                }
-                tag(\.adolescentDays)
-            }
-            UpNextRuleRow {
-                Text("From")
-                UpNextNumberPill(value: binding(\.adolescentStart), range: 7 * 60...16 * 60, step: 15,
-                                 label: "Adolescents start at",
-                                 words: UpNextRulesWords.clock)
-                Text("for")
-                UpNextNumberPill(value: binding(\.adolescentLength), range: 15...120, step: 15,
-                                 label: "Adolescents' turn lasts") { "\($0) min" }
-                tag(\.adolescentStart)
-                tag(\.adolescentLength)
-            }
-        }
-    }
-
-    static let schoolWeekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
-
-    private func subjectChip(_ subject: UpNextSubject) -> some View {
-        let isOn = model.draft.adolescentSubjects.contains(subject)
-        return chip(subject.title, isOn: isOn) {
-            var subjects = model.draft.adolescentSubjects
-            if isOn { subjects.remove(subject) } else { subjects.insert(subject) }
-            // At least one subject: an empty set means the standard two.
-            if !subjects.isEmpty { model.draft.adolescentSubjects = subjects }
-        }
-    }
-
-    private func dayChip(_ day: String) -> some View {
-        let isOn = model.draft.adolescentDays.contains(day)
-        return chip(String(day.prefix(3)), isOn: isOn) {
-            var days = model.draft.adolescentDays.filter { $0 != day }
-            if !isOn { days.append(day) }
-            if !days.isEmpty {
-                model.draft.adolescentDays = Self.schoolWeekdays.filter(days.contains)
-            }
-        }
-        .accessibilityLabel(day)
-    }
-
-    private func chip(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.callout)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(isOn ? Garden.accent.opacity(0.18) : Garden.paper, in: Capsule())
-                .overlay(Capsule().strokeBorder(isOn ? Garden.accent : Color.secondary.opacity(0.3)))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
 }
 
 // MARK: - When should this start?
 
-/// The panel under the steps: what changed, Try it, the three start
-/// choices, and Undo after one is chosen.
+/// The panel under More rules: what changed (in the basics or More rules),
+/// Try it, the three start choices, and Undo after one is chosen.
 struct UpNextRulesApplyBar: View {
     @Environment(\.managedObjectContext) private var viewContext
     let model: UpNextRulesModel
@@ -245,8 +160,6 @@ struct UpNextRulesApplyBar: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Garden.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .opacity(model.hasChanges || model.appliedLine != nil ? 1 : 0)
-        .accessibilityHidden(!(model.hasChanges || model.appliedLine != nil))
     }
 
     @ViewBuilder private var tryItSection: some View {

@@ -312,42 +312,7 @@ nonisolated struct UpNextException: Sendable, Hashable, Codable, Identifiable {
         kind == .twoInHalf && (part == .afternoon ? ScheduleDayHalf.afternoon : .morning) == half
     }
 
-    // MARK: Entering the planner
-
-    /// Puts the exceptions that hold on the line's days into its input.
-    static func apply(_ exceptions: [UpNextException], to input: inout UpNextInput, calendar: Calendar) {
-        let known = Dictionary(input.children.map { ($0.id.uppercased(), $0.id) }, uniquingKeysWith: { one, _ in one })
-        func id(_ child: String) -> String? { known[child.uppercased()] }
-        for exception in exceptions {
-            let children = exception.children.compactMap(id)
-            guard children.count == exception.children.count, !children.isEmpty else { continue }
-            switch exception.kind {
-            case .unavailable:
-                for day in [input.today] + input.upcomingSchoolDays where exception.holds(on: day, calendar: calendar) {
-                    if let half = exception.part.half {
-                        input.away[day, default: [:]][half, default: []].formUnion(children)
-                    } else {
-                        input.absent[day, default: []].formUnion(children)
-                    }
-                }
-            case .pauseSubject:
-                guard let subject = exception.subject, exception.holds(on: input.today, calendar: calendar)
-                else { continue }
-                input.resting[children[0], default: []].insert(subject)
-            case .keepApart, .keepWith:
-                guard children.count == 2, exception.holds(on: input.today, calendar: calendar) else { continue }
-                let pair = UpNextPair(exception.kind == .keepApart ? .apart : .together, children[0], children[1])
-                input.pairs.removeAll { $0.key == pair.key }
-                input.pairs.append(pair)
-            case .twoInHalf:
-                for day in [input.today] + input.upcomingSchoolDays where exception.holds(on: day, calendar: calendar) {
-                    input.mayDoubleUp[day, default: []].formUnion(children.map { $0.uppercased() })
-                }
-            case .moveUp, .moveDown, .onlyIn, .notOn, .atMostPerWeek:
-                continue
-            }
-        }
-    }
+    // MARK: Entering the timing rule
 
     /// The children an exception lets have two in one half day on `day`, in
     /// either half (upper-cased ids): for an ask that doesn't know the half.

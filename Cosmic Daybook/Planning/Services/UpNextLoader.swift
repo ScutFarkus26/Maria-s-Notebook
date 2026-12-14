@@ -107,8 +107,9 @@ struct UpNextLoader {
     }
 
     /// child → lessons on the line with practice still open that nobody has
-    /// checked since it was given, or not in `days` days (How it plans, step 3).
-    private func stalePractice(
+    /// checked since it was given, or not in `days` days (How it plans, step
+    /// 3). The special cases' daily pass asks it too (`UpNextExceptionEnds`).
+    func stalePractice(
         children: Set<String>, library: Library, today: Date, days: Int
     ) -> [String: Set<String>] {
         guard !children.isEmpty else { return [:] }
