@@ -196,7 +196,7 @@ struct ReadyCoverPage: View {
             Text(lesson.childNames.isEmpty ? "No children yet" : lesson.childNames).font(.headline)
             if let line = lesson.readyLine {
                 Text(line)
-                ForEach(lesson.notReady, id: \.self) { Text("• \($0.reason)") }
+                ForEach(Array(lesson.notReady.enumerated()), id: \.offset) { Text("• \($0.element.reason)") }
             }
             if !lesson.materials.isEmpty {
                 Text("Materials").font(.headline).padding(.top, 6)
