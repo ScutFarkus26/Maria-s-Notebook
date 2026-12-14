@@ -53,8 +53,7 @@ extension ReadyForTomorrow {
         // The day as Schedules has it, with Up next's day times and rules.
         let ledger = (UpNextLedger.isSampleClass(context) ? UpNextLedger.sampleClass : .synced)
             .withRecords(in: context)
-        let timing = UpNextTimingDays.days(from: day, count: 1, ledger: ledger, in: context, calendar: calendar)
-            .first.map { UpNextTimingDays.withRules($0, exceptions: ledger.exceptions, calendar: calendar) }
+        let timing = UpNextTimingDays.days(from: day, count: 1, ledger: ledger, in: context, calendar: calendar).first
         let away = AwayTimes.days(from: day, through: day, in: context, calendar: calendar)[day] ?? .empty
         let keyNames = Dictionary(
             names.map { ($0.key.uuidString.uppercased(), $0.value) }, uniquingKeysWith: { first, _ in first }

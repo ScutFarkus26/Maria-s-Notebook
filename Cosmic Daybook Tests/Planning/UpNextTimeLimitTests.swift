@@ -38,6 +38,9 @@ struct UpNextTimeLimitTests {
         let children = names.map {
             CoreDataTestHelpers.seedStudent(in: context, firstName: $0, lastName: "Upper", level: .upper)
         }
+        // Meetings off, so no due child's held meeting takes the short day
+        // (plan "Meetings at times" books those first).
+        for child in children { child.meetingRhythmDays = NSNumber(value: 0) }
         // Each child's latest lesson sets her strand.
         for (offset, child) in children.enumerated() {
             _ = PresentationFactory.makePresented(

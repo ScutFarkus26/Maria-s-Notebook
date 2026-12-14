@@ -65,7 +65,7 @@ struct MCPMeetingSchedulingTests {
         let booking = try #require(booked.first)
         let id = try #require(booking.id).uuidString
         #expect(output == "Booked [scheduledMeeting id=\(id)] with Ora Levi on \(Self.thursday) "
-            + "(Plan the civilization project; about Racks and Tubes).")
+            + "(Plan the civilization project; about Racks and Tubes; no set time: Today places it in a free gap).")
         #expect(booking.studentIDUUID == studentID)
         #expect(booking.date == (try day(Self.thursday)))
         #expect(booking.purpose == "Plan the civilization project")
@@ -115,7 +115,7 @@ struct MCPMeetingSchedulingTests {
         ])
         #expect(first != second)
         #expect(second == "Ora Levi was already booked for \(Self.thursday); "
-            + "[scheduledMeeting id=\(firstID.uuidString)] stands (Goals).")
+            + "[scheduledMeeting id=\(firstID.uuidString)] stands (Goals; no set time: Today places it in a free gap).")
         let booked = bookings(in: context)
         #expect(booked.count == 1)
         #expect(booked.first?.id == firstID)
@@ -137,7 +137,7 @@ struct MCPMeetingSchedulingTests {
         ])
         #expect(output == "Ora Levi holds one booking at a time, so "
             + "[scheduledMeeting id=\(firstID.uuidString)] was moved from \(Self.thursday) to "
-            + "\(Self.tuesday) rather than a second one made (Reading plan).")
+            + "\(Self.tuesday) rather than a second one made (Reading plan; no set time: Today places it in a free gap).")
         let booked = bookings(in: context)
         #expect(booked.count == 1)
         #expect(booked.first?.id == firstID)

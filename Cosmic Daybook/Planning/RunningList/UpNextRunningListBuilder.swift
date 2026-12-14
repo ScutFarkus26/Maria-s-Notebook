@@ -243,7 +243,6 @@ extension UpNextRunningListBuilder {
         // The special cases' limits read the days before meetings are booked
         // in: they need only each day's halves and rules.
         let ruleDays = UpNextTimingDays.days(from: now, count: 5, ledger: ledger, in: context)
-            .map { UpNextTimingDays.withRules($0, exceptions: exceptions, calendar: calendar) }
         let picks = (result.today.picks + result.preview.flatMap(\.picks)).map { pick in
             let plan = pick.planID.flatMap { loaded.plansByID[$0] ?? loaded.plansByID[$0.uppercased()] }
                 .flatMap { context.existing(CDLessonAssignment.self, $0) }
@@ -267,7 +266,6 @@ extension UpNextRunningListBuilder {
             from: now, count: 5, ledger: ledger, in: context,
             meetingsFrom: underWayEnd(picks, ledger: ledger, now: now, calendar: calendar)
         )
-            .map { UpNextTimingDays.withRules($0, exceptions: exceptions, calendar: calendar) }
         var list = build(picks: picks, ledger: ledger, days: days, now: now, calendar: calendar)
         list.names = names.merging(groupNames(days, known: names, context: context)) { first, _ in first }
         return list

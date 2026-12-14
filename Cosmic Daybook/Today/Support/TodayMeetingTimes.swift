@@ -150,7 +150,6 @@ extension TodayMeetingTimes {
     ) -> UpNextTimingDay? {
         UpNextTimingDays.days(from: day, count: 1, searchDays: 0, ledger: ledger, in: context)
             .first { AppCalendar.shared.isDate($0.day, inSameDayAs: day) }
-            .map { UpNextTimingDays.withRules($0, exceptions: ledger.exceptions, calendar: AppCalendar.shared) }
     }
 
     /// Free starts for a child on a day, for the booking sheets' time chips:

@@ -82,6 +82,8 @@ nonisolated enum UpNextTimingDays {
 
     /// The school days from `first` on, at most `count` of them, looking no
     /// further than `searchDays` days ahead, each ready for the timing rule.
+    /// Each day comes with `withRules` already applied (the ledger's special
+    /// cases), before held meetings are placed.
     /// `meetingsFrom`: on today, the minute an overdue child's meeting may
     /// start from at the earliest (a lesson under way ends), past now.
     @MainActor
@@ -114,12 +116,18 @@ nonisolated enum UpNextTimingDays {
         )
         // A held meeting with no free time left on its day is the first of the next.
         var carried: [MeetingRequest] = []
+        let exceptions = ledger.exceptions
         return schoolDays.map { day in
             let resolved = ScheduleDayResolver.resolve(ScheduleDayResolver.Input(
                 day: day, lanes: timetable.lanes, blocks: timetable.blocks, changes: timetable.changes,
                 isSchoolDay: true, childrenAway: childrenAway[day] ?? [], calendar: calendar
             ))
-            let timing = Self.day(from: resolved, times: ledger.dayTimes(on: day), adolescentIDs: adolescentIDs)
+            // How it plans' rules and the special cases first, so a held
+            // meeting never lands in time a child isn't available.
+            let timing = withRules(
+                Self.day(from: resolved, times: ledger.dayTimes(on: day), adolescentIDs: adolescentIDs),
+                exceptions: exceptions, calendar: calendar
+            )
             let from = MeetingTime.nowMinute(on: day, calendar: calendar).map { max($0, meetingsFrom ?? $0) }
             let held = meetings.holding(on: timing, from: from, carried: carried, calendar: calendar)
             carried = held.leftOver
