@@ -31,7 +31,9 @@ extension ReadyForTomorrow {
         let plans = TodayDataFetcher.fetchLessons(
             day: day, nextDay: AppCalendar.dayStart(after: day), context: context
         ).filter { !$0.isDeleted && !$0.isGiven }
-        let picked = pickedRows(list, on: day, calendar: calendar)
+        let picked = pickedRows(
+            list, on: day, calendar: calendar, leftFromEarlier: leftFromEarlier(list, before: day, context: context)
+        )
         let lessonTable = SharedRecordReads.lessons(in: context)
         let lessonsByID = Dictionary(
             lessonTable.compactMap { lesson in lesson.id.map { ($0, lesson) } }, uniquingKeysWith: { first, _ in first }
@@ -67,6 +69,7 @@ extension ReadyForTomorrow {
             lessonName: { displayName(lessonsByID[$0.resolvedLessonID], fallback: $0) }
         )
         ready.reminders = reminders(on: day, children: childIDs, context: context, calendar: calendar)
+        ready.events = events(on: day, context: context, calendar: calendar)
         return ready
     }
 
@@ -75,9 +78,10 @@ extension ReadyForTomorrow {
         let days = calendar.dateComponents(
             [.day], from: calendar.startOfDay(for: today), to: calendar.startOfDay(for: day)
         ).day ?? 0
+        let style = dateStyle(calendar: calendar)
         return (1...6).contains(days)
-            ? day.formatted(.dateTime.weekday(.wide))
-            : day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+            ? day.formatted(style.weekday(.wide))
+            : day.formatted(style.weekday(.abbreviated).month(.abbreviated).day())
     }
 
     /// Up next's running list as the app shows it, read without the morning
@@ -94,9 +98,30 @@ extension ReadyForTomorrow {
 
     /// The running list's rows on `day` (by date, never by index: on a day
     /// off the list starts at the next school day), not given, by time.
-    static func pickedRows(_ list: UpNextRunningList, on day: Date, calendar: Calendar) -> [UpNextRunningRow] {
+    /// Rows whose plan is in `leftFromEarlier` are left out: late in the day
+    /// the list times today's open lessons onto the next day, but they are
+    /// still today's plans, answered in the wrap-up's "still open".
+    static func pickedRows(
+        _ list: UpNextRunningList, on day: Date, calendar: Calendar, leftFromEarlier: Set<String> = []
+    ) -> [UpNextRunningRow] {
         guard let index = list.days.firstIndex(where: { calendar.isDate($0.day, inSameDayAs: day) }) else { return [] }
-        return list.rows(onDay: index).filter { !$0.isGiven }
+        return list.rows(onDay: index).filter { row in
+            !row.isGiven && !(row.planID.map { leftFromEarlier.contains($0.uppercased()) } ?? false)
+        }
+    }
+
+    /// The upper-cased ids of the list's plans dated before `day` and not
+    /// given (today's lessons still open, or older ones).
+    static func leftFromEarlier(
+        _ list: UpNextRunningList, before day: Date, context: NSManagedObjectContext
+    ) -> Set<String> {
+        let ids = Set(list.rows.compactMap { $0.planID.flatMap(UUID.init(uuidString:)) })
+        guard !ids.isEmpty else { return [] }
+        let request = CDFetchRequest(CDLessonAssignment.self)
+        request.predicate = NSPredicate(format: "id IN %@ AND scheduledFor != nil AND scheduledFor < %@",
+                                        Array(ids), day as NSDate)
+        return Set(context.safeFetch(request).filter { !$0.isDeleted && !$0.isGiven }
+            .compactMap { $0.id?.uuidString.uppercased() })
     }
 
     // MARK: - One lesson
@@ -183,7 +208,6 @@ extension ReadyForTomorrow {
         names: (String) -> String, lessonName: (CDLessonAssignment) -> String
     ) -> [Clash] {
         var result: [Clash] = []
-        // Up next's day check, one plan at a time so each line knows its plan.
         let checked = plans.map { plan in
             let start = plan.setTimeMinute(using: calendar)
             return (plan, UpNextDayCheck.Lesson(
@@ -191,11 +215,18 @@ extension ReadyForTomorrow {
                 start: start, half: start.map { ScheduleDayHalf(minute: $0) }
             ))
         }
+        // Up next's day check: its double-booked lines come first and name
+        // two lessons, so they have no one plan to move. Its away lines come
+        // last, lesson by lesson, so the check run on each plan alone gives
+        // that plan's lines (never matched by name: two plans can share one).
+        let own = checked.map { plan, lesson in
+            (plan, UpNextDayCheck.lines(lessons: [lesson], notFitting: 0, away: away, name: names))
+        }
         let all = UpNextDayCheck.lines(lessons: checked.map(\.1), notFitting: 0, away: away, name: names)
-        for line in all {
-            // The plan a line names, when only one does.
-            let named = checked.filter { line.contains($0.1.name) }
-            result.append(Clash(text: line, plan: named.count == 1 ? named[0].0.objectID : nil))
+        let awayCount = own.reduce(0) { $0 + $1.1.count }
+        result += all.prefix(max(all.count - awayCount, 0)).map { Clash(text: $0, plan: nil) }
+        for (plan, lines) in own {
+            result += lines.map { Clash(text: $0, plan: plan.objectID) }
         }
         if let timing {
             result += blockClashes(
@@ -217,7 +248,7 @@ extension ReadyForTomorrow {
     }
 
     /// To-dos due or set for the day, overdue ones naming a child on the
-    /// day's lessons, the day note, booked meetings and calendar events.
+    /// day's lessons, the day note and booked meetings.
     private static func reminders(
         on day: Date, children: Set<UUID>, context: NSManagedObjectContext, calendar: Calendar
     ) -> [String] {
@@ -253,6 +284,13 @@ extension ReadyForTomorrow {
             let who = DataQueryService(context: context).fetchStudents(ids: ids).map(\.shortName).sorted()
             lines.append(who.isEmpty ? "A meeting is booked." : "Meeting with \(PresentationSessionSummary.list(who))")
         }
+        return lines
+    }
+
+    /// The day's calendar events, one line each.
+    private static func events(on day: Date, context: NSManagedObjectContext, calendar: Calendar) -> [String] {
+        let next = AppCalendar.dayStart(after: day)
+        var lines: [String] = []
         for event in TodayDataFetcher.fetchCalendarEvents(day: day, nextDay: next, context: context)
         where !event.isDeleted {
             lines.append(eventLine(title: event.title, start: event.startDate, isAllDay: event.isAllDay,

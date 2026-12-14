@@ -35,8 +35,10 @@ struct TodayWrapUpSections: View {
     var upNext: UpNextTodayModel?
     /// Given… when someone was absent: the Given sheet, on the plan's day.
     let onGivenSheet: (CDLessonAssignment, Date) -> Void
-    /// After any answer or undo: Today reloads.
-    let onChange: () -> Void
+    /// After any answer or undo: Today reloads, and gives back its new
+    /// `reloadToken` (so the page, which reads straight after, doesn't read
+    /// again when that token arrives).
+    let onChange: () -> Int
 
     @Environment(\.managedObjectContext) private var viewContext
     @Environment(\.dependencies) private var dependencies
@@ -47,6 +49,8 @@ struct TodayWrapUpSections: View {
     @State private var last: LastAnswer?
     @State private var failure: String?
     @State private var showsAllEarlier = false
+    /// Today's token the page has already read for, after an answer here.
+    @State private var readFor: Int?
 
     /// How many earlier rows show before Show All.
     private static let shownFirst = 4
@@ -79,7 +83,9 @@ struct TodayWrapUpSections: View {
             // The ready section always draws, so it carries the loading:
             // on the Group, `onAppear` would wait for a child that only
             // shows once something has loaded.
-            ReadyForTomorrowSections(ready: ready, reloadToken: reloadToken, onLoad: reload, onChange: answered)
+            ReadyForTomorrowSections(
+                ready: ready, reloadToken: reloadToken, onLoad: tokenMoved, onSaved: reload, onChange: answered
+            )
         }
     }
 
@@ -267,9 +273,22 @@ struct TodayWrapUpSections: View {
         answered()
     }
 
+    /// Today reloads first, so the page reads its fresh Up next list, then
+    /// the page reads once.
     private func answered() {
+        readFor = onChange()
         reload()
-        onChange()
+    }
+
+    /// The token moved (or the page appeared): reads, unless an answer here
+    /// already read for this very token.
+    private func tokenMoved() {
+        if let readFor, readFor == reloadToken {
+            self.readFor = nil
+            return
+        }
+        readFor = nil
+        reload()
     }
 }
 

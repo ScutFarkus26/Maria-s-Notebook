@@ -2,9 +2,9 @@
 // The Print… menu on "Ready for <day>" (plan "Ready for tomorrow"). Paper
 // is never needed; these are for a substitute, an assistant, or a guide who
 // likes a packet:
-// - Day sheet: one letter page for an assistant or sub: the day by time
-//   with its blocks, the reminders and good-to-know lines. No readiness or
-//   private notes.
+// - Day sheet: one letter page for an assistant or sub: who is absent, the
+//   day by time with its blocks, and the calendar's events. No readiness or
+//   private notes: no to-dos, day note or meetings.
 // - Slips for the children: cut-apart slips, "Noa S · before your lesson
 //   Monday at 9:40" and the work.
 // - Lesson pages: each lesson's pages in one job (`NextDayPages`).
@@ -123,23 +123,26 @@ private struct ReadyPage<Content: View>: View {
     }
 }
 
-/// The day sheet for an assistant or a substitute.
+/// The day sheet for an assistant or a substitute: the day and its calendar
+/// events only, never the guide's reminders (to-dos, the day note,
+/// meetings), which can name children.
 struct ReadyDaySheetPage: View {
     let ready: ReadyForTomorrow
 
     var body: some View {
         ReadyPage {
-            Text("\(ready.day.formatted(date: .complete, time: .omitted))").font(.title2.bold())
-            ForEach(ready.goodToKnow, id: \.self) { Text($0) }
+            Text(ready.day.formatted(ReadyForTomorrow.dateStyle().weekday(.wide).month(.wide).day().year()))
+                .font(.title2.bold())
+            ForEach(Array(ready.goodToKnow.enumerated()), id: \.offset) { Text($0.element) }
             half("Morning", ready.morning)
             half("Afternoon", ready.afternoon)
             if !ready.untimed.isEmpty {
                 Text("No set time").font(.headline)
                 ForEach(ready.untimed) { Text("\($0.name) — \($0.childNames)") }
             }
-            if !ready.reminders.isEmpty {
-                Text("Good to know").font(.headline)
-                ForEach(ready.reminders, id: \.self) { Text("• \($0)") }
+            if !ready.events.isEmpty {
+                Text("On the calendar").font(.headline)
+                ForEach(Array(ready.events.enumerated()), id: \.offset) { Text("• \($0.element)") }
             }
         }
     }
@@ -197,7 +200,7 @@ struct ReadyCoverPage: View {
             }
             if !lesson.materials.isEmpty {
                 Text("Materials").font(.headline).padding(.top, 6)
-                ForEach(lesson.materials, id: \.self) { Text("☐ \($0)") }
+                ForEach(Array(lesson.materials.enumerated()), id: \.offset) { Text("☐ \($0.element)") }
             }
             if let practice = lesson.practiceLine {
                 Text("Practice").font(.headline).padding(.top, 6)

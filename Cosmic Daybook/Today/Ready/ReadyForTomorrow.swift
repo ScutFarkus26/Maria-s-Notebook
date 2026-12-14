@@ -108,14 +108,17 @@ struct ReadyForTomorrow {
 
     /// One lesson's materials on the shelf list.
     struct ShelfGroup: Identifiable, Hashable {
-        var id: String { lessonName }
+        /// The lesson's id on the day (two groups can share a lesson's name).
+        let id: String
         let lessonName: String
         let items: [String]
     }
 
     /// "Noa S · Bead frame · 9:40".
     struct GettingReady: Identifiable, Hashable {
-        var id: String { "\(childName)|\(work)|\(lessonName)" }
+        /// The lesson's id on the day and the line's place under it: names
+        /// and titles can repeat.
+        let id: String
         let childName: String
         let work: String
         let lessonName: String
@@ -132,15 +135,25 @@ struct ReadyForTomorrow {
     var blocks: [DayLine] = []
     /// "Absent: Ora K", "Leaves early: Lucy B, 1:30".
     var goodToKnow: [String] = []
+    /// To-dos, the day note and booked meetings: the guide's own, never on
+    /// the day sheet for an assistant or a sub.
     var reminders: [String] = []
+    /// The day's calendar events ("Book Club at 9:00"): on the day sheet too.
+    var events: [String] = []
     var clashes: [Clash] = []
 
     /// "Ready for Monday".
     var title: String { "Ready for \(dayName)" }
 
+    /// Dates as the day itself is read: on the classroom's calendar and
+    /// clock (`AppCalendar.shared`), not the device's zone.
+    static func dateStyle(calendar: Calendar = AppCalendar.shared) -> Date.FormatStyle {
+        Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone)
+    }
+
     /// "Mon, Dec 14 · 5 lessons · Kodesh · Book Club".
     var subtitle: String {
-        let date = day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        let date = day.formatted(Self.dateStyle().weekday(.abbreviated).month(.abbreviated).day())
         let count = lessons.count == 1 ? "1 lesson" : "\(lessons.count) lessons"
         var seen = Set<String>()
         let groups = blocks.filter { $0.isBlock && !$0.detail.isEmpty }
@@ -207,9 +220,9 @@ extension ReadyForTomorrow {
             items.append(LookOver(id: "clash|\(index)", text: clash.text, kind: .clash(plan: clash.plan)))
         }
         for lesson in lessonsByTime {
-            for child in lesson.notReady {
+            for (index, child) in lesson.notReady.enumerated() {
                 items.append(LookOver(
-                    id: "ready|\(lesson.id)|\(child.childName)",
+                    id: "ready|\(lesson.id)|\(index)",
                     text: "\(child.readiness.title) for \(lesson.name): \(child.reason)", kind: .notReady
                 ))
             }
@@ -217,22 +230,30 @@ extension ReadyForTomorrow {
         for (index, reminder) in reminders.enumerated() {
             items.append(LookOver(id: "reminder|\(index)", text: reminder, kind: .reminder))
         }
+        for (index, event) in events.enumerated() {
+            items.append(LookOver(id: "event|\(index)", text: event, kind: .reminder))
+        }
         return items
     }
 
     /// Each lesson's materials, in time order; an item an earlier lesson
     /// already lists (case and spacing aside) isn't listed again, and a
     /// lesson left with none adds no group.
-    var shelf: [ShelfGroup] { Self.shelf(lessonsByTime.map { ($0.name, $0.materials) }) }
+    var shelf: [ShelfGroup] {
+        let lessons = lessonsByTime
+        return Self.shelf(lessons.map { ($0.name, $0.materials) }, ids: lessons.map(\.id))
+    }
 
-    static func shelf(_ lessons: [(name: String, materials: [String])]) -> [ShelfGroup] {
+    /// `ids` names each lesson's group; without one, its place in the list.
+    static func shelf(_ lessons: [(name: String, materials: [String])], ids: [String] = []) -> [ShelfGroup] {
         var seen = Set<String>()
-        return lessons.compactMap { lesson in
+        return lessons.enumerated().compactMap { index, lesson in
             let items = lesson.materials.filter { item in
                 let key = item.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
                 return !key.isEmpty && seen.insert(key).inserted
             }
-            return items.isEmpty ? nil : ShelfGroup(lessonName: lesson.name, items: items)
+            let id = index < ids.count ? ids[index] : "\(index)"
+            return items.isEmpty ? nil : ShelfGroup(id: id, lessonName: lesson.name, items: items)
         }
     }
 
@@ -240,10 +261,10 @@ extension ReadyForTomorrow {
     /// then name.
     var gettingReady: [GettingReady] {
         lessonsByTime.flatMap { lesson in
-            lesson.openWork.map {
-                GettingReady(childName: $0.childName, work: $0.work, lessonName: lesson.name,
-                             time: lesson.timeText,
-                             slipWork: Self.slipWork($0.work, lesson: lesson))
+            lesson.openWork.enumerated().map { index, work in
+                GettingReady(id: "\(lesson.id)|\(index)", childName: work.childName, work: work.work,
+                             lessonName: lesson.name, time: lesson.timeText,
+                             slipWork: Self.slipWork(work.work, lesson: lesson))
             }
             .sorted { $0.childName.localizedCaseInsensitiveCompare($1.childName) == .orderedAscending }
         }
@@ -316,10 +337,12 @@ extension ReadyForTomorrow {
         }
     }
 
-    /// "Book Club 9:00", "All day: Field trip".
+    /// "Book Club at 9:00", "All day: Field trip", or just "Book Club" for
+    /// a timed event with no start.
     static func eventLine(title: String, start: Date?, isAllDay: Bool, calendar: Calendar) -> String {
         let name = title.trimmed().isEmpty ? "An event" : title.trimmed()
-        guard !isAllDay, let start else { return "All day: \(name)" }
+        if isAllDay { return "All day: \(name)" }
+        guard let start else { return name }
         let minute = calendar.component(.hour, from: start) * 60 + calendar.component(.minute, from: start)
         return "\(name) at \(UpNextRunningWords.time(minute))"
     }
