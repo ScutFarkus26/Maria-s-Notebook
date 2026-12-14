@@ -86,8 +86,15 @@ extension TodayView {
             DatePicker("School Day", selection: schoolDayBinding, displayedComponents: .date)
                 .datePickerStyle(.graphical)
                 .labelsHidden()
+                // The graphical calendar needs its full width, or the popover
+                // squeezes it into a clipped column.
+                .frame(minWidth: 320)
                 .padding(12)
-                .presentationCompactAdaptation(.popover)
+                // A popover on Mac and iPad; on iPhone a half-height sheet,
+                // so the calendar gets the whole width of the screen.
+                .presentationCompactAdaptation(.sheet)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         }
     }
 
@@ -243,7 +250,6 @@ extension TodayView {
                     }
                 }
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

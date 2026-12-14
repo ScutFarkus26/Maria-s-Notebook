@@ -45,18 +45,52 @@ extension LessonListRow {
     func practiceButtons(
         _ practice: UpNextEarlierPractice, onPractice: @escaping (UpNextEarlierPractice, PracticeAnswer) -> Void
     ) -> some View {
-        FlowLayout(spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(practice.title)
                 .font(AppTheme.ScaledFont.caption)
                 .foregroundStyle(.secondary)
-            ForEach(PracticeAnswer.allCases) { answer in
-                Button(answer.title) { onPractice(practice, answer) }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .frame(minHeight: Self.tapSide)
-                    .accessibilityLabel("\(practice.title): \(answer.title)")
+            // One row of answers when they fit; otherwise an even 2x2 grid.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    ForEach(PracticeAnswer.allCases) { answer in
+                        practiceAnswerButton(practice, answer, onPractice: onPractice)
+                    }
+                }
+                Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                    ForEach(Self.practiceAnswerRows, id: \.self) { row in
+                        GridRow {
+                            ForEach(row) { answer in
+                                practiceAnswerButton(practice, answer, fillsCell: true, onPractice: onPractice)
+                            }
+                        }
+                    }
+                }
             }
         }
         .padding(.leading, 12)
+    }
+
+    /// The practice answers two to a row, for the grid fallback.
+    static var practiceAnswerRows: [[PracticeAnswer]] {
+        let answers = PracticeAnswer.allCases
+        return stride(from: 0, to: answers.count, by: 2).map {
+            Array(answers[$0..<min($0 + 2, answers.count)])
+        }
+    }
+
+    func practiceAnswerButton(
+        _ practice: UpNextEarlierPractice, _ answer: PracticeAnswer, fillsCell: Bool = false,
+        onPractice: @escaping (UpNextEarlierPractice, PracticeAnswer) -> Void
+    ) -> some View {
+        Button {
+            onPractice(practice, answer)
+        } label: {
+            Text(answer.title)
+                .frame(maxWidth: fillsCell ? .infinity : nil)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .frame(minHeight: Self.tapSide)
+        .accessibilityLabel("\(practice.title): \(answer.title)")
     }
 }
