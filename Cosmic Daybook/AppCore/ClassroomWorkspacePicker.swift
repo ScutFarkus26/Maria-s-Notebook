@@ -14,7 +14,7 @@ struct ClassroomWorkspacePicker: View {
         Menu {
             ForEach(ClassroomWorkspace.allCases) { workspace in
                 Button {
-                    choose(workspace)
+                    ClassroomMenuChoice.afterMenuCloses { choose(workspace) }
                 } label: {
                     if workspaceStore.selection == workspace {
                         Label(workspace.displayName, systemImage: "checkmark")
@@ -50,6 +50,21 @@ struct ClassroomWorkspacePicker: View {
     }
 }
 
+/// A class picked from a class menu switches once the menu has closed. The
+/// switch rebuilds the whole window (`.id` on the classroom), and rebuilt
+/// while the menu was still closing, the new menu ignored its first tap.
+enum ClassroomMenuChoice {
+    /// Long enough for the menu's closing animation.
+    static let menuCloseDelay = Duration.milliseconds(350)
+
+    static func afterMenuCloses(_ switchClass: @escaping @MainActor () -> Void) {
+        Task {
+            try? await Task.sleep(for: menuCloseDelay)
+            switchClass()
+        }
+    }
+}
+
 #if os(iOS)
 /// One compact context menu for iPhone. Combining classroom and school-year
 /// selection prevents the app-level controls from colliding with each screen's
@@ -68,7 +83,7 @@ struct MobileClassroomAndYearPicker: View {
             Section("Classroom") {
                 ForEach(ClassroomWorkspace.allCases) { workspace in
                     Button {
-                        choose(workspace)
+                        ClassroomMenuChoice.afterMenuCloses { choose(workspace) }
                     } label: {
                         selectionLabel(
                             workspace.displayName,
