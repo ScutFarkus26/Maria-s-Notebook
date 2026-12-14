@@ -38,7 +38,6 @@ enum TodaySection: String, CaseIterable, Sendable {
     case nextUp
     /// Up next's rest of the week (Also today › Who's next).
     case restOfWeek
-    case meetings
     case schedule
     case goneQuiet
     case dayCards
@@ -129,9 +128,8 @@ enum TodayAlsoToday: String, CaseIterable, Sendable {
     var sections: [TodaySection] {
         switch self {
         case .whosNext: [.nextUp, .restOfWeek, .readyForNext, .followingPresentations]
-        // Meetings are rows among the lessons, at their times, and the "Due
-        // for a meeting" list went on 2026-12-14 (`meetings` stays a section
-        // only as a stored value).
+        // Meetings are rows among the lessons, at their times; the "Due for
+        // a meeting" list went on 2026-12-14.
         case .meetingsAndWork: [.goneQuiet, .schedule]
         case .todosAndRest: [.todos, .dayCards, .watching, .recentNotes, .calendarEvents, .doneToday]
         }
