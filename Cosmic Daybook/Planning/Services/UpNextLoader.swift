@@ -39,6 +39,9 @@ struct UpNextLoader {
     let context: NSManagedObjectContext
     var ledger: UpNextLedger = .synced
     var calendar: Calendar = AppCalendar.shared
+    /// How many weekdays after today this load previews: the line's own few,
+    /// or more for What comes next's proposed day (`LessonWhatsNext`).
+    var previewWeekdays: Int = UpNextLoader.previewWeekdays
 
     /// How many weekdays after today the preview shows.
     static let previewWeekdays = 4
@@ -54,7 +57,7 @@ struct UpNextLoader {
             ?? MergedClassesAddOn.resolved(in: context, store: ledger.addOnStore, today: today, calendar: calendar)
         let isSchoolDay = SchoolDayChecker.isSchoolDay(today, using: context)
         let past = schoolDays(before: today, count: UpNextPlanner.gridDays - 1)
-        let previewDays = weekdays(after: today, count: Self.previewWeekdays).map { day in
+        let previewDays = weekdays(after: today, count: previewWeekdays).map { day in
             (day: day, isSchoolDay: SchoolDayChecker.isSchoolDay(day, using: context))
         }
         let upcoming = previewDays.filter(\.isSchoolDay).map(\.day)
