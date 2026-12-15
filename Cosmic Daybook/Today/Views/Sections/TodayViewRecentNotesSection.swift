@@ -16,7 +16,7 @@ extension TodayView {
     var recentNotesListSection: some View {
         if TodaySectionVisibility.showsRecentNotes(count: viewModel.recentNotes.count) {
             Section {
-                recentNotesRows
+                if isRecentNotesOpen { recentNotesRows }
             } header: {
                 recentNotesSectionHeader
             }
@@ -87,28 +87,42 @@ extension TodayView {
         .padding(.vertical, 2)
     }
 
-    @ViewBuilder
+    /// The header opens and folds the list (`TodayView+RecentNotesFold`):
+    /// observations are private, so they start folded on every visit.
     private var recentNotesSectionHeader: some View {
-        HStack {
-            Text("Recent Observations")
-                .font(AppTheme.ScaledFont.caption)
-                .fontWeight(.medium)
-                .foregroundStyle(.secondary)
-                .textCase(.uppercase)
-                .tracking(0.8)
+        Button {
+            adaptiveWithAnimation(.snappy(duration: 0.2)) { isRecentNotesOpen.toggle() }
+            noteRecentNotesActivity()
+        } label: {
+            HStack {
+                Text("Recent Observations")
+                    .font(AppTheme.ScaledFont.caption)
+                    .fontWeight(.medium)
+                    .foregroundStyle(.secondary)
+                    .textCase(.uppercase)
+                    .tracking(0.8)
 
-            if !viewModel.recentNotes.isEmpty {
                 Text("\(viewModel.recentNotes.count)")
                     .font(AppTheme.ScaledFont.caption)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .capsuleFill(Color.secondary.opacity(UIConstants.OpacityConstants.moderate))
-            }
 
-            Spacer()
+                Spacer()
+
+                Image(systemName: "chevron.forward")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .rotationEffect(.degrees(isRecentNotesOpen ? 90 : 0))
+            }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("Recent observations, \(viewModel.recentNotes.count)")
+        .accessibilityValue(isRecentNotesOpen ? "Open" : "Folded")
+        .accessibilityHint(isRecentNotesOpen ? "Folds the observations" : "Shows the observations")
     }
 
     // MARK: - Helpers
