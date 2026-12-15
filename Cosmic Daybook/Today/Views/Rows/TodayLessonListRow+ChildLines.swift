@@ -50,30 +50,60 @@ extension LessonListRow {
     ) -> some View {
         let chosen = practiceChosen[practice.id]
         let closed = chosen.map { $0 != .stillGoing } ?? false
-        return FlowLayout(spacing: 6) {
+        return VStack(alignment: .leading, spacing: 4) {
             Text(practice.title)
                 .font(AppTheme.ScaledFont.caption)
                 .foregroundStyle(.secondary)
                 .strikethrough(closed)
-            ForEach(PracticeAnswer.allCases) { answer in
-                practiceButton(practice, answer, isChosen: chosen == answer, isLocked: closed, onPractice: onPractice)
+            // One row of answers when they fit; otherwise an even 2x2 grid.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    ForEach(PracticeAnswer.allCases) { answer in
+                        practiceButton(
+                            practice, answer, isChosen: chosen == answer, isLocked: closed, onPractice: onPractice
+                        )
+                    }
+                }
+                Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                    ForEach(Self.practiceAnswerRows, id: \.self) { row in
+                        GridRow {
+                            ForEach(row) { answer in
+                                practiceButton(
+                                    practice, answer, isChosen: chosen == answer, isLocked: closed,
+                                    fillsCell: true, onPractice: onPractice
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
         .padding(.leading, 12)
     }
 
+    /// The practice answers two to a row, for the grid fallback.
+    static var practiceAnswerRows: [[PracticeAnswer]] {
+        let answers = PracticeAnswer.allCases
+        return stride(from: 0, to: answers.count, by: 2).map {
+            Array(answers[$0..<min($0 + 2, answers.count)])
+        }
+    }
+
     @ViewBuilder
     private func practiceButton(
         _ practice: UpNextEarlierPractice, _ answer: PracticeAnswer, isChosen: Bool, isLocked: Bool,
-        onPractice: @escaping (UpNextEarlierPractice, PracticeAnswer) -> Void
+        fillsCell: Bool = false, onPractice: @escaping (UpNextEarlierPractice, PracticeAnswer) -> Void
     ) -> some View {
         let button = Button { onPractice(practice, answer) } label: {
-            if isChosen {
-                Label(answer.title, systemImage: "checkmark")
-                    .fontWeight(.semibold)
-            } else {
-                Text(answer.title)
+            Group {
+                if isChosen {
+                    Label(answer.title, systemImage: "checkmark")
+                        .fontWeight(.semibold)
+                } else {
+                    Text(answer.title)
+                }
             }
+            .frame(maxWidth: fillsCell ? .infinity : nil)
         }
         .controlSize(.small)
         .frame(minHeight: Self.tapSide)
