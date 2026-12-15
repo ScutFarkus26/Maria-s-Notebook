@@ -11,6 +11,11 @@
 //
 // The album library is opened only when the album is shown: it loads every
 // album PDF the first time.
+//
+// `fillsScreen`, when the lesson's page passes it, puts a Fill Screen button
+// beside the switch (`LessonPagesFill.swift`). Only the remade pages report
+// scrolling to the page (`\.pagesScroll`); the album opens partway in, so it
+// folds the header by hand only.
 
 import CoreData
 import PDFKit
@@ -46,10 +51,15 @@ struct LessonPagesView: View {
     /// pages start on Original album there.
     let albumStart: AlbumPanelPage?
 
+    /// The page's header folded so the pages fill the screen (nil: no button).
+    var fillsScreen: Binding<Bool>?
+
     /// `remade` starts the look-up somewhere other than loading (a picture of the page).
-    init(lesson: CDLesson, remade: Remade = .loading, albumStart: AlbumPanelPage? = nil) {
+    init(lesson: CDLesson, remade: Remade = .loading, albumStart: AlbumPanelPage? = nil,
+         fillsScreen: Binding<Bool>? = nil) {
         self.lesson = lesson
         self.albumStart = albumStart
+        self.fillsScreen = fillsScreen
         _remade = State(initialValue: remade)
         _kind = State(initialValue: albumStart != nil ? .album : nil)
     }
@@ -68,8 +78,12 @@ struct LessonPagesView: View {
     var body: some View {
         Group {
             if shownKind == .album, let albumPage {
-                AlbumPageReader(start: albumPage) { kindPicker }
-                    .id(albumPage.id)
+                AlbumPageReader(start: albumPage) {
+                    kindPicker
+                    fillButton
+                }
+                .id(albumPage.id)
+                .environment(\.pagesScroll, nil)
             } else {
                 VStack(spacing: 0) {
                     remadeBar
@@ -99,9 +113,15 @@ struct LessonPagesView: View {
         .fixedSize()
     }
 
+    @ViewBuilder
+    private var fillButton: some View {
+        if let fillsScreen { PagesFillButton(fills: fillsScreen) }
+    }
+
     private var remadeBar: some View {
         HStack(spacing: 8) {
             kindPicker
+            fillButton
             Spacer(minLength: 8)
             switch remade {
             case .none:
