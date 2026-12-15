@@ -31,42 +31,65 @@ extension TodayView {
             default: return nil
             }
         }
+        #if os(macOS)
+        // On the Mac the header is the section's first row, not a Section
+        // header: an inset List pins headers, and this two-line one scrolled
+        // underneath the pinned Needs you header. The ForEach with .onMove
+        // stays its own ForEach, so its drag indexes into halfRows hold.
         return Section {
-            nextCheckInCard
-            TodayEventRows(day: viewModel.date)
-            if viewModel.agendaItems.isEmpty {
-                // The agenda never hides: on macOS it is a whole column, and
-                // "nothing planned" is the answer the guide came for, once
-                // the day has been read (not before the first load).
-                if viewModel.hasLoaded {
-                    emptyStateText("Nothing scheduled for today.")
-                }
-            } else {
-                // One list with a heading row per half, so a lesson can be
-                // dragged from one half to the other (`TodayDayHalves`).
-                ForEach(halfRows) { row in
-                    switch row.row {
-                    case .heading(let half):
-                        halfHeading(half)
-                            .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 2, trailing: 20))
-                            .moveDisabled(true)
-                    case .item(let item):
-                        // Inside the teacher's time with the other class: teal (TodayViewMergedClassBlock).
-                        agendaRowInBlock(for: item, isNext: item.id == nextLessonID)
-                            .id(item.id)
-                            .listRowBackground(agendaRowBackground(for: item))
-                            .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
-                            // A set time places a lesson; a given one stays where it was.
-                            .moveDisabled(TodayAgendaBuilder.setTime(of: item) != nil || isGiven(item)
-                                || mergedClassBlock(for: item) != nil)
-                    }
-                }
-                .onMove { source, destination in
-                    viewModel.moveLessonRow(from: source, to: destination)
-                }
-            }
+            lessonsSectionHeader
+                .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 2, trailing: 20))
+                .listRowBackground(Color.clear)
+            agendaSectionRows(nextLessonID: nextLessonID)
+        }
+        #else
+        return Section {
+            agendaSectionRows(nextLessonID: nextLessonID)
         } header: {
             lessonsSectionHeader
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    private func agendaSectionRows(nextLessonID: UUID?) -> some View {
+        nextCheckInCard
+        TodayEventRows(day: viewModel.date)
+        if viewModel.agendaItems.isEmpty {
+            // The agenda never hides: on macOS it is a whole column, and
+            // "nothing planned" is the answer the guide came for, once
+            // the day has been read (not before the first load). Given
+            // lessons and held meetings leave the list for Done so far today.
+            if viewModel.hasLoaded {
+                emptyStateText(
+                    viewModel.todaysLessons.contains(where: \.isPresented) || !viewModel.completedMeetings.isEmpty
+                        ? "Everything on today's list is done."
+                        : "Nothing scheduled for today."
+                )
+            }
+        } else {
+            // One list with a heading row per half, so a lesson can be
+            // dragged from one half to the other (`TodayDayHalves`).
+            ForEach(halfRows) { row in
+                switch row.row {
+                case .heading(let half):
+                    halfHeading(half)
+                        .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 2, trailing: 20))
+                        .moveDisabled(true)
+                case .item(let item):
+                    // Inside the teacher's time with the other class: teal (TodayViewMergedClassBlock).
+                    agendaRowInBlock(for: item, isNext: item.id == nextLessonID)
+                        .id(item.id)
+                        .listRowBackground(agendaRowBackground(for: item))
+                        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                        // A set time places a lesson; a meeting already held stays put.
+                        .moveDisabled(TodayAgendaBuilder.setTime(of: item) != nil || isGiven(item)
+                            || mergedClassBlock(for: item) != nil)
+                }
+            }
+            .onMove { source, destination in
+                viewModel.moveLessonRow(from: source, to: destination)
+            }
         }
     }
 
@@ -183,9 +206,8 @@ extension TodayView {
             form: isNext ? .open : .compact,
             upNext: lessonRowUpNext(sl, hasSetTime: startTime != nil),
             checkFirst: sl.isPresented ? [:] : viewModel.checkFirst(for: sl),
-            earlierPractice: sl.isPresented ? [:] : viewModel.practiceOnRow(for: sl),
-            practiceChosen: viewModel.practiceChosen,
-            onPractice: { practice, answer in settlePractice(practice, answer, on: sl) },
+            earlierPractice: sl.isPresented ? [:] : viewModel.earlierPractice(for: sl),
+            onPractice: { practice, answer in settlePractice(practice, answer) },
             onGiven: sl.isPresented ? nil : { openGiven(sl) },
             onStart: sl.isPresented ? nil : { openStart(sl) },
             startedAt: sl.isPresented ? nil : startedAt(sl),
@@ -286,18 +308,11 @@ extension TodayView {
 
     /// Still going / Done / Mastered on a piece of earlier practice under a
     /// child on a lesson row, saved at once (`LessonRecorder.settle`).
-    /// The tapped button stays filled, with a check, so it's clear which one
-    /// was chosen; tapping the chosen one again does nothing.
-    func settlePractice(_ practice: UpNextEarlierPractice, _ answer: PracticeAnswer, on sl: CDLessonAssignment) {
-        guard viewModel.practiceChosen[practice.id] != answer else { return }
+    func settlePractice(_ practice: UpNextEarlierPractice, _ answer: PracticeAnswer) {
         do {
             try LessonRecorder.settle(
                 [practice.workObjectID: answer], context: viewContext, saveCoordinator: saveCoordinator
             )
-            if let assignmentID = sl.id,
-               let childID = viewModel.practiceOnRow(for: sl).first(where: { $0.value.contains(practice) })?.key {
-                viewModel.noteAnswered(practice, answer, assignmentID: assignmentID, childID: childID)
-            }
             viewModel.reload()
             switch answer {
             case .stillGoing: toast("\(practice.title): keep practicing")

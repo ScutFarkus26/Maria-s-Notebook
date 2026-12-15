@@ -18,13 +18,14 @@ extension TodayViewModel {
         return TodayDayHalves.half(of: assignment, pickHalf: pickHalf)
     }
 
-    /// The day's agenda, given lessons in their places, greyed (plan "Today
-    /// in two halves"), split by half, with the booked meetings and the ones
-    /// held today among the lessons by time (plan "Meetings at times",
-    /// `TodayMeetingTimes`). Nothing is saved: a meeting's time is worked out
-    /// on each reload, or set by Danny.
+    /// The day's agenda of what is still to do, split by half: the lessons
+    /// not yet given, with the booked meetings among them by time (plan
+    /// "Meetings at times", `TodayMeetingTimes`). A lesson given or a meeting
+    /// held today leaves the list; it shows under Also today › Todos and the
+    /// rest › Done so far today, and in Wrap-up. Nothing is saved: a
+    /// meeting's time is worked out on each reload, or set by Danny.
     func setAgenda(lessons: [CDLessonAssignment], day: Date) {
-        let agenda = TodayAgendaBuilder.buildAgenda(lessons: lessons, day: day, context: context, includingGiven: true)
+        let agenda = TodayAgendaBuilder.buildAgenda(lessons: lessons, day: day, context: context)
         let byHalf = TodayDayHalves.split(agenda) { [upNext] item in halfOf(item, upNext: upNext) }
         let times = TodayMeetingTimes.make(
             TodayMeetingTimes.Input(
@@ -33,7 +34,7 @@ extension TodayViewModel {
             in: context
         )
         meetingTimes = times
-        let meetings = scheduledMeetings.map { AgendaItem.meeting($0) } + completedMeetings.map { .metMeeting($0) }
+        let meetings = scheduledMeetings.map { AgendaItem.meeting($0) }
         var result = TodayRunningOrder.placeByTime(
             meetings: meetings, into: byHalf, minute: { times.minute(of: $0) },
             nowHalf: AppCalendar.shared.isDateInToday(day) ? DayPeriod(scheduledFor: Date()) : .morning
