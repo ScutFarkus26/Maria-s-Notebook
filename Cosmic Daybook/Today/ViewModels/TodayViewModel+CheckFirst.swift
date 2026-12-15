@@ -19,7 +19,46 @@ struct TodayCheckFirst: Equatable {
     let practice: [UpNextEarlierPractice]
 }
 
+/// A practice button tapped on a lesson row today: which answer, and the row
+/// and child it was under, so a piece the answer closed (Done, Set aside,
+/// Mastered) can stay on that row, marked, rather than vanish.
+struct TodayAnsweredPractice: Equatable {
+    let practice: UpNextEarlierPractice
+    let answer: PracticeAnswer
+    let assignmentID: UUID
+    let childID: UUID
+    let day: Date
+}
+
 extension TodayViewModel {
+
+    /// Remembers the answer tapped on `practice` under `childID` on `assignmentID`.
+    func noteAnswered(
+        _ practice: UpNextEarlierPractice, _ answer: PracticeAnswer, assignmentID: UUID, childID: UUID
+    ) {
+        answeredPractice[practice.id] = TodayAnsweredPractice(
+            practice: practice, answer: answer, assignmentID: assignmentID, childID: childID, day: date
+        )
+    }
+
+    /// practice id → the answer tapped today, for the day shown.
+    var practiceChosen: [String: PracticeAnswer] {
+        answeredPractice.compactMapValues { $0.day == date ? $0.answer : nil }
+    }
+
+    /// The row's practice lines: the open ones, plus any this row closed
+    /// today, in place, so the chosen button stays in sight.
+    func practiceOnRow(for assignment: CDLessonAssignment) -> [UUID: [UpNextEarlierPractice]] {
+        var lines = earlierPractice(for: assignment)
+        guard let id = assignment.id else { return lines }
+        let closedHere = answeredPractice.values
+            .filter { $0.assignmentID == id && $0.day == date }
+            .sorted { $0.practice.title < $1.practice.title }
+        for answered in closedHere where !(lines[answered.childID] ?? []).contains(answered.practice) {
+            lines[answered.childID, default: []].append(answered.practice)
+        }
+        return lines
+    }
 
     /// child → line for `assignment`; empty when nobody has anything open.
     func checkFirst(for assignment: CDLessonAssignment) -> [UUID: String] {

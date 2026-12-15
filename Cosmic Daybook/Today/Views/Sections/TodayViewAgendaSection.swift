@@ -183,8 +183,9 @@ extension TodayView {
             form: isNext ? .open : .compact,
             upNext: lessonRowUpNext(sl, hasSetTime: startTime != nil),
             checkFirst: sl.isPresented ? [:] : viewModel.checkFirst(for: sl),
-            earlierPractice: sl.isPresented ? [:] : viewModel.earlierPractice(for: sl),
-            onPractice: { practice, answer in settlePractice(practice, answer) },
+            earlierPractice: sl.isPresented ? [:] : viewModel.practiceOnRow(for: sl),
+            practiceChosen: viewModel.practiceChosen,
+            onPractice: { practice, answer in settlePractice(practice, answer, on: sl) },
             onGiven: sl.isPresented ? nil : { openGiven(sl) },
             onStart: sl.isPresented ? nil : { openStart(sl) },
             startedAt: sl.isPresented ? nil : startedAt(sl),
@@ -285,11 +286,18 @@ extension TodayView {
 
     /// Still going / Done / Mastered on a piece of earlier practice under a
     /// child on a lesson row, saved at once (`LessonRecorder.settle`).
-    func settlePractice(_ practice: UpNextEarlierPractice, _ answer: PracticeAnswer) {
+    /// The tapped button stays filled, with a check, so it's clear which one
+    /// was chosen; tapping the chosen one again does nothing.
+    func settlePractice(_ practice: UpNextEarlierPractice, _ answer: PracticeAnswer, on sl: CDLessonAssignment) {
+        guard viewModel.practiceChosen[practice.id] != answer else { return }
         do {
             try LessonRecorder.settle(
                 [practice.workObjectID: answer], context: viewContext, saveCoordinator: saveCoordinator
             )
+            if let assignmentID = sl.id,
+               let childID = viewModel.practiceOnRow(for: sl).first(where: { $0.value.contains(practice) })?.key {
+                viewModel.noteAnswered(practice, answer, assignmentID: assignmentID, childID: childID)
+            }
             viewModel.reload()
             switch answer {
             case .stillGoing: toast("\(practice.title): keep practicing")
