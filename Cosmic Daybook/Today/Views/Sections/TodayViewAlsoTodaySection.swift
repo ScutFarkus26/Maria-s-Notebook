@@ -1,13 +1,13 @@
 // TodayViewAlsoTodaySection.swift
 // "Also today" (plan "Today in two halves", step 4): everything after the
 // lessons, folded into three lines that open in place (`TodayAlsoToday`):
-// Who's next, Meetings and work, Todos and the rest. Each line shows its
+// Lessons waiting, Schedule, To-dos and more. Each line shows its
 // count and hides when it has nothing; an open line draws its sections
 // right under it. Open lines are remembered on the device; on the Mac they
 // start open.
 //
-// Next up and Up next's rest of the week (one line that opens the Week grid)
-// live here too, under Who's next.
+// Waiting for a day and Up next's rest of the week (one line that opens the
+// Week grid) live here too, under Lessons waiting.
 
 import SwiftUI
 
@@ -39,7 +39,6 @@ extension TodayView {
             readyForNextListSection
             followingPresentationsListSection
         case .meetingsAndWork:
-            goneQuietListSection
             scheduleListSection
         case .todosAndRest:
             todosListSection
@@ -51,7 +50,7 @@ extension TodayView {
         }
     }
 
-    /// One line: "Who's next · 7", what it holds, and a chevron that turns
+    /// One line: "Lessons waiting · 7", what it holds, and a chevron that turns
     /// when it opens.
     private func alsoTodayLine(_ line: TodayAlsoToday, count: Int?, isFirst: Bool) -> some View {
         let isOpen = isAlsoTodayOpen(line)
@@ -109,11 +108,7 @@ extension TodayView {
         case .whosNext:
             return [viewModel.nextUpRows.count, 0, viewModel.readyQueue.snapshot?.items.count ?? 0, nil]
         case .meetingsAndWork:
-            let schedule = isNonSchoolDaySync(viewModel.date) ? 0 : viewModel.scheduleRows.count
-            return [
-                viewModel.goneQuietItems.count,
-                schedule
-            ]
+            return [isNonSchoolDaySync(viewModel.date) ? 0 : viewModel.scheduleRows.count]
         case .todosAndRest:
             return [
                 nil, activeDayCards.count, nil, viewModel.recentNotes.count,
@@ -134,9 +129,9 @@ extension TodayView {
         alsoTodayOpenStored = TodayAlsoToday.storing(open)
     }
 
-    // MARK: - Who's next's own sections
+    // MARK: - Lessons waiting's own sections
 
-    /// Next up: every undated plan, longest wait first, with Add to Today.
+    /// Waiting for a day: every undated plan, longest wait first, with Add to Today.
     @ViewBuilder
     var nextUpListSection: some View {
         if !viewModel.nextUpRows.isEmpty {

@@ -185,7 +185,7 @@ struct TodayWrapUpSections: View {
                 .buttonStyle(.bordered)
                 .frame(minHeight: 44)
                 .accessibilityLabel("\(row.lessonName) wasn't given")
-                .accessibilityHint("Goes back to Next up, with no date")
+                .accessibilityHint("Goes back to Up next, with no day")
             Button(row.givesInOneTap ? "Finish" : "Finish…") { given(row) }
                 .buttonStyle(.borderedProminent)
                 .frame(minHeight: 44)

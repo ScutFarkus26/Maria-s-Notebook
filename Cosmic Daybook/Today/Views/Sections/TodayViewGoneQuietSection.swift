@@ -1,57 +1,13 @@
 // TodayViewGoneQuietSection.swift
-// Gone quiet: open work nobody has touched in 10+ days, in its own section
-// after Meetings (hidden when there is none).
-//
-// It used to ride in the Lessons list as reorderable rows. Its own section
-// lists it most quiet first instead, so drag-to-reorder is gone for these
-// rows: an order the guide set would only last until the ages changed. The
-// header says how many there really are ("See all 23", the true count, not
-// the 15 rows kept) and opens the work in Lessons & Work. It replaces the old
-// Right Now hero's "Open work to check".
+// The quiet-work rows (open work nobody has touched in 10+ days) and their
+// Schedule check-in. Today's own Gone quiet section left Also today on
+// 2026-12-15 (plan "Polish words"): the Work page's Needs checking list
+// holds every one of them. The agenda's row switch still reaches these rows.
 
 import SwiftUI
 import CoreData
 
 extension TodayView {
-
-    // MARK: - Section
-
-    @ViewBuilder
-    var goneQuietListSection: some View {
-        if TodaySectionVisibility.showsGoneQuiet(count: viewModel.goneQuietItems.count) {
-            // Decided once per draw: where Schedule check-in's picker opens.
-            let checkInDay = nextSchoolDaySync(after: Date())
-            Section {
-                ForEach(viewModel.goneQuietItems) { item in
-                    goneQuietRow(for: item, checkInDay: checkInDay)
-                        .id(item.id)
-                        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
-                }
-            } header: {
-                goneQuietHeader
-            }
-        }
-    }
-
-    private var goneQuietHeader: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline) {
-                sectionHeader(TodayGoneQuiet.title)
-                Spacer()
-                Button(TodayGoneQuiet.seeAllText(totalCount: viewModel.staleTotalCount)) {
-                    appRouter.navigateToLessonsAndWork(.attention, preferredKind: .work)
-                }
-                .buttonStyle(.borderless)
-                .font(AppTheme.ScaledFont.caption)
-                .textCase(nil)
-                .help("Opens the work waiting on you in Lessons & Work")
-            }
-            Text(TodayGoneQuiet.subtitle)
-                .font(AppTheme.ScaledFont.caption)
-                .foregroundStyle(.secondary)
-                .textCase(nil)
-        }
-    }
 
     // MARK: - Rows
 

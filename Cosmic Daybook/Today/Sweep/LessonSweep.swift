@@ -208,7 +208,7 @@ enum LessonSweep {
     }
 
     static func backLine(_ row: Row) -> String {
-        "\(row.lessonName) is back in Next up, with no date."
+        "\(row.lessonName) is back in Up next, with no day."
     }
 }
 

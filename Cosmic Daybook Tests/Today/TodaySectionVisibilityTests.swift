@@ -49,8 +49,9 @@ struct TodaySectionVisibilityTests {
     func alsoTodayLines() {
         #expect(TodayAlsoToday.allCases == [.whosNext, .meetingsAndWork, .todosAndRest])
         #expect(TodayAlsoToday.whosNext.sections == [.nextUp, .restOfWeek, .readyForNext, .followingPresentations])
-        // Booked meetings are rows among the lessons; the due list went on 2026-12-14.
-        #expect(TodayAlsoToday.meetingsAndWork.sections == [.goneQuiet, .schedule])
+        // Booked meetings are rows among the lessons; the due list went on 2026-12-14,
+        // Gone quiet on 2026-12-15 (the Work page holds it).
+        #expect(TodayAlsoToday.meetingsAndWork.sections == [.schedule])
         #expect(
             TodayAlsoToday.todosAndRest.sections
                 == [.todos, .dayCards, .watching, .recentNotes, .calendarEvents, .doneToday]
@@ -82,12 +83,6 @@ struct TodaySectionVisibilityTests {
         // A holiday Monday: the Monday blocks don’t happen.
         #expect(TodaySectionVisibility.showsSchedule(rowCount: 3, isNonSchoolDay: true) == false)
         #expect(TodaySectionVisibility.showsSchedule(rowCount: 0, isNonSchoolDay: true) == false)
-    }
-
-    @Test("Gone quiet shows only when some open work has gone quiet")
-    func goneQuietNeedsQuietWork() {
-        #expect(TodaySectionVisibility.showsGoneQuiet(count: 0) == false)
-        #expect(TodaySectionVisibility.showsGoneQuiet(count: 1))
     }
 
     @Test("The macOS right column is This week, then Also today")

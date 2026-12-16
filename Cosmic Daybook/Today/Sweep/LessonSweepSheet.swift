@@ -96,10 +96,11 @@ struct LessonSweepSheet: View {
 
     private func buttons(_ row: LessonSweep.Row) -> some View {
         HStack(spacing: 8) {
-            Button("Back to Next up") { back(row) }
+            Button("Not given") { back(row) }
                 .buttonStyle(.bordered)
                 .frame(minHeight: 44)
-                .accessibilityLabel("\(row.lessonName) wasn't given: back to Next up")
+                .accessibilityLabel("\(row.lessonName) wasn't given")
+                .accessibilityHint("Goes back to Up next, with no day")
             Button(row.givesInOneTap ? "Finish, all took part" : "Finish…") { given(row) }
                 .buttonStyle(.borderedProminent)
                 .frame(minHeight: 44)
