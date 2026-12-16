@@ -10,7 +10,8 @@
 //
 //  The rule:
 //  - A day runs from its start (8:45) to clean-up (3:15): no lesson starts
-//    after clean-up. Today starts no earlier than now.
+//    at or after clean-up, a set time there included (it is timed like a
+//    lesson without one). Today starts no earlier than now.
 //  - Given lessons sit where they happened. A started lesson holds every
 //    lesson after it until Given: at least its length, longer while it runs on.
 //  - The guide gives one lesson at a time, in list order. A lesson steps past
@@ -239,8 +240,12 @@ nonisolated enum UpNextTiming {
     ) -> Set<Int> {
         var placed = Set<Int>()
         for (index, item) in list.enumerated() {
+            // A set time at or after clean-up (2026-12-16: a whole-class
+            // lesson set at 3:15) isn't kept: the lesson is timed like one
+            // without a time.
             guard case .open = item.state, let minute = item.setMinute, let planned = item.plannedDay,
-                  let dayIndex = days.firstIndex(where: { $0.day == planned }) else { continue }
+                  let dayIndex = days.firstIndex(where: { $0.day == planned }),
+                  minute < days[dayIndex].cleanUp else { continue }
             let end = minute + max(item.length, 1)
             results[index].dayIndex = dayIndex
             results[index].start = minute
@@ -501,7 +506,7 @@ nonisolated enum UpNextTiming {
         var stepped: String?
         let length = max(item.length, 1)
         for _ in 0..<maxSteps {
-            guard start <= day.cleanUp else { return nil }
+            guard start < day.cleanUp else { return nil }
             let end = start + length
             guard let clash = firstClash(item, day: day, start: start, end: end) else {
                 return (start, stepped)

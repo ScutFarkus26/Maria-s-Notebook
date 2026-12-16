@@ -140,6 +140,12 @@ enum UpNextRunningListBuilder {
         var planID: String?
         /// When it was given, for a lesson given today.
         var givenAt: Date?
+        /// Up next's pick is a lesson already given (`UpNextPick.isGiven`).
+        /// Without a `givenAt` today it takes no time and isn't on the list:
+        /// before 2026-12-16 such a pick (given today with no plan of its
+        /// own, so no time was found) was timed as an open lesson and held
+        /// a slot today or on a later day.
+        var isGiven = false
         /// "Check Naomi is ready for Long Division."
         var readyChecks: [String] = []
         var why: String?
@@ -162,8 +168,11 @@ enum UpNextRunningListBuilder {
     ) -> UpNextRunningList {
         var seen = Set<String>()
         let unique = picks.filter { pick in
-            seen.insert(UpNextToken(planID: pick.planID, lessonID: pick.lessonID, children: pick.children).text)
-                .inserted
+            if pick.isGiven, !(pick.givenAt.map { calendar.isDate($0, inSameDayAs: now) } ?? false) {
+                return false
+            }
+            let token = UpNextToken(planID: pick.planID, lessonID: pick.lessonID, children: pick.children)
+            return seen.insert(token.text).inserted
         }
         let base = unique.map { UpNextToken(planID: $0.planID, lessonID: $0.lessonID, children: $0.children) }
         let order = UpNextListOrder.arrange(base: base, saved: ledger.listOrder)
@@ -280,6 +289,7 @@ extension UpNextRunningListBuilder {
         // in: they need only each day's halves and rules.
         // Today and the school days the preview plans (at least five).
         let dayCount = max(5, loaded.previewDays.count(where: \.isSchoolDay) + 1)
+        let givenToday = givenTimes(on: now, in: context, calendar: calendar)
         let ruleDays = UpNextTimingDays.days(from: now, count: dayCount, ledger: ledger, in: context)
         let picks = ([result.today] + result.preview).flatMap { day in
             day.picks.map { (day: day.day, pick: $0) }
@@ -296,7 +306,9 @@ extension UpNextRunningListBuilder {
                 children: pick.children,
                 childNames: pick.children.map { names[$0.uppercased()] ?? "A child" }.joined(separator: ", "),
                 planID: pick.planID,
-                givenAt: pick.isGiven ? plan?.presentedAt : nil,
+                givenAt: pick.isGiven
+                    ? plan?.presentedAt ?? givenAt(pick.lessonID, children: pick.children, in: givenToday) : nil,
+                isGiven: pick.isGiven,
                 readyChecks: pick.readyChecks,
                 why: pick.why,
                 specialCaseID: pick.specialCaseID,
@@ -325,6 +337,30 @@ extension UpNextRunningListBuilder {
         var list = build(picks: picks + theirs, ledger: ledger, days: days, now: now, calendar: calendar)
         list.names = names.merging(groupNames(days, known: names, context: context)) { first, _ in first }
         return list
+    }
+
+    /// When each lesson given on `day` was given, by "LESSON|CHILD"
+    /// (upper-cased ids): a given pick has no plan of its own to read it from.
+    @MainActor
+    static func givenTimes(on day: Date, in context: NSManagedObjectContext, calendar: Calendar) -> [String: Date] {
+        let start = calendar.startOfDay(for: day)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [:] }
+        let request = CDFetchRequest(CDLessonPresentation.self)
+        request.predicate = NSPredicate(
+            format: "presentedAt >= %@ AND presentedAt < %@", start as NSDate, end as NSDate
+        )
+        var times: [String: Date] = [:]
+        for row in context.safeFetch(request) {
+            guard let at = row.presentedAt else { continue }
+            let key = row.lessonID.uppercased() + "|" + row.studentID.uppercased()
+            times[key] = max(times[key] ?? at, at)
+        }
+        return times
+    }
+
+    /// The latest time any of `children` was given `lessonID`, from `givenTimes`.
+    static func givenAt(_ lessonID: String, children: [String], in times: [String: Date]) -> Date? {
+        children.compactMap { times[lessonID.uppercased() + "|" + $0.uppercased()] }.max()
     }
 
     /// When the lessons started today and not yet given end (each runs its

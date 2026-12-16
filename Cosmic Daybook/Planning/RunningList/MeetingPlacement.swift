@@ -12,7 +12,8 @@
 //   is overdue, her meeting holds 10 minutes and lessons fit around it", then
 //   "an overdue child should be scheduled the next available time"). If its
 //   time passes unmet it moves to the next free stretch by itself; only a
-//   pinned time turns amber. No free stretch left on the day: it is the
+//   pinned time turns amber, and not an overdue child's: hers is let go
+//   and held again from now (`releasingPassedPins`). No free stretch left on the day: it is the
 //   first meeting of the next school day (`nextDay`). At most
 //   `heldPerDay` (3) hold time on a day (Danny, 2026-12-15: 22 overdue at
 //   once held the whole day and Up next planned no lessons); the others wait
@@ -120,7 +121,7 @@ nonisolated enum MeetingPlacement {
     static func holds(
         _ requests: [MeetingRequest], day: UpNextTimingDay, from: Int? = nil, alreadyHeld: Int = 0
     ) -> [PlacedMeeting] {
-        let requests = capped(requests, alreadyHeld: alreadyHeld, day: day)
+        let requests = capped(releasingPassedPins(requests, from: from), alreadyHeld: alreadyHeld, day: day)
         var placed: [PlacedMeeting] = []
         for request in requests {
             guard let minute = request.setMinute else { continue }
@@ -131,6 +132,24 @@ nonisolated enum MeetingPlacement {
             placed.append(place(request, in: context, placed: placed, from: from, as: .held))
         }
         return placed
+    }
+
+    /// `requests` with an overdue child's pinned time that passed unmet
+    /// (it ended by `from`, now on today) let go: she holds time again from
+    /// now, as a held meeting, like one that was never pinned (Danny,
+    /// 2026-12-13: "an overdue child should be scheduled the next available
+    /// time"; seen 2026-12-16, a meeting pinned at 8:45 still sat there at
+    /// 1:21 with "no free time left today" while the afternoon was planned
+    /// over her). It counts toward `heldPerDay` like any held one. A meeting
+    /// that isn't overdue keeps its passed pin and turns amber.
+    static func releasingPassedPins(_ requests: [MeetingRequest], from: Int?) -> [MeetingRequest] {
+        guard let from else { return requests }
+        return requests.map { request in
+            guard request.holdsTime, let minute = request.setMinute, minute + length <= from else { return request }
+            var released = request
+            released.setMinute = nil
+            return released
+        }
     }
 
     /// The held requests (no set time, overdue) in the order they're
@@ -194,7 +213,7 @@ nonisolated enum MeetingPlacement {
         _ requests: [MeetingRequest], day: UpNextTimingDay, lessons: [PlacementLesson], from: Int?,
         alreadyHeld: Int = 0
     ) -> [PlacedMeeting] {
-        let requests = capped(requests, alreadyHeld: alreadyHeld, day: day)
+        let requests = capped(releasingPassedPins(requests, from: from), alreadyHeld: alreadyHeld, day: day)
         let known = held(in: day)
         // The day without the meetings' own stretches: they're tracked here.
         var bare = day

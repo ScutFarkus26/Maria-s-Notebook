@@ -75,9 +75,19 @@ enum UpNextDayCheck {
             for lesson in lessons where lesson.half == half {
                 for child in Set(lesson.children) { byChild[child, default: []].append(lesson.name) }
             }
-            let clashing = byChild.filter { $0.value.count > 1 }
+            var clashing = byChild.filter { $0.value.count > 1 }
                 .map { (name: name($0.key), lessons: $0.value) }
                 .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            // One lesson in many children's clashes (a whole-class lesson
+            // in a half they each already have one): one line for them all,
+            // not one a child (2026-12-16: fifteen lines for one 3:15 lesson).
+            while let shared = sharedClash(clashing) {
+                let count = clashing.count { $0.lessons.contains(shared) }
+                lines.append(
+                    "\(count) children have \(shared) and another lesson in the \(halfWord(half))."
+                )
+                clashing.removeAll { $0.lessons.contains(shared) }
+            }
             for entry in clashing {
                 let count = entry.lessons.count == 2 ? "two" : "\(entry.lessons.count)"
                 lines.append(
@@ -87,6 +97,20 @@ enum UpNextDayCheck {
             }
         }
         return lines
+    }
+
+    /// How many children share one clash before they get one line together.
+    static let sharedClashLine = 3
+
+    /// The lesson that the most of `clashing` have in common, when at least
+    /// `sharedClashLine` of them do.
+    private static func sharedClash(_ clashing: [(name: String, lessons: [String])]) -> String? {
+        var counts: [String: Int] = [:]
+        for entry in clashing {
+            for lesson in Set(entry.lessons) { counts[lesson, default: 0] += 1 }
+        }
+        return counts.filter { $0.value >= sharedClashLine }
+            .max { ($0.value, $1.key) < ($1.value, $0.key) }?.key
     }
 
     /// "Ora K is with Morah Devora (Kodesh) during Fractions 2."
