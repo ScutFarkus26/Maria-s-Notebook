@@ -150,6 +150,9 @@ enum UpNextRunningListBuilder {
         var limits: [Date: UpNextTimingLimit] = [:]
         /// The school day it was planned for (start of day), when known.
         var plannedDay: Date?
+        /// The time Danny set on its plan, minutes after midnight: it is
+        /// timed there, not wherever the list's order would put it.
+        var setMinute: Int?
     }
 
     /// The list from the picks in the engine's order (today's, then each day
@@ -192,7 +195,8 @@ enum UpNextRunningListBuilder {
             return UpNextTimingItem(
                 id: token.text, children: Set(token.children), length: length, state: state, movedOff: movedOff,
                 isPinned: isPinned, limits: isPinned ? [:] : pick.limits,
-                plannedDay: pick.plannedDay.map { calendar.startOfDay(for: $0) }
+                plannedDay: pick.plannedDay.map { calendar.startOfDay(for: $0) },
+                setMinute: pick.setMinute
             )
         }
         let firstIsToday = days.first.map { calendar.isDate($0.day, inSameDayAs: today) } ?? false
@@ -297,7 +301,8 @@ extension UpNextRunningListBuilder {
                 why: pick.why,
                 specialCaseID: pick.specialCaseID,
                 limits: limits,
-                plannedDay: planned.day
+                plannedDay: planned.day,
+                setMinute: pick.isGiven ? nil : DayHalfPlanner.setMinute(of: plan?.scheduledFor, using: calendar)
             )
         }
         let days = UpNextTimingDays.days(

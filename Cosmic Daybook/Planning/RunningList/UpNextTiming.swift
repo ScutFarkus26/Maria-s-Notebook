@@ -127,6 +127,10 @@ nonisolated struct UpNextTimingItem: Sendable, Hashable {
     /// the other class's lessons goes into the teacher's time with them on
     /// that day or later, never an earlier one.
     var plannedDay: Date?
+    /// A time Danny set on the plan (minutes after midnight): an open lesson
+    /// with one is placed at it on `plannedDay`, and the guide is busy then,
+    /// so other lessons and meetings step around it (bug hunt 2026-12-15).
+    var setMinute: Int?
 }
 
 /// Where one lesson falls.
@@ -205,23 +209,46 @@ nonisolated enum UpNextTiming {
     ) -> Result {
         var results = list.map { UpNextTimedItem(id: $0.id, state: $0.state) }
         guard !days.isEmpty else { return Result(items: results, firstDayEndsBefore: nil) }
+        var days = days
+        let setTimes = placeSetTimes(list, days: &days, into: &results)
         var cursors = days.map(\.start)
         // Lessons given or started today hold the rest until they end; with
         // nothing started, the day runs from now.
         let held = placeFixed(list, firstDay: days[0], nowMinute: nowMinute, into: &results)
         cursors[0] = max(cursors[0], nowMinute ?? cursors[0], held)
-        var ends = placeOpen(list, days: days, cursors: &cursors, into: &results)
+        var ends = placeOpen(list, days: days, cursors: &cursors, skipping: setTimes, into: &results)
         // A lesson that moved up into a gap today is given today, though the
         // list's order puts it after the one that ended the day.
         // So is one placed in the adolescents' turn (any open lesson on the
         // first day after the one that ended it got there one of those ways).
         if let end = ends, let last = results.indices.last(where: { index in
-            guard index > end, results[index].dayIndex == 0, case .open = list[index].state else { return false }
+            guard index > end, !setTimes.contains(index), results[index].dayIndex == 0,
+                  case .open = list[index].state else { return false }
             return true
         }) {
             ends = last + 1
         }
         return Result(items: results, firstDayEndsBefore: ends)
+    }
+
+    /// Places open lessons with a set time at it, on their planned day when
+    /// that day is in `days`, and marks the guide busy then. Returns their
+    /// places in `list`.
+    private static func placeSetTimes(
+        _ list: [UpNextTimingItem], days: inout [UpNextTimingDay], into results: inout [UpNextTimedItem]
+    ) -> Set<Int> {
+        var placed = Set<Int>()
+        for (index, item) in list.enumerated() {
+            guard case .open = item.state, let minute = item.setMinute, let planned = item.plannedDay,
+                  let dayIndex = days.firstIndex(where: { $0.day == planned }) else { continue }
+            let end = minute + max(item.length, 1)
+            results[index].dayIndex = dayIndex
+            results[index].start = minute
+            results[index].end = end
+            days[dayIndex].guideBusy.append(UpNextBusy(start: minute, end: end, title: "a lesson at its set time"))
+            placed.insert(index)
+        }
+        return placed
     }
 
     /// Places the lessons given or started today where they happened, and
@@ -254,11 +281,14 @@ nonisolated enum UpNextTiming {
     /// the next. Returns the index of the first lesson that didn't fit on the
     /// first day.
     private static func placeOpen(
-        _ list: [UpNextTimingItem], days: [UpNextTimingDay], cursors: inout [Int],
+        _ list: [UpNextTimingItem], days: [UpNextTimingDay], cursors: inout [Int], skipping fixed: Set<Int> = [],
         into results: inout [UpNextTimedItem]
     ) -> Int? {
         var firstDayEndsBefore: Int?
-        var waiting = list.indices.filter { if case .open = list[$0].state { true } else { false } }
+        var waiting = list.indices.filter { index in
+            guard !fixed.contains(index), case .open = list[index].state else { return false }
+            return true
+        }
         for dayIndex in days.indices where !waiting.isEmpty {
             let day = placeInWindows(
                 list, day: days[dayIndex], at: (dayIndex, cursors[dayIndex]), waiting: &waiting, into: &results
