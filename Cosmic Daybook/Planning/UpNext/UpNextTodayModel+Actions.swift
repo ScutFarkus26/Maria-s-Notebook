@@ -343,6 +343,10 @@ extension UpNextTodayModel {
     func backToday(_ child: String, context: NSManagedObjectContext) {
         guard let today else { return }
         ledger.setNotToday(false, childID: child, on: today)
+        // Not today took her off Up next's plan (or sent hers back to the
+        // Inbox): plan today again so she has her lesson back. Nobody else
+        // on today's line gets a second one (bug hunt 2026-12-15).
+        requestTopUp()
         refresh(context: context)
     }
 

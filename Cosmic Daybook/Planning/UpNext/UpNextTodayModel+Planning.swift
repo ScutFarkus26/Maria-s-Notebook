@@ -67,7 +67,7 @@ extension UpNextTodayModel {
 
     /// Plans today again for the children an answer just freed (see
     /// `UpNextLedger.requestTopUp`).
-    private func requestTopUp() {
+    func requestTopUp() {
         guard let today = loaded?.input.today, ledger.written(on: today) != nil else { return }
         ledger.requestTopUp(on: today)
     }
