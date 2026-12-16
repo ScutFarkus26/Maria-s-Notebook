@@ -57,7 +57,7 @@ struct UpNextLoader {
             ?? MergedClassesAddOn.resolved(in: context, store: ledger.addOnStore, today: today, calendar: calendar)
         let isSchoolDay = SchoolDayChecker.isSchoolDay(today, using: context)
         let past = schoolDays(before: today, count: UpNextPlanner.gridDays - 1)
-        let previewDays = weekdays(after: today, count: previewWeekdays).map { day in
+        let previewDays = previewWindow(after: today).map { day in
             (day: day, isSchoolDay: SchoolDayChecker.isSchoolDay(day, using: context))
         }
         let upcoming = previewDays.filter(\.isSchoolDay).map(\.day)
@@ -364,6 +364,24 @@ struct UpNextLoader {
             tries += 1
         }
         return result.reversed()
+    }
+
+    /// The weekdays the line previews after `today`. When every one of them
+    /// is a day off (the last day before a break), the window starts again
+    /// at the first school day back, so Ready and the day-ahead preview show
+    /// that day's lessons rather than none (bug hunt 2026-12-15).
+    func previewWindow(after today: Date) -> [Date] {
+        let window = weekdays(after: today, count: previewWeekdays)
+        guard !window.contains(where: { SchoolDayChecker.isSchoolDay($0, using: context) }),
+              let last = window.last else { return window }
+        var cursor = last
+        for _ in 0..<120 {
+            cursor = calendar.date(byAdding: .day, value: 1, to: cursor) ?? cursor
+            guard SchoolDayChecker.isSchoolDay(cursor, using: context) else { continue }
+            let dayBefore = calendar.date(byAdding: .day, value: -1, to: cursor) ?? cursor
+            return weekdays(after: dayBefore, count: previewWeekdays)
+        }
+        return window
     }
 
     func weekdays(after day: Date, count: Int) -> [Date] {

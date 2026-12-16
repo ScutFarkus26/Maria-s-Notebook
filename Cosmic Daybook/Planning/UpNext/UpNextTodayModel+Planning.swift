@@ -205,7 +205,8 @@ extension UpNextTodayModel {
             message = "This is the first lesson in its strand, so there is no lesson before it."
             return
         }
-        let day = input.upcomingSchoolDays.first ?? input.today
+        let day = input.upcomingSchoolDays.first
+            ?? SchoolCalendarService.shared.nextSchoolDaySync(after: input.today, using: context)
         try UpNextTargetWriter.add(
             lessonID: earlier, children: [child], day: day, countsAs: nil,
             context: context, ledger: ledger, calendar: calendar
