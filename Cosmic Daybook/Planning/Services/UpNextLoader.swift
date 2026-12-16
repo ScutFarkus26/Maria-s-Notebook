@@ -175,6 +175,9 @@ struct UpNextLoader {
             // A child taken off today's lesson stays off today's line.
             let takenOff = input.notReady.filter { $0.value.values.contains { $0.contains(today) } }.keys
             input.notToday.formUnion(takenOff)
+            // So does a child whose lesson today was answered Not given.
+            let sentBack = ledger.sentBack(on: today)
+            input.notToday.formUnion(childIDs.filter { sentBack.contains($0.uppercased()) })
         }
     }
 

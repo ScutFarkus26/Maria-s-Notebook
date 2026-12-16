@@ -225,6 +225,18 @@ struct UpNextLedger {
         toggle(childID, on: on, key: Self.notTodayKey(day))
     }
 
+    private static func sentBackKey(_ day: Date) -> String { keyPrefix + "sentBack." + dayString(day) }
+
+    /// Children whose lesson on `day` was answered "Not given" that day (sent
+    /// back to Up next with no day). A top-up that day gives them no lesson:
+    /// the Inbox plan it left would otherwise come straight back onto today
+    /// (bug hunt 2026-12-15).
+    func sentBack(on day: Date) -> Set<String> { Set(read(Self.sentBackKey(day))) }
+
+    func markSentBack(_ childIDs: [String], on day: Date) {
+        for child in childIDs { toggle(child.uppercased(), on: true, key: Self.sentBackKey(day)) }
+    }
+
     // MARK: - Holds and moves
 
     /// "child|lesson" → the day she was first held.

@@ -119,3 +119,37 @@ extension UpNextTodayModelTests {
         #expect(!UpNextTodayModel.stillAhead(afternoon, nowMinute: 16 * 60, cleanUp: cleanUp, calendar: calendar))
     }
 }
+
+// MARK: - Not given, then a top-up the same day (bug hunt 2026-12-15)
+
+extension UpNextTodayModelTests {
+
+    @Test("A lesson answered Not given today doesn't come back onto today with a later top-up")
+    func notGivenStaysOffToday() throws {
+        let fixture = try seed()
+        let calendar = AppCalendar.shared
+        let ten = try #require(calendar.date(byAdding: .hour, value: 10, to: fixture.today))
+        fixture.model.refresh(context: fixture.context, now: fixture.today)
+        let plan = try #require(openPlans(fixture.context).first { $0.scheduledFor != nil })
+        let row = LessonSweep.Row(
+            objectID: plan.objectID, lessonName: "Fractions 2", day: fixture.today,
+            childNames: "Ava, Bea, Cai", absentNames: []
+        )
+        let coordinator = SaveCoordinator()
+        coordinator.suppressAlerts = true
+        try LessonSweep.backToNextUp(
+            row, context: fixture.context, saveCoordinator: coordinator, ledger: fixture.model.ledger, now: ten
+        )
+        #expect(fixture.model.ledger.withRecords(in: fixture.context).sentBack(on: fixture.today).count == 3)
+
+        // A strand picked later asks for a top-up.
+        fixture.model.ledger.requestTopUp(on: fixture.today)
+        fixture.model.refresh(context: fixture.context, now: ten.addingTimeInterval(300))
+
+        let onToday = openPlans(fixture.context).filter {
+            $0.scheduledFor.map { calendar.isDate($0, inSameDayAs: fixture.today) } == true
+        }
+        #expect(onToday.isEmpty)
+        #expect(plan.scheduledFor == nil, "it waits in Up next with no day")
+    }
+}

@@ -185,14 +185,22 @@ enum LessonSweep {
     }
 
     /// "Back to Next up": the plan loses its date and waits, undated, with
-    /// its children. Never closed or deleted.
+    /// its children. Never closed or deleted. A plan of today's also marks
+    /// its children sent back today, so a top-up later today doesn't put the
+    /// lesson straight back on (`UpNextLedger.sentBack`).
     static func backToNextUp(
-        _ row: Row, context: NSManagedObjectContext, saveCoordinator: SaveCoordinator
+        _ row: Row, context: NSManagedObjectContext, saveCoordinator: SaveCoordinator,
+        ledger: UpNextLedger = .synced, now: Date = Date()
     ) throws {
         guard let plan = context.existing(CDLessonAssignment.self, row.objectID), !plan.isDeleted, !plan.isGiven else {
             throw SweepError.gone
         }
         let transaction = ContextMutationTransaction(context: context)
+        if let day = plan.scheduledFor, AppCalendar.shared.isDate(day, inSameDayAs: now) {
+            ledger.withRecords(in: context).markSentBack(
+                plan.resolvedStudentIDs.map(\.uuidString), on: AppCalendar.startOfDay(now)
+            )
+        }
         plan.unschedule()
         guard saveCoordinator.save(context, reason: "Sending a lesson back to Next up", alertOnFailure: false) else {
             transaction.rollback()
