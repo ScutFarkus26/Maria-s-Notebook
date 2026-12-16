@@ -83,7 +83,7 @@ struct UpNextRunningCalendarDays: View {
     /// starts while another still shows goes just below it.
     private func groupsLane(_ day: UpNextTimingDay, width: CGFloat) -> some View {
         UpNextGroupsLaneLayout {
-            ForEach(Array(UpNextCalendarGroups.layout(day.childrenBusy).enumerated()), id: \.offset) { _, group in
+            ForEach(Array(UpNextCalendarGroups.layout(day.childrenBusy, within: day.start...max(day.start, day.cleanUp)).enumerated()), id: \.offset) { _, group in
                 UpNextCalendarGroupBox(
                     group: group, names: group.names(list.names),
                     minHeight: max(CGFloat(group.end - group.start) * Self.pointsPerMinute, 14)

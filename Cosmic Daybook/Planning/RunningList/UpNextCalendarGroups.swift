@@ -33,10 +33,21 @@ nonisolated struct UpNextCalendarGroup: Hashable, Sendable {
 nonisolated enum UpNextCalendarGroups {
 
     /// The day's groups, each once (the same group at the same time gathers
-    /// its children), by start.
-    static func layout(_ busy: [UpNextBusy]) -> [UpNextCalendarGroup] {
+    /// its children), by start. With `within` (the day's start to clean-up),
+    /// each is drawn only inside it: a "not available" half or leaving early
+    /// runs to noon or midnight and pushed every box after it off the column
+    /// (bug hunt 2026-12-15). "Not available" isn't a group and isn't drawn.
+    static func layout(_ busy: [UpNextBusy], within day: ClosedRange<Int>? = nil) -> [UpNextCalendarGroup] {
         var merged: [UpNextCalendarGroup] = []
-        for block in busy where block.end > block.start {
+        let shown = busy.compactMap { block -> UpNextBusy? in
+            guard let day else { return block }
+            guard block.title != "not available" else { return nil }
+            var block = block
+            block.start = max(block.start, day.lowerBound)
+            block.end = min(block.end, day.upperBound)
+            return block
+        }
+        for block in shown where block.end > block.start {
             if let index = merged.firstIndex(where: {
                 $0.title == block.title && $0.start == block.start && $0.end == block.end
             }) {

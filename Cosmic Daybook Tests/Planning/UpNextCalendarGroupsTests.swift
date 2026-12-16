@@ -40,4 +40,16 @@ struct UpNextCalendarGroupsTests {
         // A later group past the first keeps its own time.
         #expect(UpNextCalendarGroups.stackedTops(times: [0, 90], heights: [60, 40]) == [0, 90])
     }
+
+    @Test("Groups are drawn inside the school day; a not-available half isn't a group")
+    func clampedToTheDay() {
+        let groups = UpNextCalendarGroups.layout([
+            UpNextBusy(start: 0, end: 720, title: "not available", children: ["A"]),
+            UpNextBusy(start: 600, end: 640, title: "Kodesh", children: ["B"]),
+            UpNextBusy(start: 810, end: 1440, title: "leaving early", children: ["C"])
+        ], within: 525...915)
+        #expect(groups.map(\.title) == ["Kodesh", "leaving early"])
+        #expect(groups.last?.end == 915)
+        #expect(groups.first?.start == 600)
+    }
 }
