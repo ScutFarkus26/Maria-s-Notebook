@@ -27,11 +27,12 @@ struct ScheduleTwoInHalfTests {
     private func resolve(
         _ lessons: [ScheduleLessonSnapshot],
         changes: [TimetableChangeSnapshot] = [],
-        mayDoubleUp: [ScheduleDayHalf: Set<String>] = [:]
+        mayDoubleUp: [ScheduleDayHalf: Set<String>] = [:],
+        wholeClass: Set<String> = []
     ) -> ScheduleDay {
         ScheduleDayResolver.resolve(ScheduleDayResolver.Input(
             day: Support.monday, lanes: lanes, blocks: [], changes: changes, lessons: lessons,
-            mayDoubleUp: mayDoubleUp, calendar: Support.calendar
+            mayDoubleUp: mayDoubleUp, wholeClass: wholeClass, calendar: Support.calendar
         ))
     }
 
@@ -132,5 +133,44 @@ struct ScheduleTwoInHalfTests {
     func duplicatesCountOnce() {
         let fractions = lesson("Fractions", at: minutes(9), children: [simma, simma.lowercased()])
         #expect(twoInHalf(resolve([fractions, fractions])).isEmpty)
+    }
+
+    // MARK: - Whole-class lessons (Danny, 2026-12-16: "No, small groups still fit")
+
+    @Test("A whole-class lesson isn't one of a child's two in a half; two small groups still warn")
+    func wholeClassDoesntCount() {
+        let teen = UUID().uuidString
+        let line: Set<String> = [simma.uppercased(), noa.uppercased()]
+        // Gasses for the whole class (an adolescent along doesn't change that), then Verbs for Simma.
+        let gasses = lesson(
+            "Gasses", at: minutes(15, 15), half: .afternoon, children: [simma, noa.lowercased(), teen]
+        )
+        let verbs = lesson("Verbs", at: nil, half: .afternoon, order: 1, children: [simma])
+        #expect(twoInHalf(resolve([gasses, verbs], wholeClass: line)).isEmpty)
+
+        let maps = lesson("Maps", at: nil, half: .afternoon, order: 2, children: [simma])
+        let warnings = twoInHalf(resolve([gasses, verbs, maps], wholeClass: line))
+        #expect(warnings.count == 1)
+        #expect(warnings.first?.text(name: { _ in "Simma Z" })
+            == "Simma Z has two lessons this afternoon: Verbs and Maps.")
+
+        // With no class line (the Assistant) every lesson counts, as before.
+        #expect(twoInHalf(resolve([gasses, verbs])).count == 1)
+        // A lesson for part of the class is a small group.
+        let part = lesson("Gasses", at: minutes(15, 15), half: .afternoon, children: [simma])
+        #expect(twoInHalf(resolve([part, verbs], wholeClass: line)).count == 1)
+    }
+
+    @Test("The class line is the enrolled upper children: not adolescents, not those who have left")
+    func classLineReadsTheRoster() throws {
+        let ctx = try CoreDataTestHelpers.makeContext()
+        let upper = CoreDataTestHelpers.seedStudent(in: ctx, level: .upper)
+        upper.id = UUID()
+        for (level, status) in [(CDStudent.Level.adolescent, CDStudent.EnrollmentStatus.enrolled),
+                                (.lower, .enrolled), (.upper, .withdrawn)] {
+            CoreDataTestHelpers.seedStudent(in: ctx, level: level, enrollmentStatus: status).id = UUID()
+        }
+        let id = try #require(upper.id)
+        #expect(ScheduleLessonPlan.classLine(in: ctx) == [id.uuidString.uppercased()])
     }
 }
