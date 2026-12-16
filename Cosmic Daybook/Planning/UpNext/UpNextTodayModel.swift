@@ -86,6 +86,9 @@ final class UpNextTodayModel {
     /// plan instead of nothing: the Up next page's list only, never Today.
     /// A day ahead is read, never written.
     @ObservationIgnored var looksAheadOnDaysOff = false
+    /// Weekdays after today the preview plans: the line's own few, or two
+    /// weeks for Today's look at a day ahead (`TodayViewModel+DayAhead`).
+    @ObservationIgnored var previewWeekdays = UpNextLoader.previewWeekdays
     /// The day off a look-ahead was read on, so a later `refresh` reads from
     /// it again rather than from the school day ahead (which would write).
     @ObservationIgnored private var readOnDayOff: Date?
@@ -153,7 +156,8 @@ final class UpNextTodayModel {
     func refresh(context: NSManagedObjectContext, now: Date? = nil) {
         let now = now ?? readOnDayOff ?? loaded?.input.today ?? Date()
         let ledger = ledger.withRecords(in: context)
-        let loader = UpNextLoader(context: context, ledger: ledger, calendar: calendar)
+        var loader = UpNextLoader(context: context, ledger: ledger, calendar: calendar)
+        loader.previewWeekdays = previewWeekdays
         var loaded = loader.load(today: now)
         readOnDayOff = nil
         if !loaded.isSchoolDay, looksAheadOnDaysOff, let ahead = nextSchoolDay(after: now, context: context) {

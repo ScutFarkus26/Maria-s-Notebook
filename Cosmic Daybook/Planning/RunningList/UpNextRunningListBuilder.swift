@@ -246,7 +246,9 @@ extension UpNextRunningListBuilder {
         let exceptions = ledger.exceptions
         // The special cases' limits read the days before meetings are booked
         // in: they need only each day's halves and rules.
-        let ruleDays = UpNextTimingDays.days(from: now, count: 5, ledger: ledger, in: context)
+        // Today and the school days the preview plans (at least five).
+        let dayCount = max(5, loaded.previewDays.count(where: \.isSchoolDay) + 1)
+        let ruleDays = UpNextTimingDays.days(from: now, count: dayCount, ledger: ledger, in: context)
         let picks = ([result.today] + result.preview).flatMap { day in
             day.picks.map { (day: day.day, pick: $0) }
         }.map { planned in
@@ -271,7 +273,7 @@ extension UpNextRunningListBuilder {
             )
         }
         let days = UpNextTimingDays.days(
-            from: now, count: 5, ledger: ledger, in: context,
+            from: now, count: dayCount, ledger: ledger, in: context,
             meetingsFrom: underWayEnd(picks, ledger: ledger, now: now, calendar: calendar)
         )
         // The other class's own plans outside the line (Merged classes add-on):

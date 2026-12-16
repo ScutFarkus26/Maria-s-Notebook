@@ -86,8 +86,11 @@ extension ReadyForTomorrow {
     /// Up next's running list as the app shows it, read without the morning
     /// write; on a day off it reads the next school day's plan. The Sample
     /// Class reads its own ledger, never My Class's.
-    static func readOnlyRunningList(context: NSManagedObjectContext) -> UpNextRunningList {
+    static func readOnlyRunningList(
+        context: NSManagedObjectContext, previewWeekdays: Int = UpNextLoader.previewWeekdays
+    ) -> UpNextRunningList {
         let model = UpNextTodayModel()
+        model.previewWeekdays = previewWeekdays
         if UpNextLedger.isSampleClass(context) { model.useSampleClass() }
         model.writesPicks = false
         model.looksAheadOnDaysOff = true

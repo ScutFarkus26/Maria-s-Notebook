@@ -4,11 +4,17 @@
 // the morning of that day, so a day ahead held only its meetings. Today now
 // shows the lessons Up next means to give that day, read the way "Ready for
 // <day>" reads them (`ReadyForTomorrow.load`), and writes nothing.
+// It looks two weeks ahead (Danny: "two weeks that change as the day goes
+// on"): read again on every reload, so a lesson given, an absence or a
+// change moves the later days with it. The further out, the rougher.
 
 import CoreData
 import Foundation
 
 extension TodayViewModel {
+
+    /// Weekdays ahead Today's preview plans: two weeks.
+    static let dayAheadWeekdays = 10
 
     /// Reads `dayAheadPreview` for `day`: empty unless `day` is a school day
     /// after today. Plans already on the calendar are left out: the agenda
@@ -22,7 +28,8 @@ extension TodayViewModel {
             if !dayAheadPreview.isEmpty { dayAheadPreview = [] }
             return
         }
-        let ready = ReadyForTomorrow.load(today: dayBefore, context: context, calendar: calendar)
+        let list = ReadyForTomorrow.readOnlyRunningList(context: context, previewWeekdays: Self.dayAheadWeekdays)
+        let ready = ReadyForTomorrow.load(today: dayBefore, runningList: list, context: context, calendar: calendar)
         guard calendar.isDate(ready.day, inSameDayAs: shown) else {
             if !dayAheadPreview.isEmpty { dayAheadPreview = [] }
             return
