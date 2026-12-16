@@ -5,8 +5,8 @@ import Testing
 /// Today in the afternoon (Danny's Today at 1:21 PM, 2026-12-16): a lesson
 /// whose time has passed isn't the Next card, untimed lessons show the
 /// running list's start, given lessons take no time on the running list, an
-/// overdue child's passed pin is held again from now, nothing starts at
-/// clean-up, and one whole-class clash is one line.
+/// overdue child's passed pin is held again from now, a lesson pushed off
+/// today says why, and one whole-class clash is one line.
 @Suite("Today in the afternoon")
 @MainActor
 struct TodayAfternoonTests {
@@ -147,25 +147,43 @@ struct TodayAfternoonTests {
         #expect(UpNextRunningListBuilder.givenAt("other", children: ["a"], in: times) == nil)
     }
 
-    // MARK: - Clean-up
+    // MARK: - A whole-class lesson in the afternoon
 
-    @Test("No lesson starts at clean-up, a set time there included")
-    func nothingAtCleanUp() throws {
-        let wednesday = calendar.startOfDay(for: try at(0, 0))
-        let day = UpNextTimingDay(day: wednesday, start: Self.minute(14, 45), cleanUp: Self.minute(15, 15))
+    @Test("A whole-class lesson set in the afternoon moves the children's other afternoon lessons off today")
+    func wholeClassTakesTheAfternoon() throws {
+        var day = try days()[0]
+        day.onePerHalf = true
+        var next = try days()[1]
+        next.onePerHalf = true
+        let wednesday = day.day
         let items = [
-            UpNextTimingItem(id: "A", children: ["A"], length: 30),
-            UpNextTimingItem(id: "B", children: ["B"], length: 30),
             UpNextTimingItem(
-                id: "SET", children: ["C"], length: 30, plannedDay: wednesday, setMinute: Self.minute(15, 15)
-            )
+                id: "GASSES", children: ["A", "B", "C"], length: 30, plannedDay: wednesday,
+                setMinute: Self.minute(14, 45)
+            ),
+            UpNextTimingItem(id: "NOUNS", children: ["A", "B"], length: 30),
+            UpNextTimingItem(id: "LINES", children: ["C"], length: 30)
         ]
-        let result = UpNextTiming.schedule(items, days: [day], nowMinute: nil)
-        #expect(result.item("A")?.dayIndex == 0)
-        #expect(result.item("A")?.start == Self.minute(14, 45))
-        // 3:15 is clean-up: nothing starts then.
-        #expect(result.item("B")?.dayIndex == nil)
-        #expect(result.item("SET")?.dayIndex == nil)
+        let result = UpNextTiming.schedule(items, days: [day, next], nowMinute: Self.minute(13, 28))
+        #expect(result.item("GASSES")?.dayIndex == 0)
+        #expect(result.item("NOUNS")?.dayIndex == 1)
+        let why = result.item("NOUNS").flatMap { $0.skipped[0] ?? $0.why }
+        if case .twiceInHalf = why {} else {
+            Issue.record("Expected a second lesson in the half, got \(String(describing: why))")
+        }
+        // Today's row then says why, not a bare "PM".
+        let line = TodayMeetingTimes.movedOffLine(
+            why, landsOn: next.day, today: wednesday, names: ["A": "Maya S", "B": "Dalia S"], calendar: calendar
+        )
+        #expect(line == "Up next moves it to tomorrow: Dalia S and Maya S already have a lesson this afternoon")
+        let column = TodayLessonTimes.column(
+            estimate: nil, noRoom: false, movedOff: true, isPassed: false, pickHalf: .afternoon
+        )
+        #expect(column == .notToday)
+        // Absent, or waiting for the other class's time: no such line.
+        #expect(TodayMeetingTimes.movedOffLine(
+            .absent(["A"]), landsOn: next.day, today: wednesday, names: [:], calendar: calendar
+        ) == nil)
     }
 
     // MARK: - Overdue meetings

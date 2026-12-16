@@ -37,6 +37,7 @@ extension TodayView {
         return TodayLessonTimes.column(
             estimate: times.timesLessons ? times.lessonSpans[id]?.lowerBound : nil,
             noRoom: times.lessonsNoRoom.contains(id),
+            movedOff: times.lessonsMovedOff[id] != nil,
             isPassed: isPassed,
             pickHalf: pickHalf.map { $0 == .morning ? .morning : .afternoon }
         )
@@ -70,10 +71,14 @@ extension TodayView {
             buttons.append(tomorrow)
             return LessonRowBand(text: "Time passed", systemImage: "clock.badge.exclamationmark", buttons: buttons)
         }
-        if let id = sl.id, viewModel.meetingTimes.lessonsNoRoom.contains(id) {
+        guard let id = sl.id else { return nil }
+        if viewModel.meetingTimes.lessonsNoRoom.contains(id) {
             return LessonRowBand(
                 text: "No room before clean-up", systemImage: "clock.badge.xmark", warns: false, buttons: [tomorrow]
             )
+        }
+        if let line = viewModel.meetingTimes.lessonsMovedOff[id] {
+            return LessonRowBand(text: line, systemImage: "arrow.turn.down.right", warns: false, buttons: [tomorrow])
         }
         return nil
     }

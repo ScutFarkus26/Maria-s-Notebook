@@ -58,6 +58,9 @@ nonisolated enum TodayLessonTimes {
         case estimate(Int)
         /// It doesn't fit before clean-up.
         case noRoom
+        /// Up next moved it to another day for a child (a second lesson in
+        /// the half, a special case).
+        case notToday
         /// "AM" or "PM": Up next's half, when there's nothing better.
         case half(DayPeriod)
 
@@ -65,19 +68,24 @@ nonisolated enum TodayLessonTimes {
             switch self {
             case .estimate(let minute): "~" + UpNextRunningWords.time(minute)
             case .noRoom: "No room today"
+            case .notToday: "Not today"
             case .half(let half): half == .morning ? "AM" : "PM"
             }
         }
+
+        /// Drawn orange: it won't happen today as things stand.
+        var warns: Bool { self == .noRoom || self == .notToday }
     }
 
     /// The column for a lesson with no set time, not given: no estimate for
     /// one whose time has passed (it carries the "Time passed" line), else
-    /// the running list's start or no room, else the pick's half.
+    /// no room, not today, or the running list's start, else the pick's half.
     static func column(
-        estimate: Int?, noRoom: Bool, isPassed: Bool, pickHalf: DayPeriod?
+        estimate: Int?, noRoom: Bool, movedOff: Bool = false, isPassed: Bool, pickHalf: DayPeriod?
     ) -> Column? {
         if !isPassed {
             if noRoom { return .noRoom }
+            if movedOff { return .notToday }
             if let estimate { return .estimate(estimate) }
         }
         return pickHalf.map(Column.half)

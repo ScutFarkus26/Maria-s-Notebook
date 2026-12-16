@@ -257,7 +257,7 @@ extension TodayView {
         }
         if !hasSetTime, let column = lessonColumn(sl, pickHalf: card?.pick.half, isPassed: isPassed) {
             parts.halfTag = column.text
-            parts.halfTagWarns = column == .noRoom
+            parts.halfTagWarns = column.warns
         }
         return parts.isEmpty ? nil : parts
     }
