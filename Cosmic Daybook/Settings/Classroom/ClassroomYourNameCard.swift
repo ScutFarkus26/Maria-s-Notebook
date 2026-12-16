@@ -1,5 +1,5 @@
 // ClassroomYourNameCard.swift
-// Settings › Classroom: the name the lead guide goes by in the classroom's
+// Settings › Classroom sharing: the name the lead guide goes by in the classroom's
 // shared list of names (`ClassroomNames`), which his assistants' phones show
 // ("Marked Out by Danny") in place of "your guide".
 

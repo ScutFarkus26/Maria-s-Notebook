@@ -81,7 +81,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .schoolCalendar: return "School calendar"
         case .upNext: return "Up next"
         case .schedules: return "Schedules"
-        case .classroom: return "Classroom"
+        case .classroom: return "Classroom sharing"
         case .lookAndFeel: return "Look and feel"
         case .addOns: return "Add-ons"
         case .syncBackup: return "Sync and backup"
@@ -91,11 +91,11 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
 
     var subtitle: String {
         switch self {
-        case .schoolYear: return "Days off, year start, rollover"
-        case .schoolCalendar: return "The year at a glance, events, notes"
-        case .upNext: return "Notes for Claude, subjects, the rules"
+        case .schoolYear: return "When the year starts, days off, a new year"
+        case .schoolCalendar: return "Each day's notes, holidays and events"
+        case .upNext: return "Subjects, rules, special cases"
         case .schedules: return "The week's schedules, the school day, blocks"
-        case .classroom: return "Sharing with your assistant"
+        case .classroom: return "Share the classroom with your assistant"
         case .lookAndFeel: return "Age colors, quick capture, messages"
         case .addOns: return "Jewish school, merged classes"
         case .syncBackup: return "iCloud, backups, repairs"

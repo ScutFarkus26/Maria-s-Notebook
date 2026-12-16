@@ -85,7 +85,7 @@ nonisolated extension ClassroomShareRelease {
             // problem, and never read as the records being deleted (#41).
             return (
                 "iCloud no longer has your classroom share, so this stopped. Nothing is lost. "
-                    + "Check Settings › Classroom, then try again.",
+                    + "Check Settings › Classroom sharing, then try again.",
                 missing.errorDescription ?? "A share zone is gone from iCloud."
             )
         }
