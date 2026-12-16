@@ -99,7 +99,7 @@ struct ClassroomShareStatusCard: View {
         #if !os(macOS)
         if contents.addable > 0 {
             message += contents.inOtherShare > 0 ? " Add the rest" : " Add them"
-            message += " on your Mac, in Settings › Classroom."
+            message += " on your Mac, in Settings › Classroom sharing."
         }
         #endif
         return message
@@ -111,7 +111,7 @@ struct ClassroomShareStatusCard: View {
     private static let notSharedMessage = "Set up classroom sharing once, here on your Mac, to give an assistant "
         + "your class list, attendance and school calendar."
     #else
-    private static let notSharedMessage = "Set up classroom sharing on your Mac, in Settings › Classroom, to give "
+    private static let notSharedMessage = "Set up classroom sharing on your Mac, in Settings › Classroom sharing, to give "
         + "an assistant your class list, attendance and school calendar."
     #endif
 }

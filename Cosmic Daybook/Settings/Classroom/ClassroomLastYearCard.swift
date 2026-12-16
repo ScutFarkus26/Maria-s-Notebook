@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings › Classroom: last year's records still in the classroom share, and the way to
+/// Settings › Classroom sharing: last year's records still in the classroom share, and the way to
 /// take them out (`ClassroomShareRelease`). Shown to the lead guide once the new school year
 /// has begun and something from before it is still shared. The button is the Mac's; on an
 /// iPhone or iPad the card only says so.
@@ -56,7 +56,7 @@ struct ClassroomLastYearCard: View {
                             .foregroundStyle(.secondary)
                     }
                 } else {
-                    Text("Remove them on your Mac, in Settings › Classroom.")
+                    Text("Remove them on your Mac, in Settings › Classroom sharing.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

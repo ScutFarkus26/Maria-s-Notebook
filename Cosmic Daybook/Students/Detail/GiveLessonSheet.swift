@@ -237,7 +237,7 @@ struct GiveLessonSheet: View {
                 Spacer()
                 Button("Plan it", action: plan)
                     .disabled(chosen == nil)
-                    .help(hasDay ? "Plan the lesson on that day" : "Put the lesson in the Inbox with no day yet")
+                    .help(hasDay ? "Plan the lesson on that day" : "Put the lesson in Up next with no day yet")
                 Button("Start", action: start)
                     .disabled(chosen == nil)
                     .help("Puts the lesson on today and starts it")
@@ -302,7 +302,7 @@ struct GiveLessonSheet: View {
         PresentationDetailUtilities.notifyInboxRefresh()
         // Her plan may already have a day: say where it really is.
         ToastService.shared.showSuccess(
-            plan.scheduledFor == nil ? "\(lesson.name) is in the Inbox." : "\(lesson.name) planned."
+            plan.scheduledFor == nil ? "\(lesson.name) is in Up next." : "\(lesson.name) planned."
         )
         onClose()
     }

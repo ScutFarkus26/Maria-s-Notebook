@@ -14,9 +14,9 @@ import CoreData
 import OSLog
 
 struct MarkLessonPresentedIntent: AppIntent {
-    static let title: LocalizedStringResource = "Mark Lesson Presented"
+    static let title: LocalizedStringResource = "Mark Lesson Given"
     static let description = IntentDescription(
-        "Record that a lesson was presented to a student.",
+        "Record that a lesson was given to a student.",
         categoryName: "Lessons"
     )
     static let openAppWhenRun: Bool = false
@@ -29,7 +29,7 @@ struct MarkLessonPresentedIntent: AppIntent {
     var student: StudentEntity
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Mark \(\.$lesson) as presented to \(\.$student)")
+        Summary("Mark \(\.$lesson) as given to \(\.$student)")
     }
 
     @MainActor

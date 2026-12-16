@@ -151,7 +151,10 @@ final class SchedulesPageModel {
         )
         let levels = ScheduleLessonPlan.studentLevels(in: context)
         let away = ScheduleChildrenAway.days(from: first, through: last, in: context, calendar: calendar)
-        resolved = resolve(day, timetable: timetable, nonSchool: nonSchool, levels: levels, away: away)
+        let exceptions = ScheduleDoubleUps.exceptions(in: context)
+        resolved = resolve(
+            day, timetable: timetable, nonSchool: nonSchool, levels: levels, away: away, exceptions: exceptions
+        )
             .hidingLanes(hiddenLaneIDs)
         guard mode == .week else {
             week = []
@@ -159,8 +162,9 @@ final class SchedulesPageModel {
         }
         week = Self.schoolDays(of: weekDays, nonSchool: nonSchool, calendar: calendar).map {
             WeekColumn(
-                day: $0, resolved: resolve($0, timetable: timetable, nonSchool: nonSchool, levels: levels, away: away)
-                    .hidingLanes(hiddenLaneIDs)
+                day: $0, resolved: resolve(
+                    $0, timetable: timetable, nonSchool: nonSchool, levels: levels, away: away, exceptions: exceptions
+                ).hidingLanes(hiddenLaneIDs)
             )
         }
     }
@@ -174,19 +178,22 @@ final class SchedulesPageModel {
         }
     }
 
+    // swiftlint:disable:next function_parameter_count
     private func resolve(
         _ day: Date,
         timetable: TimetableService.Timetable,
         nonSchool: Set<Date>,
         levels: [String: CDStudent.Level],
-        away: [Date: [ScheduleChildAway]]
+        away: [Date: [ScheduleChildAway]],
+        exceptions: [UpNextException]
     ) -> ScheduleDay {
         let start = calendar.startOfDay(for: day)
         let isSchoolDay = !nonSchool.contains(start)
         return ScheduleDayResolver.resolve(ScheduleDayResolver.Input(
             day: day, lanes: timetable.lanes, blocks: timetable.blocks, changes: timetable.changes,
             lessons: isSchoolDay ? ScheduleLessonPlan.lessons(on: day, in: context, calendar: calendar) : [],
-            studentLevels: levels, isSchoolDay: isSchoolDay, childrenAway: away[start] ?? [], calendar: calendar
+            studentLevels: levels, isSchoolDay: isSchoolDay, childrenAway: away[start] ?? [],
+            mayDoubleUp: ScheduleDoubleUps.allowed(exceptions, on: start, calendar: calendar), calendar: calendar
         ))
     }
 

@@ -221,7 +221,7 @@ enum SettingsCopy { // swiftlint:disable:this type_body_length
                         "Teaching albums", "Keep in iCloud", "Album search", "Read the Albums Again"]
             case .siri:
                 return ["Siri", "Shortcuts", "Voice", "Attendance by voice", "Undo attendance",
-                        "Log an observation", "Mark presented"]
+                        "Log an observation", "Mark given", "Mark presented"]
             case .iCloud:
                 return ["Sync", "Sync now", "iCloud sync", "Sync with iCloud", "Last synced", "Status"]
             case .backups:

@@ -90,7 +90,7 @@ struct PresentationWhoWasThereSection<AddButton: View>: View {
                     onSplit(id)
                 }
             }
-            Button("Remove from This Presentation", systemImage: "person.badge.minus", role: .destructive) {
+            Button("Remove from This Lesson", systemImage: "person.badge.minus", role: .destructive) {
                 onRemove(id)
             }
         }

@@ -63,7 +63,7 @@ struct ReadyForNextSectionView: View {
                 .padding(.vertical, 4)
                 .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
             } header: {
-                Text("Ready for a next lesson")
+                Text("Needs a next lesson")
                     .font(AppTheme.ScaledFont.caption)
                     .fontWeight(.medium)
                     .foregroundStyle(.secondary)

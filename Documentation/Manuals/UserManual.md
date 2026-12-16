@@ -49,7 +49,7 @@ Some screens you may remember now live inside others, and old links and saved wi
 | Logs | **Notes** for observations; **History** or **List** inside Meetings, Attendance and Lessons & Work for the rest |
 | Three-Year View, Progress Dashboard | **Class Grid**, on By Strand |
 | Parsha Calendar | **This Week’s Parsha**, with the year list beside it (the **Year** button on iPhone) |
-| Todos | **Today** (your to-dos are listed there) |
+| To-dos | **Today** (your to-dos are listed there) |
 
 The in-app Ask AI chat has been removed.
 
@@ -91,7 +91,7 @@ When you long-press the floating button, five colored segments fan out in a circ
 | Present | Blue | Record or schedule a lesson presentation |
 | Work | Orange | Create a new work item |
 | Practice | Pink | Log a practice session |
-| Todo | Green | Add a to-do for yourself |
+| To-do | Green | Add a to-do for yourself |
 | Note | Purple | Write a quick observation |
 
 Slide your finger to the action you want and release.
@@ -153,9 +153,9 @@ A meeting you book for today lands right after the lesson you're on, and stays w
 
 Three lines that open in place, each with a count. A line with nothing in it hides.
 
-- **Who's next:** Next up, one **Rest of the week** line that counts the coming school days' lessons ("5 Fri · 1 Mon · 1 Tue") with a **Week Grid** button that opens the week by child and subject, children ready for a next lesson, and following presentations.
-- **Meetings and work:** who's due for a meeting, work that's gone quiet, and your schedule. (Booked meetings are with the lessons, above.)
-- **Todos and the rest:** to-dos, day cards, children you're watching, recent observations, calendar events, and what's done so far.
+- **Lessons waiting:** **Waiting for a day** (lessons planned with no day yet), one **Rest of the week** line that counts the coming school days' lessons ("5 Fri · 1 Mon · 1 Tue") with a **Week Grid** button that opens the week by child and subject, children who **Need a next lesson**, and **Following**.
+- **Schedule:** today's rooms, turns and people. (Booked meetings are with the lessons, above. Work that has gone quiet is on the **Work** page, under Needs checking.)
+- **To-dos and more:** to-dos, day cards, children you're watching, recent observations, calendar events, and what's done so far.
 
 On the Mac all three start open; on iPad and iPhone they start closed. Each remembers whether you left it open.
 
@@ -163,7 +163,7 @@ On the Mac all three start open; on iPad and iPhone they start closed. Each reme
 
 From 3 PM on a school day, Today turns into **Wrap-up** by itself. A **Teaching / Wrap-up** switch at the top lets you change it back; your pick holds for the rest of that day. Wrap-up shows:
 
-1. **Answer what wasn't recorded:** lessons from earlier days nobody answered, oldest first. Tap **Given** to record it (if a child was absent, the Given form opens), or **Not given** to put it back on Next up. Either has **Undo**.
+1. **Answer what wasn't recorded:** lessons from earlier days nobody answered, oldest first. Tap **Given** to record it (if a child was absent, the Given form opens), or **Not given** to put it back in Up next, with no day. Either has **Undo**.
 2. **Today's lessons still open**, answered the same way.
 3. **Tomorrow:** the next school day's lessons, with **Print Pages**.
 4. **Before you leave:** jot an observation, and the to-dos due.
@@ -172,7 +172,7 @@ The end-of-day sheet still opens from the 3:45 chat's link.
 
 ### Lessons Due
 
-Presentations you've scheduled for today, every one once: the lessons Up next picked, the ones you planned yourself and adolescent lessons alike. Tap a lesson to open it. The first lesson not yet given is drawn open as the **Next** lesson: its time, subject, its place in the strand ("Lines · 3 of 7"), each child on her own line, and a **Given** button (⌘↩). The other lessons are one compact row each, with a **…** menu: **Given…**, **Not Ready…** and **Not Today…** (on lessons Up next picked), **Bump**, **Move Absent** and **Add Note**.
+Lessons you've scheduled for today, every one once: the lessons Up next picked, the ones you planned yourself and adolescent lessons alike. Tap a lesson to open it. The first lesson not yet given is drawn open as the **Next** lesson: its time, subject, its place in the strand ("Lines · 3 of 7"), each child on her own line, and a **Given** button (⌘↩). The other lessons are one compact row each, with a **…** menu: **Given…**, **Not Ready…** and **Not Today…** (on lessons Up next picked), **Bump**, **Move Absent** and **Add Note**.
 
 If a child still has practice open from an earlier lesson in the same sequence, her line says **Check first: Bead Addition practice** (on a compact row, an orange dot). It is a heads-up, not a block: you can give the lesson anyway.
 
@@ -330,7 +330,7 @@ If you choose the Story format, you can create branching lessons: a parent story
 | View | What it shows |
 |------|---------------|
 | Needs Attention | Open presentation follow-ups and work that is due, overdue, ready for review, or has gone too long without a check-in |
-| Upcoming | Presentations that are ready or scheduled, plus children who may need a lesson |
+| Upcoming | Lessons that are ready or scheduled, plus children who may need a lesson |
 | Children Working | All active child work, with search, work-type filters, sorting, scheduling, and completion actions |
 | Work chart | One row per child with her open practice and follow-up work by area. In the work half, choose **Chart** beside **Open** and **History** |
 | History | Recorded presentations and completed child work. Each half (presentations and work) has its own **History** choice; finished work is under History |
@@ -350,7 +350,7 @@ In the work half of **Lessons & Work**, choose **Chart** (beside **Open** and **
 
 The **Agenda** shows scheduled presentations and work check-ins together across upcoming school days. On Mac, it is a resizable lower pane that you can show or hide. On iPhone, it starts hidden; tap the calendar button to swap the current view for the Agenda. The Agenda is available in **Needs Attention**, **Upcoming**, and **Children Working**, but not **History**.
 
-## Recording a Presentation
+## Recording a Lesson
 
 There are several ways to record a presentation:
 
@@ -361,21 +361,21 @@ There are several ways to record a presentation:
 
 ## Recording It and What Comes Next
 
-Open a planned presentation and the sheet asks **Who was there?** Each child is ticked from today's attendance; a child marked absent starts unticked and stays on the plan for next time. Tap a child to change it, choose the day if it wasn't today, and press **Record Presentation** (⌘↩ on the Mac).
+Open a planned lesson and the sheet asks **Who was there?** Each child is ticked from today's attendance; a child marked absent starts unticked and stays on the plan for next time. Tap a child to change it, choose the day if it wasn't today, and press **Record Lesson** (⌘↩ on the Mac).
 
 The same sheet then turns into **How it went**:
 
 - **What did you notice?** One note for the group, typed or dictated. **Split by Child** files the parts about each child on that child's row.
 - **What's next for each child**: Practice, Follow-up work, Re-present, Ready for next, or Keep watching. Set it once on the **Everyone** row, then tap only the children who differ. Choose when to check the work if you want a date.
-- **When you press Done** says exactly what will be created. **Done** saves it all; **Later** saves your notes and keeps the decisions waiting in **Following Presentations**. **Undo** in the header takes the recording back.
+- **When you press Done** says exactly what will be created. **Done** saves it all; **Later** saves your notes and keeps the decisions waiting in **Following**. **Undo** in the header takes the recording back.
 
 **When the practice comes back.** Practice or follow-up work set here gets a check-in. The check-in lands on the school day before that child's next planned lesson in the same sequence; with nothing planned, it lands 3 school days after the lesson (never before the next school day). When you later plan the next lesson for the child, or move it to a new day, her earliest open check-in on that practice moves to the school day before it, unless one already falls by then. A check-in only ever moves earlier, never to before the next school day after the practice was set, and a due-date check (the work's deadline), a check-in you have already done, and a change to the lesson's notes or time alone leave things where they are. Practice made without a title is called **Practice: <lesson>** or **Follow up: <lesson>**.
 
 **Practice warnings.** When you schedule or give a lesson to a child who still has practice open on an earlier lesson in the same sequence, you are told, never stopped: **Check first: …** on Today's lesson rows, a **Practicing …** badge beside her name in the schedule and student pickers, and a "check first" reason in the **Ready** band of Upcoming. Chat shows the same warning as a line.
 
-For the everyday case, use **Presented Today** on a Ready lesson in **Lessons & Work** (the button appears on hover on the Mac, or long-press the row). It records the lesson for the children who are here and adds their usual next step; the message that follows has **Undo** and **Details…**.
+For the everyday case, use **Given Today** on a Ready lesson in **Lessons & Work** (the button appears on hover on the Mac, or long-press the row). It records the lesson for the children who are here and adds their usual next step; the message that follows has **Undo** and **Details…**.
 
-## The Presentation Form
+## The Lesson Form
 
 When you create a presentation, you'll fill in:
 
@@ -409,17 +409,17 @@ Each child begins at **Keep Watching**, which creates no deadline or extra work.
 
 Unresolved choices appear in **Needs Attention**. Work appears in **Children Working**, and a dated work check-in also appears in the shared **Agenda**. Adding work never chooses the guide’s follow-up automatically.
 
-## Presentation States
+## Lesson States
 
-Each presentation moves through a lifecycle:
+Each planned lesson moves through a lifecycle:
 
 | State | Meaning |
 |-------|---------|
 | Draft | Created but not yet scheduled or given |
 | Scheduled | Assigned to a specific future date |
-| Presented | Lesson has been given — this becomes a permanent historical record |
+| Given | Lesson has been given — this becomes a permanent historical record |
 
-Once a presentation is marked as "Presented," the lesson title and details are frozen as a snapshot. Even if you later edit the lesson, the historical record of what you presented remains unchanged.
+Once a lesson is marked as "Given," the lesson title and details are frozen as a snapshot. Even if you later edit the lesson, the historical record of what you presented remains unchanged.
 
 ---
 
@@ -585,9 +585,9 @@ In Settings, you can create templates — pre-written observation starters that 
 
 Todos are your personal task list — things you need to do that aren't directly student work items. There is no separate Todos screen any more (it was taken out on 2026-11-22; every to-do is kept). Your to-dos show on **Today**, in a meeting's **For Me to Do**, in Tide when you share them, and in chat. To change or delete one, open it from one of those places: the edit form has **Delete To-do**, which asks before it deletes.
 
-## Creating a Todo
+## Creating a To-do
 
-From the Pie Menu (green "Todo" segment) or the Command Bar:
+From the Pie Menu (green "To-do" segment) or the Command Bar:
 
 - **Title** (required) — What you need to do
 - **Description** (optional) — Additional details
@@ -649,12 +649,12 @@ The **area menu**, **search**, and the **children filter** carry across both vie
 The same marks are used everywhere in the grid:
 
 - grey — no lesson given yet
-- blue, filled a quarter, a half, or three-quarters — **Presented**, **Practicing**, **Reviewing**
+- blue, filled a quarter, a half, or three-quarters — **Given**, **Practicing**, **Reviewing**
 - green with a check — **Mastered** (only when you have marked mastery)
-- dashed orange — **Planned**: in the Inbox, on a dated plan, or next on the child's year plan
+- dashed orange — **Planned**: in Up next, on a dated plan, or next on the child's year plan
 - dashed orange with a grey dot inside — **Brewing** (Checklist view only)
 
-**Brewing** is a planned lesson that is waiting. When you add a child to the Inbox from the Checklist, the lesson goes to the Inbox in **Lessons & Work**. The Inbox keeps two lists: **Ready**, and **Brewing** for a lesson where a child on it hasn't finished the lesson before. The Inbox opens on Ready, so a brewing lesson is easy to miss there; the mark tells you which list to look under. Every child on a brewing lesson shows the mark, because the Inbox holds the whole group while any one of them isn't ready. Tap the cell and its card says what the lesson is waiting on, for example "In the Inbox under Brewing, waiting on Avital B and 2 others for Division with Decimals". The key under the grid counts Brewing apart from Planned. A lesson on a dated plan, or one that is only on the year plan, is never Brewing.
+**Brewing** is a planned lesson that is waiting. When you add a child to Up next from the Checklist (**Add to Up next**), the lesson waits with no day and shows under **Ready to Give** on the **Work** page. That list keeps two parts: **Ready**, and **Brewing** for a lesson where a child on it hasn't finished the lesson before. It opens on Ready, so a brewing lesson is easy to miss there; the mark tells you which list to look under. Every child on a brewing lesson shows the mark, because the plan holds the whole group while any one of them isn't ready. Tap the cell and its card says what the lesson is waiting on, for example "In Up next under Brewing, waiting on Avital B and 2 others for Division with Decimals". The key under the grid counts Brewing apart from Planned. A lesson on a dated plan, or one that is only on the year plan, is never Brewing.
 
 Recall checks made before the feature was taken out still show as a ring around the mark: **solid green** still has it, **dashed orange** shaky, **dotted red** forgotten. No new recall checks can be made.
 
@@ -926,7 +926,7 @@ Create a manual backup at least once a week, or enable auto-backup in Settings. 
 
 | Term | What it means |
 |------|-------------|
-| Presentation | The act of teaching a lesson to a student — the Montessori term for giving a lesson |
+| Presentation | The act of teaching a lesson to a student — the Montessori term for giving a lesson. The app says **given** |
 | Work | Independent practice or follow-up activity a student does after receiving a presentation |
 | Check-In | A teacher's observation recorded while a student is working |
 | Track | A defined curriculum progression path — a sequence of lessons or skills |

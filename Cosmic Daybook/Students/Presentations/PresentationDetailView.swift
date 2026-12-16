@@ -195,7 +195,7 @@ struct PresentationDetailContentView: View {
             .dismissKeyboardOnScroll()
         }
         .safeAreaInset(edge: .bottom) { footer }
-        .alert("Delete Presentation?", isPresented: $vm.showDeleteAlert) {
+        .alert("Delete This Plan?", isPresented: $vm.showDeleteAlert) {
             Button("Delete", role: .destructive) {
                 // Closed on the next turn, not inside the alert's own action:
                 // a dismissal issued while the alert is still tearing itself

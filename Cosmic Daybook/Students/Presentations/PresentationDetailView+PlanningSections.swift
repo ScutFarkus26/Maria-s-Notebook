@@ -28,7 +28,7 @@ extension PresentationDetailContentView {
             return "Given " + givenAt.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
         }
         guard let scheduled = vm.scheduledFor else {
-            return "In the Inbox, not yet scheduled"
+            return "In Up next, no day yet"
         }
         if let time = ScheduledDateEdits.clockTime(of: scheduled, using: calendar) {
             return LessonTimeText.statusLine(plannedOn: scheduled, at: time, calendar: calendar)
@@ -61,7 +61,7 @@ extension PresentationDetailContentView {
             }
         }
         Divider()
-        Button("Delete Presentation…", systemImage: "trash", role: .destructive) {
+        Button("Delete Plan…", systemImage: "trash", role: .destructive) {
             vm.showDeleteAlert = true
         }
     }

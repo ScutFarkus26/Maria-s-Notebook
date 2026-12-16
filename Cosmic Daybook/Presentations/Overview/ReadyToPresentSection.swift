@@ -75,7 +75,7 @@ struct ReadyToPresentSection: View {
         VStack(alignment: .leading, spacing: 0) {
             ReadyToPresentFilterBar(selection: selectedChipBinding, count: slices.count)
             Divider()
-            WorkspaceSelectionBar(selection: selection, noun: "presentation") {
+            WorkspaceSelectionBar(selection: selection, noun: "lesson") {
                 Button("Schedule Today") { scheduleSelectionToday() }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)

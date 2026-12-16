@@ -157,7 +157,7 @@ extension RootView {
             case .stories:             return ("Stories", "books.vertical")
             case .bookClub:            return ("Book Club", "books.vertical.circle")
             case .more:                return ("More", "ellipsis.circle")
-            case .todos:               return ("Todos", "checkmark.circle")
+            case .todos:               return ("To-dos", "checkmark.circle")
             case .planningChecklist:   return ("Class Grid", "square.grid.3x3")
             case .planningAgenda:      return ("Lessons & Work", "tray.full")
             case .planningProjects:    return ("Clubs & Projects", "folder")
@@ -203,12 +203,12 @@ extension RootView {
             case .stories:             return "Browse and import story PDFs"
             case .bookClub:            return "Manage book club packets and run sessions with students"
             case .more:                return "Everything else"
-            case .todos:               return "Manage your personal todos and tasks"
+            case .todos:               return "Manage your personal to-dos and tasks"
             case .planningChecklist:   return "The class against the curriculum: Checklist and By Strand"
             case .planningAgenda:      return "Plan lessons, follow presentations, and manage student work"
             case .planningProjects:    return "Student projects and book club sessions"
             case .planningCalendar, .perpetualCalendar:
-                return "Year-at-a-glance calendar with Mac events and due todos"
+                return "Year-at-a-glance calendar with Mac events and due to-dos"
             case .progressDashboard:   return "View per-student progress across all areas"
             case .curriculumMap:       return "The curriculum against the whole class, one glyph per child and lesson"
             case .lessonRecall:        return "Re-check mastered lessons after a break"

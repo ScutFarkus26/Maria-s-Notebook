@@ -157,7 +157,7 @@ struct PlanningCalendarView: View {
                 Toggle("Notes", isOn: $showNotes)
                 Toggle("Holidays", isOn: $showHolidays)
                 Toggle("Mac Events", isOn: $showEvents)
-                Toggle("Todo Deadlines", isOn: $showTodos)
+                Toggle("To-do Deadlines", isOn: $showTodos)
                 if addOn.hebrewDate { Toggle("Parsha Labels", isOn: $showParsha) }
             }
             Divider()
@@ -307,7 +307,7 @@ private extension PlanningCalendarView {
                 .padding(.horizontal, 8)
             }
             if todos.count > 2 {
-                Text("+\(todos.count - 2) todos")
+                Text("+\(todos.count - 2) to-dos")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 8)

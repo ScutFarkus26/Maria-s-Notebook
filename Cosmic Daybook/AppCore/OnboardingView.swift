@@ -33,7 +33,7 @@ struct OnboardingView: View {
             icon: "sparkles",
             title: "Quick Notes & More",
             description: "Long-press the floating button for quick access to notes,"
-                + " presentations, work items, and to-dos. Use the Today view for your daily overview.",
+                + " lessons, work, and to-dos. Use the Today view for your daily overview.",
             accentColor: .orange
         )
     ]

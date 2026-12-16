@@ -36,7 +36,7 @@ struct ThisWeekModel {
             case let .planned(day?, children):
                 return "planned \(day.formatted(weekday)), \(children == 1 ? "1 child" : "\(children) children")"
             case let .planned(nil, children):
-                return "in the Inbox for \(children == 1 ? "1 child" : "\(children) children")"
+                return "in Up next for \(children == 1 ? "1 child" : "\(children) children")"
             case .notPlanned:
                 return "not planned"
             }

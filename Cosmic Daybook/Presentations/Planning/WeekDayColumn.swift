@@ -134,7 +134,7 @@ struct WeekDayColumn: View {
         var parts: [String] = []
         let presentations = scheduledLessonsForDay.count
         if presentations > 0 {
-            parts.append(presentations == 1 ? "1 presentation" : "\(presentations) presentations")
+            parts.append(presentations == 1 ? "1 lesson" : "\(presentations) lessons")
         }
         if checkCount > 0 {
             parts.append(checkCount == 1 ? "1 work check" : "\(checkCount) work checks")

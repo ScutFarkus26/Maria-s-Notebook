@@ -83,7 +83,7 @@ enum PresentationDeletion {
         return Request(
             assignment: assignment,
             summary: summary,
-            title: "Delete This Presentation?",
+            title: "Delete This Lesson Record?",
             message: lines.joined(separator: " "),
             confirmTitle: "Delete",
             studentID: nil

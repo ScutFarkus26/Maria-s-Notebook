@@ -157,7 +157,7 @@ struct LessonListRow: View {
             label += ", absent: \(absent.joined(separator: ", "))"
         }
         if isPresented {
-            label += ", presented"
+            label += ", given"
         } else if let hereText {
             label += ", \(hereText)"
         }

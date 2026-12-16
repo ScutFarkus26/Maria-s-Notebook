@@ -361,7 +361,7 @@ struct RootView: View {
             } label: {
                 Label("Search", systemImage: "magnifyingglass")
             }
-            .help("Search notes, lessons, students, and todos (⌘F)")
+            .help("Search notes, lessons, students, and to-dos (⌘F)")
         }
         // Students has its own "Find a child" field there; two searches side
         // by side read as one too many. ⌘F still opens this one.

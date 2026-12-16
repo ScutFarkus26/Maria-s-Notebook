@@ -203,7 +203,7 @@ struct TodayGoneQuietTests {
 
         let row = try #require(linked.rowTodos(for: [first, second, none], calendar: calendar))
         #expect(row.count == 3)
-        #expect(row.summary == "3 todos · Sep 18")
+        #expect(row.summary == "3 to-dos · Sep 18")
         #expect(row.isOverdue)
         #expect(linked.rowTodos(for: [none], calendar: calendar) == nil)
         #expect(linked.rowTodos(for: [first], calendar: calendar) == linked.byWork[first])

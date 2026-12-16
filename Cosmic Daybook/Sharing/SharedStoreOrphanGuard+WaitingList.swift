@@ -132,7 +132,7 @@ extension SharedStoreOrphanGuard {
     /// this device's view of which are shared may still be half downloaded, so
     /// attaching them here could ask CloudKit to share records already in the
     /// share (2026-10-05 hunt). One that never reached the other device stays
-    /// unshared, and Settings › Classroom counts it ("Add them to the share").
+    /// unshared, and Settings › Classroom sharing counts it ("Add them to the share").
     /// Entries listed before stamps were kept (stamp 0) can't be dated, and
     /// stay. Setup on this device notes its own pin first (`notePinMadeHere`),
     /// so its list is never touched here.

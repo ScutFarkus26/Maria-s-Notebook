@@ -19,14 +19,14 @@ extension LessonAssignmentHistoryView {
             Group {
                 if loadedAssignments.isEmpty {
                     ContentUnavailableView(
-                        "No Presentations Yet",
+                        "No Lessons Given Yet",
                         systemImage: "clock.arrow.circlepath",
-                        description: Text("Present lessons to see them here.")
+                        description: Text("Give lessons to see them here.")
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if filteredAssignments.isEmpty {
                     ContentUnavailableView(
-                        "No Matching Presentations",
+                        "No Matching Lessons",
                         systemImage: "magnifyingglass",
                         description: Text("Try adjusting your filters.")
                     )

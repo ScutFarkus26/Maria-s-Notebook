@@ -80,7 +80,7 @@ struct LessonDeletionSummary: Equatable {
     func message(trashesFiles: Bool) -> String {
         var going: [String] = []
         if plannedPresentations > 0 {
-            going.append(Self.count(plannedPresentations, "planned presentation", "planned presentations"))
+            going.append(Self.count(plannedPresentations, "planned lesson", "planned lessons"))
         }
         if openWork > 0 { going.append(Self.count(openWork, "open work item", "open work items")) }
         if yearPlanEntries > 0 {
@@ -93,7 +93,7 @@ struct LessonDeletionSummary: Equatable {
             sentences.append("It also removes \(ListFormatter.localizedString(byJoining: going)).")
         }
         if givenPresentations > 0 {
-            sentences.append("Presentations already given stay in each child's history.")
+            sentences.append("Lessons already given stay in each child's history.")
         }
         if handedOver > 0 {
             sentences.append("Files shared with its sequence or area stay with the other lessons.")

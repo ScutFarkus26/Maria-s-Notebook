@@ -34,12 +34,12 @@ enum TodaySection: String, CaseIterable, Sendable {
     case thisWeek
     /// The lessons, in two halves (`TodayDayHalves`).
     case agenda
-    /// Next up: the undated plans, with Add to Today (Also today › Who's next).
+    /// Waiting for a day: the undated plans, with Add to Today (Also today ›
+    /// Lessons waiting).
     case nextUp
-    /// Up next's rest of the week (Also today › Who's next).
+    /// Up next's rest of the week (Also today › Lessons waiting).
     case restOfWeek
     case schedule
-    case goneQuiet
     case dayCards
     case todos
     case watching
@@ -74,10 +74,6 @@ enum TodaySectionVisibility {
         rowCount > 0 && !isNonSchoolDay
     }
 
-    /// Open work nobody has touched in a while, after the meetings — gone
-    /// when every piece of open work has been seen recently.
-    static func showsGoneQuiet(count: Int) -> Bool { count > 0 }
-
     /// The retrospective roll-up (lessons presented, work checked, meetings held).
     static func showsDoneToday(total: Int) -> Bool { total > 0 }
 
@@ -109,18 +105,18 @@ enum TodayAlsoToday: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .whosNext: "Who's next"
-        case .meetingsAndWork: "Work and schedule"
-        case .todosAndRest: "Todos and the rest"
+        case .whosNext: "Lessons waiting"
+        case .meetingsAndWork: "Schedule"
+        case .todosAndRest: "To-dos and more"
         }
     }
 
     /// What the line holds, in plain words, under its title.
     var subtitle: String {
         switch self {
-        case .whosNext: "Next up, ready for a next lesson, following"
-        case .meetingsAndWork: "Work gone quiet, schedule"
-        case .todosAndRest: "Todos, watching, notes, calendar, done"
+        case .whosNext: "Waiting for a day, needs a next lesson, following"
+        case .meetingsAndWork: "Rooms, turns and people today"
+        case .todosAndRest: "To-dos, watching, notes, calendar, done"
         }
     }
 
@@ -129,8 +125,9 @@ enum TodayAlsoToday: String, CaseIterable, Sendable {
         switch self {
         case .whosNext: [.nextUp, .restOfWeek, .readyForNext, .followingPresentations]
         // Meetings are rows among the lessons, at their times; the "Due for
-        // a meeting" list went on 2026-12-14.
-        case .meetingsAndWork: [.goneQuiet, .schedule]
+        // a meeting" list went on 2026-12-14. Gone quiet went on 2026-12-15:
+        // the Work page's Needs checking list holds all of it.
+        case .meetingsAndWork: [.schedule]
         case .todosAndRest: [.todos, .dayCards, .watching, .recentNotes, .calendarEvents, .doneToday]
         }
     }

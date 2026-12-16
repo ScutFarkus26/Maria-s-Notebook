@@ -12,17 +12,17 @@ enum PresentationMergeService {
 
         guard let source = fetchLessonAssignment(id: sourceID, context: context),
               let target = fetchLessonAssignment(id: targetID, context: context) else {
-            toastService.showInfo("Couldn't find those presentations.")
+            toastService.showInfo("Couldn't find those lessons.")
             return false
         }
 
         guard !source.isGiven, !target.isGiven else {
-            toastService.showInfo("Only planned presentations can be merged.")
+            toastService.showInfo("Only planned lessons can be merged.")
             return false
         }
 
         guard source.resolvedLessonID == target.resolvedLessonID else {
-            toastService.showInfo("Only presentations for the same lesson can be merged.")
+            toastService.showInfo("Only plans for the same lesson can be merged.")
             return false
         }
 
@@ -50,7 +50,7 @@ enum PresentationMergeService {
         PracticeCheckInTiming.followPlannedLessons([target], in: context)
         context.safeSave()
         PresentationDetailUtilities.notifyInboxRefresh()
-        toastService.showSuccess("Presentations merged")
+        toastService.showSuccess("Lessons merged")
         return true
     }
 

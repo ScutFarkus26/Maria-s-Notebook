@@ -80,7 +80,7 @@ struct SchedulePresentationSheet: View {
                 Spacer()
             }
             .padding()
-            .navigationTitle("Plan Presentation")
+            .navigationTitle("Plan a Lesson")
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -116,12 +116,12 @@ struct SchedulePresentationSheet: View {
 
     private var lessonHeader: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Plan Presentation")
+            Text("Plan a Lesson")
                 .font(.headline)
             Text(lesson.name.isEmpty ? "Untitled Lesson" : lesson.name)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Text("This will add the presentation to your inbox")
+            Text("This adds the lesson to Up next, with no day yet")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

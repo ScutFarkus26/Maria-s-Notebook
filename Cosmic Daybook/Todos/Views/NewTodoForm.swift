@@ -143,7 +143,7 @@ struct NewTodoForm: View {
                             ProgressView()
                                 .controlSize(.small)
                         }
-                        Label("Create Todo", systemImage: "plus.circle.fill")
+                        Label("Create To-do", systemImage: "plus.circle.fill")
                             .font(AppTheme.ScaledFont.calloutSemibold)
                         Spacer()
                     }

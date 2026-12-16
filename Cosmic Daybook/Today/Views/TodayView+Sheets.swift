@@ -244,7 +244,7 @@ struct TodayViewSheets: ViewModifier {
     private func editTodoSheet(_ todo: CDTodoItem) -> some View {
         NavigationStack {
             EditTodoForm(todo: todo) { selectedTodoItem = nil }
-                .navigationTitle("Edit Todo")
+                .navigationTitle("Edit To-do")
                 .inlineNavigationTitle()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -264,7 +264,7 @@ struct TodayViewSheets: ViewModifier {
     private func newTodoSheet(defaultDate: Date) -> some View {
         NavigationStack {
             NewTodoForm(initialScheduledDate: defaultDate)
-                .navigationTitle("New Todo")
+                .navigationTitle("New To-do")
                 .inlineNavigationTitle()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {

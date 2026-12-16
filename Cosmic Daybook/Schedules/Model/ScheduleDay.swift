@@ -192,6 +192,12 @@ nonisolated struct ScheduleDay: Sendable, Equatable {
         case childAwayFromClass(
             studentID: String, fromMinute: Int?, lessonID: UUID, half: ScheduleDayHalf, lessonMinute: Int?
         )
+        /// A child in two or more of the guide's lessons in one half of the
+        /// day (morning or afternoon, `ScheduleDayHalf`), in the half's order.
+        /// Danny's rule (2026-12-13): one lesson a child a half unless he
+        /// chooses two, so it warns and never refuses; an Up next exception
+        /// that lets a child have two that half quiets it.
+        case childTwoInHalf(studentID: String, half: ScheduleDayHalf, lessons: [HalfLessonMention])
 
         /// The lesson it's about, for a tap that scrolls to it; nil when it
         /// is about no one lesson.
@@ -202,13 +208,14 @@ nonisolated struct ScheduleDay: Sendable, Equatable {
             case .lessonDuringTurn(let id, _, _, _, _): id
             case .lessonsOverlap(let first, _): first.id
             case .childAwayFromClass(_, _, let id, _, _): id
+            case .childTwoInHalf(_, _, let lessons): lessons.first?.id
             case .guideOut, .childInTwoBlocks, .personInTwoBlocks: nil
             }
         }
 
         /// What the Schedules page says. `name` gives a child's short name
-        /// ("Lucy T"); a child it doesn't know reads "A child".
-        func text(name: (String) -> String?) -> String {
+        /// ("Lucy T"); a child it doesn't know reads "A child". One arm per case.
+        func text(name: (String) -> String?) -> String { // swiftlint:disable:this cyclomatic_complexity
             switch self {
             case let .childWithPerson(studentID, _, personName, _, values, _, half, lessonMinute):
                 let child = name(studentID) ?? "A child"
@@ -238,7 +245,19 @@ nonisolated struct ScheduleDay: Sendable, Equatable {
                 let away = fromMinute.map { "leaves at \(TimetableDay.clockText($0))" } ?? "is absent"
                 guard let lessonMinute else { return "\(child) \(away), and is in a lesson planned \(half.thisHalf)." }
                 return "\(child) \(away), and is in your \(TimetableDay.clockText(lessonMinute)) lesson."
+            case let .childTwoInHalf(studentID, half, lessons):
+                let child = name(studentID) ?? "A child"
+                let count = lessons.count == 2 ? "two" : lessons.count == 3 ? "three" : "\(lessons.count)"
+                let list = Self.joined(lessons.map(\.text))
+                return "\(child) has \(count) lessons \(half.thisHalf): \(list)."
             }
+        }
+
+        /// "A and B", "A, B and C" (the Assistant compiles this file, so not
+        /// `PresentationSessionSummary.list`).
+        private static func joined(_ items: [String]) -> String {
+            guard let last = items.last else { return "" }
+            return items.count == 1 ? last : items.dropLast().joined(separator: ", ") + " and " + last
         }
 
         var sortMinute: Int {
@@ -252,6 +271,8 @@ nonisolated struct ScheduleDay: Sendable, Equatable {
                 second.values.startMinute
             case let .childAwayFromClass(_, fromMinute, _, half, lessonMinute):
                 lessonMinute ?? fromMinute ?? half.listMinute
+            case let .childTwoInHalf(_, half, lessons):
+                lessons.compactMap(\.minute).min() ?? half.listMinute
             }
         }
 
@@ -267,6 +288,7 @@ nonisolated struct ScheduleDay: Sendable, Equatable {
             case let .personInTwoBlocks(laneID, _, first, second):
                 "6\(laneID.uuidString)\(first.blockID.uuidString)\(second.blockID.uuidString)"
             case let .childAwayFromClass(studentID, _, lessonID, _, _): "7\(lessonID.uuidString)\(studentID)"
+            case let .childTwoInHalf(studentID, half, _): "8\(half.rawValue)\(studentID.uppercased())"
             }
         }
     }
@@ -276,6 +298,19 @@ nonisolated struct ScheduleDay: Sendable, Equatable {
         let id: UUID
         let title: String?
         let minute: Int
+    }
+
+    /// A lesson named in a half-day warning: its set time, if it has one.
+    struct HalfLessonMention: Sendable, Equatable {
+        let id: UUID
+        let title: String?
+        let minute: Int?
+
+        /// "Subtraction at 10:45", or "Subtraction" with no set time.
+        var text: String {
+            let lesson = title.flatMap { $0.isEmpty ? nil : $0 } ?? "a lesson"
+            return minute.map { "\(lesson) at \(TimetableDay.clockText($0))" } ?? lesson
+        }
     }
 
     /// A block named in a warning: "Morah Devora's Reading 9:15–9:45".

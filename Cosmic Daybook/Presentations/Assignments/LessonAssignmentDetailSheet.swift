@@ -84,7 +84,7 @@ struct LessonAssignmentDetailSheet: View, Identifiable {
                 // Loading skeleton
                 VStack(spacing: 0) {
                     HStack {
-                        Text("Presentation Info")
+                        Text("Lesson Details")
                             .font(AppTheme.ScaledFont.titleSmall)
                         Spacer()
                         Button(action: close) {
@@ -185,7 +185,7 @@ struct LessonAssignmentDetailSheet: View, Identifiable {
 
     private func detailHeader(_ la: CDLessonAssignment) -> some View {
         HStack {
-            Text("Presentation Info")
+            Text("Lesson Details")
                 .font(AppTheme.ScaledFont.titleSmall)
             Spacer()
             Button("Edit") {
@@ -309,7 +309,7 @@ struct LessonAssignmentDetailSheet: View, Identifiable {
 
             if la.needsAnotherPresentation {
                 Label(
-                    "Needs Another Presentation",
+                    "Needs the Lesson Again",
                     systemImage: SFSymbol.Action.arrowCounterclockwise
                 )
                     .font(.subheadline)
@@ -317,7 +317,7 @@ struct LessonAssignmentDetailSheet: View, Identifiable {
             } else if let names = representedNames(for: la) {
                 // One child's Re-present is hers alone, so it names her.
                 Label(
-                    "Needs Another Presentation: \(names)",
+                    "Needs the Lesson Again: \(names)",
                     systemImage: SFSymbol.Action.arrowCounterclockwise
                 )
                     .font(.subheadline)
@@ -356,7 +356,7 @@ struct LessonAssignmentDetailSheet: View, Identifiable {
                     .help("Add a note")
             }
             if unifiedNotes.isEmpty {
-                Text("No notes for this presentation")
+                Text("No notes for this lesson")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {

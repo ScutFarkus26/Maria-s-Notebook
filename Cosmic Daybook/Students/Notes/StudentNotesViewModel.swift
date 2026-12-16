@@ -189,12 +189,12 @@ extension StudentNotesViewModel {
                 if let lessonID = UUID(uuidString: pres.lessonID),
                    let lesson = lessonsByID[lessonID] {
                     let name = lesson.name.trimmed()
-                    return name.isEmpty ? "Presentation" : name
+                    return name.isEmpty ? "Lesson" : name
                 } else if let snapshot = pres.lessonTitleSnapshot?.trimmed(),
                           !snapshot.isEmpty {
                     return snapshot
                 }
-                return "Presentation"
+                return "Lesson"
             }()
 
             return UnifiedNoteItem(

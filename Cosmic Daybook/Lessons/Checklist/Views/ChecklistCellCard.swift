@@ -192,7 +192,7 @@ struct ChecklistCellCard: View {
             onAction(.present, cell)
         }
         .buttonStyle(.borderedProminent)
-        .help(others > 0 ? "Present to this child and the others ready for it" : "Present this lesson")
+        .help(others > 0 ? "Give it to this child and the others ready for it" : "Give this lesson")
         let inbox = Button(inboxLabel) { onAction(.toggleScheduled, cell) }
             .buttonStyle(.bordered)
         let work = Button("Assign Work…") { onAction(.assignWork, cell) }
@@ -208,8 +208,8 @@ struct ChecklistCellCard: View {
     }
 
     private var inboxLabel: String {
-        guard state?.isScheduled == true else { return "Add to Inbox" }
-        return state?.isInboxPlan == true ? "Remove from Inbox" : "Remove Plan"
+        guard state?.isScheduled == true else { return "Add to Up next" }
+        return state?.isInboxPlan == true ? "Remove from Up next" : "Remove Plan"
     }
 
     private var footer: some View {
@@ -224,7 +224,7 @@ struct ChecklistCellCard: View {
                 Spacer(minLength: 8)
                 Button("Clear", role: .destructive) { onAction(.clearStatus, cell) }
                     .disabled(status == .ready || status == .notReady)
-                    .help("Take everything off this cell: plans, presentations, work and the mark. Notes stay.")
+                    .help("Take everything off this cell: plans, given lessons, work and the mark. Notes stay.")
             }
             .buttonStyle(.borderless)
             .font(.footnote)
@@ -237,9 +237,9 @@ struct ChecklistCellCard: View {
 private struct ChecklistKeyHints: View {
     var body: some View {
         HStack(spacing: 5) {
-            hint("P", "presented")
+            hint("P", "given")
             hint("M", "mastered")
-            hint("I", "Inbox")
+            hint("I", "Up next")
             hint("⌫", "clear")
         }
         .font(.caption)

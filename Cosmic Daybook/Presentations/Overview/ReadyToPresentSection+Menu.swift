@@ -39,7 +39,7 @@ extension ReadyToPresentSection {
             pendingDeletion = targets
         } label: {
             Label(
-                targets.count > 1 ? "Delete \(targets.count) Presentations…" : "Delete…",
+                targets.count > 1 ? "Delete \(targets.count) Lessons…" : "Delete…",
                 systemImage: "trash"
             )
         }
@@ -49,12 +49,12 @@ extension ReadyToPresentSection {
 
     var deletionTitle: String {
         pendingDeletion.count > 1
-            ? "Delete \(pendingDeletion.count) presentations?"
-            : "Delete this presentation?"
+            ? "Delete \(pendingDeletion.count) planned lessons?"
+            : "Delete this planned lesson?"
     }
 
     var deletionConfirmTitle: String {
-        pendingDeletion.count > 1 ? "Delete \(pendingDeletion.count) Presentations" : "Delete"
+        pendingDeletion.count > 1 ? "Delete \(pendingDeletion.count) Lessons" : "Delete"
     }
 
     var deletionMessage: String {
@@ -62,7 +62,7 @@ extension ReadyToPresentSection {
             total += assignment.unifiedNotes?.count ?? 0
         }
         let isMany = pendingDeletion.count > 1
-        let subject = isMany ? "These planned presentations" : "This planned presentation"
+        let subject = isMany ? "These planned lessons" : "This planned lesson"
         guard notes > 0 else {
             return subject + " will be removed. Lessons already given are not affected."
         }
@@ -87,7 +87,7 @@ extension ReadyToPresentSection {
         }
         guard saved else {
             pendingDeletion = []
-            let subject = targets.count == 1 ? "the planned presentation" : "the planned presentations"
+            let subject = targets.count == 1 ? "the planned lesson" : "the planned lessons"
             dependencies.toastService.showError("Couldn't delete \(subject). Try again.")
             return
         }

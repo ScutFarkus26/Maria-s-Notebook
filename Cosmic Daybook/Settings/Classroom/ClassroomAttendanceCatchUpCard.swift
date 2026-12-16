@@ -1,7 +1,7 @@
 import SwiftUI
 import OSLog
 
-/// Settings › Classroom on the Mac: this school year's attendance marks that are
+/// Settings › Classroom sharing on the Mac: this school year's attendance marks that are
 /// in no share yet, with the count first and the one-time way to add them
 /// (`ClassroomAttendanceCatchUp`). Shown only while there is something to add.
 struct ClassroomAttendanceCatchUpCard: View {

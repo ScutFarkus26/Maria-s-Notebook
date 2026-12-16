@@ -57,7 +57,7 @@ final class NotebookCleanupModel {
             return "iCloud is syncing this Mac right now. You can start once it's done."
         }
         if ClassroomShareRelease.stoppedPartway {
-            return "Removing last year from the share stopped partway. Finish it first, in Settings › Classroom."
+            return "Removing last year from the share stopped partway. Finish it first, in Settings › Classroom sharing."
         }
         if dependencies.coreDataStack.isCloudKitActive, let reason = ClassroomShareRelease.syncBlocker() {
             return reason

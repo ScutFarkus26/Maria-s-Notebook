@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import CosmicDaybook
 
-/// What Settings › Classroom says after setting up sharing, and why a set-up pass
+/// What Settings › Classroom sharing says after setting up sharing, and why a set-up pass
 /// stopped: plain words, never CloudKit's codes or terms.
 @Suite("Classroom sharing wording")
 struct ClassroomSharingWordingTests {

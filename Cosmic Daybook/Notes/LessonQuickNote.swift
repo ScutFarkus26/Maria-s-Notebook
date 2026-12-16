@@ -30,7 +30,7 @@ enum LessonQuickNote {
         var title: String {
             switch self {
             case .none: "No flag"
-            case .again: "Present again"
+            case .again: "Give again"
             case .struggling: "Struggling"
             }
         }

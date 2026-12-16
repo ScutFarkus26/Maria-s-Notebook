@@ -51,7 +51,7 @@ extension ReadyToPresentSection {
             .accessibilityAddTraits(.isButton)
             .accessibilityActions {
                 if canQuickRecord(la, context: context) {
-                    Button("Presented Today") { quickRecord(la) }
+                    Button("Given Today") { quickRecord(la) }
                 }
                 if let readiness {
                     Button("Move Ready") { splitReadyToInbox(la, result: readiness.result) }
@@ -79,7 +79,7 @@ extension ReadyToPresentSection {
         context: BacklogRenderContext
     ) -> some View {
         if canQuickRecord(la, context: context) {
-            Button("Presented Today", systemImage: "checkmark.circle") {
+            Button("Given Today", systemImage: "checkmark.circle") {
                 quickRecord(la)
             }
             Divider()

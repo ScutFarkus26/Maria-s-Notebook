@@ -43,9 +43,9 @@ extension Presentation {
             return "Scheduled"
         case .presented:
             if let date = presentedAt {
-                return "Presented on \(date.formatted(date: .abbreviated, time: .omitted))"
+                return "Given on \(date.formatted(date: .abbreviated, time: .omitted))"
             }
-            return "Presented"
+            return "Given"
         }
     }
 

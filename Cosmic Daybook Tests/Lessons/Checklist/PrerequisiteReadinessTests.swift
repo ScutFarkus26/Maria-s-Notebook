@@ -70,8 +70,8 @@ struct PrerequisiteReadinessTests {
 
         let cell = try fixture.cell(fixture.f1)
         #expect(cell.blockingReason == .none)
-        #expect(cell.checkFirstReasons == ["Equivalent Figures not yet presented"])
-        #expect(ChecklistCellDescription.checkFirstText(cell) == "Equivalent Figures not yet presented")
+        #expect(cell.checkFirstReasons == ["Equivalent Figures not given yet"])
+        #expect(ChecklistCellDescription.checkFirstText(cell) == "Equivalent Figures not given yet")
     }
 
     @Test("the first lesson of a sequence is held too when its prerequisite is missing")
@@ -81,7 +81,7 @@ struct PrerequisiteReadinessTests {
         try fixture.context.save()
 
         let cell = try fixture.cell(fixture.f0)
-        #expect(cell.checkFirstReasons == ["Equivalent Figures not yet presented"])
+        #expect(cell.checkFirstReasons == ["Equivalent Figures not given yet"])
     }
 
     @Test("the ready queue holds her at check first with the same reason")
@@ -91,7 +91,7 @@ struct PrerequisiteReadinessTests {
 
         let item = try #require(try fixture.queueItem(for: fixture.f1))
         #expect(item.tier == .almostReady)
-        #expect(item.reasons == ["Equivalent Figures not yet presented"])
+        #expect(item.reasons == ["Equivalent Figures not given yet"])
     }
 
     @Test("once the prerequisite is given she is plainly ready, on both")
@@ -132,7 +132,7 @@ struct PrerequisiteReadinessTests {
         let leoID = try #require(leo.id)
         let both = try #require(line(judged: [mayaID, leoID]))
         #expect(!both.isBlocked, "a reason to look, never a lock")
-        #expect(both.checkFirstReasons == [mayaID: ["Equivalent Figures not yet presented"]])
+        #expect(both.checkFirstReasons == [mayaID: ["Equivalent Figures not given yet"]])
 
         let leoOnly = try #require(line(judged: [leoID]))
         #expect(leoOnly.checkFirstReasons.isEmpty, "a child the Inbox doesn't show has nothing to check")

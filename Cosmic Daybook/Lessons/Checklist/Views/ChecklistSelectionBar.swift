@@ -43,17 +43,17 @@ struct ChecklistSelectionBar: View {
             .padding(.trailing, 6)
 
             if lessonName != nil {
-                Button("Present as a Group…") { perform(.presentGroup) }
+                Button("Give as a Group…") { perform(.presentGroup) }
                     .buttonStyle(.borderedProminent)
-                    .help("Open the present-a-lesson sheet for these children")
+                    .help("Open the give-a-lesson sheet for these children")
             }
             Button { perform(.presented) } label: {
-                Label { Text("Presented") } icon: { ChecklistMark(status: .presented, size: 12) }
+                Label { Text("Given") } icon: { ChecklistMark(status: .presented, size: 12) }
             }
             Button { perform(.mastered) } label: {
                 Label { Text("Mastered") } icon: { ChecklistMark(status: .mastered, size: 12) }
             }
-            Button("Add to Inbox") { perform(.addToInbox) }
+            Button("Add to Up next") { perform(.addToInbox) }
             moreMenu
             Button { perform(.dismiss) } label: {
                 Image(systemName: "xmark")
@@ -79,7 +79,7 @@ struct ChecklistSelectionBar: View {
     private var moreMenu: some View {
         Menu {
             Button { perform(.previouslyPresented) } label: {
-                Label("Previously Presented", systemImage: "clock.badge.checkmark")
+                Label("Given Before", systemImage: "clock.badge.checkmark")
             }
             if lessonName != nil {
                 Button { perform(.addWork) } label: {

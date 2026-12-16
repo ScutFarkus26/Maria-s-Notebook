@@ -46,7 +46,7 @@ struct ProgressionLessonRow: View {
                             .font(.caption)
                             .foregroundStyle(AppColors.warning)
                     } else if case .scheduled(nil) = node.status {
-                        Text("In the inbox")
+                        Text("In Up next")
                             .font(.caption)
                             .foregroundStyle(AppColors.warning)
                     } else {

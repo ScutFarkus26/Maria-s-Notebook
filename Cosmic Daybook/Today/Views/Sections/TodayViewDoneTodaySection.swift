@@ -88,7 +88,7 @@ extension TodayView {
         let presented = viewModel.todaysLessons.filter(\.isPresented)
         return Section {
             if presented.isEmpty {
-                emptyStateText("No lessons presented yet")
+                emptyStateText("No lessons given yet")
             } else {
                 ForEach(presented) { sl in
                     let hasPlan = viewModel.lessonIDsWithPlan.contains(sl.resolvedLessonID)
@@ -118,7 +118,7 @@ extension TodayView {
     @ViewBuilder
     func presentedLessonsSectionHeader(count: Int) -> some View {
         HStack {
-            Text("Lessons Presented")
+            Text("Lessons Given")
                 .font(AppTheme.ScaledFont.caption)
                 .fontWeight(.medium)
                 .foregroundStyle(.secondary)

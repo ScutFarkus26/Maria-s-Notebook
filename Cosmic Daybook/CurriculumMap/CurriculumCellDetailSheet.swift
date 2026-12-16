@@ -161,7 +161,7 @@ struct CurriculumCellDetailSheet: View {
     @ViewBuilder
     private var presentationSection: some View {
         if !presentations.isEmpty {
-            Section("Presentations") {
+            Section("Lessons Given") {
                 ForEach(presentations) { presentation in
                     Button {
                         open(presentationID: presentation.id)
@@ -170,7 +170,7 @@ struct CurriculumCellDetailSheet: View {
                             icon: "checkmark.circle",
                             title: lessonName(presentation.lessonID),
                             detail: presentation.presentedAt.map { DateFormatters.mediumDate.string(from: $0) }
-                                ?? "previously presented, date not recorded",
+                                ?? "given before, date not recorded",
                             trailing: observationSummary(for: presentation.id)
                         )
                     }

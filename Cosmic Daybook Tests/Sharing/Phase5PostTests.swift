@@ -110,7 +110,7 @@ final class Phase5PostTests {
     @Test("SettingsCategory.classroom has correct properties")
     func settingsCategoryClassroom() {
         let category = SettingsCategory.classroom
-        #expect(category.displayName == "Classroom")
+        #expect(category.displayName == "Classroom sharing")
         #expect(category.matches("sharing"))
         #expect(category.groups == [.classroomSharing])
     }

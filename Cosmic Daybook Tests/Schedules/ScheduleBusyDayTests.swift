@@ -148,12 +148,15 @@ struct ScheduleBusyDayTests {
         let late = lesson("Fractions", at: minutes(13, 45), half: .afternoon, children: [lucy])
         let before = lesson("Maps", at: minutes(13), half: .afternoon, children: [lucy])
         let day = resolve([], lessons: [late, before], away: [leaving])
+        // Both lessons are Lucy's that afternoon, which warns on its own
+        // (ScheduleTwoInHalfTests); here only the away warnings count.
+        let awayWarnings = day.warnings.filter { if case .childAwayFromClass = $0 { true } else { false } }
 
-        #expect(day.warnings == [.childAwayFromClass(
+        #expect(awayWarnings == [.childAwayFromClass(
             studentID: lucy, fromMinute: minutes(13, 30), lessonID: late.id, half: .afternoon,
             lessonMinute: minutes(13, 45)
         )])
-        #expect(day.warnings.first?.text(name: { _ in "Lucy T" })
+        #expect(awayWarnings.first?.text(name: { _ in "Lucy T" })
             == "Lucy T leaves at 1:30, and is in your 1:45 lesson.")
 
         let away = AwayTimes.day(from: day)

@@ -151,7 +151,7 @@ private struct StudentWatchingSheets: ViewModifier {
             .sheet(item: $todoBeingEdited) { todo in
                 NavigationStack {
                     EditTodoForm(todo: todo) { todoBeingEdited = nil }
-                        .navigationTitle("Edit Todo")
+                        .navigationTitle("Edit To-do")
                         .inlineNavigationTitle()
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {

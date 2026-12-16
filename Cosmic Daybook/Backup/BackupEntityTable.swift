@@ -279,7 +279,7 @@ nonisolated enum BackupEntityTable {
         .optional(
             "DevelopmentSnapshot", CDDevelopmentSnapshotEntity.self, \.developmentSnapshots,
             DevelopmentSnapshotDTO.rows,
-            announcing: .init(0.75, "Collecting snapshots & todos\u{2026}")
+            announcing: .init(0.75, "Collecting snapshots & to-dos\u{2026}")
         ),
         .optional("TodoItem", CDTodoItem.self, \.todoItems, TodoItemDTO.rows),
         .optional("TodayAgendaOrder", CDTodayAgendaOrder.self, \.todayAgendaOrders, TodayAgendaOrderDTO.rows),

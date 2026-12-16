@@ -25,10 +25,10 @@ enum PieMenuAction: String, CaseIterable, Hashable {
 
     var label: String {
         switch self {
-        case .newPresentation: return "Present"
+        case .newPresentation: return "Lesson"
         case .newWorkItem: return "Work"
         case .recordPractice: return "Practice"
-        case .newTodo: return "Todo"
+        case .newTodo: return "To-do"
         case .newNote: return "Note"
         }
     }

@@ -135,7 +135,7 @@ struct ChecklistMarkKey: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Key: Ready, Planned, Presented, Practicing, Mastered")
+        .accessibilityLabel("Key: Ready, Planned, Given, Practicing, Mastered")
     }
 }
 

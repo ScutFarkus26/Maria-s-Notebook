@@ -60,7 +60,7 @@ nonisolated public enum ChecklistDisplayStatus: Sendable, Hashable, CaseIterable
         case .notReady:   return "Not yet ready"
         case .ready:      return "Ready"
         case .planned:    return "Planned"
-        case .presented:  return "Presented"
+        case .presented:  return "Given"
         case .practicing: return "Practicing"
         case .reviewing:  return "Reviewing"
         case .mastered:   return "Mastered"

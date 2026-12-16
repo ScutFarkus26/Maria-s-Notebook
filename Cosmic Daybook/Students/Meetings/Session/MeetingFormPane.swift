@@ -24,7 +24,7 @@ struct MeetingFormPane: View {
             }
             Divider()
 
-            section(title: "Lesson Requests", caption: "Matched lessons go to the inbox when you complete") {
+            section(title: "Lesson Requests", caption: "Matched lessons go to Up next when you complete") {
                 LessonRequestField(draft: draft)
             }
             Divider()

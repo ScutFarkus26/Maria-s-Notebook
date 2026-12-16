@@ -285,21 +285,21 @@ extension ClassGridChecklistView {
             Button {
                 viewModel.batchAddToInbox(context: viewContext)
             } label: {
-                Label("Add to Inbox", systemImage: "tray")
+                Label("Add to Up next", systemImage: "tray")
             }
             .buttonStyle(.bordered)
 
             Button {
                 viewModel.batchMarkPresented(context: viewContext)
             } label: {
-                Label("Presented", systemImage: "checkmark")
+                Label("Given", systemImage: "checkmark")
             }
             .buttonStyle(.bordered)
 
             Button {
                 viewModel.batchMarkPreviouslyPresented(context: viewContext)
             } label: {
-                Label("Prev. Presented", systemImage: "clock.badge.checkmark")
+                Label("Given Before", systemImage: "clock.badge.checkmark")
             }
             .buttonStyle(.bordered)
 

@@ -73,9 +73,9 @@ enum PresentationSessionCommit {
         var errorDescription: String? {
             switch self {
             case .missingIdentity:
-                return "This presentation hasn't finished saving yet. Close it, open it again, and try once more."
+                return "This lesson hasn't finished saving yet. Close it, open it again, and try once more."
             case .saveFailed:
-                return "Couldn't save how the presentation went. Your notes are still here. Try again."
+                return "Couldn't save how the lesson went. Your notes are still here. Try again."
             }
         }
     }

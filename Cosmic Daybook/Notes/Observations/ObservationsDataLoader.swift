@@ -98,7 +98,7 @@ enum ObservationsDataLoader {
             return "Lesson: \(lesson.name)"
         }
         if let work = note.work { return "Work: \(work.title)" }
-        if note.lessonAssignment != nil { return "Presentation" }
+        if note.lessonAssignment != nil { return "Lesson" }
         if note.attendanceRecordID != nil { return "Attendance" }
         if note.workCheckIn != nil { return "Check-In" }
         if note.workCompletionRecord != nil { return "Completion" }

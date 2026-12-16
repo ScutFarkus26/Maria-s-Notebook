@@ -26,7 +26,7 @@ struct ChecklistRemovalSummary: Equatable {
     /// Asked about only when the record goes and it was given or carries notes.
     var needsConfirmation: Bool { wasGiven || noteCount > 0 }
 
-    var title: String { wasGiven ? "Unmark Presented?" : "Remove This Plan?" }
+    var title: String { wasGiven ? "Unmark Given?" : "Remove This Plan?" }
 
     var confirmLabel: String { wasGiven ? "Unmark" : "Remove Plan" }
 
@@ -38,7 +38,7 @@ struct ChecklistRemovalSummary: Equatable {
         let lesson = lessonName?.trimmingCharacters(in: .whitespaces) ?? ""
         let what: String
         if wasGiven {
-            var record = lesson.isEmpty ? "presentation" : "presentation of \(lesson)"
+            var record = lesson.isEmpty ? "given lesson" : "record of \(lesson)"
             if let givenOn {
                 record += " from \(givenOn.formatted(.dateTime.month(.abbreviated).day()))"
             }

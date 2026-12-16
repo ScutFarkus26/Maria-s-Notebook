@@ -475,7 +475,7 @@ extension ClassroomNames {
     /// notebook's account changes (`ClassroomIdentity`); the last account's
     /// row stays its own (2026-10-09 hunt, #5).
     ///
-    /// Posts `waitingNameForgotten`: Settings › Classroom's Your Name card
+    /// Posts `waitingNameForgotten`: Settings › Classroom sharing's Your Name card
     /// showed the name "saved on this device", and kept it as saved, so
     /// leaving the field never saved it again (bug hunt 2026-10-10, #9).
     static func forgetWaitingName() {

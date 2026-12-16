@@ -91,7 +91,7 @@ struct ChecklistStatusBar: View {
                     legendItem(
                         label: ChecklistMark.label(status: .planned, recall: nil, brewing: true),
                         count: counts.brewing,
-                        help: "In the Inbox under Brewing: the children haven't finished the lesson before"
+                        help: "In Up next under Brewing: the children haven't finished the lesson before"
                     ) {
                         ChecklistMark(status: .planned, brewing: true, size: Self.markSize)
                             .opacity(lens == .ready ? ChecklistLens.fadedOpacity : 1)
@@ -164,10 +164,10 @@ struct ChecklistStatusBar: View {
     /// The legend's hover text: what puts a cell on each rung.
     private static func meaning(of status: ChecklistDisplayStatus) -> String {
         switch status {
-        case .notReady: return "Not presented, and the lesson before still holds it back"
-        case .ready: return "Not presented or planned, and the lesson before is confirmed"
-        case .planned: return "In the Inbox, on a dated plan, or next on the year plan"
-        case .presented: return "Presented"
+        case .notReady: return "Not given, and the lesson before still holds it back"
+        case .ready: return "Not given or planned, and the lesson before is confirmed"
+        case .planned: return "In Up next, on a dated plan, or next on the year plan"
+        case .presented: return "Given"
         case .practicing: return "Practice work is open"
         case .reviewing: return "Work is in review, or closed without a mastery mark"
         case .mastered: return "Marked mastered"

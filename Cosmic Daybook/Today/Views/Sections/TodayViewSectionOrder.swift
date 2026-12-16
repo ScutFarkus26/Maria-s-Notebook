@@ -149,7 +149,7 @@ extension TodayView {
         if let selectedTodoItem {
             VStack(spacing: 0) {
                 HStack {
-                    Text("Edit Todo")
+                    Text("Edit To-do")
                         .font(AppTheme.ScaledFont.body.weight(.semibold))
                     Spacer()
                     Button("Done") {

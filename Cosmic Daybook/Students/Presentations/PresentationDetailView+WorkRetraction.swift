@@ -58,7 +58,7 @@ extension PresentationDetailContentView {
 
     func workRetractionMessage(for plans: [WorkRemovalPlan]) -> String {
         let lines = PresentationWorkRetraction.describe(plans, in: viewContext)
-        return "This presentation already gave follow-up work to a child you're taking off. "
+        return "This lesson already gave follow-up work to a child you're taking off. "
             + "Take them off that work too?\n\n"
             + lines.map { "• " + $0 }.joined(separator: "\n")
     }

@@ -30,7 +30,9 @@ extension MCPNotebookTools {
                 + "out, and refuses when any named child already has the lesson on record unless "
                 + "purpose says why she is having it again. The reply names any of the children who are "
                 + "with another teacher during the lesson (a set time is taken as 30 minutes long) or, "
-                + "for a lesson with no time, in that half of the day; it never refuses for that. It "
+                + "for a lesson with no time, in that half of the day, and any child who then has two or "
+                + "more lessons in one half of the day (unless an Up next exception allows it), with the "
+                + "lessons and times; it never refuses for either. It "
                 + "also names any child still practicing an earlier lesson in the sequence, and moves "
                 + "that practice's earliest check-in to the school day before the lesson when none "
                 + "falls by then (a due-date check never moves).",
@@ -129,7 +131,7 @@ extension MCPNotebookTools {
             + " [presentation id=\(assignment.id?.uuidString ?? "unknown")] \(lesson.name) — \(who)"
             + "\(timeSuffix(assignment))\(repeatReceipt(purpose, conflicts: conflicts.count, of: students.count))"
             + "\(promotionReceipt(promoted))."
-            + awaySuffix(for: assignment, in: modelContext) + practice
+            + scheduleWarnings(for: assignment, in: modelContext) + practice
     }
 
     /// " (1 year-plan entry promoted into it)", or nothing.
@@ -265,7 +267,8 @@ extension MCPNotebookTools {
                 + "without one it takes its place in the morning half), date and time to place it at a "
                 + "time, or time alone to set a time on the day it already has; time \"none\" takes a set "
                 + "time off, leaving the lesson in the same half of its day. Like schedule_presentation, "
-                + "the reply names any children who are with another teacher then. Presentations "
+                + "the reply names any children who are with another teacher then, and any child who would "
+                + "have two lessons in one half of the day. Presentations "
                 + "already given cannot be rescheduled — correct those with record_presentation.",
             inputSchema: [
                 "type": "object",
@@ -359,7 +362,7 @@ extension MCPNotebookTools {
             throw MCPToolError("The presentation could not be rescheduled.")
         }
         return "[presentation id=\(id.uuidString)] \(outcome)"
-            + (unschedule ? "" : awaySuffix(for: assignment, in: modelContext)) + practice
+            + (unschedule ? "" : scheduleWarnings(for: assignment, in: modelContext)) + practice
     }
 
     /// The year-plan entries promoted into a moved plan go with it, as on a

@@ -95,7 +95,7 @@ extension PresentationDetailContentView {
 
     private var recordButton: some View {
         Button(action: record) {
-            Text(presentCount == 1 ? "Record Presentation · 1 child" : "Record Presentation · \(presentCount) children")
+            Text(presentCount == 1 ? "Record Lesson · 1 child" : "Record Lesson · \(presentCount) children")
                 .bold()
                 .frame(minHeight: 22)
         }
@@ -134,7 +134,7 @@ extension PresentationDetailContentView {
         .popover(isPresented: $showRecordDayPicker) {
             VStack(spacing: 12) {
                 DatePicker(
-                    "Presented on",
+                    "Given on",
                     selection: $recordPickedDay,
                     in: ...Date(),
                     displayedComponents: .date
@@ -155,8 +155,8 @@ extension PresentationDetailContentView {
 
     // MARK: - Failures
 
-    static let notRecordedTitle = "Presentation Not Recorded"
-    static let notRecordedMessage = "Couldn't record the presentation. Nothing was changed. Try again."
+    static let notRecordedTitle = "Lesson Not Recorded"
+    static let notRecordedMessage = "Couldn't record the lesson. Nothing was changed. Try again."
     static let notesNotSavedTitle = "Notes Not Saved"
     static let notesNotSavedMessage = "Couldn't save your notes. They're still here, so try again."
 
@@ -266,7 +266,7 @@ extension PresentationDetailContentView {
             session.clearNotes()
             session.showWho()
             refreshAttendance()
-            dependencies.toastService.showInfo("Presentation recording undone")
+            dependencies.toastService.showInfo("Lesson recording undone")
         } catch {
             showFailure("Couldn't Undo", PresentationFailureMessage.message(
                 for: error, fallback: "Couldn't undo the recording. Try again."

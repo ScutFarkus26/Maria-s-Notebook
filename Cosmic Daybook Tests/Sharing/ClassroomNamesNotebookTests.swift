@@ -6,7 +6,7 @@ import Testing
 extension ClassroomNamesSuites {
 
     // The notebook's side of the names people set for themselves: the lead
-    // guide's "Your name" in Settings › Classroom writes his row, and the screens
+    // guide's "Your name" in Settings › Classroom sharing writes his row, and the screens
     // that name people (the roll's marks, the front-desk
     // email) read the list from the store, so a person's
     // current name beats the one stamped, and with no row the stamped name stays.
@@ -25,7 +25,7 @@ extension ClassroomNamesSuites {
             return ClassroomNames.snapshot(in: context)
         }
 
-        // MARK: - Settings › Classroom › Your name
+        // MARK: - Settings › Classroom sharing › Your name
 
         @Test("Your name saves the guide's row; a rename changes that row, and clearing keeps it empty")
         func yourNameWritesTheGuidesRow() async throws {

@@ -51,11 +51,11 @@ struct LessonJourneyTimeline: View {
                 .font(.system(size: 40))
                 .foregroundStyle(.tertiary)
             
-            Text("No presentations yet")
+            Text("Not given yet")
                 .font(AppTheme.ScaledFont.bodySemibold)
                 .foregroundStyle(.secondary)
             
-            Text("This lesson hasn't been presented to any students")
+            Text("This lesson hasn't been given to any students")
                 .font(AppTheme.ScaledFont.caption)
                 .foregroundStyle(.tertiary)
         }
@@ -98,7 +98,7 @@ struct LessonJourneyTimeline: View {
     @ViewBuilder
     private func presentationCard(_ presentation: CDLessonAssignment) -> some View {
         let statusText: String = presentation.isPresented
-            ? "Presented"
+            ? "Given"
             : presentation.isScheduled ? "Scheduled" : "Draft"
         let students: [CDStudent] = Self.shownStudents(presentation.fetchStudents(from: viewContext))
 

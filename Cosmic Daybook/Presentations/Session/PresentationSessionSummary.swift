@@ -62,7 +62,7 @@ nonisolated enum PresentationSessionSummary {
 
         let represent = names(.represent)
         if !represent.isEmpty {
-            lines.append("\(list(represent)) will see it again: a re-presentation goes in the Inbox")
+            lines.append("\(list(represent)) will see it again: it goes in Up next")
         }
         lines += readinessLines(input)
         let watching = names(.continueObserving)
@@ -72,7 +72,7 @@ nonisolated enum PresentationSessionSummary {
 
         if input.noteCount > 0 {
             let count = input.noteCount == 1 ? "1 note" : "\(input.noteCount) notes"
-            lines.append("\(count), filed on this presentation")
+            lines.append("\(count), filed on this lesson")
         }
         return lines
     }

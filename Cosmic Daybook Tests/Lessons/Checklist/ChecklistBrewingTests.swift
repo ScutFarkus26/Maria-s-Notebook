@@ -212,15 +212,15 @@ struct ChecklistBrewingTests {
         }
         // Held by her.
         #expect(text([]) == .init(
-            title: "Brewing.", detail: "In the Inbox under Brewing, waiting on Decimal 0."
+            title: "Brewing.", detail: "In Up next under Brewing, waiting on Decimal 0."
         ))
         // Held by others.
         #expect(text(["Avital B", "Dalia K", "Maya S"]).detail
-            == "In the Inbox under Brewing, waiting on Avital B and 2 others for Decimal 0.")
+            == "In Up next under Brewing, waiting on Avital B and 2 others for Decimal 0.")
         #expect(text(["Avital B", "Dalia K"]).detail
-            == "In the Inbox under Brewing, waiting on Avital B and 1 other for Decimal 0.")
+            == "In Up next under Brewing, waiting on Avital B and 1 other for Decimal 0.")
         #expect(text(["Avital B"]) == .init(
-            title: "Brewing.", detail: "In the Inbox under Brewing, waiting on Avital B for Decimal 0."
+            title: "Brewing.", detail: "In Up next under Brewing, waiting on Avital B for Decimal 0."
         ))
     }
 
@@ -232,7 +232,7 @@ struct ChecklistBrewingTests {
             lastActivityDate: nil, isStale: false, isInboxPlan: true
         )
         #expect(ChecklistCellCardText.status(state: ready, record: .init(), precedingLessonName: "Decimal 0")
-            == .init(title: "Planned.", detail: "In the Inbox, under Ready."))
+            == .init(title: "Planned.", detail: "In Up next, under Ready."))
         #expect(ChecklistCellDescription.summary(state: ready, precedingLessonName: "Decimal 0") == "Planned")
     }
 
@@ -250,7 +250,7 @@ struct ChecklistBrewingTests {
         #expect(ChecklistMark.label(status: .planned, recall: nil, brewing: true) == "Brewing")
         #expect(ChecklistMark.label(status: .planned, recall: nil) == "Planned")
         // Only a Planned mark is ever Brewing.
-        #expect(ChecklistMark.label(status: .presented, recall: nil, brewing: true) == "Presented")
+        #expect(ChecklistMark.label(status: .presented, recall: nil, brewing: true) == "Given")
     }
 }
 

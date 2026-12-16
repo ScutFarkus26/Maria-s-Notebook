@@ -14,9 +14,9 @@ struct PresentationOutcomePersistenceService {
         var errorDescription: String? {
             switch self {
             case .missingPresentationID:
-                return "This presentation hasn't finished saving yet. Close it, open it again, and try once more."
+                return "This lesson hasn't finished saving yet. Close it, open it again, and try once more."
             case .presentationNotFound:
-                return "Couldn't find this presentation. It may have been deleted. Nothing was saved."
+                return "Couldn't find this lesson. It may have been deleted. Nothing was saved."
             }
         }
     }

@@ -93,9 +93,9 @@ struct TodayLinkedTodosTests {
         )
         let one = Self.build([Self.todo(work)], onScreen: [work])
 
-        #expect(three.byWork[work]?.summary == "3 todos · Sep 18")
+        #expect(three.byWork[work]?.summary == "3 to-dos · Sep 18")
         #expect(three.byWork[work]?.earliestDueDate == Self.day(9, 18))
-        #expect(one.byWork[work]?.summary == "1 todo")
+        #expect(one.byWork[work]?.summary == "1 to-do")
     }
 
     @Test("A calendar with no locale of its own (AppCalendar's kind) still names the month")

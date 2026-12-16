@@ -146,7 +146,7 @@ struct FileNewCommands: Commands {
             // Quick-capture — the floating button's five create actions, in its
             // radial menu's order. Disabled when no main window is key (the
             // closures live on RootView), so each acts on exactly one window.
-            Button("New Presentation…") { quickCapture?.newPresentation() }
+            Button("Give a Lesson…") { quickCapture?.newPresentation() }
                 .keyboardShortcut("p", modifiers: [.command, .control])
                 .disabled(quickCapture == nil)
 
@@ -160,7 +160,7 @@ struct FileNewCommands: Commands {
                 .keyboardShortcut("r", modifiers: [.command, .control])
                 .disabled(quickCapture == nil)
 
-            Button("New Todo…") { quickCapture?.newTodo() }
+            Button("New To-do…") { quickCapture?.newTodo() }
                 .keyboardShortcut("t", modifiers: [.command, .control])
                 .disabled(quickCapture == nil)
 

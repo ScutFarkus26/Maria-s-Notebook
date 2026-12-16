@@ -30,7 +30,7 @@ struct SequenceRecapSection: View {
                     )
                 }
                 if recap.studentEntries.isEmpty {
-                    Text("No students in this presentation yet.")
+                    Text("No students on this lesson yet.")
                         .font(AppTheme.ScaledFont.caption)
                         .foregroundStyle(.secondary)
                 }

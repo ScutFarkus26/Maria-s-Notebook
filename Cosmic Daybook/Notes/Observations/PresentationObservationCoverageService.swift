@@ -56,13 +56,13 @@ enum PresentationObservationCoverageService {
             let liveTitle = assignment.lesson?.name.trimmed() ?? ""
             let title = !snapshotTitle.isEmpty
                 ? snapshotTitle
-                : (!liveTitle.isEmpty ? liveTitle : "Lesson Presentation")
+                : (!liveTitle.isEmpty ? liveTitle : "Lesson")
             return EvidenceReference(
                 entityKind: .presentation,
                 entityID: assignmentID,
                 date: assignment.presentedAt,
                 title: title,
-                excerpt: "No observation is linked to this presentation."
+                excerpt: "No observation is linked to this lesson."
             )
         }
     }

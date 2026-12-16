@@ -35,7 +35,7 @@ extension ReadyForNextEngine {
 
     /// "Equivalent Figures not yet presented".
     nonisolated static func prerequisiteReason(_ name: String) -> String {
-        "\(name) not yet presented"
+        "\(name) not given yet"
     }
 
     /// The prerequisites of some lessons and what the record says about them

@@ -11,7 +11,7 @@
 import CoreData
 import SwiftUI
 
-/// Next up: the undated plans, longest wait first.
+/// Waiting for a day: the undated plans, longest wait first.
 struct TodayNextUpList: View {
     let rows: [NextUpList.Row]
     let onAdd: (NextUpList.Row) -> Void
@@ -21,7 +21,7 @@ struct TodayNextUpList: View {
     var body: some View {
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Next up")
+                Text("Waiting for a day")
                     .font(AppTheme.ScaledFont.captionSemibold)
                     .foregroundStyle(.secondary)
                     .textCase(.uppercase)
