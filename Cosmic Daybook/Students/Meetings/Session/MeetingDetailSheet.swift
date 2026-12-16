@@ -1,66 +1,92 @@
 // MeetingDetailSheet.swift
-// Full meeting detail presented as a sheet from Recent Meetings
+// Full meeting detail presented as a sheet, with Edit (MeetingEditForm)
 
 import SwiftUI
 import CoreData
 
 struct MeetingDetailSheet: View {
-    let meeting: CDStudentMeeting
+    @ObservedObject var meeting: CDStudentMeeting
+    /// Called after an edit is saved, for a host that lists meetings from
+    /// a snapshot (Today) and must read them again.
+    var onSaved: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
 
+    @State private var isEditing: Bool
+
+    /// `startsEditing` opens straight in the editor (a row's Edit…).
+    init(meeting: CDStudentMeeting, startsEditing: Bool = false, onSaved: (() -> Void)? = nil) {
+        self.meeting = meeting
+        self.onSaved = onSaved
+        _isEditing = State(initialValue: startsEditing)
+    }
+
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    if !meeting.reflection.trimmed().isEmpty {
-                        DetailLine(title: "Reflection", text: meeting.reflection)
-                    }
-
-                    if !meeting.focus.trimmed().isEmpty {
-                        DetailLine(title: "Focus", text: meeting.focus)
-                    }
-
-                    if !meeting.requests.trimmed().isEmpty {
-                        DetailLine(title: "Requests", text: meeting.requests)
-                    }
-
-                    if !meeting.guideNotes.trimmed().isEmpty {
-                        DetailLine(title: "Guide Notes", text: meeting.guideNotes)
-                    }
-
-                    // Work Reviewed section
-                    workReviewsSection
-
-                    // Focus Items section
-                    focusItemsSection
-
-                    if meeting.reflection.trimmed().isEmpty
-                        && meeting.focus.trimmed().isEmpty
-                        && meeting.requests.trimmed().isEmpty
-                        && meeting.guideNotes.trimmed().isEmpty
-                        && workReviews.isEmpty
-                        && focusItems.isEmpty {
-                        Text("No notes recorded")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
+            if isEditing {
+                MeetingEditForm(meeting: meeting) { saved in
+                    isEditing = false
+                    if saved { onSaved?() }
                 }
-                .padding()
-            }
-            .navigationTitle(
-                (meeting.date ?? Date()).formatted(date: .long, time: .omitted)
-            )
-            #if !os(macOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
+            } else {
+                detail
             }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    private var detail: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                if !meeting.reflection.trimmed().isEmpty {
+                    DetailLine(title: "Reflection", text: meeting.reflection)
+                }
+
+                if !meeting.focus.trimmed().isEmpty {
+                    DetailLine(title: "Focus", text: meeting.focus)
+                }
+
+                if !meeting.requests.trimmed().isEmpty {
+                    DetailLine(title: "Requests", text: meeting.requests)
+                }
+
+                if !meeting.guideNotes.trimmed().isEmpty {
+                    DetailLine(title: "Guide Notes", text: meeting.guideNotes)
+                }
+
+                // Work Reviewed section
+                workReviewsSection
+
+                // Focus Items section
+                focusItemsSection
+
+                if meeting.reflection.trimmed().isEmpty
+                    && meeting.focus.trimmed().isEmpty
+                    && meeting.requests.trimmed().isEmpty
+                    && meeting.guideNotes.trimmed().isEmpty
+                    && workReviews.isEmpty
+                    && focusItems.isEmpty {
+                    Text("No notes recorded")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding()
+        }
+        .navigationTitle(
+            (meeting.date ?? Date()).formatted(date: .long, time: .omitted)
+        )
+        #if !os(macOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Edit") { isEditing = true }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") { dismiss() }
+            }
+        }
     }
 
     // MARK: - Work Reviews

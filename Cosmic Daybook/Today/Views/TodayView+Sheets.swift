@@ -46,6 +46,8 @@ extension TodayView {
         case changeMeeting(id: UUID)
         /// Wrap Up with no school day to wrap up: "Ready for <day>" alone.
         case readyForNext
+        /// A Completed Meetings row: the saved meeting, with Edit.
+        case meetingRecord(id: UUID)
 
         var id: String {
             switch self {
@@ -64,6 +66,7 @@ extension TodayView {
             case .addMeeting: return "addMeeting"
             case .changeMeeting(let id): return "changeMeeting-\(id.uuidString)"
             case .readyForNext: return "readyForNext"
+            case .meetingRecord(let id): return "meetingRecord-\(id.uuidString)"
             }
         }
     }
@@ -183,6 +186,10 @@ struct TodayViewSheets: ViewModifier {
             }
         case .readyForNext:
             ReadyForTomorrowSheet { activeSheet = nil }
+        case .meetingRecord(let id):
+            if let meeting = viewContext.object(CDStudentMeeting.self, id: id) {
+                MeetingDetailSheet(meeting: meeting, onSaved: onReload)
+            }
         }
     }
 

@@ -31,6 +31,8 @@ struct MeetingsLogView: View {
     @State private var selectedAgeRanges: Set<AgeRange> = []
     /// Nil for every level.
     @State private var selectedLevel: CDStudent.Level?
+    /// The meeting a row opened, in its detail sheet or straight in its editor.
+    @State private var openedMeeting: OpenedMeeting?
 
     private var effectiveSearchText: String {
         embeddedSearchText ?? searchText
@@ -218,13 +220,79 @@ struct MeetingsLogView: View {
                 }
             }
         }
+        .sheet(item: $openedMeeting) { opened in
+            MeetingDetailSheet(meeting: opened.meeting, startsEditing: opened.startsEditing)
+        }
     }
 
     // MARK: - Row
 
-    @ViewBuilder
-    // swiftlint:disable:next function_body_length
     private func meetingRow(for meeting: CDStudentMeeting) -> some View {
+        Button {
+            openedMeeting = OpenedMeeting(meeting: meeting, startsEditing: false)
+        } label: {
+            meetingRowLabel(for: meeting)
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button {
+                openedMeeting = OpenedMeeting(meeting: meeting, startsEditing: true)
+            } label: {
+                Label("Edit…", systemImage: "square.and.pencil")
+            }
+
+            Button {
+                toggleMeetingCompletion(meeting)
+            } label: {
+                Label(
+                    meeting.completed ? "Mark as Pending" : "Mark as Completed",
+                    systemImage: meeting.completed ? "circle" : "checkmark.circle"
+                )
+            }
+
+            if let studentID = meeting.studentIDUUID {
+                #if os(macOS)
+                Button {
+                    openStudentInNewWindow(studentID)
+                } label: {
+                    Label("View Student", systemImage: "person.text.rectangle")
+                }
+                #endif
+            }
+
+            Divider()
+
+            Button(role: .destructive) {
+                deleteMeeting(meeting)
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+    }
+
+    private func toggleMeetingCompletion(_ meeting: CDStudentMeeting) {
+        meeting.completed.toggle()
+        dependencies.saveCoordinator.save(viewContext, reason: "Toggle meeting completion")
+    }
+
+    private func deleteMeeting(_ meeting: CDStudentMeeting) {
+        viewContext.delete(meeting)
+        dependencies.saveCoordinator.save(viewContext, reason: "Delete meeting")
+    }
+}
+
+/// A row's meeting and whether it opens in the editor (Edit…) or the
+/// detail (a tap), held together so the sheet never reads a stale flag.
+private struct OpenedMeeting: Identifiable {
+    let meeting: CDStudentMeeting
+    let startsEditing: Bool
+    var id: NSManagedObjectID { meeting.objectID }
+}
+
+// MARK: - Row label
+
+extension MeetingsLogView {
+    fileprivate func meetingRowLabel(for meeting: CDStudentMeeting) -> some View {
         HStack(alignment: .top, spacing: 12) {
             // Completion indicator
             Image(systemName: meeting.completed ? "checkmark.circle.fill" : "circle")
@@ -281,44 +349,6 @@ struct MeetingsLogView: View {
             style: .continuous
         )
         .contentShape(Rectangle())
-        .contextMenu {
-            Button {
-                toggleMeetingCompletion(meeting)
-            } label: {
-                Label(
-                    meeting.completed ? "Mark as Pending" : "Mark as Completed",
-                    systemImage: meeting.completed ? "circle" : "checkmark.circle"
-                )
-            }
-
-            if let studentID = meeting.studentIDUUID {
-                #if os(macOS)
-                Button {
-                    openStudentInNewWindow(studentID)
-                } label: {
-                    Label("View Student", systemImage: "person.text.rectangle")
-                }
-                #endif
-            }
-
-            Divider()
-
-            Button(role: .destructive) {
-                deleteMeeting(meeting)
-            } label: {
-                Label("Delete", systemImage: "trash")
-            }
-        }
-    }
-
-    private func toggleMeetingCompletion(_ meeting: CDStudentMeeting) {
-        meeting.completed.toggle()
-        dependencies.saveCoordinator.save(viewContext, reason: "Toggle meeting completion")
-    }
-
-    private func deleteMeeting(_ meeting: CDStudentMeeting) {
-        viewContext.delete(meeting)
-        dependencies.saveCoordinator.save(viewContext, reason: "Delete meeting")
     }
 }
 
