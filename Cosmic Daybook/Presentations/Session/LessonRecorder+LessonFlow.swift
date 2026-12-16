@@ -119,7 +119,7 @@ extension LessonRecorder {
     /// `given`, the presentation being recorded, naming only her.
     static func applyNotReady(
         _ flow: LessonFlowChoices, notReady: Set<UUID>, lesson: CDLesson, on day: Date,
-        given: CDLessonAssignment? = nil, context: NSManagedObjectContext
+        given: CDLessonAssignment? = nil, now: Date = Date(), context: NSManagedObjectContext
     ) {
         guard !notReady.isEmpty, let lessonID = lesson.id else { return }
         let ledger = (flow.ledger ?? .synced).withRecords(in: context)
@@ -135,7 +135,7 @@ extension LessonRecorder {
                 case .morePractice:
                     makeNeededFirstPractice(for: id, lesson: lesson, context: context)
                 case .moreSupport:
-                    plan = supportPlan(for: id, from: plan, lesson: lesson, on: day, context: context)
+                    plan = supportPlan(for: id, from: plan, lesson: lesson, on: day, now: now, context: context)
                 case .presentAgain:
                     ledger.setPresentAgain(true, childID: id.uuidString, lessonID: lessonID.uuidString, on: day)
                 }
@@ -151,7 +151,7 @@ extension LessonRecorder {
     /// Her own plan for the lesson, two school days on: the one holding her
     /// alone, else split off the one she shares, else a new one.
     private static func supportPlan(
-        for child: UUID, from plan: CDLessonAssignment?, lesson: CDLesson, on day: Date,
+        for child: UUID, from plan: CDLessonAssignment?, lesson: CDLesson, on day: Date, now: Date,
         context: NSManagedObjectContext
     ) -> CDLessonAssignment {
         let own: CDLessonAssignment
@@ -168,7 +168,10 @@ extension LessonRecorder {
                 context: context
             )
         }
-        own.schedule(onDay: supportDay(after: day, context: context), keepingTimeUsing: AppCalendar.shared)
+        // Counted from today when answered on a later day (from "Before you
+        // go"), so the new plan never lands on a day already past.
+        let from = max(AppCalendar.startOfDay(day), AppCalendar.startOfDay(now))
+        own.schedule(onDay: supportDay(after: from, context: context), keepingTimeUsing: AppCalendar.shared)
         // Planned again: her earlier practice's check-in comes before it.
         PracticeCheckInTiming.followPlannedLessons([own], in: context)
         return own

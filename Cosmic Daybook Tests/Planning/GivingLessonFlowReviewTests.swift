@@ -241,4 +241,25 @@ struct GivingLessonFlowReviewTests {
         let moved = try #require(checkIn.date.map(AppCalendar.startOfDay))
         #expect(moved < supportDay, "checked before she is tried again")
     }
+
+    // MARK: - More support answered on a later day (bug hunt 2026-12-15)
+
+    @Test("More support answered days later plans her from today, never on a day already past")
+    func moreSupportAnsweredLaterLandsAhead() throws {
+        let fixture = try makeFixture()
+        let cleo = fixture.ids[2]
+        let monday = try #require(AppCalendar.shared.date(byAdding: .day, value: -10, to: fixture.today))
+        var flow = LessonFlowChoices()
+        flow.ledger = UpNextLedger.inMemory()
+        flow.notReadyWhy[cleo] = .moreSupport
+        LessonRecorder.applyNotReady(
+            flow, notReady: [cleo], lesson: fixture.lesson, on: monday,
+            now: fixture.today, context: fixture.context
+        )
+        let plans = fixture.context.safeFetch(CDFetchRequest(CDLessonAssignment.self))
+            .filter { !$0.isDeleted && $0.resolvedStudentIDs == [cleo] }
+        let day = try #require(plans.first?.scheduledFor.map(AppCalendar.startOfDay))
+        #expect(day == LessonRecorder.supportDay(after: fixture.today, context: fixture.context))
+        #expect(day > fixture.today)
+    }
 }
