@@ -80,7 +80,7 @@ struct SchedulesSettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             DatePicker("Lessons start", selection: timeBinding(\.start), displayedComponents: .hourAndMinute)
             DatePicker(
-                "Clean-up (lessons start before it)", selection: timeBinding(\.cleanUp),
+                "Clean-up (Up next starts lessons before it)", selection: timeBinding(\.cleanUp),
                 displayedComponents: .hourAndMinute
             )
             Stepper("A lesson lasts \(length) min", value: lengthBinding, in: 10...90, step: 5)

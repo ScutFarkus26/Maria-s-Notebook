@@ -91,7 +91,7 @@ struct UpNextHowItPlansView: View {
         UpNextRulesStep(number: 1, title: "The basics", detail: "Every teacher sets these once.") {
             UpNextRuleRow {
                 Text("Lessons fill the free time from \(UpNextRulesWords.clock(dayTimes.start)); the last one "
-                    + "starts before \(UpNextRulesWords.clock(dayTimes.cleanUp)), clean-up")
+                    + "Up next's last lesson starts before \(UpNextRulesWords.clock(dayTimes.cleanUp)), clean-up")
                 Text("set in Settings › Schedules").font(.caption).foregroundStyle(.secondary)
             }
             UpNextRuleRow {

@@ -21,7 +21,6 @@
 // overlaps a group, and the Away list under the grid. Marked times stay
 // enabled. With nothing away it draws exactly as it did before.
 
-import CoreData
 import SwiftUI
 
 /// Who is away that day, as the picker shows it: plain words and minutes,
@@ -72,9 +71,6 @@ struct LessonTimePicker: View {
     let startingHalf: DayPeriod
     /// Who is away that day; nil (or empty) when nobody in the lesson is.
     let away: LessonTimeAway?
-    /// The day's clean-up (minutes after midnight): every time offered,
-    /// quick or another, is before it.
-    let cleanUp: Int
     private let setTime: (_ hour: Int, _ minute: Int) -> Void
     private let removeTime: () -> Void
 
@@ -91,7 +87,6 @@ struct LessonTimePicker: View {
         startingHalf: DayPeriod = .morning,
         showsOtherTime: Bool = false,
         away: LessonTimeAway? = nil,
-        cleanUp: Int = UpNextLedger.DayTimes.standard.cleanUp,
         set: @escaping (_ hour: Int, _ minute: Int) -> Void,
         remove: @escaping () -> Void
     ) {
@@ -100,7 +95,6 @@ struct LessonTimePicker: View {
         self.takenMinutes = takenMinutes
         self.startingHalf = startingHalf
         self.away = away?.isEmpty == false ? away : nil
-        self.cleanUp = cleanUp
         self.setTime = set
         self.removeTime = remove
         _fieldTime = State(initialValue: LessonTimeText.fieldDate(
@@ -121,7 +115,7 @@ struct LessonTimePicker: View {
                 everyonesFree(away)
             }
             quickTimes("Morning", LessonTimeChoices.morning)
-            quickTimes("Afternoon", LessonTimeChoices.beforeCleanUp(LessonTimeChoices.afternoon, cleanUp: cleanUp))
+            quickTimes("Afternoon", LessonTimeChoices.afternoon)
             if let away, !away.rows.isEmpty {
                 awayList(away.rows)
             }
@@ -157,13 +151,6 @@ struct LessonTimePicker: View {
         .onChange(of: fieldTime) { _, newValue in
             let picked = LessonTimeText.clockTime(from: newValue)
             guard picked != current else { return }
-            // Another time stops short of clean-up, as the quick times do: a
-            // later pick goes back to the lesson's own time (a time already set
-            // later is left as it is), or to the latest start.
-            guard picked.minutesAfterMidnight < cleanUp else {
-                fieldTime = LessonTimeText.fieldDate(current ?? latestStart)
-                return
-            }
             setTime(picked.hour, picked.minute)
         }
         .onChange(of: current) { _, newValue in
@@ -260,8 +247,7 @@ struct LessonTimePicker: View {
 
     /// The free chips, in order, four at most.
     var suggestedTimes: [LessonClockTime] {
-        (away?.suggestions ?? []).filter { $0 < cleanUp }.prefix(Self.maxSuggestions)
-            .map(LessonClockTime.init(minutesAfterMidnight:))
+        (away?.suggestions ?? []).prefix(Self.maxSuggestions).map(LessonClockTime.init(minutesAfterMidnight:))
     }
 
     /// The legend for the away mark shows only when a quick time carries one.
@@ -373,20 +359,6 @@ struct LessonTimePicker: View {
             }
         }
         #endif
-    }
-
-    /// `day`'s clean-up (Settings › Schedules, or that day's own times);
-    /// today's when there is no day yet.
-    static func cleanUp(
-        on day: Date?, in context: NSManagedObjectContext, calendar: Calendar = AppCalendar.shared
-    ) -> Int {
-        UpNextLedger.synced.withRecords(in: context)
-            .dayTimes(on: calendar.startOfDay(for: day ?? Date())).cleanUp
-    }
-
-    /// The latest start Another time allows: five minutes before clean-up.
-    var latestStart: LessonClockTime {
-        LessonClockTime(minutesAfterMidnight: cleanUp - 5)
     }
 
     private func isQuickTime(_ time: LessonClockTime) -> Bool {

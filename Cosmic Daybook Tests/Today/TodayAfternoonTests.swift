@@ -291,9 +291,10 @@ struct TodayAfternoonTests {
         #expect(two.count == 2)
     }
 
-    // MARK: - Nothing starts at clean-up (Danny, 2026-12-16: "3:15 is too late")
+    // MARK: - Up next starts nothing at clean-up; Danny may (2026-12-16: "I might
+    // schedule a lesson at 3:15, but up next shouldn't")
 
-    @Test("A set time at clean-up has no room that day: it goes to the next, its time untouched")
+    @Test("A time Danny set at clean-up is kept: the lesson is timed there, today, and counts in the day")
     func setTimeAtCleanUp() throws {
         let day = try days()[0]
         let next = try days()[1]
@@ -307,15 +308,15 @@ struct TodayAfternoonTests {
         ]
         let result = UpNextTiming.schedule(items, days: [day, next], nowMinute: Self.minute(13, 28))
         let gasses = try #require(result.item("GASSES"))
-        #expect(gasses.dayIndex == 1)
-        #expect(gasses.skipped[0] == .noRoom)
-        #expect(gasses.why == .noRoom)
-        #expect(TodayMeetingTimes.isNoRoom(gasses.skipped[0]))
-        #expect(result.item("LINES")?.dayIndex == 0, "3:10 is before clean-up")
+        #expect(gasses.dayIndex == 0)
+        #expect(gasses.start == Self.minute(15, 15))
+        #expect(gasses.skipped[0] == nil, "not No room before clean-up")
+        #expect(result.items(onDay: 0).map(\.id).contains("GASSES"))
+        #expect(result.item("LINES")?.dayIndex == 0)
         #expect(result.item("LINES")?.start == Self.minute(15, 10))
     }
 
-    @Test("An open lesson never starts at clean-up: one that would goes to the next day")
+    @Test("Up next never starts an open lesson at clean-up: one that would goes to the next day")
     func openLessonStopsBeforeCleanUp() throws {
         let day = try days()[0]
         let next = try days()[1]
@@ -327,18 +328,8 @@ struct TodayAfternoonTests {
         #expect(before.item("NOUNS")?.start == Self.minute(15, 10))
     }
 
-    @Test("The time picker offers only times before clean-up")
-    func pickerStopsBeforeCleanUp() {
-        let standard = LessonTimeChoices.beforeCleanUp(
-            LessonTimeChoices.afternoon, cleanUp: UpNextLedger.DayTimes.standard.cleanUp
-        )
-        #expect(standard.last == Self.minute(15))
-        #expect(!standard.contains(Self.minute(15, 15)))
-        #expect(LessonTimeChoices.beforeCleanUp(LessonTimeChoices.afternoon, cleanUp: Self.minute(14, 30)).last
-            == Self.minute(14, 15))
-        let picker = LessonTimePicker(lessonTitle: "Gasses", current: nil, cleanUp: Self.minute(15, 15),
-                                      set: { _, _ in }, remove: {})
-        #expect(picker.latestStart == LessonClockTime(hour: 15, minute: 10))
+    @Test("The time picker still offers 3:15, clean-up")
+    func pickerOffersCleanUp() {
+        #expect(LessonTimeChoices.afternoon.last == Self.minute(15, 15))
     }
 }
-
