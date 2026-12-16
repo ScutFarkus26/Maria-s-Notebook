@@ -346,11 +346,43 @@ extension UpNextTodayModel {
     func backToday(_ child: String, context: NSManagedObjectContext) {
         guard let today else { return }
         ledger.setNotToday(false, childID: child, on: today)
-        // Not today took her off Up next's plan (or sent hers back to the
-        // Inbox): plan today again so she has her lesson back. Nobody else
-        // on today's line gets a second one (bug hunt 2026-12-15).
-        requestTopUp()
+        // Not today took her off the plan Up next wrote for her today (or
+        // sent hers back to the Inbox): she goes back on it. With none to go
+        // back to, today is planned again for her (bug hunt 2026-12-15).
+        if !restoreToWrittenPlan(child, on: today, context: context) { requestTopUp() }
+        if context.hasChanges { _ = context.safeSave() }
         refresh(context: context)
+    }
+
+    /// Puts her back on the open plan this morning's write made for her
+    /// group; one sent back to the Inbox comes back onto today. False when
+    /// there is none.
+    private func restoreToWrittenPlan(_ child: String, on today: Date, context: NSManagedObjectContext) -> Bool {
+        let marks = ledger.withRecords(in: context)
+        let key = child.uppercased()
+        var restored = false
+        for (planID, group) in marks.writtenGroups(on: today) where group.contains(key) {
+            guard let uuid = UUID(uuidString: planID) else { continue }
+            let request = CDFetchRequest(CDLessonAssignment.self)
+            request.predicate = NSPredicate(format: "id == %@", uuid as CVarArg)
+            guard let plan = context.safeFetch(request).first(where: { !$0.isDeleted && !$0.isPresented && !$0.isGiven })
+            else { continue }
+            if let when = plan.scheduledFor {
+                guard calendar.isDate(when, inSameDayAs: today) else { continue }
+            } else {
+                guard marks.returnedPlans.contains(planID) || marks.returnedPlans.contains(planID.lowercased())
+                else { continue }
+                plan.schedule(onDay: today, keepingTimeUsing: calendar)
+                marks.setReturned(false, planID: planID)
+            }
+            if !plan.studentIDs.contains(where: { $0.uppercased() == key }) {
+                plan.studentIDs.append(child)
+                plan.updateDenormalizedKeys()
+                plan.modifiedAt = Date()
+            }
+            restored = true
+        }
+        return restored
     }
 
     // MARK: - Plans
