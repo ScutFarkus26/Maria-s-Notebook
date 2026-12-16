@@ -23,8 +23,21 @@ enum LessonFlowLater: Hashable {
         case .thisAfternoon: today
         case .tomorrow: next(today)
         case .inTwoDays: next(next(today))
-        case .day(let day): calendar.startOfDay(for: day)
+        // A day picked on a weekend or a day off moves to the next school
+        // day, so the lesson never waits on a day nobody is in (bug hunt
+        // 2026-12-15).
+        case .day(let day): SchoolDayChecker.isSchoolDay(calendar.startOfDay(for: day), using: context)
+            ? calendar.startOfDay(for: day) : next(calendar.startOfDay(for: day))
         }
+    }
+
+    /// Whether "This Afternoon" is still on offer at `now`: not once the
+    /// school day's clean-up has come.
+    @MainActor
+    static func offersThisAfternoon(now: Date = Date(), ledger: UpNextLedger = .synced) -> Bool {
+        let calendar = AppCalendar.shared
+        let minute = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+        return minute < ledger.dayTimes(on: calendar.startOfDay(for: now)).cleanUp
     }
 
     /// "This afternoon", "Tomorrow", "Thursday".

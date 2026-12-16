@@ -158,7 +158,9 @@ struct LessonReadyCheckSection: View {
 
     private func laterMenu(_ onLater: @escaping (LessonFlowLater) -> Void) -> some View {
         Menu {
-            Button("This Afternoon") { onLater(.thisAfternoon) }
+            if LessonFlowLater.offersThisAfternoon() {
+                Button("This Afternoon") { onLater(.thisAfternoon) }
+            }
             Button("Tomorrow") { onLater(.tomorrow) }
             Button("In 2 Days") { onLater(.inTwoDays) }
             Button("Pick a Day…") { picksDay = true }
