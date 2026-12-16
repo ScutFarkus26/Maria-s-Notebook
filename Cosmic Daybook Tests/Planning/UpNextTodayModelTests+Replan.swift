@@ -48,3 +48,25 @@ extension UpNextTodayModelTests {
         #expect(phone.ledger.replanRequested(on: fixture.today))
     }
 }
+
+// MARK: - After school
+
+extension UpNextTodayModelTests {
+
+    @Test("After clean-up, a top-up writes no lessons onto today, even from a refresh with no time")
+    func noWritesAfterCleanUp() throws {
+        let fixture = try seed()
+        let evening = try #require(Calendar.current.date(byAdding: .hour, value: 21, to: fixture.today))
+        fixture.model.clock = { evening }
+        // The first look at 9 PM: nothing fits before clean-up.
+        fixture.model.refresh(context: fixture.context, now: evening)
+        #expect(fixture.model.ledger.written(on: fixture.today)?.isEmpty == true)
+        // A strand picked or an answer given asks for a top-up; the refresh
+        // that follows passes no time and used to plan from midnight.
+        fixture.model.ledger.requestTopUp(on: fixture.today)
+        fixture.model.refresh(context: fixture.context)
+        let open = fixture.context.safeFetch(CDFetchRequest(CDLessonAssignment.self))
+            .filter { !$0.isPresented && !$0.isDeleted }
+        #expect(open.isEmpty)
+    }
+}

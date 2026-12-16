@@ -86,6 +86,8 @@ final class UpNextTodayModel {
     /// plan instead of nothing: the Up next page's list only, never Today.
     /// A day ahead is read, never written.
     @ObservationIgnored var looksAheadOnDaysOff = false
+    /// The time now (tests set it).
+    @ObservationIgnored var clock: () -> Date = { Date() }
     /// Weekdays after today the preview plans: the line's own few, or two
     /// weeks for Today's look at a day ahead (`TodayViewModel+DayAhead`).
     @ObservationIgnored var previewWeekdays = UpNextLoader.previewWeekdays
@@ -154,7 +156,9 @@ final class UpNextTodayModel {
     /// shown. It changes no special case: a read-only look (Ready for
     /// tomorrow, a child's page, Claude's running list) only reads.
     func refresh(context: NSManagedObjectContext, now: Date? = nil) {
-        let now = now ?? readOnDayOff ?? loaded?.input.today ?? Date()
+        // Never today's midnight: from it the whole day "fits" (a 9 PM top-up
+        // wrote a full day of lessons onto 2026-12-15).
+        let now = now ?? readOnDayOff ?? shownNow()
         let ledger = ledger.withRecords(in: context)
         var loader = UpNextLoader(context: context, ledger: ledger, calendar: calendar)
         loader.previewWeekdays = previewWeekdays
@@ -211,6 +215,14 @@ final class UpNextTodayModel {
         lessonNames = loaded.input.lessons.mapValues(\.name)
         isActive = true
         rebuild(result: result, loaded: loaded, context: context)
+    }
+
+    /// The day the line shows, at the time now when that is today; the
+    /// time now when it shows nothing yet.
+    private func shownNow() -> Date {
+        let clockNow = clock()
+        guard let shown = loaded?.input.today else { return clockNow }
+        return calendar.isDate(shown, inSameDayAs: clockNow) ? clockNow : shown
     }
 
     /// The first school day after `day`, within three weeks.
