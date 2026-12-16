@@ -83,6 +83,10 @@ final class TodayViewModel {
     // (`setAgenda`), and by half.
     var agendaItems: [AgendaItem] = []
     var halves = TodayDayHalves.Split<AgendaItem>()
+    /// Set by a drop in the Lessons list so the next `setAgenda` slides the
+    /// rows into the order it rebuilds, rather than snapping them there.
+    /// Used once; every other reload stays unanimated.
+    @ObservationIgnored var animatesNextAgenda = false
 
     // Completed work, the day's calendar events, scheduled and completed meetings
     private(set) var completedWork: [CDWorkModel] = []

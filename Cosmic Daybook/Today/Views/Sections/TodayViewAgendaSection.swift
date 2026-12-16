@@ -40,6 +40,9 @@ extension TodayView {
             lessonsSectionHeader
                 .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 2, trailing: 20))
                 .listRowBackground(Color.clear)
+                // Rows slide apart where a dragged lesson will land, instead
+                // of the table's thin insertion line (`TableDropGapStyle`).
+                .background(TableDropGapStyle().frame(width: 0, height: 0))
             agendaSectionRows(nextLessonID: nextLessonID)
         }
         #else
