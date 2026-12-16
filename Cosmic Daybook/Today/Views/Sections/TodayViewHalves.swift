@@ -49,7 +49,7 @@ extension TodayView {
                     .textCase(.uppercase)
                     .tracking(0.8)
                 Spacer(minLength: 8)
-                Text(TodayDayHalves.countLine(rows.count - meetings, meetings: meetings))
+                Text(halfCountLine(rows.count - meetings, meetings: meetings, half: half))
                     .font(AppTheme.ScaledFont.caption)
                     .foregroundStyle(.tertiary)
             }
@@ -63,5 +63,15 @@ extension TodayView {
         .listRowBackground(Color.clear)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+
+    /// "3 lessons, 1 meeting"; on a day ahead Up next's own lessons follow
+    /// ("1 meeting · 4 lessons from Up next"), so "Nothing planned" never
+    /// stands over a half Up next has filled.
+    private func halfCountLine(_ lessons: Int, meetings: Int, half: DayPeriod) -> String {
+        let preview = dayAheadPreviewCount(in: half)
+        guard !preview.isEmpty else { return TodayDayHalves.countLine(lessons, meetings: meetings) }
+        guard lessons + meetings > 0 else { return preview }
+        return TodayDayHalves.countLine(lessons, meetings: meetings) + " · " + preview
     }
 }

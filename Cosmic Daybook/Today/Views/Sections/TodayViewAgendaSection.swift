@@ -62,7 +62,7 @@ extension TodayView {
             // lessons and held meetings leave the list for Done so far today.
             if viewModel.hasLoaded {
                 if isDayAhead {
-                    dayAheadEmptyState
+                    if viewModel.dayAheadPreview.isEmpty { dayAheadEmptyState }
                 } else {
                     emptyStateText(
                         viewModel.todaysLessons.contains(where: \.isPresented) || !viewModel.completedMeetings.isEmpty
@@ -95,6 +95,7 @@ extension TodayView {
                 viewModel.moveLessonRow(from: source, to: destination)
             }
         }
+        dayAheadPreviewRows
     }
 
     @ViewBuilder

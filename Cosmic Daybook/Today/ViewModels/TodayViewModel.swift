@@ -121,6 +121,10 @@ final class TodayViewModel {
     /// (`TodayViewModel+CheckFirst.swift`).
     private(set) var checkFirstLines: [UUID: [UUID: TodayCheckFirst]] = [:]
 
+    /// A later school day's Up next lessons not on the calendar yet, by time
+    /// (`TodayViewModel+DayAhead.swift`). Empty on today.
+    var dayAheadPreview: [ReadyForTomorrow.Lesson] = []
+
     /// The practice buttons tapped on the lesson rows, so the row shows which
     /// one was chosen (`TodayViewModel+CheckFirst.swift`). Kept while the app
     /// is open; a closed piece of practice stays on its row for the day.
@@ -385,6 +389,7 @@ final class TodayViewModel {
 
         // 8. The lessons, by half (due check-ins and quiet work have sections of their own).
         setAgenda(lessons: filteredLessons, day: day)
+        refreshDayAheadPreview(day: day)
 
         // 9. Surface any fetch errors via toast
         if errorCollector.hasErrors {
