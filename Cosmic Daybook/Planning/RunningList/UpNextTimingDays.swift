@@ -177,7 +177,8 @@ nonisolated enum UpNextTimingDays {
                 ),
                 exceptions: exceptions, calendar: calendar
             )
-            let from = MeetingTime.nowMinute(on: day, calendar: calendar).map { max($0, meetingsFrom ?? $0) }
+            let from = MeetingTime.nowMinute(on: day, calendar: calendar)
+                .map { ledger.earliestMinute(max($0, meetingsFrom ?? $0), on: day) }
             let held = meetings.holding(on: timing, from: from, carried: carried, calendar: calendar)
             carried = held.leftOver
             return held.day

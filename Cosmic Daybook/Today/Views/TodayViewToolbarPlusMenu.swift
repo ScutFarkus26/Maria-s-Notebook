@@ -46,6 +46,13 @@ extension TodayView {
                 }
             }
             upNextMenuItems
+            #if os(iOS)
+            // The Mac has its own toolbar button (`doneForToolbarMenu`).
+            if showsDoneFor {
+                Divider()
+                doneForMenuItems
+            }
+            #endif
         } label: {
             Label("Add", systemImage: "plus")
         }

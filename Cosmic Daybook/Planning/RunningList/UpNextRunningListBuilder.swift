@@ -173,7 +173,10 @@ enum UpNextRunningListBuilder {
         let today = calendar.startOfDay(for: now)
         let lengths = ledger.lessonLengths
         let standardLength = ledger.standardLength
-        let nowMinute = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
+        // Done for the Morning: today is timed from noon (`morningOver`).
+        let nowMinute = ledger.earliestMinute(
+            calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now), on: today
+        )
         let items: [UpNextTimingItem] = order.map { index in
             let pick = unique[index]
             let token = base[index]

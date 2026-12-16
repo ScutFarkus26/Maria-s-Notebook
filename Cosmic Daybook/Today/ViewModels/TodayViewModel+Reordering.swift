@@ -37,7 +37,7 @@ extension TodayViewModel {
         let meetings = scheduledMeetings.map { AgendaItem.meeting($0) }
         var result = TodayRunningOrder.placeByTime(
             meetings: meetings, into: byHalf, minute: { times.minute(of: $0) },
-            nowHalf: AppCalendar.shared.isDateInToday(day) ? DayPeriod(scheduledFor: Date()) : .morning
+            nowHalf: Self.nowHalf(on: day, morningOver: upNext.ledger.withRecords(in: context).morningOver(on: day))
         )
         // A lesson with a set time leads its half; meetings stay by time.
         for half in DayPeriod.allCases where !result[half].contains(where: Self.isMeetingRow) {
@@ -45,6 +45,13 @@ extension TodayViewModel {
         }
         halves = result
         agendaItems = result.all
+    }
+
+    /// The half an untimed meeting goes at the end of: the half it is now
+    /// on today (the afternoon once Done for the Morning), else the morning.
+    static func nowHalf(on day: Date, morningOver: Bool, now: Date = Date()) -> DayPeriod {
+        guard AppCalendar.shared.isDateInToday(day) else { return .morning }
+        return morningOver ? .afternoon : DayPeriod(scheduledFor: now)
     }
 
     static func isMeetingRow(_ item: AgendaItem) -> Bool {

@@ -350,7 +350,7 @@ extension StudentsView {
     private func handleWindowCreateRequest() {
         switch windowCreateRequests?.consumeStudentRequest() {
         case .newStudent: showingAddStudent = true
-        case .newLesson, .endOfDaySweep, .wrapUp, nil: break
+        case .newLesson, .endOfDaySweep, .wrapUp, .doneFor, nil: break
         }
     }
 

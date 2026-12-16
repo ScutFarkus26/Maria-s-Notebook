@@ -49,6 +49,12 @@ extension TodayView {
             wrapUpButton
         }
 
+        if showsDoneFor {
+            ToolbarItem(placement: .automatic) {
+                doneForToolbarMenu
+            }
+        }
+
         ToolbarSpacer(.fixed)
 
         ToolbarItem(placement: .automatic) {
