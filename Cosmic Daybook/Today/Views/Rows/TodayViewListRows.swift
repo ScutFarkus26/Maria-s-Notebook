@@ -5,9 +5,14 @@ import SwiftUI
 
 // MARK: - Subtle Row Button Style
 
+/// A row-wide button with a soft press. The whole label is clickable, blank
+/// space included: a custom style hit-tests only what it draws, so on the Mac
+/// a click beside a to-do's title or between its lines did nothing
+/// (2026-12-15).
 struct SubtleRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.6 : 1.0)
             .adaptiveAnimation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
