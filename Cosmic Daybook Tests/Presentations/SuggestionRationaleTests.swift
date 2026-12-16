@@ -42,7 +42,7 @@ struct SuggestionRationaleTests {
         )
         #expect(rationale.phrases == [
             "everyone here is already booked",
-            "3 school days in the inbox"
+            "3 school days in Up next"
         ])
     }
 
@@ -73,7 +73,7 @@ struct SuggestionRationaleTests {
             changesArea: true
         )
         #expect(rationale.summary ==
-                "Leshem P. has never been taught · 1 school day in the inbox · no open work · a change of area")
+                "Leshem P. has never been taught · 1 school day in Up next · no open work · a change of area")
     }
 
     @Test("A pick with no standout factor still says something")

@@ -129,7 +129,7 @@ extension BackupService {
         progress(RestoreProgress.issues, "Importing issues\u{2026}")
         try importIssueEntities(from: payload, into: viewContext, index: index)
 
-        progress(RestoreProgress.snapshotsTodos, "Importing snapshots & todos\u{2026}")
+        progress(RestoreProgress.snapshotsTodos, "Importing snapshots & to-dos\u{2026}")
         try importSnapshotAndTodoEntities(from: payload, into: viewContext, index: index)
 
         progress(RestoreProgress.additionalEntities, "Importing recommendations, resources & links\u{2026}")

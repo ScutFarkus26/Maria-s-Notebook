@@ -185,11 +185,11 @@ struct ChecklistSelectionRulesTests {
                 == [.toggleScheduled, .markPresented, .markPracticing, .markReviewing, .markComplete])
     }
 
-    @Test("Present names the others ready")
+    @Test("Give names the others ready")
     func presentLabel() {
-        #expect(ChecklistCellCardText.presentLabel(othersReady: 0) == "Present…")
-        #expect(ChecklistCellCardText.presentLabel(othersReady: 1) == "Present with 1 other ready…")
-        #expect(ChecklistCellCardText.presentLabel(othersReady: 4) == "Present with 4 others ready…")
+        #expect(ChecklistCellCardText.presentLabel(othersReady: 0) == "Give…")
+        #expect(ChecklistCellCardText.presentLabel(othersReady: 1) == "Give with 1 other ready…")
+        #expect(ChecklistCellCardText.presentLabel(othersReady: 4) == "Give with 4 others ready…")
     }
 
     @Test("The status line says where the child stands, with the reason or the date")
@@ -201,15 +201,15 @@ struct ChecklistSelectionRulesTests {
             )
         }
         #expect(text(state(0), .init()) == .init(
-            title: "Ready.", detail: "Nothing holds it back; not presented or planned yet."
+            title: "Ready.", detail: "Nothing holds it back; not given or planned yet."
         ))
         #expect(text(state(0, blocking: .prerequisiteNotPresented), .init()) == .init(
-            title: "Not yet.", detail: "Subtraction: Dynamic not presented."
+            title: "Not yet.", detail: "Subtraction: Dynamic not given."
         ))
         #expect(text(state(0, scheduled: true), .init()).detail == "In Up next, under Ready.")
         #expect(text(state(0, scheduled: true), .init(plannedFor: day)).detail == "Planned for Feb 12.")
         #expect(text(state(0, presented: true), .init(presentedOn: day)) == .init(
-            title: "Presented.", detail: "On Feb 12."
+            title: "Given.", detail: "On Feb 12."
         ))
         #expect(text(state(0, presented: true), .init()).detail == "No date recorded.")
     }

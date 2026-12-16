@@ -206,7 +206,7 @@ extension BackupService {
             CDIssueAction.self, using: viewContext
         ) { LegacyRows.rows(LegacyBackupDTOTransformers.toDTOs($0), as: IssueActionDTO.self) }
 
-        progress(BackupProgress.progress(for: .collecting, subProgress: 0.75), "Collecting snapshots & todos\u{2026}")
+        progress(BackupProgress.progress(for: .collecting, subProgress: 0.75), "Collecting snapshots & to-dos\u{2026}")
         payload.developmentSnapshots = fetchAndTransformInBatches(
             CDDevelopmentSnapshotEntity.self, using: viewContext
         ) { LegacyRows.rows(LegacyBackupDTOTransformers.toDTOs($0), as: DevelopmentSnapshotDTO.self) }
