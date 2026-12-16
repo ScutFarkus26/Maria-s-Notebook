@@ -11,6 +11,7 @@ extension UpNextTodayModelTests {
     func plannedLaterIsNotPlannedAgain() throws {
         let fixture = try seed()
         let ava = fixture.children[0]
+        let avaID = try #require(ava.id)
         let later = try #require(AppCalendar.shared.date(byAdding: .day, value: 21, to: fixture.today))
         let moved = PresentationFactory.makeDraft(lesson: fixture.fractions[1], students: [ava], context: fixture.context)
         moved.schedule(onDay: later)
@@ -23,6 +24,6 @@ extension UpNextTodayModelTests {
                 && $0.scheduledFor.map { AppCalendar.shared.isDate($0, inSameDayAs: fixture.today) } == true
         }
         #expect(!onToday.isEmpty, "the others still get theirs")
-        #expect(!onToday.contains { $0.resolvedStudentIDs.contains(try! #require(ava.id)) })
+        #expect(!onToday.contains { $0.resolvedStudentIDs.contains(avaID) })
     }
 }
