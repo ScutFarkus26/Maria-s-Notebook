@@ -306,7 +306,8 @@ enum LessonRecorder {
         // Not ready by her answer: Up next may already have taken her off its own plan.
         let notReady = Set(choices.outcomes.filter { $0.value == .notReady }.keys).union(receipt.notReady)
         applyNotReady(
-            choices.flow, notReady: notReady, lesson: lesson, on: day, given: assignment, context: context
+            choices.flow, notReady: notReady, lesson: lesson, on: day, given: assignment, now: now,
+            context: context
         )
 
         let note = choices.note.trimmed()
