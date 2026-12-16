@@ -55,6 +55,22 @@ extension UpNextTodayModel {
         }.count
     }
 
+    /// Books the children due for a meeting before today's picks are
+    /// written, so an overdue child's held time is in the list the picks are
+    /// fitted to. Never after clean-up: a Mac opened at 8 PM booked today's
+    /// due children for today.
+    func bookDueMeetings(now: Date, ledger: UpNextLedger, context: NSManagedObjectContext) {
+        let first = UpNextTimingDays.days(from: now, count: 1, ledger: ledger, in: context, calendar: calendar).first
+        guard !Self.isPastCleanUp(first, now: now, calendar: calendar) else { return }
+        UpNextMeetingBooking.bookDue(today: now, absent: first?.absent ?? [], in: context)
+    }
+
+    /// Whether `now` is on `day` and at or after its clean-up.
+    static func isPastCleanUp(_ day: UpNextTimingDay?, now: Date, calendar: Calendar) -> Bool {
+        guard let day, calendar.isDate(day.day, inSameDayAs: now) else { return false }
+        return calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now) >= day.cleanUp
+    }
+
     /// The running list for a result; a refresh builds it once and hands it
     /// to the three helpers above.
     func runningList(

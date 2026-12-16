@@ -190,11 +190,7 @@ final class UpNextTodayModel {
         if !writesPicks, !isDayAhead { loaded.input.todayWritten = true }
         var result = UpNextEngine.plan(loaded.input)
         if writer.needsWrite(loaded) {
-            // The children due for a meeting are booked first, so an overdue
-            // child's held time is in the list the picks are fitted to.
-            let absent = UpNextTimingDays.days(from: now, count: 1, ledger: ledger, in: context, calendar: calendar)
-                .first.map(\.absent) ?? []
-            UpNextMeetingBooking.bookDue(today: now, absent: absent, in: context)
+            bookDueMeetings(now: now, ledger: ledger, context: context)
             // Today's picks are added from the list as it stands before the write.
             let fitting = fittingToday(runningList(result, loaded: loaded, context: context, now: now))
             if writer.writeToday(result, loaded: loaded, fits: { fitting.contains(Self.token($0)) }) != nil {
@@ -206,9 +202,10 @@ final class UpNextTodayModel {
         // One running list for the settled result serves both lines below.
         let list = runningList(result, loaded: loaded, context: context, now: now)
         lastRunningList = list
-        notFittingToday = countNotFitting(result, list: list)
-        names = Dictionary(loaded.input.children.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        missingOut = missingOutLine(result, loaded: loaded, list: list)
+        // After clean-up nothing more fits today: no "don't fit" or "no time" lines.
+        let dayOver = Self.isPastCleanUp(list.days.first, now: now, calendar: calendar)
+        notFittingToday = dayOver ? 0 : countNotFitting(result, list: list)
+        missingOut = dayOver ? "" : missingOutLine(result, loaded: loaded, list: list)
         self.loaded = loaded
         self.result = result
         names = Dictionary(loaded.input.children.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
@@ -218,10 +215,11 @@ final class UpNextTodayModel {
     }
 
     /// The day the line shows, at the time now when that is today; the
-    /// time now when it shows nothing yet.
+    /// time now when it shows nothing yet or an earlier day (a Mac left open
+    /// overnight moves on to today).
     private func shownNow() -> Date {
         let clockNow = clock()
-        guard let shown = loaded?.input.today else { return clockNow }
+        guard let shown = loaded?.input.today, shown >= calendar.startOfDay(for: clockNow) else { return clockNow }
         return calendar.isDate(shown, inSameDayAs: clockNow) ? clockNow : shown
     }
 
