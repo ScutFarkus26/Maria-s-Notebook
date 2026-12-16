@@ -45,6 +45,7 @@ extension TodayView {
     /// (`TodayWrapUp`).
     @ViewBuilder
     private var phoneSections: some View {
+        notTodayListSection
         wrapUpSwitchSection
         needsYouListSection
         if isWrappingUp {

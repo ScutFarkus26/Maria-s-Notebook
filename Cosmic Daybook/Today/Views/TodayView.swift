@@ -106,9 +106,9 @@ struct TodayView: View {
     /// The school-day-coerced date that currently represents "today".
     /// When the calendar day changes we only auto-advance `viewModel.date`
     /// if it still equals this anchor — a deliberately chosen date is kept.
-    @State private var todayAnchor: Date?
+    @State var todayAnchor: Date?
     /// The calendar day (`handleDayChange`), for the to-dos (`todoDay`).
-    @State private var realDay = AppCalendar.startOfDay(Date())
+    @State var realDay = AppCalendar.startOfDay(Date())
 
     /// The days the to-do section reads: on a weekend or a day off, the real
     /// day as well as the shown one (`TodayTodoDay`, bug hunt 2026-11-03 #53).
@@ -255,11 +255,14 @@ struct TodayView: View {
     private var mainContent: some View {
         NavigationStack {
             bandAndList
-            .navigationTitle("Today")
-            .navigationSubtitle(TodayHeaderText.subtitle(for: viewModel.date))
+            // "Today" only on today itself; another day shows its short date
+            // (`TodayDayHeading`). The Mac's full date is the headline above
+            // the band, so its window keeps no subtitle.
+            .navigationTitle(dayHeading.navigationTitle)
             #if os(macOS)
             .toolbar { macOSTodayToolbarContent }
             #else
+            .navigationSubtitle(dayHeading.phoneSubtitle)
             .toolbar { toolbarContent }
             #endif
         }
@@ -272,6 +275,7 @@ struct TodayView: View {
             // columns. The iPhone has an Attendance tab, and the iPad a toolbar
             // button (plan "Today in two halves", `attendanceToolbarItem`).
             #if os(macOS)
+            dateHeadline
             warningBanners
             attendanceSection
             #endif

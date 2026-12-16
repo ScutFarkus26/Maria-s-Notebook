@@ -14,7 +14,8 @@ extension TodayView {
     /// Three groups by meaning, an even gap between them: ‹ Today › in one
     /// capsule, then Go to Date and Print, then + on its own (2026-12-12;
     /// the arrows had split across three capsules, the › stuck to the
-    /// calendar). The day itself reads in the window subtitle. Today stays in
+    /// calendar). The day itself is the headline above the band
+    /// (`dateHeadline`). Today stays in
     /// place and greys out on the current school day, so the stepper never
     /// changes width under the pointer.
     @ToolbarContentBuilder
@@ -114,16 +115,10 @@ extension TodayView {
     /// by the Mac stepper and the iOS toolbar.
     var todayButton: some View {
         Button("Today") {
-            let currentSchoolDay = nearestSchoolDaySync(to: Date())
-            viewModel.date = AppCalendar.startOfDay(currentSchoolDay)
+            goToCurrentSchoolDay()
         }
-        .disabled(isViewingCurrentSchoolDay)
+        .disabled(dayHeading.isCurrentSchoolDay)
         .help("Return to the current school day")
-    }
-
-    private var isViewingCurrentSchoolDay: Bool {
-        let currentSchoolDay = nearestSchoolDaySync(to: Date())
-        return AppCalendar.startOfDay(viewModel.date) == AppCalendar.startOfDay(currentSchoolDay)
     }
 
     // MARK: - Floating Button Clearance

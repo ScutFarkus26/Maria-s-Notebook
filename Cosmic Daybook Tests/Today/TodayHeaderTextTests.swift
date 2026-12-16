@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CosmicDaybook
 
-/// The words Today's header says (the Mac window subtitle and the attendance
+/// The words Today's header says (the day's headline and the attendance
 /// band's VoiceOver line) and when the toolbar's sync dot shows.
 @Suite("Today header text")
 @MainActor
@@ -34,6 +34,75 @@ struct TodayHeaderTextTests {
         let locale = Locale(identifier: "en_US")
         #expect(TodayHeaderText.subtitle(for: day(2026, 8, 25), locale: locale, calendar: calendar)
             == "Tuesday, August 25")
+    }
+
+    // MARK: - Day heading
+
+    private func heading(_ shown: Date, now: Date, current: Date? = nil) -> TodayDayHeading {
+        TodayDayHeading(
+            date: shown, now: now, currentSchoolDay: current ?? now,
+            locale: Locale(identifier: "en_US"), calendar: calendar
+        )
+    }
+
+    @Test("Today reads calmly, with Today in the title")
+    func headingToday() {
+        let today = day(2026, 12, 16)
+        let result = heading(today, now: today.addingTimeInterval(9 * 3600))
+        #expect(result.relation == .today)
+        #expect(result.title == "Today · Wednesday, December 16")
+        #expect(result.navigationTitle == "Today")
+        #expect(result.phoneSubtitle == "Wednesday, December 16")
+        #expect(result.showsNotToday == false)
+        #expect(result.accessibilityLabel == "Today, Wednesday, December 16")
+    }
+
+    @Test("Tomorrow says so, and the title becomes the short date")
+    func headingTomorrow() {
+        let result = heading(day(2026, 12, 17), now: day(2026, 12, 16))
+        #expect(result.relation == .tomorrow)
+        #expect(result.title == "Tomorrow · Thursday, December 17")
+        #expect(result.navigationTitle == "Thu, Dec 17")
+        #expect(result.phoneSubtitle == "Tomorrow")
+        #expect(result.showsNotToday)
+        #expect(result.showsNotTodayPill == false)
+        #expect(result.accessibilityLabel == "Tomorrow, Thursday, December 17, not today")
+    }
+
+    @Test("Yesterday says so")
+    func headingYesterday() {
+        let result = heading(day(2026, 12, 15), now: day(2026, 12, 16))
+        #expect(result.title == "Yesterday · Tuesday, December 15")
+        #expect(result.showsNotToday)
+    }
+
+    @Test("A farther day is its date alone, marked Not today")
+    func headingOtherDay() {
+        let result = heading(day(2026, 12, 21), now: day(2026, 12, 16))
+        #expect(result.relation == .other)
+        #expect(result.title == "Monday, December 21")
+        #expect(result.navigationTitle == "Mon, Dec 21")
+        #expect(result.phoneSubtitle == "Not today")
+        #expect(result.showsNotToday)
+        #expect(result.showsNotTodayPill)
+    }
+
+    @Test("On a weekend the next school day is the current one, so no Not today")
+    func headingWeekendCurrentSchoolDay() {
+        let monday = day(2026, 12, 21)
+        let result = heading(monday, now: day(2026, 12, 19), current: monday)
+        #expect(result.title == "Monday, December 21")
+        #expect(result.showsNotToday == false)
+        #expect(result.phoneSubtitle == "Monday, December 21")
+    }
+
+        @Test("The real today never reads Not today, even on a non-school day")
+    func headingTodayOffSchoolDay() {
+        let sunday = day(2026, 12, 20)
+        let result = heading(sunday, now: sunday, current: day(2026, 12, 21))
+        #expect(result.title == "Today · Sunday, December 20")
+        #expect(result.showsNotToday == false)
+        #expect(result.phoneSubtitle == "Sunday, December 20")
     }
 
     // MARK: - Attendance band

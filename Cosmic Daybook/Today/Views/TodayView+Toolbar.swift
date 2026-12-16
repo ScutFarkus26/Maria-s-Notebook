@@ -7,7 +7,7 @@ extension TodayView {
 
     #if os(iOS)
     /// ‹ Today ›, Go to Date, then +, as on the Mac; the day itself reads in
-    /// the subtitle. The old date field (with ‹ › and a separate Today) ran
+    /// the title and subtitle (`TodayDayHeading`). The old date field (with ‹ › and a separate Today) ran
     /// the iPhone's bar out of room and folded Today and + into •••.
     @ToolbarContentBuilder
     var toolbarContent: some ToolbarContent {
