@@ -102,7 +102,7 @@ enum LessonSweep {
                     day: day,
                     childNames: PresentationSessionSummary.list(children.map(name).sorted()),
                     absentNames: children.filter(absent.contains).map(name).sorted(),
-                    asksFirst: asksFirst(plan, ledger: ledger)
+                    asksFirst: asksFirst(plan, on: day, ledger: ledger)
                 )
             }
             return Day(day: day, rows: rows)
@@ -111,7 +111,13 @@ enum LessonSweep {
 
     /// Math and Language always ask; any lesson asks when a child on it was
     /// marked not ready for it before.
-    static func asksFirst(_ plan: CDLessonAssignment, ledger: UpNextLedger) -> Bool {
+    static func asksFirst(_ plan: CDLessonAssignment, on day: Date? = nil, ledger: UpNextLedger) -> Bool {
+        // A child Danny skipped that day ("Not today") stays on his own plan;
+        // the one tap would record her as given (bug hunt 2026-12-15).
+        if let day {
+            let skipped = Set(ledger.notToday(on: day).map { $0.uppercased() })
+            if plan.resolvedStudentIDs.contains(where: { skipped.contains($0.uuidString.uppercased()) }) { return true }
+        }
         if let area = plan.lesson?.area, let subject = UpNextSubject.subject(forArea: area),
            subject == .math || subject == .language {
             return true

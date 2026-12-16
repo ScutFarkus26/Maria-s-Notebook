@@ -103,6 +103,9 @@ extension UpNextTodayModel {
         let planned = assignment.resolvedStudentIDs
         let recordDay = day.map(calendar.startOfDay) ?? recordDay(card: card, now: now)
         let absent = PresentationRecorder.absentStudentIDs(on: recordDay, among: Set(planned), context: context)
+        // A child skipped that day ("Not today") starts as not there, like an
+        // absent one: on Danny's own plan she stays on it (bug hunt 2026-12-15).
+        let skipped = Set(ledger.withRecords(in: context).notToday(on: recordDay).map { $0.uppercased() })
         let planDay = assignment.scheduledFor.map(calendar.startOfDay)
         let otherDay = planDay.flatMap { calendar.isDate($0, inSameDayAs: recordDay) ? nil : $0 }
         let absentOtherDay = otherDay.map {
@@ -115,7 +118,7 @@ extension UpNextTodayModel {
             UpNextRecordChild(
                 id: id.uuidString, name: name(id),
                 checkFirst: checkFirst[id] ?? cardChecks[id.uuidString] ?? nil,
-                isAbsent: absent.contains(id),
+                isAbsent: absent.contains(id) || skipped.contains(id.uuidString.uppercased()),
                 isAbsentOnOtherDay: absentOtherDay.contains(id),
                 earlierPractice: earlierPractice[id] ?? []
             )

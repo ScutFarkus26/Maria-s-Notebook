@@ -58,3 +58,36 @@ extension UpNextTodayModelTests {
         }
     }
 }
+
+// MARK: - Not today on Danny's own plan (bug hunt 2026-12-15)
+
+extension UpNextTodayModelTests {
+
+    @Test("Not today on your own plan: she starts as not there when it's recorded, and Finish asks first")
+    func notTodayOnOwnPlanIsNotGiven() throws {
+        let fixture = try seed()
+        let mine = PresentationFactory.makeDraft(
+            lesson: fixture.fractions[1], students: fixture.children, context: fixture.context
+        )
+        mine.schedule(onDay: fixture.today)
+        #expect(CoreDataTestHelpers.save(fixture.context))
+        fixture.model.refresh(context: fixture.context, now: fixture.today)
+        let card = try #require(fixture.model.cards.first)
+        let ava = id(fixture.children[0])
+        try fixture.model.takeOff([ava], from: card, notReady: false, context: fixture.context)
+        #expect(mine.studentIDs.contains(ava), "your plan stays as it is")
+
+        let given = fixture.model.given(
+            for: mine, name: { $0.uuidString }, on: fixture.today, context: fixture.context
+        )
+        #expect(given.children.first { $0.id.uppercased() == ava.uppercased() }?.isAbsent == true)
+        #expect(given.children.filter(\.isAbsent).count == 1)
+
+        let map = CoreDataTestHelpers.seedLesson(in: fixture.context, name: "Map", area: "Geography", sequence: "Maps")
+        let other = PresentationFactory.makeDraft(lesson: map, students: fixture.children, context: fixture.context)
+        other.schedule(onDay: fixture.today)
+        let ledger = fixture.model.ledger.withRecords(in: fixture.context)
+        #expect(LessonSweep.asksFirst(other, on: fixture.today, ledger: ledger))
+        #expect(!LessonSweep.asksFirst(other, on: AppCalendar.shared.date(byAdding: .day, value: 1, to: fixture.today), ledger: ledger))
+    }
+}
