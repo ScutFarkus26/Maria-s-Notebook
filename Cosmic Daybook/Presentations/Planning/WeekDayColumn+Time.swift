@@ -170,6 +170,7 @@ extension WeekDayColumn {
             takenMinutes: takenMinutes(besides: assignment),
             startingHalf: half(of: assignment) ?? .morning,
             away: pickerAway(for: assignment),
+            cleanUp: LessonTimePicker.cleanUp(on: assignment.scheduledFor, in: viewContext),
             set: { hour, minute in setTime(of: assignment, hour: hour, minute: minute) },
             remove: { removeTime(of: assignment) }
         )

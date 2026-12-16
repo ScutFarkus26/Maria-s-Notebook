@@ -185,6 +185,7 @@ private extension PresentationNextLessonRow {
                 current: place.clockTime,
                 takenMinutes: target.takenMinutes,
                 startingHalf: place.clockTime?.half ?? .morning,
+                cleanUp: LessonTimePicker.cleanUp(on: target.day, in: viewContext),
                 set: { hour, minute in
                     session.nextLessonPlace = place.settingTime(hour: hour, minute: minute)
                 },

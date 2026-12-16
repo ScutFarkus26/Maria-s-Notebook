@@ -56,7 +56,8 @@ extension MCPNotebookTools {
                     "time": [
                         "type": "string",
                         "description": .string("Optional start time, HH:MM (24-hour, in the school's local "
-                            + "time zone), e.g. \"10:30\" or \"09:00\"; a set time stays with the lesson "
+                            + "time zone), e.g. \"10:30\" or \"09:00\", before clean-up; a set time stays with "
+                            + "the lesson "
                             + "until it is changed or removed. \"none\" takes a set time off. Omit and the "
                             + "lesson takes its place in the morning half of that day (a moved plan keeps "
                             + "its set time), which is how presentations are normally planned — an order "
@@ -93,6 +94,7 @@ extension MCPNotebookTools {
         }
         let time = try timeArgument(arguments, "time")
         try requireSchoolDay(day, in: modelContext)
+        try requireBeforeCleanUp(time, on: day, in: modelContext)
 
         let purpose = try RepeatPurpose.argument(arguments)
         let index = PresentationRecordIndex(lessonIDs: [lessonID.uuidString], in: modelContext)
@@ -241,6 +243,22 @@ extension MCPNotebookTools {
         return .at(TimeOfDay(hour: hour, minute: minute))
     }
 
+    /// Refuses a start at or after `day`'s clean-up: every lesson starts
+    /// before it (Danny, 2026-12-16: "3:15 is too late").
+    static func requireBeforeCleanUp(
+        _ time: TimeArgument?, on day: Date, in modelContext: NSManagedObjectContext
+    ) throws {
+        guard case let .at(clock)? = time else { return }
+        let calendar = AppCalendar.shared
+        let cleanUp = UpNextLedger.synced.withRecords(in: modelContext)
+            .dayTimes(on: calendar.startOfDay(for: day)).cleanUp
+        guard clock.hour * 60 + clock.minute >= cleanUp else { return }
+        throw MCPToolError(
+            "Lessons start before clean-up, which is at \(UpNextRulesWords.clock(cleanUp)) that day. "
+                + "Pick an earlier time."
+        )
+    }
+
     /// A plan for this lesson and exactly these students that has not been given
     /// yet. Matching the full student set (not a subset) keeps a group plan from
     /// being silently rewritten when the guide schedules the lesson for one child.
@@ -285,7 +303,8 @@ extension MCPNotebookTools {
                     "time": [
                         "type": "string",
                         "description": .string("Optional start time, HH:MM (24-hour, in the school's local "
-                            + "time zone), or \"none\" to take a set time off. Without it a moved "
+                            + "time zone), before clean-up, or \"none\" to take a set time off. Without it a "
+                            + "moved "
                             + "presentation keeps any start time already set on it, and one without a time "
                             + "lands in the morning half of its new day.")
                     ],
@@ -332,6 +351,7 @@ extension MCPNotebookTools {
             outcome = "\(title) is off the calendar and back in the planning list."
         } else if let day {
             try requireSchoolDay(day, in: modelContext)
+            try requireBeforeCleanUp(time, on: day, in: modelContext)
             schedule(assignment, onDay: day, at: time)
             outcome = "\(title) is now scheduled for \(dayString(day))\(timeSuffix(assignment))."
         } else if let time {
@@ -342,6 +362,7 @@ extension MCPNotebookTools {
                         + "Pass a date as well."
                 )
             }
+            try requireBeforeCleanUp(time, on: current, in: modelContext)
             if time == .remove {
                 // Taking the time off keeps the lesson in its half, at the end
                 // of the hand order there, as the card's Remove Time does.

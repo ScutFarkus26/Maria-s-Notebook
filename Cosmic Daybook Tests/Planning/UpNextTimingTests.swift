@@ -354,7 +354,7 @@ struct UpNextTimingTests {
 
     // MARK: - Clean-up
 
-    @Test("A lesson may start at clean-up exactly, not a minute after")
+    @Test("A lesson starts before clean-up, never at it (Danny, 2026-12-16: \"3:15 is too late\")")
     func cleanUpEdge() {
         var day = Self.day(lunch: false)
         day.start = Self.minute(14, 45)
@@ -363,9 +363,9 @@ struct UpNextTimingTests {
             days: [day, Self.day(Self.tuesday)], nowMinute: nil
         )
         #expect(starts(result)["1"] == Self.minute(14, 45))
-        #expect(starts(result)["2"] == Self.minute(15, 15))
+        #expect(result.item("2")?.dayIndex == 1, "it would start at 3:15, clean-up")
         #expect(result.item("3")?.dayIndex == 1)
-        #expect(result.firstDayEndsBefore == 2)
+        #expect(result.firstDayEndsBefore == 1)
     }
 
     @Test("Now past clean-up sends every open lesson to the next school day")

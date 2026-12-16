@@ -4,7 +4,9 @@
 //
 // Every quarter hour from 8:45 to 11:00 and from 1:00 to 3:15, ten each
 // (docs/Plans/Plan - Lesson times on cards.md, decision 3). The hours live
-// here only; a setting for them was ruled out.
+// here only; a setting for them was ruled out. Every lesson starts before
+// clean-up (Danny, 2026-12-16: "3:15 is too late"), so the picker offers only
+// the times before the day's clean-up (`beforeCleanUp`).
 
 import Foundation
 
@@ -40,6 +42,11 @@ nonisolated enum LessonTimeChoices {
 
     /// 1:00, 1:15 … 3:15 in the afternoon, as minutes after midnight.
     static let afternoon: [Int] = Array(stride(from: 13 * 60, through: 15 * 60 + 15, by: 15))
+
+    /// `minutes` without the times at or after `cleanUp` (minutes after midnight).
+    static func beforeCleanUp(_ minutes: [Int], cleanUp: Int) -> [Int] {
+        minutes.filter { $0 < cleanUp }
+    }
 
     /// The quick times of one half of the day.
     static func quickTimes(for half: DayPeriod) -> [Int] {

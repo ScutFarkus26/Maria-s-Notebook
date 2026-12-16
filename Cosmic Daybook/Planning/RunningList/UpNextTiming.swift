@@ -9,8 +9,11 @@
 //  same list and nothing is saved or synced.
 //
 //  The rule:
-//  - A day runs from its start (8:45) to clean-up (3:15): no lesson starts
-//    after clean-up. Today starts no earlier than now.
+//  - A day runs from its start (8:45) to clean-up (3:15): every lesson
+//    starts before clean-up (Danny, 2026-12-16: "3:15 is too late"). Today
+//    starts no earlier than now. A lesson whose set time is clean-up or
+//    later isn't placed at it: it has no room that day and goes on to the
+//    next, its time left as Danny set it.
 //  - Given lessons sit where they happened. A started lesson holds every
 //    lesson after it until Given: at least its length, longer while it runs on.
 //  - The guide gives one lesson at a time, in list order. A lesson steps past
@@ -73,7 +76,7 @@ nonisolated struct UpNextTimingDay: Sendable, Hashable {
     let day: Date
     /// Minutes after midnight the first lesson may start.
     var start: Int
-    /// Clean-up: no lesson starts after this minute.
+    /// Clean-up: every lesson starts before this minute.
     var cleanUp: Int
     /// The whole class is busy (lunch, recess, quiet time, specials).
     var classBlocks: [UpNextBusy] = []
@@ -216,6 +219,14 @@ nonisolated enum UpNextTiming {
         var results = list.map { UpNextTimedItem(id: $0.id, state: $0.state) }
         guard !days.isEmpty else { return Result(items: results, firstDayEndsBefore: nil) }
         var days = days
+        // A set time at or after clean-up has no room that day: the lesson
+        // flows on from the next day, as one that didn't fit does.
+        var list = list
+        let late = lateSetTimes(list, days: days)
+        for (index, dayIndex) in late {
+            list[index].setMinute = nil
+            list[index].movedOff.insert(days[dayIndex].day)
+        }
         let setTimes = placeSetTimes(list, days: &days, into: &results)
         var cursors = days.map(\.start)
         // Lessons given or started today hold the rest until they end; with
@@ -234,7 +245,24 @@ nonisolated enum UpNextTiming {
         }) {
             ends = last + 1
         }
+        for (index, dayIndex) in late {
+            results[index].skipped[dayIndex] = .noRoom
+            if results[index].why == .moved { results[index].why = .noRoom }
+        }
         return Result(items: results, firstDayEndsBefore: ends)
+    }
+
+    /// Open lessons whose set time is at or after clean-up on their planned
+    /// day, by their place in `list`: that day's index in `days`.
+    private static func lateSetTimes(_ list: [UpNextTimingItem], days: [UpNextTimingDay]) -> [Int: Int] {
+        var late: [Int: Int] = [:]
+        for (index, item) in list.enumerated() {
+            guard case .open = item.state, let minute = item.setMinute, let planned = item.plannedDay,
+                  let dayIndex = days.firstIndex(where: { $0.day == planned }),
+                  minute >= days[dayIndex].cleanUp else { continue }
+            late[index] = dayIndex
+        }
+        return late
     }
 
     /// Places open lessons with a set time at it, on their planned day when
@@ -499,8 +527,8 @@ nonisolated enum UpNextTiming {
     }
 
     /// The first start at or after `from` where the lesson fits, and the
-    /// title of the first thing it stepped past; nil when none starts by
-    /// clean-up.
+    /// title of the first thing it stepped past; nil when none starts
+    /// before clean-up.
     private static func fit(
         _ item: UpNextTimingItem, day: UpNextTimingDay, from: Int
     ) -> (Int, String?)? {
@@ -508,7 +536,7 @@ nonisolated enum UpNextTiming {
         var stepped: String?
         let length = max(item.length, 1)
         for _ in 0..<maxSteps {
-            guard start <= day.cleanUp else { return nil }
+            guard start < day.cleanUp else { return nil }
             let end = start + length
             guard let clash = firstClash(item, day: day, start: start, end: end) else {
                 return (start, stepped)

@@ -227,6 +227,7 @@ struct ScheduledTimeRow: View {
                     takenMinutes: target.takenMinutes,
                     startingHalf: scheduledFor.map { DayPeriod(scheduledFor: $0, using: calendar) } ?? .morning,
                     away: target.away,
+                    cleanUp: LessonTimePicker.cleanUp(on: scheduledFor, in: viewContext),
                     set: { hour, minute in
                         scheduledFor = ScheduledDateEdits.settingTime(
                             hour: hour, minute: minute, on: scheduledFor, using: calendar
