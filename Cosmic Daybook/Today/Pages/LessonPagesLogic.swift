@@ -88,6 +88,17 @@ enum TodayPanel: Equatable {
         return .lessonPages(presentationID: id)
     }
 
+    /// Whether the Mac's right column (This week, Also today) shows. A
+    /// lesson's pages or an album page in the side panel take its place, so
+    /// the write-up covers that space; a to-do in the panel, or no panel,
+    /// keeps it.
+    static func showsMacRightColumn(todoOpen: Bool, panel: TodayPanel?) -> Bool {
+        switch shown(todoOpen: todoOpen, panel: panel) {
+        case .albumPage, .lessonPages: false
+        case .todo, nil: true
+        }
+    }
+
     static func shown(todoOpen: Bool, panel: TodayPanel?) -> Shown? {
         if todoOpen { return .todo }
         switch panel {
