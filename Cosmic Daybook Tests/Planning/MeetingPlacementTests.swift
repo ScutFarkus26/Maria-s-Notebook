@@ -350,4 +350,29 @@ extension MeetingPlacementTests {
         let withCarried = MeetingPlacement.capped([carried] + requests.dropFirst())
         #expect(withCarried.filter(\.holdsTime).map(\.id).sorted() == ["H1", "H4", "H5"])
     }
+
+    @Test("Overdue children already met today use up the day's three, so meeting them doesn't let three more hold time")
+    func heldCapCountsMetToday() {
+        let requests = (1...5).map { index in
+            MeetingRequest(id: "H\(index)", children: ["C\(index)"], holdsTime: true, overdueBy: index)
+        }
+        #expect(MeetingPlacement.capped(requests, alreadyHeld: 2).filter(\.holdsTime).map(\.id) == ["H5"])
+        #expect(MeetingPlacement.capped(requests, alreadyHeld: 3).filter(\.holdsTime).isEmpty)
+        #expect(MeetingPlacement.capped(requests, alreadyHeld: 7).filter(\.holdsTime).isEmpty)
+        #expect(MeetingPlacement.holds(requests, day: Self.day(), alreadyHeld: 2).map(\.id) == ["H5"])
+    }
+
+    @Test("An absent child's overdue meeting takes no place in the day's three")
+    func heldCapSkipsAbsent() {
+        let requests = (1...5).map { index in
+            MeetingRequest(id: "H\(index)", children: ["C\(index)"], holdsTime: true, overdueBy: index)
+        }
+        var day = Self.day()
+        day.absent = ["C5"]
+        let kept = MeetingPlacement.capped(requests, day: day).filter(\.holdsTime).map(\.id).sorted()
+        #expect(kept == ["H2", "H3", "H4"])
+        var out = Self.day()
+        out.guideIsOut = true
+        #expect(MeetingPlacement.capped(requests, day: out).filter(\.holdsTime).isEmpty)
+    }
 }

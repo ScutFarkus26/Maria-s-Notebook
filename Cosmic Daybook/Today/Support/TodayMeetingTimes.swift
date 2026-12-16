@@ -71,7 +71,7 @@ extension TodayMeetingTimes {
         _ input: Input, in context: NSManagedObjectContext, calendar: Calendar = AppCalendar.shared
     ) -> TodayMeetingTimes {
         guard !input.meetings.isEmpty else { return .empty }
-        let requests = MeetingRequests.make(input.meetings, in: context, calendar: calendar)
+        let requests = MeetingRequests.make(input.meetings, in: context, calendar: calendar, now: input.now)
         let dayIndex = input.list.days.firstIndex { calendar.isDate($0.day, inSameDayAs: input.day) }
         guard let timing = dayIndex.map({ input.list.days[$0] })
             ?? fallbackDay(input.day, ledger: input.ledger, context: context)
@@ -82,7 +82,10 @@ extension TodayMeetingTimes {
         let busy = result.readLessons(input, dayIndex: dayIndex, calendar: calendar)
         let dayRequests = requests.requests(on: input.day, calendar: calendar)
         let from = MeetingTime.nowMinute(on: input.day, now: input.now, calendar: calendar)
-        let placed = MeetingPlacement.place(dayRequests, day: timing, lessons: busy, from: from)
+        let placed = MeetingPlacement.place(
+            dayRequests, day: timing, lessons: busy, from: from,
+            alreadyHeld: requests.alreadyHeld(on: input.day, calendar: calendar)
+        )
         for meeting in placed {
             guard let id = UUID(uuidString: meeting.id) else { continue }
             result.placed[id] = meeting
@@ -177,9 +180,13 @@ extension TodayMeetingTimes {
             let others = context.safeFetch(request).filter { !$0.allStudentIDs.contains { $0.uppercased() == key } }
             let ids = Set(others.compactMap { $0.id?.uuidString.uppercased() })
             timing.guideBusy.removeAll { busy in busy.meetingID.map { !ids.contains($0) } ?? false }
-            let requests = MeetingRequests.make(others, in: context, calendar: calendar).requests(on: day)
+            let booked = MeetingRequests.make(others, in: context, calendar: calendar, now: now)
+            let requests = booked.requests(on: day)
             let from = MeetingTime.nowMinute(on: day, now: now, calendar: calendar)
-            for meeting in MeetingPlacement.place(requests, day: timing, lessons: busy, from: from) {
+            for meeting in MeetingPlacement.place(
+                requests, day: timing, lessons: busy, from: from,
+                alreadyHeld: booked.alreadyHeld(on: day, calendar: calendar)
+            ) {
                 guard let minute = meeting.start else { continue }
                 busy.append(PlacementLesson(start: minute, end: minute + MeetingPlacement.length, children: []))
             }

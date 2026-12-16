@@ -91,8 +91,21 @@ nonisolated enum MeetingPlacement {
     /// `requests` with only the first `heldPerDay` held ones still holding
     /// time (carried over first, then the most overdue); the rest go into
     /// gaps, so a backlog of overdue children can't fill the day.
-    static func capped(_ requests: [MeetingRequest]) -> [MeetingRequest] {
-        let keep = Set(heldInOrder(requests).prefix(heldPerDay).map(\.id))
+    ///
+    /// - `alreadyHeld`: overdue children already met that day. Their bookings
+    ///   are gone once met, so without it every three met let the next three
+    ///   hold time and the backlog filled the day after all (bug hunt
+    ///   2026-12-15).
+    /// - `day`: when given, a request for an absent child (or on a day the
+    ///   guide is out) takes no place in the three.
+    static func capped(
+        _ requests: [MeetingRequest], alreadyHeld: Int = 0, day: UpNextTimingDay? = nil
+    ) -> [MeetingRequest] {
+        let present = heldInOrder(requests).filter { request in
+            guard let day else { return true }
+            return !day.guideIsOut && request.children.isDisjoint(with: day.absent)
+        }
+        let keep = Set(present.prefix(max(0, heldPerDay - alreadyHeld)).map(\.id))
         return requests.map { request in
             var request = request
             if request.holdsTime, !keep.contains(request.id) { request.holdsTime = false }
@@ -104,8 +117,10 @@ nonisolated enum MeetingPlacement {
     /// times and the held ones in the next free stretches from `from` (now on
     /// today; nil for another day, from the day's start), most overdue first.
     /// Pinned first, so a held one steps around them.
-    static func holds(_ requests: [MeetingRequest], day: UpNextTimingDay, from: Int? = nil) -> [PlacedMeeting] {
-        let requests = capped(requests)
+    static func holds(
+        _ requests: [MeetingRequest], day: UpNextTimingDay, from: Int? = nil, alreadyHeld: Int = 0
+    ) -> [PlacedMeeting] {
+        let requests = capped(requests, alreadyHeld: alreadyHeld, day: day)
         var placed: [PlacedMeeting] = []
         for request in requests {
             guard let minute = request.setMinute else { continue }
@@ -176,9 +191,10 @@ nonisolated enum MeetingPlacement {
     /// - `lessons`: the day's lessons with their times.
     /// - `from`: now on today; nil for another day.
     static func place(
-        _ requests: [MeetingRequest], day: UpNextTimingDay, lessons: [PlacementLesson], from: Int?
+        _ requests: [MeetingRequest], day: UpNextTimingDay, lessons: [PlacementLesson], from: Int?,
+        alreadyHeld: Int = 0
     ) -> [PlacedMeeting] {
-        let requests = capped(requests)
+        let requests = capped(requests, alreadyHeld: alreadyHeld, day: day)
         let known = held(in: day)
         // The day without the meetings' own stretches: they're tracked here.
         var bare = day

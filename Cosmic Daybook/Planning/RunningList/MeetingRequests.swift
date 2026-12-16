@@ -16,11 +16,18 @@ nonisolated struct MeetingRequests: Sendable {
     var overdue: Set<String> = []
     /// Each booked child's standing on her rhythm, by upper-cased id.
     var statuses: [String: MeetingRhythmStatus] = [:]
+    /// Overdue children already met, by the day's start (today only): they
+    /// count against the day's held meetings (`MeetingPlacement.capped`).
+    var alreadyHeld: [Date: Int] = [:]
 
     static let none = MeetingRequests()
 
     func requests(on day: Date, calendar: Calendar = AppCalendar.shared) -> [MeetingRequest] {
         byDay[calendar.startOfDay(for: day)] ?? []
+    }
+
+    func alreadyHeld(on day: Date, calendar: Calendar = AppCalendar.shared) -> Int {
+        alreadyHeld[calendar.startOfDay(for: day)] ?? 0
     }
 
     /// `day` with its pinned and held meetings as stretches the guide is
@@ -39,7 +46,9 @@ nonisolated struct MeetingRequests: Sendable {
             return request
         } + own
         guard !requests.isEmpty else { return (day, []) }
-        let placed = MeetingPlacement.holds(requests, day: day, from: from)
+        let placed = MeetingPlacement.holds(
+            requests, day: day, from: from, alreadyHeld: alreadyHeld(on: day.day, calendar: calendar)
+        )
         let leftIDs = Set(placed.filter { $0.how == .nextDay }.map(\.id))
         return (
             MeetingPlacement.applying(placed, of: requests, to: day, titles: titles),
@@ -54,7 +63,7 @@ extension MeetingRequests {
     @MainActor
     static func load(
         from first: Date, through last: Date, in context: NSManagedObjectContext,
-        calendar: Calendar = AppCalendar.shared
+        calendar: Calendar = AppCalendar.shared, now: Date = Date()
     ) -> MeetingRequests {
         let start = calendar.startOfDay(for: first)
         guard let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: last)) else {
@@ -65,13 +74,14 @@ extension MeetingRequests {
         request.sortDescriptors = [NSSortDescriptor(keyPath: \CDScheduledMeeting.createdAt, ascending: true)]
         let bookings = context.safeFetch(request)
         guard !bookings.isEmpty else { return .none }
-        return make(bookings, in: context, calendar: calendar)
+        return make(bookings, in: context, calendar: calendar, now: now)
     }
 
     /// The requests for `bookings`, read from the store once.
     @MainActor
     static func make(
-        _ bookings: [CDScheduledMeeting], in context: NSManagedObjectContext, calendar: Calendar = AppCalendar.shared
+        _ bookings: [CDScheduledMeeting], in context: NSManagedObjectContext, calendar: Calendar = AppCalendar.shared,
+        now: Date = Date()
     ) -> MeetingRequests {
         let ids = Set(bookings.flatMap { $0.allStudentIDs.compactMap(UUID.init(uuidString:)) })
         let students = DataQueryService(context: context).fetchStudents(ids: ids)
@@ -100,6 +110,39 @@ extension MeetingRequests {
             let who = children.compactMap { names[$0] }
             result.titles[id] = who.isEmpty ? "a meeting" : "Meeting with " + PresentationSessionSummary.list(who)
         }
+        let today = calendar.startOfDay(for: now)
+        if result.byDay[today] != nil {
+            result.alreadyHeld[today] = overdueAlreadyMet(on: today, in: context, calendar: calendar)
+        }
         return result
+    }
+
+    /// How many children met on `day` were overdue coming into it: the
+    /// held meetings the day has already had.
+    @MainActor
+    static func overdueAlreadyMet(
+        on day: Date, in context: NSManagedObjectContext, calendar: Calendar = AppCalendar.shared
+    ) -> Int {
+        let start = calendar.startOfDay(for: day)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return 0 }
+        let request = CDFetchRequest(CDStudentMeeting.self)
+        request.predicate = NSPredicate(
+            format: "completed == YES AND date >= %@ AND date < %@", start as NSDate, end as NSDate
+        )
+        let met = Set(context.safeFetch(request).compactMap { UUID(uuidString: $0.studentID) })
+        guard !met.isEmpty else { return 0 }
+        let before = MeetingRhythm.lastHeldMeetings(for: met, before: start, in: context)
+        return DataQueryService(context: context).fetchStudents(ids: met).filter { student in
+            guard let id = student.id else { return false }
+            let lastHeld = before[id]
+            let since = lastHeld.map {
+                SchoolCalendarService.shared.schoolDaysSinceCreation(createdAt: $0, asOf: start, using: context)
+            }
+            let status = MeetingRhythm.status(
+                lastHeld: lastHeld, schoolDaysSince: since, choice: MeetingRhythm.choice(for: student),
+                isNew: MeetingRhythm.isNew(student, now: start)
+            )
+            return MeetingDueBooking.holdsTime(status)
+        }.count
     }
 }

@@ -226,13 +226,15 @@ nonisolated enum MeetingRhythm {
 
     // MARK: - Reading the store
 
-    /// Each child's newest finished meeting. A meeting saved as not finished
-    /// isn't a meeting held (domain logic review R13).
+    /// Each child's newest finished meeting (before `before`, when given). A
+    /// meeting saved as not finished isn't a meeting held (domain logic
+    /// review R13).
     static func lastHeldMeetings(
-        for studentIDs: Set<UUID>? = nil, in context: NSManagedObjectContext
+        for studentIDs: Set<UUID>? = nil, before: Date? = nil, in context: NSManagedObjectContext
     ) -> [UUID: Date] {
         let request = CDFetchRequest(CDStudentMeeting.self)
         var predicates = [NSPredicate(format: "completed == YES AND date != nil")]
+        if let before { predicates.append(NSPredicate(format: "date < %@", before as NSDate)) }
         if let studentIDs {
             predicates.append(NSPredicate(format: "studentID IN %@", studentIDs.map(\.uuidString)))
         }
