@@ -24,7 +24,7 @@ nonisolated extension UpNextPlanner {
         if choice.lastAnyDay == .distantPast {
             parts.append("\(name) hasn't had a lesson yet")
         } else {
-            let days = max(0, Int(date.timeIntervalSince(choice.lastAnyDay) / 86_400))
+            let days = max(0, Int((date.timeIntervalSince(choice.lastAnyDay) + 3600) / 86_400))
             let since = pastChildLimit(choice.lastAnyDay, on: date) ? "was past the limit" : "waited longest"
             parts.append("\(name) \(since) (\(days == 1 ? "1 day" : "\(days) days"))")
         }

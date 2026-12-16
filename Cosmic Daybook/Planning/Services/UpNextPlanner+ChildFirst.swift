@@ -338,11 +338,13 @@ nonisolated extension UpNextPlanner {
     }
 
     /// Whether the lesson's strand has gone a school week untouched for her.
-    private func isOverdue(_ option: Candidate, _ date: Date) -> Bool { wait(option, on: date) >= week }
+    /// An hour's slack: a week holding the spring clock change is an hour
+    /// short of seven days (bug hunt 2026-12-15).
+    private func isOverdue(_ option: Candidate, _ date: Date) -> Bool { wait(option, on: date) + 3600 >= week }
 
     /// Whether the option's strand has waited past the limit (built in).
     func isPastStrandLimit(_ option: Candidate, on date: Date) -> Bool {
-        wait(option, on: date) > Double(input.settings.strandLimitWeeks) * 7 * 86_400
+        wait(option, on: date) - 3600 > Double(input.settings.strandLimitWeeks) * 7 * 86_400
     }
 
     /// Whether she has had a lesson in the lesson's strand already.
