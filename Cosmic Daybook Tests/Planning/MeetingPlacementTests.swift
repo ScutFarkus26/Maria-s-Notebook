@@ -321,3 +321,33 @@ struct MeetingPlacementTests {
         #expect(placed.afternoon == ["M1230", "L1300"])
     }
 }
+
+// MARK: - Held per day
+
+extension MeetingPlacementTests {
+
+    @Test("Only the three most overdue hold time on a day; the rest wait in a gap and never push a lesson")
+    func heldCappedPerDay() {
+        // Five overdue children, most overdue last.
+        let requests = (1...5).map { index in
+            MeetingRequest(id: "H\(index)", children: ["C\(index)"], holdsTime: true, overdueBy: index)
+        }
+        let holds = MeetingPlacement.holds(requests, day: Self.day())
+        #expect(holds.count == MeetingPlacement.heldPerDay)
+        #expect(starts(holds) == ["H5": Self.minute(8, 45), "H4": Self.minute(8, 55), "H3": Self.minute(9, 5)])
+        let day = MeetingPlacement.applying(holds, of: requests, to: Self.day())
+        #expect(day.guideBusy.count == MeetingPlacement.heldPerDay)
+        // The other two go into the first gap after the lessons, as unset meetings do.
+        let lessons = [Self.lesson(Self.minute(9, 15), Self.minute(11, 0))]
+        let placed = MeetingPlacement.place(requests, day: day, lessons: lessons, from: nil)
+        #expect(placed.first { $0.id == "H2" }?.how == .gap)
+        #expect(placed.first { $0.id == "H1" }?.how == .gap)
+        #expect(placed.first { $0.id == "H1" }?.start == Self.minute(11, 0))
+        #expect(placed.first { $0.id == "H5" }?.how == .held)
+        // One carried over from an earlier day is held first, inside the three.
+        var carried = requests[0]
+        carried.carriedOver = true
+        let withCarried = MeetingPlacement.capped([carried] + requests.dropFirst())
+        #expect(withCarried.filter(\.holdsTime).map(\.id).sorted() == ["H1", "H4", "H5"])
+    }
+}

@@ -61,11 +61,15 @@ extension TodayView {
             // the day has been read (not before the first load). Given
             // lessons and held meetings leave the list for Done so far today.
             if viewModel.hasLoaded {
-                emptyStateText(
-                    viewModel.todaysLessons.contains(where: \.isPresented) || !viewModel.completedMeetings.isEmpty
-                        ? "Everything on today's list is done."
-                        : "Nothing scheduled for today."
-                )
+                if isDayAhead {
+                    dayAheadEmptyState
+                } else {
+                    emptyStateText(
+                        viewModel.todaysLessons.contains(where: \.isPresented) || !viewModel.completedMeetings.isEmpty
+                            ? "Everything on today's list is done."
+                            : "Nothing scheduled for today."
+                    )
+                }
             }
         } else {
             // One list with a heading row per half, so a lesson can be
