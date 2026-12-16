@@ -40,7 +40,7 @@ extension ReadyToPresentSection {
             )
         } catch {
             // The one click writes all of it or nothing (`LessonRecorder`).
-            let fallback = "Couldn't record the presentation. Nothing was changed. Try again."
+            let fallback = "Couldn't record the lesson. Nothing was changed. Try again."
             dependencies.toastService.showError(PresentationFailureMessage.message(for: error, fallback: fallback))
         }
     }
@@ -69,7 +69,7 @@ struct QuickPresentedHover: ViewModifier {
             .overlay(alignment: .trailing) {
                 if isEnabled && isHovering {
                     Button(action: action) {
-                        Label("Presented", systemImage: "checkmark")
+                        Label("Given", systemImage: "checkmark")
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)

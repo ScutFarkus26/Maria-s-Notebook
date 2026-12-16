@@ -59,7 +59,7 @@ struct SettingsIntelligencePane: View {
                 Label("\"Mark [student] absent\"", systemImage: "mic")
                 Label("\"Undo attendance\"", systemImage: "mic")
                 Label("\"Log an observation about [student]\"", systemImage: "mic")
-                Label("\"Mark [lesson] as presented\"", systemImage: "mic")
+                Label("\"Mark [lesson] as given\"", systemImage: "mic")
             }
             .font(.callout)
             .foregroundStyle(.primary)

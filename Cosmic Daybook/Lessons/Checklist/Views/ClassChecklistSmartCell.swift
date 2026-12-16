@@ -154,18 +154,18 @@ struct ClassChecklistSmartCell: View, Equatable {
         }
         Divider()
         Button { onAction(.toggleScheduled, cell) } label: {
-            Label(isScheduled ? "Remove Plan" : "Add to Inbox", systemImage: "tray")
+            Label(isScheduled ? "Remove Plan" : "Add to Up next", systemImage: "tray")
         }
         // Both are toggles: on a presented cell either one takes the presentation off again
         // (mastery marks stay), so it says so and appears once.
         if state?.isPresented == true {
             Button { onAction(.togglePresented, cell) } label: {
-                Label("Unmark Presented", systemImage: "arrow.uturn.backward")
+                Label("Unmark Given", systemImage: "arrow.uturn.backward")
             }
         } else {
-            Button { onAction(.togglePresented, cell) } label: { Label("Mark Presented", systemImage: "checkmark") }
+            Button { onAction(.togglePresented, cell) } label: { Label("Mark Given", systemImage: "checkmark") }
             Button { onAction(.togglePreviouslyPresented, cell) } label: {
-                Label("Previously Presented", systemImage: "clock.badge.checkmark")
+                Label("Given Before", systemImage: "clock.badge.checkmark")
             }
         }
         // Mastered is a toggle too: on a mastered cell it takes the mark back,

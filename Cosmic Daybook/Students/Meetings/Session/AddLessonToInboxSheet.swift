@@ -50,7 +50,7 @@ struct AddLessonToInboxSheet: View {
                 VStack(alignment: .leading, spacing: 20) {
                     // Header
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Add Lesson to Inbox")
+                        Text("Add Lesson to Up next")
                             .font(AppTheme.ScaledFont.titleXLarge)
                         
                         HStack(spacing: 6) {
@@ -77,7 +77,7 @@ struct AddLessonToInboxSheet: View {
             HStack {
                 Button("Cancel") { dismiss() }
                 Spacer()
-                Button("Add to Inbox") { saveLessonToInbox() }
+                Button("Add to Up next") { saveLessonToInbox() }
                     .buttonStyle(.borderedProminent)
                     .disabled(!canSave || isSaving)
             }
@@ -175,7 +175,7 @@ struct AddLessonToInboxSheet: View {
                 .background(Color.primary.opacity(UIConstants.OpacityConstants.trace))
                 .cornerRadius(8)
             } else {
-                Text("Choose a lesson to add to the inbox.")
+                Text("Choose a lesson to add to Up next.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

@@ -174,7 +174,7 @@ struct StudentProgressFix1103S2 {
         // The timeline says Planned, so it no longer offers Plan Lesson on Chain 1
         // (which scheduled it silently onto the entry's day): Chain 2 is next.
         let timeline = fixture.timeline()
-        #expect(timeline.nodes.map(\.status.label) == ["Presented", "Planned", "Not Started", "Not Started"])
+        #expect(timeline.nodes.map(\.status.label) == ["Given", "Planned", "Not Started", "Not Started"])
         #expect(timeline.nodes.map(\.isNext) == [false, false, true, false])
     }
 

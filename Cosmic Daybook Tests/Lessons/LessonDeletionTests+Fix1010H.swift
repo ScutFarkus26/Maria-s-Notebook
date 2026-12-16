@@ -126,7 +126,7 @@ struct LessonDeletionFix1010HTests {
         #expect(summary.notes == 2)
         #expect(summary.givenPresentations == 1)
         let message = summary.message(trashesFiles: true)
-        #expect(message.contains("2 planned presentations"))
+        #expect(message.contains("2 planned lessons"))
         #expect(message.contains("1 open work item"))
         #expect(message.contains("2 year-plan entries"))
         #expect(message.contains("2 notes written on them"))

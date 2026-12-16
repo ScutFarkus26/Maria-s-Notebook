@@ -30,7 +30,7 @@ nonisolated extension CaptureFollowUp {
         case .none: "No decision"
         case .continueObserving: "Keep watching"
         case .practice: "Practice"
-        case .represent: "Re-present"
+        case .represent: "Give again"
         case .readyForNextLesson: "Ready for next"
         case .followUpWork: "Follow-up work"
         }

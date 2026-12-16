@@ -196,7 +196,7 @@ struct ChecklistMasteredClearFix1010HTests {
         #expect(request.summary == ChecklistClearSummary(
             cells: 1, givenPresentations: 1, masteryMarks: 1, finishedWork: 1
         ))
-        #expect(request.message.contains("1 given presentation, 1 mastery mark, and 1 finished work item"))
+        #expect(request.message.contains("1 given lesson, 1 mastery mark, and 1 finished work item"))
         #expect(request.message.hasSuffix("This can't be undone."))
         #expect(fixture.status(fixture.ada) == .mastered)
 

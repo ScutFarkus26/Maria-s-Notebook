@@ -20,11 +20,11 @@ struct ImmediatePresentationRecordingService {
         var errorDescription: String? {
             switch self {
             case .invalidAssignment:
-                return "This presentation is no longer available. Nothing was recorded."
+                return "This lesson is no longer available. Nothing was recorded."
             case .recordingFailed, .saveFailed:
-                return "Couldn't record the presentation. Nothing was changed. Try again."
+                return "Couldn't record the lesson. Nothing was changed. Try again."
             case .undoUnavailable:
-                return "This presentation can no longer be undone."
+                return "This lesson can no longer be undone."
             case .undoSaveFailed:
                 return "Couldn't undo the recording. Try again."
             }

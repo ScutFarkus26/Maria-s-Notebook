@@ -342,7 +342,7 @@ extension BackupService {
         progress(RestoreProgress.issues, "Importing issues\u{2026}")
         try run.importIssueEntities()
 
-        progress(RestoreProgress.snapshotsTodos, "Importing snapshots & todos\u{2026}")
+        progress(RestoreProgress.snapshotsTodos, "Importing snapshots & to-dos\u{2026}")
         try run.importSnapshotAndTodoEntities()
 
         progress(RestoreProgress.additionalEntities, "Importing recommendations, resources & links\u{2026}")

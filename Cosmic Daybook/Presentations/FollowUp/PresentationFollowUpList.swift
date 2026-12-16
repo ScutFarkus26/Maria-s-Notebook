@@ -88,6 +88,6 @@ struct PresentationFollowUpList: View {
             return "Review \(date.formatted(date: .abbreviated, time: .omitted))"
         }
         let days = group.schoolDaysSincePresentation
-        return days == 0 ? "Presented today" : "\(days) school day\(days == 1 ? "" : "s") ago"
+        return days == 0 ? "Given today" : "\(days) school day\(days == 1 ? "" : "s") ago"
     }
 }

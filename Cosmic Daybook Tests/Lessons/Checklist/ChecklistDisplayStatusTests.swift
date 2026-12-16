@@ -270,7 +270,7 @@ struct ChecklistDisplayStatusTests {
             studentName: "Dov T", lessonName: lesson.name,
             state: fixture.viewModel.state(for: fixture.dov, lesson: lesson), precedingLessonName: preceding
         )
-        #expect(blocked == "Dov T · Decimal 1 — Not yet: Decimal 0 not presented")
+        #expect(blocked == "Dov T · Decimal 1 — Not yet: Decimal 0 not given")
 
         let ready = ChecklistCellDescription.helpText(
             studentName: "Dov T", lessonName: "Decimal 0",
@@ -281,6 +281,6 @@ struct ChecklistDisplayStatusTests {
         let value = ChecklistCellDescription.accessibilityValue(
             state: fixture.viewModel.state(for: fixture.dov, lesson: lesson), precedingLessonName: preceding
         )
-        #expect(value == "Not yet ready, Decimal 0 not presented")
+        #expect(value == "Not yet ready, Decimal 0 not given")
     }
 }

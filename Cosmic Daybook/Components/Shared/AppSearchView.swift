@@ -26,7 +26,7 @@ struct AppSearchView: View {
                     .accessibilityElement(children: .combine)
                 } else if searchText.isEmpty {
                     ContentUnavailableView("Search everything", systemImage: "magnifyingglass",
-                        description: Text("Notes, lessons, students, todos, and work items"))
+                        description: Text("Notes, lessons, students, to-dos, and work items"))
                 } else if results.isEmpty {
                     ContentUnavailableView.search(text: searchText)
                 } else {
@@ -140,7 +140,7 @@ extension SearchableEntityType {
         case .student: return "Students"
         case .lesson: return "Lessons"
         case .note: return "Notes"
-        case .todo: return "Todos"
+        case .todo: return "To-dos"
         case .work: return "Work"
         }
     }

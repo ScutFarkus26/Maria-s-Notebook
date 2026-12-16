@@ -174,7 +174,7 @@ struct WorkDetailView: View {
 
                     if showRepresentButton {
                         RoundedActionButton(
-                            title: "Re-present",
+                            title: "Give Again",
                             icon: "arrow.clockwise",
                             color: .purple
                         ) {

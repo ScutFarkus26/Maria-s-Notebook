@@ -180,7 +180,7 @@ struct SequenceRecapStatusPicker: View {
                 .font(AppTheme.ScaledFont.captionSemibold)
                 .foregroundStyle(.secondary)
             HStack(spacing: 8) {
-                pill(state: .presented, title: "Presented", icon: "eye.fill", tint: .blue)
+                pill(state: .presented, title: "Given", icon: "eye.fill", tint: .blue)
                 pill(state: .proficient, title: "Mastered", icon: "checkmark.seal.fill", tint: .green)
             }
         }
@@ -213,13 +213,13 @@ extension SequenceRecapLessonEntry {
     var stateLabel: String {
         if let state = outcomeState {
             switch state {
-            case .presented: return "Presented"
+            case .presented: return "Given"
             case .practicing: return "Practicing"
             case .readyForAssessment: return "Ready for Assessment"
             case .proficient: return "Mastered"
             }
         }
-        return presentations.isEmpty ? "Not yet presented" : "Presented"
+        return presentations.isEmpty ? "Not given yet" : "Given"
     }
 
     var stateColor: Color {
@@ -257,7 +257,7 @@ struct SequenceRecapPresentationBlock: View {
                     SequenceRecapFlagPill(label: "Needs practice", color: .blue)
                 }
                 if presentation.needsAnotherPresentation {
-                    SequenceRecapFlagPill(label: "Re-present", color: .orange)
+                    SequenceRecapFlagPill(label: "Give again", color: .orange)
                 }
             }
             if !presentation.groupNotes.isEmpty {
@@ -305,9 +305,9 @@ struct SequenceRecapPresentationBlock: View {
         switch presentation.state {
         case .presented:
             if let date = presentation.presentedAt {
-                return "Presented \(formatDate(date))"
+                return "Given \(formatDate(date))"
             }
-            return "Presented"
+            return "Given"
         case .scheduled:
             if let date = presentation.scheduledFor {
                 return "Scheduled \(formatDate(date))"

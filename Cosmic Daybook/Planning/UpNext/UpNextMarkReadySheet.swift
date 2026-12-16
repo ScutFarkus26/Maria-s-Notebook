@@ -96,7 +96,7 @@ struct UpNextMarkReadySheet: View {
         } header: {
             Text("Lesson")
         } footer: {
-            Text("It goes in the Inbox for them with no day. Up next gives it in turn with their other subjects.")
+            Text("It goes in Up next for them with no day, and comes up in turn with their other subjects.")
         }
     }
 

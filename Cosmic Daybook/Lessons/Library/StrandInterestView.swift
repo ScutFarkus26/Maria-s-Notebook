@@ -149,7 +149,7 @@ struct StrandInterestCard: View {
                     .foregroundStyle(.secondary)
             }
             if card.stepCount < card.lessonCount {
-                Text("Steps that share one file count as one presentation")
+                Text("Steps that share one file count as one lesson")
                     .font(AppTheme.ScaledFont.caption)
                     .foregroundStyle(.secondary)
             }

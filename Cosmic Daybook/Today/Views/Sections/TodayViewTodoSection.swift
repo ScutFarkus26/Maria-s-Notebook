@@ -224,7 +224,7 @@ struct TodayTodosSectionView<FollowUpRow: View>: View {
     @ViewBuilder
     private func todosSectionContent(_ partition: TodosPartition, _ followUps: FollowUpPartition) -> some View {
         if partition.all.isEmpty && followUps.isEmpty {
-            TodayView.emptyStateLabel("No todos for today")
+            TodayView.emptyStateLabel("No to-dos for today")
         } else {
             todosOverdueGroup(partition, followUps)
             todosDueOnDayGroup(partition, followUps)
@@ -341,7 +341,7 @@ struct TodayTodosSectionView<FollowUpRow: View>: View {
     @ViewBuilder
     private func todosSectionHeader(count: Int) -> some View {
         HStack {
-            Text("Todos")
+            Text("To-dos")
                 .font(AppTheme.ScaledFont.caption)
                 .fontWeight(.medium)
                 .foregroundStyle(.secondary)

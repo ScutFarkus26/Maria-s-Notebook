@@ -27,9 +27,9 @@ enum PresentationRecorder {
         var errorDescription: String? {
             switch self {
             case .nobodyPresent:
-                return "Choose at least one child who was there before recording this presentation."
+                return "Choose at least one child who was there before recording this lesson."
             case .missingLesson:
-                return "Choose the lesson before recording this presentation."
+                return "Choose the lesson before recording it."
             case .saveFailed:
                 return "Couldn't keep the absent children on the plan. Nothing was recorded. Try again."
             }

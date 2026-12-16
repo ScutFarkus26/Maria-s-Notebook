@@ -81,7 +81,7 @@ struct ChecklistClassCell: View, Equatable {
             }
             .buttonStyle(.plain)
             .fixedSize()
-            .help("Present or plan this lesson for the \(summary.ready) ready")
+            .help("Give or plan this lesson for the \(summary.ready) ready")
             .accessibilityLabel("Plan for \(summary.ready) ready")
         } else {
             Text("—")

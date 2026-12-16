@@ -83,9 +83,9 @@ struct MoveStudentsSheet: View {
 
     private var explanation: String {
         guard let lessonName else {
-            return "Pick this presentation's lesson first. The children you split off get a plan of their own for it."
+            return "Pick the lesson first. The children you split off get a plan of their own for it."
         }
-        return "Pick the children who should go to a different group. They'll leave this presentation and get a plan of their own for \"\(lessonName)\", ready to schedule. This happens straight away; an Undo shows at the top for a few seconds."
+        return "Pick the children who should go to a different group. They'll leave this group and get a plan of their own for \"\(lessonName)\", ready to schedule. This happens straight away; an Undo shows at the top for a few seconds."
     }
 }
 

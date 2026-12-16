@@ -122,7 +122,7 @@ private extension FollowingPresentationsView {
     var fullContent: some View {
         if groups.isEmpty {
             ContentUnavailableView(
-                "No Presentations to Follow",
+                "No Lessons to Follow",
                 systemImage: "eye.circle",
                 description: Text("New presentations stay here until you observe the work or plan what comes next.")
             )
@@ -164,7 +164,7 @@ private extension FollowingPresentationsView {
                 }
                 .padding(.vertical, 4)
             } header: {
-                sectionHeader("Following Presentations")
+                sectionHeader("Following")
             }
         }
     }
@@ -173,7 +173,7 @@ private extension FollowingPresentationsView {
     var studentContent: some View {
         if !groups.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                Label("Following Presentations", systemImage: "eye.circle")
+                Label("Following", systemImage: "eye.circle")
                     .font(.headline)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, AppTheme.Spacing.xsmall)
@@ -289,7 +289,7 @@ private struct FollowingPresentationCard: View {
             return "Review \(reviewAt.formatted(date: .abbreviated, time: .omitted))"
         }
         let days = group.schoolDaysSincePresentation
-        return days == 0 ? "Presented today" : "\(days) school day\(days == 1 ? "" : "s") since presentation"
+        return days == 0 ? "Given today" : "\(days) school day\(days == 1 ? "" : "s") since it was given"
     }
 
     @ViewBuilder

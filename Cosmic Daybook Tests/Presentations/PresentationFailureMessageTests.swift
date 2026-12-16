@@ -74,7 +74,7 @@ struct PresentationFailureMessageTests {
         #expect(message == "Couldn't save that work check. Try again.")
         #expect(PresentationFailureMessage.message(
             for: PresentationRecorder.RecordError.nobodyPresent, fallback: "fallback"
-        ) == "Choose at least one child who was there before recording this presentation.")
+        ) == "Choose at least one child who was there before recording this lesson.")
     }
 
     @Test("A raw system error gets the screen's fallback, never its own text")

@@ -105,7 +105,7 @@ struct WorkDecisionCard: View {
             FlowLayout(spacing: 6) {
                 statusButton("Mastered", status: .mastered)
                 if hasLesson {
-                    outcomeButton("Re-present", selected: isReviewed && isRepresenting) {
+                    outcomeButton("Give again", selected: isReviewed && isRepresenting) {
                         draft.represent(work, context: viewContext)
                     }
                     .help("Closes this work as Incomplete and plans the lesson again")
@@ -167,11 +167,11 @@ struct WorkDecisionCard: View {
             .disabled(isRepresenting)
             .help(
                 isRepresenting
-                    ? "Re-present plans this lesson again, so there's no next lesson yet"
-                    : "Puts the next lesson in the Inbox now"
+                    ? "Give again plans this lesson again, so there's no next lesson yet"
+                    : "Puts the next lesson in Up next now"
             )
             if isReady {
-                Text("In the Inbox now. Switch it off to take it back.")
+                Text("In Up next now. Switch it off to take it back.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

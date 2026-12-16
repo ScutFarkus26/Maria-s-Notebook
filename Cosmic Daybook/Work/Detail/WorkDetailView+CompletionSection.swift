@@ -76,7 +76,7 @@ extension WorkDetailView {
     func presentationStatusCard(status: WorkPresentationStatusService.PresentationStatus) -> some View {
 
         DetailSectionCard(
-            title: "Next Presentation",
+            title: "Next Lesson",
             icon: status.iconName,
             accentColor: status.color
         ) {
@@ -103,11 +103,11 @@ extension WorkDetailView {
                             .foregroundStyle(.secondary)
                     case .inInbox(let students):
                         if students.count > 1 {
-                            Text("Ready to present with \(students.count) students")
+                            Text("Ready to give with \(students.count) students")
                                 .font(AppTheme.ScaledFont.caption)
                                 .foregroundStyle(.secondary)
                         } else {
-                            Text("Ready to present")
+                            Text("Ready to give")
                                 .font(AppTheme.ScaledFont.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -130,7 +130,7 @@ extension WorkDetailView {
     func presentationContextSection() -> some View {
         if let presentation = viewModel.relatedPresentation {
             DetailSectionCard(
-                title: "From Presentation",
+                title: "From the Lesson",
                 icon: "calendar.badge.checkmark",
                 accentColor: .indigo
             ) {
@@ -158,7 +158,7 @@ extension WorkDetailView {
 
             VStack(alignment: .leading, spacing: 3) {
                 let statusText = presentation.isPresented
-                    ? "Presented"
+                    ? "Given"
                     : presentation.isScheduled ? "Scheduled" : "Draft"
                 Text(statusText)
                     .font(AppTheme.ScaledFont.bodySemibold)
@@ -189,7 +189,7 @@ extension WorkDetailView {
                 }
 
                 if needsAnother {
-                    FlagRow(icon: "repeat", text: "Needs Re-presentation", color: .red)
+                    FlagRow(icon: "repeat", text: "Needs the Lesson Again", color: .red)
                 }
 
                 if !presentation.followUpWork.isEmpty {
@@ -224,7 +224,7 @@ extension WorkDetailView {
                 HStack(spacing: 6) {
                     Image(systemName: "note.text")
                         .font(.scaled(.subheadline, mac: 14, weight: .medium))
-                    Text("Presentation Notes")
+                    Text("Lesson Notes")
                         .font(AppTheme.ScaledFont.captionSemibold)
                 }
                 .foregroundStyle(.purple)
@@ -248,7 +248,7 @@ extension WorkDetailView {
                     Image(systemName: "person.2.fill")
                         .font(.scaled(.subheadline, mac: 14, weight: .medium))
                     // A draft or scheduled lesson hasn't been given to anyone yet.
-                    Text(presentation.isPresented ? "Also presented to:" : "Also planned for:")
+                    Text(presentation.isPresented ? "Also given to:" : "Also planned for:")
                         .font(AppTheme.ScaledFont.captionSemibold)
                 }
                 .foregroundStyle(AppColors.success)

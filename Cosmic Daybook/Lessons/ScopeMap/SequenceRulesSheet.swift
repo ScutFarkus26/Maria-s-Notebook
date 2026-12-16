@@ -25,7 +25,7 @@ struct SequenceRulesSheet: View {
                     Toggle("Requires Teacher Confirmation", isOn: $requiresConfirmation)
 
                     if !requiresPractice && !requiresConfirmation {
-                        Text("The next lesson in this sequence will unlock immediately after presentation.")
+                        Text("The next lesson in this sequence unlocks as soon as this one is given.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {

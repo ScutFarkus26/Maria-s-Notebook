@@ -113,7 +113,7 @@ enum ChecklistCellCardText {
         dateText: @MainActor (Date) -> String = Self.shortDate
     ) -> Status {
         let status = state?.displayStatus ?? .ready
-        let presented = record.presentedOn.map { "Presented \(dateText($0))." } ?? "Presented, no date recorded."
+        let presented = record.presentedOn.map { "Given \(dateText($0))." } ?? "Given, no date recorded."
         var detail: String
         switch status {
         case .notReady:
@@ -125,7 +125,7 @@ enum ChecklistCellCardText {
             // The title already says "Ready, check first."; the line gives the reason.
             detail = ChecklistCellDescription.checkFirstText(state)
                 .map { $0.prefix(1).uppercased() + $0.dropFirst() + "." }
-                ?? "Nothing holds it back; not presented or planned yet."
+                ?? "Nothing holds it back; not given or planned yet."
         case .planned:
             if let state, state.showsBrewing {
                 detail = brewingDetail(heldByOthers: brewingHeldByOthers, precedingLessonName: precedingLessonName)
@@ -134,7 +134,7 @@ enum ChecklistCellCardText {
             } else {
                 // Planned by her year plan alone: no presentation holds her yet.
                 detail = state?.isScheduled == false && state?.isOnYearPlan == true
-                    ? "On the year plan." : "In the Inbox, under Ready."
+                    ? "On the year plan." : "In Up next, under Ready."
             }
         case .presented:
             // The title already says "Presented.", so the line only adds the date.
@@ -144,7 +144,7 @@ enum ChecklistCellCardText {
         case .reviewing:
             detail = "\(presented) Work is in review, or closed without a mastery mark."
         case .mastered:
-            detail = record.presentedOn.map { "Marked mastered. Presented \(dateText($0))." } ?? "Marked mastered."
+            detail = record.presentedOn.map { "Marked mastered. Given \(dateText($0))." } ?? "Marked mastered."
         }
         if state?.needsCheckIn == true { detail += " Needs a check-in." }
         return Status(title: title(status, state: state), detail: detail)
@@ -153,7 +153,7 @@ enum ChecklistCellCardText {
     /// Where a brewing cell's lesson is and what it waits on: the lesson before, and the
     /// children holding the group when she isn't one of them ("Avital B and 2 others").
     private static func brewingDetail(heldByOthers: [String], precedingLessonName: String?) -> String {
-        let place = "In the Inbox under Brewing"
+        let place = "In Up next under Brewing"
         guard let lesson = precedingLessonName?.trimmed(), !lesson.isEmpty else { return "\(place)." }
         guard let first = heldByOthers.first else { return "\(place), waiting on \(lesson)." }
         let others = heldByOthers.count - 1
@@ -176,9 +176,9 @@ enum ChecklistCellCardText {
     /// "Present…", "Present with 1 other ready…", "Present with 4 others ready…".
     static func presentLabel(othersReady: Int) -> String {
         switch othersReady {
-        case ...0: return "Present…"
-        case 1: return "Present with 1 other ready…"
-        default: return "Present with \(othersReady) others ready…"
+        case ...0: return "Give…"
+        case 1: return "Give with 1 other ready…"
+        default: return "Give with \(othersReady) others ready…"
         }
     }
 

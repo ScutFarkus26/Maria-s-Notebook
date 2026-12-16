@@ -96,7 +96,7 @@ struct PresentationNextLessonRow: View {
     ) -> String {
         let who = "For \(PresentationSessionSummary.list(names))."
         guard let day = place.dayText(locale: locale) else {
-            return "\(who) Waits in the Inbox until you give it a day."
+            return "\(who) Waits in Up next until you give it a day."
         }
         if fromYearPlan { return "\(who) The year plan has it on \(day)." }
         return "\(who) Goes on the week for \(day)."
@@ -108,10 +108,10 @@ struct PresentationNextLessonRow: View {
 private extension PresentationNextLessonRow {
     var chips: some View {
         FlowLayout(spacing: 6) {
-            PresentationDecisionChip(title: "Inbox", look: place == .inbox ? .chosen : .plain) {
+            PresentationDecisionChip(title: "Up next", look: place == .inbox ? .chosen : .plain) {
                 session.nextLessonPlace = .inbox
             }
-            .accessibilityLabel("Put it in the Inbox")
+            .accessibilityLabel("Put it in Up next")
             if let quickDay {
                 PresentationDecisionChip(
                     title: quickDay.formatted(.dateTime.weekday(.wide)),

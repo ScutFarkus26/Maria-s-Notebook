@@ -72,10 +72,10 @@ struct DraggableStudentChip: View {
             }
             if !moves.isEmpty { Divider() }
             Button(role: .destructive, action: onRemove) {
-                Label("Remove from this presentation", systemImage: "person.fill.xmark")
+                Label("Remove from this plan", systemImage: "person.fill.xmark")
             }
         }
-        .accessibilityLabel(isDuplicate ? "\(label), also in another presentation" : label)
+        .accessibilityLabel(isDuplicate ? "\(label), also in another plan" : label)
         .accessibilityActions {
             ForEach(moves) { move in
                 Button(move.spokenTitle(for: label)) { onMove(move) }

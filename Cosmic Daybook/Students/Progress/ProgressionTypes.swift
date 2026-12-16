@@ -44,7 +44,7 @@ enum LessonNodeStatus: Sendable, Equatable {
         switch self {
         case .notStarted:       return "Not Started"
         case .scheduled(let date): return date == nil ? "Planned" : "Scheduled"
-        case .presented:        return "Presented"
+        case .presented:        return "Given"
         case .practicing:       return "Practicing"
         case .reviewing:        return "Reviewing"
         case .mastered:         return "Mastered"

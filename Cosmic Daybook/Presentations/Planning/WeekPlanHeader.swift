@@ -94,7 +94,7 @@ struct WeekPlanHeader<Actions: View>: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .help("Show presentations and work")
+            .help("Show lessons and work")
             .accessibilityLabel("Showing \(visibleKinds.title.lowercased()) only. Show everything.")
         }
     }

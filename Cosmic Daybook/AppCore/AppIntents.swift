@@ -233,11 +233,13 @@ struct CosmicDaybookAppShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: MarkLessonPresentedIntent(),
             phrases: [
+                "Mark a lesson given in \(.applicationName)",
+                "Mark \(\.$lesson) as given in \(.applicationName)",
                 "Mark a lesson presented in \(.applicationName)",
                 "Mark \(\.$lesson) as presented in \(.applicationName)",
                 "Record a presentation in \(.applicationName)"
             ],
-            shortTitle: "Mark Presented",
+            shortTitle: "Mark Given",
             systemImageName: "checkmark.seal"
         )
         AppShortcut(

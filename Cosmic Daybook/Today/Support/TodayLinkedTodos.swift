@@ -115,7 +115,7 @@ nonisolated struct TodayLinkedTodos: Equatable, Sendable {
 
     /// "1 todo", "3 todos", "3 todos · Sep 18".
     static func summary(count: Int, earliestDue: Date?, calendar: Calendar) -> String {
-        let noun = count == 1 ? "1 todo" : "\(count) todos"
+        let noun = count == 1 ? "1 to-do" : "\(count) to-dos"
         guard let earliestDue else { return noun }
         var style = Date.FormatStyle.dateTime.month(.abbreviated).day()
         style.calendar = calendar

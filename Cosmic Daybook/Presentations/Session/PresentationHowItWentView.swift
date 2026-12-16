@@ -96,11 +96,11 @@ private extension PresentationHowItWentView {
                     Label("Undo", systemImage: "arrow.uturn.backward")
                 }
                 .buttonStyle(.bordered)
-                .help("Take back the recording of this presentation")
+                .help("Take back the recording of this lesson")
             } else {
                 Button("Details", action: onEditDetails)
                     .buttonStyle(.bordered)
-                    .help("Edit the presentation's lesson, children, or notes")
+                    .help("Edit the lesson, children, or notes")
             }
         }
         .padding(.horizontal, 24)

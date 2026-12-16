@@ -49,7 +49,7 @@ extension LessonDetailView {
             if !lesson.purpose.trimmed().isEmpty {
                 labeled("Purpose") { Text(lesson.purpose) }
             }
-            labeled("Presentation notes") {
+            labeled("Lesson notes") {
                 Text(lesson.writeUp.trimmed().isEmpty ? "No notes yet." : lesson.writeUp)
                     .foregroundStyle(lesson.writeUp.trimmed().isEmpty ? .secondary : .primary)
             }

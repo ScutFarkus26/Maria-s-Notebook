@@ -36,7 +36,7 @@ struct RootCornerControls: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Search")
         #if os(macOS)
-        .help("Search notes, lessons, students, and todos (⌘F)")
+        .help("Search notes, lessons, students, and to-dos (⌘F)")
         #endif
     }
 

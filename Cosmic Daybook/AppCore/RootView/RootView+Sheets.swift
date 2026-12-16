@@ -83,7 +83,7 @@ extension RootView {
     private func newTodoSheet(initialTitle: String) -> some View {
         NavigationStack {
             NewTodoForm(initialTitle: initialTitle)
-                .navigationTitle("New Todo")
+                .navigationTitle("New To-do")
                 .inlineNavigationTitle()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {

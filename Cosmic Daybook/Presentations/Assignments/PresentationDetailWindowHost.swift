@@ -10,7 +10,7 @@ struct PresentationDetailWindowHost: View {
         EntityWindowHost(
             id: lessonAssignmentID,
             notFound: WindowHostNotFound(
-                "Presentation Not Found",
+                "Lesson Not Found",
                 systemImage: "rectangle.badge.magnifyingglass",
                 description: Text("This presentation may have been deleted. You can close this window."),
                 minSize: CGSize(width: 400, height: 300)
@@ -32,7 +32,7 @@ struct PresentationDetailWindowHost: View {
         if let lessonName = lessonAssignment.lesson?.name, !lessonName.isEmpty {
             return lessonName
         }
-        return "Presentation"
+        return "Lesson"
     }
 }
 #endif

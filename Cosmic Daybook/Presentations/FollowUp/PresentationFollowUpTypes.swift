@@ -45,7 +45,7 @@ enum PresentationFollowUpSupport: String, CaseIterable, Identifiable, Codable, S
 
     var title: String {
         switch self {
-        case .represent: "Re-present This Lesson"
+        case .represent: "Give This Lesson Again"
         case .followUpPresentation: "Give a Follow-Up Presentation"
         case .confer: "Confer With the Child"
         }
@@ -85,7 +85,7 @@ enum PresentationFollowUpResolution: String, CaseIterable, Identifiable, Codable
     var title: String {
         switch self {
         case .continueIndependentWork: "Continue Independent Work"
-        case .supportOrRepresent: "Offer Support or Re-present"
+        case .supportOrRepresent: "Offer Support or Give Again"
         case .readyForNextPresentation: "Ready for a Related or Next Lesson"
         case .noFurtherFollowUp: "No Further Follow-Up Needed"
         }

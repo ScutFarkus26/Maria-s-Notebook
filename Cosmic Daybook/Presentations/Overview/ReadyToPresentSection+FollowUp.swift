@@ -62,7 +62,7 @@ extension ReadyToPresentSection {
                 "Nothing to Follow",
                 systemImage: "eye.circle",
                 description: Text(
-                    "Every presentation you have given has been observed or decided on."
+                    "Every lesson you have given has been observed or decided on."
                 )
             )
             .padding(.top, AppTheme.Spacing.large + AppTheme.Spacing.medium)

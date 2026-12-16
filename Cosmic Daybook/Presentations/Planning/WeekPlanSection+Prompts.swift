@@ -37,7 +37,7 @@ extension WeekPlanSection {
     static func moveForwardTitle(for pending: CalendarForwardShiftService.Result) -> String {
         var parts: [String] = []
         if pending.presentations > 0 {
-            parts.append(pending.presentations == 1 ? "1 presentation" : "\(pending.presentations) presentations")
+            parts.append(pending.presentations == 1 ? "1 lesson" : "\(pending.presentations) lessons")
         }
         if pending.checkIns > 0 {
             parts.append(pending.checkIns == 1 ? "1 work check" : "\(pending.checkIns) work checks")
@@ -47,7 +47,7 @@ extension WeekPlanSection {
 
     static let moveForwardMessage = "Each moves to the next school day, and work checks left on "
         + "earlier days come to today (the next school day on a weekend or holiday). "
-        + "Presentations on earlier days or hidden by the Show filter stay where they are. "
+        + "Lessons on earlier days or hidden by the Show filter stay where they are. "
         + "You can undo this."
 
     /// Slides the plan one school day later — presentations and the work
@@ -107,17 +107,17 @@ extension WeekPlanSection {
     static func clearAllTitle(for pending: CalendarClearAllService.Result) -> String {
         var parts: [String] = []
         if pending.presentations > 0 {
-            parts.append(pending.presentations == 1 ? "1 presentation" : "\(pending.presentations) presentations")
+            parts.append(pending.presentations == 1 ? "1 lesson" : "\(pending.presentations) lessons")
         }
         if pending.checkIns > 0 {
             parts.append(pending.checkIns == 1 ? "1 work check" : "\(pending.checkIns) work checks")
         }
-        return "Clear \(parts.joined(separator: " and ")) to the Inbox?"
+        return "Clear \(parts.joined(separator: " and ")) to Up next?"
     }
 
     /// What Clear All's question says under the title.
     static func clearAllMessage(for pending: CalendarClearAllService.Result) -> String {
-        var message = "Planned presentations go back to the Inbox, and work goes back to To Schedule."
+        var message = "Planned lessons go back to Up next, and work goes back to To Schedule."
         if pending.keptForNotes == 1 {
             message += " 1 work check has a note, so it's marked skipped and its note is kept."
         } else if pending.keptForNotes > 1 {
@@ -136,7 +136,7 @@ extension WeekPlanSection {
         await refreshCheckIns()
         guard let cleared = result, !cleared.isEmpty else { return }
         let receipt = cleared.receipt
-        dependencies.toastService.show("Cleared to the Inbox", type: .success, duration: 5) {
+        dependencies.toastService.show("Cleared to Up next", type: .success, duration: 5) {
             let undone = saveCoordinator.saveEdit(in: viewContext, reason: "Undo clearing the plan to inbox") {
                 _ = CalendarClearAllService.undo(receipt, in: viewContext, calendar: calendar)
             }
@@ -241,7 +241,7 @@ extension WeekPlanSection {
             titleVisibility: .visible,
             presenting: pendingClear
         ) { (_: CalendarClearAllService.Result) in
-            Button("Clear All to Inbox", role: .destructive) {
+            Button("Clear All to Up next", role: .destructive) {
                 pendingClear = nil
                 Task { await clearAllToInbox() }
             }

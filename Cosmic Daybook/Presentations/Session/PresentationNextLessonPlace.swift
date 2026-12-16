@@ -78,7 +78,7 @@ nonisolated enum PresentationNextLessonPlace: Codable, Equatable, Hashable, Send
     /// What happens to the lesson, to follow its name: "goes in the Inbox" or
     /// "is scheduled for Thursday, Nov 12 at 10:00".
     func phrase(locale: Locale = .autoupdatingCurrent) -> String {
-        guard let text = dayText(locale: locale) else { return "goes in the Inbox" }
+        guard let text = dayText(locale: locale) else { return "goes in Up next" }
         return "is scheduled for \(text)"
     }
 }

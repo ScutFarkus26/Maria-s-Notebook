@@ -68,7 +68,7 @@ struct PresentationNextLessonTests {
     @Test("The words say where the lesson goes")
     func words() {
         let onDay = PresentationNextLessonPlace(day: thursday)
-        #expect(PresentationNextLessonPlace.inbox.phrase(locale: english) == "goes in the Inbox")
+        #expect(PresentationNextLessonPlace.inbox.phrase(locale: english) == "goes in Up next")
         #expect(onDay.phrase(locale: english) == "is scheduled for Thursday, Nov 12")
         #expect(
             onDay.settingTime(hour: 10, minute: 0).phrase(locale: english)
@@ -80,7 +80,7 @@ struct PresentationNextLessonTests {
                 names: ["Maya S", "Leo K"], place: place, fromYearPlan: fromYearPlan, locale: english
             )
         }
-        #expect(caption(.inbox) == "For Maya S and Leo K. Waits in the Inbox until you give it a day.")
+        #expect(caption(.inbox) == "For Maya S and Leo K. Waits in Up next until you give it a day.")
         #expect(caption(.inbox, fromYearPlan: true) == caption(.inbox))
         #expect(caption(onDay) == "For Maya S and Leo K. Goes on the week for Thursday, Nov 12.")
         #expect(
@@ -217,10 +217,10 @@ struct PresentationNextLessonTests {
         }
         let start = "Maya S and Leo K are ready for the next lesson: Collective Nouns"
         let onDay = PresentationNextLessonPlace(day: thursday)
-        #expect(line() == "\(start) goes in the Inbox")
+        #expect(line() == "\(start) goes in Up next")
         #expect(line(onDay) == "\(start) \(onDay.phrase())")
-        #expect(line(recipients: [ada, ben]) == "\(start) goes in the Inbox")
-        #expect(line(recipients: [ada]) == "\(start) goes in the Inbox for Maya S")
+        #expect(line(recipients: [ada, ben]) == "\(start) goes in Up next")
+        #expect(line(recipients: [ada]) == "\(start) goes in Up next for Maya S")
         #expect(line(onDay, recipients: []) == "\(start) is already planned")
     }
 

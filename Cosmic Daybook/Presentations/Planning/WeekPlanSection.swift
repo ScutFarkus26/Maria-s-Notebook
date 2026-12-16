@@ -248,7 +248,7 @@ struct WeekPlanSection: View {
             Button(role: .destructive) {
                 askToClearAll()
             } label: {
-                Label("Clear All to Inbox", systemImage: "tray.and.arrow.up")
+                Label("Clear All to Up next", systemImage: "tray.and.arrow.up")
             }
         } label: {
             Label("Actions", systemImage: "ellipsis.circle")

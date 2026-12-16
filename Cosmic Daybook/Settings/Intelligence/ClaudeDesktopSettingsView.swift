@@ -21,7 +21,7 @@ struct ClaudeDesktopSettingsView: View {
                     Text("Allow Claude Desktop access")
                     Text(
                         "Claude Desktop can read and update your whole notebook: students, lessons, "
-                        + "presentations, observations, work, attendance, meetings and more. It asks "
+                        + "lessons given, observations, work, attendance, meetings and more. It asks "
                         + "before each change. What you discuss there is sent to Anthropic."
                     )
                     .font(.caption)

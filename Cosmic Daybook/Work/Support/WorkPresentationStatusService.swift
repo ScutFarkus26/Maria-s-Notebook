@@ -19,12 +19,12 @@ struct WorkPresentationStatusService {
                 return "Scheduled for \(DateFormatters.mediumDate.string(from: date))"
             case .inInbox(let students):
                 if students.count == 1 {
-                    return "In inbox (ready to present)"
+                    return "In Up next, ready to give"
                 } else {
-                    return "In inbox with \(students.count) students"
+                    return "In Up next with \(students.count) students"
                 }
             case .notFound:
-                return "No upcoming presentation"
+                return "No lesson coming up"
             }
         }
 

@@ -80,7 +80,7 @@ struct LessonQuickNoteForm: View {
                 ForEach(LessonQuickNote.Flag.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
-            .help("Present again or Struggling brings this lesson back first for these children")
+            .help("Give again or Struggling brings this lesson back first for these children")
             Text("Marked “to fill in”, so the end-of-day chat asks you for the rest.")
                 .font(AppTheme.ScaledFont.caption)
                 .foregroundStyle(.secondary)

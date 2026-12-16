@@ -57,8 +57,8 @@ struct ConsolidatePresentationsSheet: View {
                 lessonID == nil ? "No Duplicates" : "One Group",
                 systemImage: "rectangle.stack.badge.minus",
                 description: Text(lessonID == nil
-                    ? "Every lesson has at most one active presentation."
-                    : "Every child on this lesson is in one presentation now.")
+                    ? "Every lesson has at most one open plan."
+                    : "Every child on this lesson is in one group now.")
             )
         } else {
             ScrollView {
@@ -135,7 +135,7 @@ struct ConsolidatePresentationsSheet: View {
                         .capsuleFill(AppColors.warning.opacity(UIConstants.OpacityConstants.accent))
                 }
                 Spacer()
-                Text("\(group.presentations.count) presentations")
+                Text("\(group.presentations.count) plans")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -285,7 +285,7 @@ private struct ConsolidateLessonCard: View {
             canAccept: { isDropHighlighted },
             onDidMutate: { reason in saveCoordinator.save(viewContext, reason: reason) },
             onMergeReceived: {},
-            onSourceEmptied: { dependencies.toastService.showSuccess("Presentation removed") }
+            onSourceEmptied: { dependencies.toastService.showSuccess("Plan removed") }
         ))
         .workspaceDeletionConfirmation(
             pending: $pendingRemoval,
@@ -369,7 +369,7 @@ private struct ConsolidateLessonCard: View {
         let didEmpty = PresentationDeletion.remove(idString, from: presentation, in: ctx)
         saveCoordinator.save(viewContext, reason: "Remove student from presentation")
         if didEmpty {
-            dependencies.toastService.showSuccess("Presentation removed")
+            dependencies.toastService.showSuccess("Plan removed")
         }
         appRouter.refreshPlanningInbox()
     }

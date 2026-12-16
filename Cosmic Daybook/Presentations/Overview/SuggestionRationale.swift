@@ -50,7 +50,7 @@ struct SuggestionRationale: Equatable {
         }
 
         if inboxSchoolDays > 0 {
-            result.append("\(Self.dayCount(inboxSchoolDays)) in the inbox")
+            result.append("\(Self.dayCount(inboxSchoolDays)) in Up next")
         }
 
         if let open = fewestOpenWork, open <= Self.openWorkMentionLimit {

@@ -177,7 +177,7 @@ extension PresentationsView {
     private var planContent: some View {
         VStack(spacing: 0) {
             HStack(spacing: AppTheme.Spacing.compact) {
-                Label("Ready to Present", systemImage: "tray.full")
+                Label("Ready to Give", systemImage: "tray.full")
                     .font(.headline)
                 studentFilterChip
                 Spacer()

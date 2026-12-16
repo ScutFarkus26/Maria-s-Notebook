@@ -112,7 +112,7 @@ nonisolated enum BackupPlainNames {
         "TimetableChange": "Schedule changes for one day",
         "TimetableBooking": "Planned lesson times for the Assistant",
         // Todos and Today
-        "TodoItem": "Todos",
+        "TodoItem": "To-dos",
         "TodayAgendaOrder": "Today's order",
         // Albums
         "AlbumBookmark": "Album bookmarks",

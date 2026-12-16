@@ -27,7 +27,7 @@ struct InboxStatusSection: View {
                 Image(systemName: "tray")
                     .foregroundStyle(.secondary)
                     .font(.scaled(.callout, mac: UIConstants.CardSize.iconSize))
-                Text("Inbox Status")
+                Text("Up Next Status")
                     .font(AppTheme.ScaledFont.calloutSemibold)
                     .foregroundStyle(.secondary)
             }

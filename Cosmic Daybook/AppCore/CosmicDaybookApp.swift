@@ -191,7 +191,7 @@ struct CosmicDaybookApp: App {
 
         DetailWindowScene(
             id: "PresentationDetailWindow", for: UUID.self, dependencies: detailWindowDependencies,
-            defaultSize: CGSize(width: 820, height: 720), placeholder: .text("No presentation selected"),
+            defaultSize: CGSize(width: 820, height: 720), placeholder: .text("No lesson selected"),
             countsAsEditor: true
         ) { PresentationDetailWindowHost(lessonAssignmentID: $0) }
         .centeredOnOpen()

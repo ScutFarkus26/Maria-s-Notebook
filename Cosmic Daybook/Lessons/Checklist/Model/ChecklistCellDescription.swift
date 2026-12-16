@@ -88,7 +88,7 @@ enum ChecklistCellDescription {
         guard let name = precedingLessonName?.trimmed(), !name.isEmpty else { return reason.label }
         switch reason {
         case .none: return nil
-        case .prerequisiteNotPresented: return "\(name) not presented"
+        case .prerequisiteNotPresented: return "\(name) not given"
         case .practiceRequired: return "practice on \(name) not finished"
         case .confirmationRequired: return "\(name) not confirmed"
         case .practiceAndConfirmation: return "practice on \(name) not finished, and not confirmed"

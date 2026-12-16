@@ -30,7 +30,7 @@ struct ChecklistClearSummary: Equatable {
     func message(childName: String?) -> String {
         var going: [String] = []
         if givenPresentations > 0 {
-            going.append(Self.count(givenPresentations, "given presentation", "given presentations"))
+            going.append(Self.count(givenPresentations, "given lesson", "given lessons"))
         }
         if masteryMarks > 0 { going.append(Self.count(masteryMarks, "mastery mark", "mastery marks")) }
         if finishedWork > 0 {

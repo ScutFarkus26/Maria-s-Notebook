@@ -201,7 +201,7 @@ extension ReadyToPresentSection {
                     Button("Move Ready") { splitReadyToInbox(la, result: readiness.result) }
                         .buttonStyle(.bordered)
                         .controlSize(.mini)
-                        .help("Make a ready presentation for the children who are ready now")
+                        .help("Plan the lesson for the children who are ready now")
                 }
                 ForEach(flags) { flag in
                     BacklogFlagBadge(flag: flag)

@@ -107,7 +107,7 @@ extension ChecklistBrewingTests {
         )
         #expect(text.title == "Brewing.")
         #expect(text.detail
-            == "In the Inbox under Brewing, waiting on \(holders[0]) and 1 other for \(sample.before.name).")
+            == "In Up next under Brewing, waiting on \(holders[0]) and 1 other for \(sample.before.name).")
 
         try savePictures(of: sample)
     }

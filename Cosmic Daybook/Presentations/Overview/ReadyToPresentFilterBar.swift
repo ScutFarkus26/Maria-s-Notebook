@@ -78,7 +78,7 @@ struct ReadyToPresentFilterBar: View {
         switch flag {
         case .overdue: return "Show ready lessons that have waited more than 14 school days"
         case .recentlyMissed: return "Show lessons a child missed by being absent in the last 14 days"
-        default: return "Suggest what to present next"
+        default: return "Suggest what to give next"
         }
     }
 

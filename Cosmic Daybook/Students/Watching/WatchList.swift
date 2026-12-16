@@ -29,7 +29,7 @@ enum WatchItemKind: String, CaseIterable, Sendable {
     var title: String {
         switch self {
         case .flaggedNote: "Flagged note"
-        case .watchTodo: "Watch todo"
+        case .watchTodo: "Watch to-do"
         case .goal: "Goal"
         }
     }

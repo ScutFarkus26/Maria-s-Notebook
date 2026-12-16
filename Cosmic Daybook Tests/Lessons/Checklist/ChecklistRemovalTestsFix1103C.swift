@@ -35,7 +35,7 @@ struct ChecklistRemovalFix1103CTests {
         let request = try #require(fixture.viewModel.pendingRemoval)
         #expect(request.summary.wasGiven)
         #expect(request.summary.noteCount == 1)
-        #expect(request.title == "Unmark Presented?")
+        #expect(request.title == "Unmark Given?")
         #expect(request.message.contains("Decimal 0"))
         #expect(request.message.contains("Its note stays"))
 

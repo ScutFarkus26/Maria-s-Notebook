@@ -360,7 +360,7 @@ struct StudentMeetingsTab: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else if la.isPresented {
-                Text("\u{2022} Presented")
+                Text("\u{2022} Given")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
