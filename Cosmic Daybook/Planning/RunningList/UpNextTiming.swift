@@ -33,6 +33,8 @@
 //    afternoon, and one that would give her a second afternoon one goes to
 //    the next day. Lessons pinned, given or started stay where they are
 //    (Danny confirms a pin that gives a child two; the day check warns).
+//    A whole-class lesson takes its time but counts as nobody's lesson in
+//    its half (Danny, 2026-12-16: small groups still fit the afternoon).
 //  - A group with a child absent that day, or moved off the day at Start,
 //    goes to the next school day; the others carry on. So does one a
 //    special case keeps off the day (only in, not on), and one it keeps to
@@ -131,6 +133,10 @@ nonisolated struct UpNextTimingItem: Sendable, Hashable {
     /// with one is placed at it on `plannedDay`, and the guide is busy then,
     /// so other lessons and meetings step around it (bug hunt 2026-12-15).
     var setMinute: Int?
+    /// A lesson for the whole class (Gasses for everyone): it takes its time
+    /// but not a child's one lesson in its half, so small groups still fit
+    /// that half (Danny, 2026-12-16).
+    var isWholeClass = false
 }
 
 /// Where one lesson falls.
@@ -461,11 +467,12 @@ nonisolated enum UpNextTiming {
     ) -> Set<String> {
         // A pinned lesson is Danny's own call: it keeps its place, and he
         // was asked first (`UpNextHalfDayCheck`).
-        guard !item.isPinned, day.onePerHalf else { return [] }
+        guard !item.isPinned, !item.isWholeClass, day.onePerHalf else { return [] }
         let half = ScheduleDayHalf(minute: start)
         var who = Set<String>()
+        // A whole-class lesson isn't a child's lesson in the half.
         for (index, placed) in results.enumerated()
-        where placed.dayIndex == dayIndex && list[index].id != item.id
+        where placed.dayIndex == dayIndex && list[index].id != item.id && !list[index].isWholeClass
             && ScheduleDayHalf(minute: placed.start) == half {
             who.formUnion(list[index].children.intersection(item.children))
         }

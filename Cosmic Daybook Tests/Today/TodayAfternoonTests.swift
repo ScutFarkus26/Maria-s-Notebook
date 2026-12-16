@@ -149,7 +149,7 @@ struct TodayAfternoonTests {
 
     // MARK: - A whole-class lesson in the afternoon
 
-    @Test("A whole-class lesson set in the afternoon moves the children's other afternoon lessons off today")
+    @Test("A big lesson not for the whole class still moves the children's other afternoon lessons off today")
     func wholeClassTakesTheAfternoon() throws {
         var day = try days()[0]
         day.onePerHalf = true
@@ -184,6 +184,50 @@ struct TodayAfternoonTests {
         #expect(TodayMeetingTimes.movedOffLine(
             .absent(["A"]), landsOn: next.day, today: wednesday, names: [:], calendar: calendar
         ) == nil)
+    }
+
+    @Test("A whole-class lesson takes its time but not a child's lesson in the half: small groups stay today")
+    func wholeClassLeavesRoom() throws {
+        var day = try days()[0]
+        day.onePerHalf = true
+        var next = try days()[1]
+        next.onePerHalf = true
+        let items = [
+            UpNextTimingItem(
+                id: "GASSES", children: ["A", "B", "C"], length: 30, plannedDay: day.day,
+                setMinute: Self.minute(14, 45), isWholeClass: true
+            ),
+            UpNextTimingItem(id: "NOUNS", children: ["A", "B"], length: 30),
+            UpNextTimingItem(id: "LINES", children: ["C"], length: 30)
+        ]
+        let result = UpNextTiming.schedule(items, days: [day, next], nowMinute: Self.minute(13, 28))
+        #expect(result.item("GASSES")?.start == Self.minute(14, 45))
+        #expect(result.item("NOUNS")?.dayIndex == 0)
+        #expect(result.item("NOUNS")?.start == Self.minute(13, 28))
+        #expect(result.item("LINES")?.dayIndex == 0)
+        #expect(result.item("LINES")?.start == Self.minute(13, 58))
+        // Two small groups for one child in the half still move one on.
+        let twice = UpNextTiming.schedule(
+            [
+                UpNextTimingItem(id: "X", children: ["A"], length: 30),
+                UpNextTimingItem(id: "Y", children: ["A"], length: 30)
+            ],
+            days: [day, next], nowMinute: Self.minute(13, 28)
+        )
+        #expect(twice.item("Y")?.dayIndex == 1)
+    }
+
+    @Test("A lesson with every child of the class is whole-class; the day check doubles nobody up with it")
+    func wholeClassInDayCheck() {
+        #expect(UpNextRunningListBuilder.isWholeClass(["a", "b", "c", "z"], line: ["A", "B", "C"]))
+        #expect(!UpNextRunningListBuilder.isWholeClass(["A", "B"], line: ["A", "B", "C"]))
+        #expect(!UpNextRunningListBuilder.isWholeClass(["A"], line: []))
+        var gasses = UpNextDayCheck.Lesson(
+            name: "Gasses", children: ["A", "B"], start: Self.minute(14), half: .afternoon
+        )
+        gasses.isWholeClass = true
+        let nouns = UpNextDayCheck.Lesson(name: "Nouns", children: ["A", "B"], start: nil, half: .afternoon)
+        #expect(UpNextDayCheck.lines(lessons: [gasses, nouns], notFitting: 0, away: .empty) { $0 }.isEmpty)
     }
 
     // MARK: - Overdue meetings

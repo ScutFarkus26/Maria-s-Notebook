@@ -35,6 +35,9 @@ enum UpNextDayCheck {
         /// it takes no part in the conflicts.
         var half: ScheduleDayHalf?
         var isGiven = false
+        /// For the whole class: not a child's lesson in its half, so it
+        /// doubles nobody up (Danny, 2026-12-16).
+        var isWholeClass = false
     }
 
     /// The day check's lines, the time line first; empty when nothing is off.
@@ -72,7 +75,7 @@ enum UpNextDayCheck {
         var lines: [String] = []
         for half in ScheduleDayHalf.allCases {
             var byChild: [String: [String]] = [:]
-            for lesson in lessons where lesson.half == half {
+            for lesson in lessons where lesson.half == half && !lesson.isWholeClass {
                 for child in Set(lesson.children) { byChild[child, default: []].append(lesson.name) }
             }
             var clashing = byChild.filter { $0.value.count > 1 }
@@ -163,15 +166,19 @@ extension UpNextTodayModel {
             if !dayCheckLines.isEmpty { dayCheckLines = [] }
             return
         }
+        let classLine = loaded.input.children.filter { !$0.isAdolescent }.map(\.id)
         let checked = lessons.map { assignment in
             let start = assignment.isPresented ? nil : assignment.setTimeMinute(using: calendar)
             let pickHalf = card(for: assignment)?.pick.half
             let half = start.map { ScheduleDayHalf(minute: $0) }
                 ?? pickHalf.map { $0 == .morning ? ScheduleDayHalf.morning : .afternoon }
+            let children = AwayDay.keys(assignment.resolvedStudentIDs)
             return UpNextDayCheck.Lesson(
                 name: lessonName(assignment),
-                children: AwayDay.keys(assignment.resolvedStudentIDs),
-                start: start, half: half, isGiven: assignment.isPresented
+                children: children,
+                start: start, half: half, isGiven: assignment.isPresented,
+                isWholeClass: card(for: assignment)?.pick.isWholeClass == true
+                    || UpNextRunningListBuilder.isWholeClass(children, line: classLine)
             )
         }
         let lines = UpNextDayCheck.lines(

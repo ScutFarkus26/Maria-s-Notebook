@@ -20,6 +20,8 @@ struct UpNextRunningRow: Identifiable, Hashable {
     /// The plan on the calendar, when there is one (upper-cased).
     let planID: String?
     let isPinned: Bool
+    /// For the whole class: not a child's lesson in its half (`UpNextTimingItem.isWholeClass`).
+    var isWholeClass = false
     /// Minutes.
     let length: Int
     let timed: UpNextTimedItem
@@ -159,6 +161,15 @@ enum UpNextRunningListBuilder {
         /// The time Danny set on its plan, minutes after midnight: it is
         /// timed there, not wherever the list's order would put it.
         var setMinute: Int?
+        /// For the whole class (`isWholeClass(_:line:)`).
+        var isWholeClass = false
+    }
+
+    /// Whether a lesson for `children` is for the whole class: every child
+    /// in `line` (upper-cased ids compared) is in it. Empty `line`: no.
+    nonisolated static func isWholeClass(_ children: [String], line: [String]) -> Bool {
+        guard !line.isEmpty else { return false }
+        return Set(line.map { $0.uppercased() }).isSubset(of: Set(children.map { $0.uppercased() }))
     }
 
     /// The list from the picks in the engine's order (today's, then each day
@@ -205,7 +216,7 @@ enum UpNextRunningListBuilder {
                 id: token.text, children: Set(token.children), length: length, state: state, movedOff: movedOff,
                 isPinned: isPinned, limits: isPinned ? [:] : pick.limits,
                 plannedDay: pick.plannedDay.map { calendar.startOfDay(for: $0) },
-                setMinute: pick.setMinute
+                setMinute: pick.setMinute, isWholeClass: pick.isWholeClass
             )
         }
         let firstIsToday = days.first.map { calendar.isDate($0.day, inSameDayAs: today) } ?? false
@@ -220,6 +231,7 @@ enum UpNextRunningListBuilder {
                 token: token, lessonID: pick.lessonID, lessonName: pick.lessonName, children: token.children,
                 childNames: pick.childNames,
                 planID: token.planID, isPinned: pins.contains { $0.sameLesson(as: token) },
+                isWholeClass: pick.isWholeClass,
                 length: items[place].length, timed: timing.items[place], readyChecks: pick.readyChecks,
                 why: pick.why, specialCaseID: pick.specialCaseID
             )
@@ -290,6 +302,7 @@ extension UpNextRunningListBuilder {
         // Today and the school days the preview plans (at least five).
         let dayCount = max(5, loaded.previewDays.count(where: \.isSchoolDay) + 1)
         let givenToday = givenTimes(on: now, in: context, calendar: calendar)
+        let classLine = loaded.input.children.filter { !$0.isAdolescent }.map(\.id)
         let ruleDays = UpNextTimingDays.days(from: now, count: dayCount, ledger: ledger, in: context)
         let picks = ([result.today] + result.preview).flatMap { day in
             day.picks.map { (day: day.day, pick: $0) }
@@ -314,7 +327,9 @@ extension UpNextRunningListBuilder {
                 specialCaseID: pick.specialCaseID,
                 limits: limits,
                 plannedDay: planned.day,
-                setMinute: pick.isGiven ? nil : DayHalfPlanner.setMinute(of: plan?.scheduledFor, using: calendar)
+                setMinute: pick.isGiven
+                    ? nil : DayHalfPlanner.setMinute(of: plan?.scheduledFor, using: calendar),
+                isWholeClass: pick.isWholeClass || isWholeClass(pick.children, line: classLine)
             )
         }
         let days = UpNextTimingDays.days(
