@@ -12,15 +12,18 @@ extension TodayView {
 
     // MARK: - Next agenda item
 
-    /// The first row on the plan still to do: a lesson not yet given, or a
-    /// booked meeting (they share the running order, `TodayRunningOrder`).
+    /// The first row on the plan still to do: a lesson not yet given whose
+    /// time hasn't passed (`isTimePassed`), or a booked meeting (they share the running order, `TodayRunningOrder`).
     /// With none, the first due check-in stands in — due check-ins moved off
     /// the agenda into the todo list, and the old Right Now hero kept
     /// proposing one after the move.
     var nextAgendaItem: AgendaItem? {
         let lesson = viewModel.agendaItems.first { item in
             switch item {
-            case .lesson(let sl): return !sl.isPresented
+            // A lesson whose time has gone by isn't next (Danny's Today at
+            // 1:21 PM, 2026-12-16: the morning's lesson with the adolescents
+            // was still the open card); the first one still ahead is.
+            case .lesson(let sl): return !sl.isPresented && !isTimePassed(sl)
             case .meeting(let meeting): return !isPassedOrUnplaced(meeting)
             default: return false
             }

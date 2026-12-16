@@ -13,6 +13,12 @@ struct TodayMeetingTimes {
     var placed: [UUID: PlacedMeeting] = [:]
     /// Each lesson's stretch on the day, by its plan's id, when known.
     var lessonSpans: [UUID: Range<Int>] = [:]
+    /// The day's plans that Up next's running list has no room for on it
+    /// (pushed past clean-up), by plan id: "No room today" on Today.
+    var lessonsNoRoom: Set<UUID> = []
+    /// Whether the running list times the day: Today's untimed lessons show
+    /// their estimated start ("~2:10") only then.
+    var timesLessons = false
     /// For a pinned meeting whose time has passed unmet: the next free
     /// stretch for her today, by booking id.
     var nextFree: [UUID: Int] = [:]
@@ -70,9 +76,16 @@ extension TodayMeetingTimes {
     static func make(
         _ input: Input, in context: NSManagedObjectContext, calendar: Calendar = AppCalendar.shared
     ) -> TodayMeetingTimes {
-        guard !input.meetings.isEmpty else { return .empty }
-        let requests = MeetingRequests.make(input.meetings, in: context, calendar: calendar, now: input.now)
         let dayIndex = input.list.days.firstIndex { calendar.isDate($0.day, inSameDayAs: input.day) }
+        // The lessons' times stand without meetings too: before 2026-12-16 a
+        // day with none read no estimates, and every untimed lesson said "PM".
+        guard !input.meetings.isEmpty else {
+            var lessonsOnly = TodayMeetingTimes()
+            if let dayIndex { lessonsOnly.dayStart = input.list.days[dayIndex].start }
+            _ = lessonsOnly.readLessons(input, dayIndex: dayIndex, calendar: calendar)
+            return lessonsOnly
+        }
+        let requests = MeetingRequests.make(input.meetings, in: context, calendar: calendar, now: input.now)
         guard let timing = dayIndex.map({ input.list.days[$0] })
             ?? fallbackDay(input.day, ledger: input.ledger, context: context)
         else { return .empty }
@@ -105,10 +118,18 @@ extension TodayMeetingTimes {
     private mutating func readLessons(_ input: Input, dayIndex: Int?, calendar: Calendar) -> [PlacementLesson] {
         var busy: [PlacementLesson] = []
         if let dayIndex {
+            timesLessons = true
             for row in input.list.rows(onDay: dayIndex) {
                 busy.append(PlacementLesson(start: row.timed.start, end: row.timed.end, children: Set(row.children)))
                 if let plan = row.planID.flatMap(UUID.init(uuidString:)) {
                     lessonSpans[plan] = row.timed.start..<row.timed.end
+                }
+            }
+            let onDay = Set(input.lessons.compactMap(\.id))
+            for row in input.list.rows where !row.isGiven && row.timed.dayIndex != dayIndex
+                && Self.isNoRoom(row.timed.skipped[dayIndex] ?? row.timed.why) {
+                if let plan = row.planID.flatMap(UUID.init(uuidString:)), onDay.contains(plan) {
+                    lessonsNoRoom.insert(plan)
                 }
             }
         }
@@ -124,6 +145,16 @@ extension TodayMeetingTimes {
             ))
         }
         return busy
+    }
+
+    /// Whether a lesson pushed off its day was pushed for want of time,
+    /// rather than for a child (absent, away, a second lesson in the half),
+    /// a move, a special case or the other class's time.
+    nonisolated static func isNoRoom(_ why: UpNextTimedItem.Why?) -> Bool {
+        switch why {
+        case .absent, .awayRestOfDay, .moved, .twiceInHalf, .specialCase, .waitsForOtherClassTime: false
+        case .none, .noRoom, .steppedPast, .movedUp: true
+        }
     }
 
     /// For each pinned meeting whose time has passed unmet: the next free

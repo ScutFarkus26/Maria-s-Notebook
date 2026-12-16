@@ -81,8 +81,11 @@ struct LessonRowUpNext: Equatable {
     var tags: [String] = []
     /// Up next's suggestion lines (suggestions, never changes).
     var notes: [String] = []
-    /// "AM" or "PM": the pick's half, shown when the lesson has no set time.
+    /// What the time column says when the lesson has no set time: "~2:10"
+    /// (Up next's estimate), "No room today", or "AM"/"PM" (the pick's half).
     var halfTag: String?
+    /// The column's words are a warning ("No room today"): drawn orange.
+    var halfTagWarns = false
 
     var isEmpty: Bool { subject == nil && strandPosition == nil && tags.isEmpty && notes.isEmpty && halfTag == nil }
 }
@@ -138,34 +141,8 @@ struct LessonListRow: View {
     var givenShortcut: KeyboardShortcut?
     /// The … menu; none drawn when empty.
     var menuActions: [LessonRowAction] = []
-
-    private var accessibilityLabelText: String {
-        var label = "Lesson: \(lessonName)"
-        if let startTime {
-            label += ", " + LessonTimeText.spokenPhrase(startTime)
-        } else if let half = upNext?.halfTag {
-            label += half == "PM" ? ", in the afternoon" : ", in the morning"
-        }
-        if let subject = upNext?.subject { label += ", \(subject.title)" }
-        if let position = upNext?.strandPosition { label += ", \(position)" }
-        let here = children.filter { !$0.isAbsent }.map(\.name)
-        let absent = children.filter(\.isAbsent).map(\.name)
-        if !here.isEmpty {
-            label += ", for \(here.joined(separator: ", "))"
-        }
-        if !absent.isEmpty {
-            label += ", absent: \(absent.joined(separator: ", "))"
-        }
-        if isPresented {
-            label += ", given"
-        } else if let hereText {
-            label += ", \(hereText)"
-        }
-        if form == .compact, hasSomethingToCheck {
-            label += ", work to check first"
-        }
-        return label
-    }
+    /// A line under a compact row about its time.
+    var band: LessonRowBand?
 
     var hasSomethingToCheck: Bool {
         children.contains { checkFirst[$0.id] != nil }
@@ -344,6 +321,10 @@ struct LessonListRow: View {
                 .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, indent)
             }
+            if let band {
+                bandLine(band)
+                    .padding(.leading, indent)
+            }
             if stacked {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
@@ -432,14 +413,20 @@ struct LessonListRow: View {
         }
     }
 
-    /// "PM": Up next's half, when the lesson has no set time.
+    /// "~2:10", "No room today" or "PM", when the lesson has no set time.
     @ViewBuilder
     private var halfText: some View {
         if startTime == nil, let half = upNext?.halfTag {
             Text(half)
                 .font(AppTheme.ScaledFont.captionSmallSemibold)
-                .foregroundStyle(isPresented ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.tint))
-                .fixedSize()
+                .monospacedDigit()
+                .foregroundStyle(
+                    isPresented ? AnyShapeStyle(.tertiary)
+                        : upNext?.halfTagWarns == true ? AnyShapeStyle(.orange) : AnyShapeStyle(.tint)
+                )
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: Self.timeColumn, alignment: .leading)
         }
     }
 
