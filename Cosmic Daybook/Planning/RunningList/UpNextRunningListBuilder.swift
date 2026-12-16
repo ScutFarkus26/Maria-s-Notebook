@@ -196,7 +196,10 @@ enum UpNextRunningListBuilder {
             )
         }
         let firstIsToday = days.first.map { calendar.isDate($0.day, inSameDayAs: today) } ?? false
-        let timing = UpNextTiming.schedule(items, days: days, nowMinute: firstIsToday ? nowMinute : nil)
+        let timing = timeLeavingAnswersOut(
+            items, hasPlan: order.map { unique[$0].planID != nil }, days: days,
+            nowMinute: firstIsToday ? nowMinute : nil, today: today
+        )
         let rows: [UpNextRunningRow] = order.enumerated().map { place, index in
             let pick = unique[index]
             let token = base[index]
@@ -211,6 +214,31 @@ enum UpNextRunningListBuilder {
         return UpNextRunningList(
             rows: rows, days: days, firstDayEndsBefore: firstIsToday ? timing.firstDayEndsBefore : nil
         )
+    }
+
+    /// The times, with one rule on top of `UpNextTiming`: once today's
+    /// clean-up has passed, today's (and earlier days') open plans are waiting
+    /// for an answer, given or Not given, so they take none of the days
+    /// ahead's time. They come back untimed ("No room before clean-up"). Before
+    /// this, "Ready for Tuesday" started late in the evening and its last
+    /// lessons spilled to Wednesday.
+    static func timeLeavingAnswersOut(
+        _ items: [UpNextTimingItem], hasPlan: [Bool], days: [UpNextTimingDay], nowMinute: Int?, today: Date
+    ) -> UpNextTiming.Result {
+        let dayOver = nowMinute.flatMap { now in days.first.map { now >= $0.cleanUp } } ?? false
+        let kept = items.indices.filter { place in
+            guard dayOver, hasPlan[place], case .open = items[place].state,
+                  let planned = items[place].plannedDay else { return true }
+            return planned > today
+        }
+        guard kept.count < items.count else {
+            return UpNextTiming.schedule(items, days: days, nowMinute: nowMinute)
+        }
+        let timing = UpNextTiming.schedule(kept.map { items[$0] }, days: days, nowMinute: nowMinute)
+        var timed = items.map { UpNextTimedItem(id: $0.id, state: $0.state, why: .noRoom) }
+        for (filtered, place) in kept.enumerated() { timed[place] = timing.items[filtered] }
+        let ends = timing.firstDayEndsBefore.map { $0 < kept.count ? kept[$0] : items.count }
+        return UpNextTiming.Result(items: timed, firstDayEndsBefore: ends)
     }
 
     static func minute(of date: Date, calendar: Calendar) -> Int {
