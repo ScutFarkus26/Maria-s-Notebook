@@ -70,3 +70,52 @@ extension UpNextTodayModelTests {
         #expect(open.isEmpty)
     }
 }
+
+// MARK: - Planning today again late in the day (bug hunt 2026-12-15)
+
+extension UpNextTodayModelTests {
+
+    @Test("Planning today again at 1 PM keeps the morning's lessons, which may be given and not yet answered")
+    func replanAfterMorningKeepsMorning() throws {
+        let fixture = try seed()
+        fixture.model.refresh(context: fixture.context, now: fixture.today)
+        let written = try #require(openPlans(fixture.context).first)
+        written.scheduledFor = DayHalfPlanner.slot(0, in: .morning, on: fixture.today, using: AppCalendar.shared)
+        #expect(CoreDataTestHelpers.save(fixture.context))
+        let onePM = try #require(AppCalendar.shared.date(byAdding: .hour, value: 13, to: fixture.today))
+
+        let removed = fixture.model.replanRestOfToday(context: fixture.context, now: onePM)
+
+        #expect(removed == 0)
+        #expect(openPlans(fixture.context).contains { $0.objectID == written.objectID })
+    }
+
+    @Test("Planning today again after clean-up changes nothing")
+    func replanAfterCleanUpChangesNothing() throws {
+        let fixture = try seed()
+        fixture.model.refresh(context: fixture.context, now: fixture.today)
+        let before = Set(openPlans(fixture.context).map(\.objectID))
+        let writtenBefore = fixture.model.ledger.written(on: fixture.today)
+        let evening = try #require(AppCalendar.shared.date(byAdding: .hour, value: 20, to: fixture.today))
+
+        #expect(fixture.model.replanRestOfToday(context: fixture.context, now: evening) == 0)
+        #expect(Set(openPlans(fixture.context).map(\.objectID)) == before)
+        #expect(fixture.model.ledger.written(on: fixture.today) == writtenBefore)
+    }
+
+    @Test("Only lessons still to come count as ahead")
+    func stillAheadRules() throws {
+        let calendar = AppCalendar.shared
+        let day = calendar.startOfDay(for: Date())
+        let morning = DayHalfPlanner.slot(2, in: .morning, on: day, using: calendar)
+        let afternoon = DayHalfPlanner.slot(2, in: .afternoon, on: day, using: calendar)
+        let atTwo = DayHalfPlanner.settingTime(hour: 14, minute: 0, on: day, using: calendar)
+        let cleanUp = 15 * 60 + 15
+        #expect(UpNextTodayModel.stillAhead(morning, nowMinute: 10 * 60, cleanUp: cleanUp, calendar: calendar))
+        #expect(!UpNextTodayModel.stillAhead(morning, nowMinute: 13 * 60, cleanUp: cleanUp, calendar: calendar))
+        #expect(UpNextTodayModel.stillAhead(afternoon, nowMinute: 13 * 60, cleanUp: cleanUp, calendar: calendar))
+        #expect(UpNextTodayModel.stillAhead(atTwo, nowMinute: 13 * 60, cleanUp: cleanUp, calendar: calendar))
+        #expect(!UpNextTodayModel.stillAhead(atTwo, nowMinute: 14 * 60 + 5, cleanUp: cleanUp, calendar: calendar))
+        #expect(!UpNextTodayModel.stillAhead(afternoon, nowMinute: 16 * 60, cleanUp: cleanUp, calendar: calendar))
+    }
+}
