@@ -262,6 +262,10 @@ nonisolated struct UpNextInput: Sendable {
     var given: [String: [String: [Date]]]
     /// Open plans dated today or later.
     var plans: [UpNextPlan] = []
+    /// child → lessons on her open plans dated after the line's last day
+    /// (moved further out by hand, Ready check › Or later): already planned,
+    /// so never picked again (bug hunt 2026-12-15).
+    var plannedLater: [String: Set<String>] = [:]
     /// Open plans dated before today that were never recorded.
     var unrecordedPlans: [UpNextPlan] = []
     /// Children absent, by day (only today is known).

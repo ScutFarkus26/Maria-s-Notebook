@@ -272,6 +272,7 @@ nonisolated struct UpNextPlanner {
     /// a later plan for her.
     func nextLesson(child: String, strand: UpNextStrand, asOfDayStart: Bool = false) -> String? {
         let planned = Set(input.plans.filter { $0.children.contains(child) }.map(\.lessonID))
+            .union(input.plannedLater[child] ?? [])
         let had = (asOfDayStart ? dayStartHad[child] : self.had[child]) ?? []
         return input.strandLessons[strand]?.first { !had.contains($0) && !planned.contains($0) }
     }
@@ -419,6 +420,7 @@ nonisolated struct UpNextPlanner {
     /// not given again since: offered first, whether she had them or not.
     func presentAgain(child: String, subject: UpNextSubject) -> [String] {
         let planned = Set(input.plans.filter { $0.children.contains(child) }.map(\.lessonID))
+            .union(input.plannedLater[child] ?? [])
         return (input.presentAgain[child] ?? [:]).keys.filter { lessonID in
             input.lessons[lessonID]?.subject == subject && !planned.contains(lessonID)
                 && isPresentAgain(child: child, lessonID: lessonID)
@@ -446,6 +448,7 @@ nonisolated struct UpNextPlanner {
         case .whenReady:
             let had = had[child] ?? []
             let planned = Set(input.plans.filter { $0.children.contains(child) }.map(\.lessonID))
+                .union(input.plannedLater[child] ?? [])
             return (input.ready[child] ?? []).filter { lessonID in
                 readySubject(lessonID) == subject && !had.contains(lessonID) && !planned.contains(lessonID)
                     && !isWholeClass(lessonID) && hasPrerequisites(child: child, lessonID: lessonID)

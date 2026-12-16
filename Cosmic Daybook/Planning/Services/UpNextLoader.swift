@@ -100,6 +100,7 @@ struct UpNextLoader {
         )
         library.fillPickAStrand(&input)
         input.plans = calendarPlans.plans
+        input.plannedLater = plannedAfter(last, roster: Set(childIDs))
         input.unrecordedPlans = calendarPlans.unrecorded
         input.ready = readyLessons(library: library, roster: Set(childIDs))
         input.wholeClassStrands = wholeClassStrands(library: library)
@@ -255,6 +256,22 @@ struct UpNextLoader {
     }
 
     /// Open plans with no day (the Inbox).
+    /// child → lessons on her open plans dated after `last` (whole days).
+    func plannedAfter(_ last: Date, roster: Set<String>) -> [String: Set<String>] {
+        guard let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: last)) else { return [:] }
+        let request = CDFetchRequest(CDLessonAssignment.self)
+        request.predicate = NSPredicate(
+            format: "scheduledFor >= %@ AND stateRaw != %@", end as NSDate, LessonAssignmentState.presented.rawValue
+        )
+        var result: [String: Set<String>] = [:]
+        for plan in context.safeFetch(request) where !plan.isDeleted && !plan.isGiven {
+            for child in plan.studentIDs where roster.contains(child) {
+                result[child, default: []].insert(plan.lessonID)
+            }
+        }
+        return result
+    }
+
     func inboxPlans() -> [CDLessonAssignment] {
         let request = CDFetchRequest(CDLessonAssignment.self)
         request.predicate = NSPredicate(

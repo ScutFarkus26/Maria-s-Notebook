@@ -55,6 +55,7 @@ nonisolated extension UpNextPlanner {
         let had = had[child] ?? []
         guard let next = input.strandLessons[strand]?.first(where: { !had.contains($0) }) else { return false }
         return input.plans.contains { $0.lessonID == next && $0.children.contains(child) && $0.day > input.today }
+            || input.plannedLater[child]?.contains(next) == true
     }
 
     /// Whether she has had every lesson it builds on (its prerequisites in
