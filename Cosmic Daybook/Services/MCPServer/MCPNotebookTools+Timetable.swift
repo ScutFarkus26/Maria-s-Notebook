@@ -169,6 +169,9 @@ extension MCPNotebookTools {
             studentLevels: ScheduleLessonPlan.studentLevels(in: modelContext),
             isSchoolDay: isSchoolDay,
             childrenAway: ScheduleChildrenAway.on(day, in: modelContext, calendar: calendar),
+            mayDoubleUp: ScheduleDoubleUps.allowed(
+                ScheduleDoubleUps.exceptions(in: modelContext), on: day, calendar: calendar
+            ),
             calendar: calendar
         ))
     }

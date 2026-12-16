@@ -209,9 +209,10 @@ struct ScheduleDayResolverTests {
         }
         #expect(morningList.first?.isAdolescentsOnly == false)
         #expect(morningList.first?.note == nil)
-        #expect(day.warnings == [.adolescentLessonWithoutTurn(
-            lessonID: afternoon.id, lessonTitle: "Geometry", half: .afternoon
-        )])
+        // Ari also has three lessons that morning, which warns on its own
+        // (ScheduleTwoInHalfTests); here only the turn warnings count.
+        #expect(day.warnings.filter { if case .childTwoInHalf = $0 { false } else { true } }
+            == [.adolescentLessonWithoutTurn(lessonID: afternoon.id, lessonTitle: "Geometry", half: .afternoon)])
     }
 
     // MARK: - Rule 6
@@ -239,6 +240,8 @@ struct ScheduleDayResolverTests {
         #expect(texts == [
             "Lucy T is with Morah Devora 9:00–9:45 this morning.",
             "Maps at 10:45 is during your turn in the adolescent room (10:30–11:45).",
+            // Lucy has Fractions and Maps that morning (plan "Two lessons in one half of the day").
+            "Lucy T has two lessons this morning: Maps at 10:45 and Fractions.",
             "Algebra is for adolescents only, but you have no turn in the adolescent room this afternoon."
         ])
         #expect(day.warnings.first?.lessonID == fractions.id)
