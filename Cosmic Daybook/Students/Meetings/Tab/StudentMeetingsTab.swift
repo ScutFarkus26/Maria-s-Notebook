@@ -86,14 +86,8 @@ struct StudentMeetingsTab: View {
 
     @State var expandedHistoryIDs: Set<UUID> = []
 
-    // Editing sheet state
+    // The meeting the Edit sheet (`MeetingEditForm`) is open on
     @State var editingMeeting: CDStudentMeeting?
-    @State var editDate: Date = Date()
-    @State var editCompleted: Bool = false
-    @State var editReflection: String = ""
-    @State var editFocus: String = ""
-    @State var editRequests: String = ""
-    @State var editGuideNotes: String = ""
 
     // Work detail sheet
     @State var selectedWorkID: UUID?
@@ -229,48 +223,10 @@ struct StudentMeetingsTab: View {
         migrateHistoryIfNeeded()
     }
 
-    @ViewBuilder
     private func editMeetingSheet(_ meeting: CDStudentMeeting) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Edit Meeting").font(.headline)
-            DatePicker("Date", selection: $editDate, displayedComponents: .date)
-            Toggle("Completed", isOn: $editCompleted)
-            TextField("Reflection", text: $editReflection, axis: .vertical)
-                .textFieldStyle(.bordered)
-                .textInputBorderShape(.roundedRectangle)
-                .lineLimit(2...4)
-            TextField("Focus", text: $editFocus, axis: .vertical)
-                .textFieldStyle(.bordered)
-                .textInputBorderShape(.roundedRectangle)
-                .lineLimit(2...4)
-            TextField("Requests", text: $editRequests, axis: .vertical)
-                .textFieldStyle(.bordered)
-                .textInputBorderShape(.roundedRectangle)
-                .lineLimit(2...4)
-            TextField("Guide notes", text: $editGuideNotes, axis: .vertical)
-                .textFieldStyle(.bordered)
-                .textInputBorderShape(.roundedRectangle)
-                .lineLimit(2...4)
-            HStack {
-                Spacer()
-                Button("Cancel") { editingMeeting = nil }
-                Button("Save") {
-                    meeting.date = editDate
-                    meeting.completed = editCompleted
-                    meeting.reflection = editReflection
-                    meeting.focus = editFocus
-                    meeting.requests = editRequests
-                    meeting.guideNotes = editGuideNotes
-                    viewContext.safeSave()
-                    editingMeeting = nil
-                }
-                .keyboardShortcut(.defaultAction)
-            }
+        NavigationStack {
+            MeetingEditForm(meeting: meeting) { _ in editingMeeting = nil }
         }
-        .padding()
-#if os(macOS)
-        .frame(minWidth: 420)
-#endif
     }
 
     // MARK: - Sections
@@ -478,12 +434,6 @@ struct StudentMeetingsTab: View {
     }
 
     func beginEdit(_ item: CDStudentMeeting) {
-        editDate = item.date ?? Date()
-        editCompleted = item.completed
-        editReflection = item.reflection
-        editFocus = item.focus
-        editRequests = item.requests
-        editGuideNotes = item.guideNotes
         editingMeeting = item
     }
 

@@ -25,7 +25,8 @@ extension MCPNotebookTools {
                 + "going, lessons the student requested, private guide notes, and new goals that carry "
                 + "forward to the next meeting as open focus items. It completes the student's booking "
                 + "for that day (or an earlier one still pending), so the booking leaves "
-                + "schedule_for_range's meetings view.",
+                + "schedule_for_range's meetings view. To change a meeting once it is saved, use "
+                + "update_meeting_entry with the meeting id this returns.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -131,11 +132,13 @@ extension MCPNotebookTools {
     /// The `date` argument, today by default. A meeting is recorded once it
     /// has been held: filing one for a day still to come would also complete
     /// every booking up to that day (bug hunt 2026-10-11 #53).
-    private static func heldMeetingDay(_ arguments: [String: JSONValue]) throws -> Date {
+    static func heldMeetingDay(
+        _ arguments: [String: JSONValue], tool: String = "create_meeting_entry"
+    ) throws -> Date {
         let date = try dayArgument(arguments, "date") ?? Date()
-        guard AppCalendar.startOfDay(date) <= AppCalendar.startOfDay(Date()) else {
+        guard MeetingEdit.isHeld(date) else {
             throw MCPToolError(
-                "create_meeting_entry refused — nothing has been changed. \(dayString(date)) hasn't "
+                "\(tool) refused — nothing has been changed. \(dayString(date)) hasn't "
                     + "happened yet, and a meeting is recorded after it is held. To put one on the "
                     + "calendar, use schedule_meeting."
             )

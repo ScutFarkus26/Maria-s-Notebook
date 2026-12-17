@@ -19,8 +19,8 @@ struct MCPToolRegistryTests {
         // Round-two Simplify, Phase 6 left about 60 tools, not 97; cutting
         // unused features (2026-11-21) took eight more.
         #expect(
-            (50...70).contains(names.count),
-            "70 tools: the cuts, Up next, library clean-up, parsha_week, running list, up_next_exceptions, up_next_settings"
+            (50...71).contains(names.count),
+            "71 tools: the cuts, Up next, library clean-up, parsha_week, running list, update_meeting_entry"
         )
         #expect(Set(names) == Set(Self.expectedTools))
         // A retired name is answered, never listed.
@@ -51,7 +51,8 @@ struct MCPToolRegistryTests {
         "schedule_presentation", "reschedule_presentation", "discard_presentation",
         "update_presentation_roster", "record_presentation", "mark_mastered",
         // observations and meetings
-        "create_observation", "update_observation", "create_meeting_entry", "schedule_meeting",
+        "create_observation", "update_observation", "create_meeting_entry", "update_meeting_entry",
+        "schedule_meeting",
         // work
         "work_detail", "assign_work", "update_work", "remove_student_from_work",
         // attendance, to-dos, follow-ups
@@ -166,7 +167,7 @@ struct MCPToolRegistryTests {
         "day_pad", "mark_attendance", "mark_mastered", "reorder_lessons",
         "reschedule_presentation", "resolve_follow_up",
         "update_guardian", "update_lesson",
-        "update_observation", "update_presentation_roster",
+        "update_observation", "update_presentation_roster", "update_meeting_entry",
         "update_student", "update_todo", "update_work", "update_year_plan_entry",
         "set_school_days", "update_school_calendar", "change_schedule_day",
         "attach_file_to_lesson", "set_strand", "undo_merge",

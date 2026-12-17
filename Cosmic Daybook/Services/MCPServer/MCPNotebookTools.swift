@@ -115,6 +115,7 @@ enum MCPNotebookTools {
             recordPresentationTool(context: context),
             markMasteredTool(context: context),
             createMeetingEntryTool(context: context),
+            updateMeetingEntryTool(context: context),
             scheduleMeetingTool(context: context)
         ]
     }

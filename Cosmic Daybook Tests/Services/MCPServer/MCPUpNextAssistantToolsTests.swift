@@ -52,7 +52,7 @@ struct MCPUpNextAssistantToolsTests {
         let tool = try #require(tools.first { $0.name == "up_next_settings" })
         #expect(tool.title == "Up Next Settings")
         #expect(!tool.annotations.readOnlyHint)
-        #expect(tools.count == 70)
+        #expect(tools.count == 71)
     }
 
     @Test("Add without permission becomes a suggestion and says so")

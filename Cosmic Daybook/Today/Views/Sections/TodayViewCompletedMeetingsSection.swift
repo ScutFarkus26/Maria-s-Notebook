@@ -15,18 +15,24 @@ extension TodayView {
             } else {
                 ForEach(viewModel.completedMeetings) { meeting in
                     let name = completedMeetingStudentName(for: meeting)
-                    HStack(spacing: 12) {
-                        Image(systemName: "person.crop.circle.badge.checkmark")
-                            .font(.scaled(.subheadline, mac: 14))
-                            .foregroundStyle(.teal.opacity(0.6))
-                            .frame(width: 20)
-                        Text(name)
-                            .font(AppTheme.ScaledFont.callout)
-                            .foregroundStyle(.tertiary)
-                        Spacer()
+                    Button {
+                        if let id = meeting.id { activeSheet = .meetingRecord(id: id) }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "person.crop.circle.badge.checkmark")
+                                .font(.scaled(.subheadline, mac: 14))
+                                .foregroundStyle(.teal.opacity(0.6))
+                                .frame(width: 20)
+                            Text(name)
+                                .font(AppTheme.ScaledFont.callout)
+                                .foregroundStyle(.tertiary)
+                            Spacer()
+                        }
+                        .contentShape(Rectangle())
                     }
-                    .accessibilityElement(children: .combine)
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Completed meeting with \(name)")
+                    .accessibilityHint("Opens the meeting, where you can edit it")
                     .id(meeting.id)
                     .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
                 }
