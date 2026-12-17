@@ -63,6 +63,13 @@ struct NotebookCommands: Commands {
         CommandGroup(after: .importExport) {
             Button("Wrap Up") { quickCapture?.wrapUp() }
                 .disabled(quickCapture == nil)
+            // Today's Done for… (plan "Done for the morning").
+            Button("Done for the Morning") { quickCapture?.doneFor(.morning) }
+                .keyboardShortcut("m", modifiers: [.command, .control])
+                .disabled(quickCapture == nil)
+            Button("Done for the Day") { quickCapture?.doneFor(.day) }
+                .keyboardShortcut("e", modifiers: [.command, .control])
+                .disabled(quickCapture == nil)
         }
 
         // 3. WINDOW MANAGEMENT & SEARCH

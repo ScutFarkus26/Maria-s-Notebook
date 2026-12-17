@@ -81,7 +81,10 @@ extension TodayMeetingTimes {
         result.dayStart = timing.start
         let busy = result.readLessons(input, dayIndex: dayIndex, calendar: calendar)
         let dayRequests = requests.requests(on: input.day, calendar: calendar)
+        // Done for the Morning: nothing is placed before noon (`morningOver`).
+        let doneFor = input.ledger.withRecords(in: context)
         let from = MeetingTime.nowMinute(on: input.day, now: input.now, calendar: calendar)
+            .map { doneFor.earliestMinute($0, on: input.day) }
         let placed = MeetingPlacement.place(
             dayRequests, day: timing, lessons: busy, from: from,
             alreadyHeld: requests.alreadyHeld(on: input.day, calendar: calendar)
@@ -193,6 +196,7 @@ extension TodayMeetingTimes {
             timing.guideBusy.removeAll { $0.meetingID != nil }
         }
         let from = MeetingTime.nowMinute(on: day, now: now, calendar: calendar)
+            .map { ledger.withRecords(in: context).earliestMinute($0, on: day) }
         return MeetingPlacement.freeStarts(for: [key], day: timing, busy: busy, from: from)
     }
 }

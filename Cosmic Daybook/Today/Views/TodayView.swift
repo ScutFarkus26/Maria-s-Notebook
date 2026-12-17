@@ -56,6 +56,8 @@ struct TodayView: View {
     @State var selectedWorkID: UUID?
     @State var selectedLessonAssignment: CDLessonAssignment?
     @State var activeSheet: ActiveSheet?
+    /// Done for the Morning / Day's sheet (`TodayView+DoneFor`).
+    @State var doneForProposal: TodayDoneFor.Proposal?
     /// Start or Finish on a lesson row (`LessonFlowHost`).
     @State var lessonFlow: LessonFlowRequest?
     /// A lesson row tapped: the lesson page, opening on its ready check.
@@ -210,8 +212,12 @@ struct TodayView: View {
                 onToast: { toast($0) },
                 name: { displayNameForID($0) },
                 onSweepGiven: { openSweepGiven($0) },
-                onWrapUp: { openWrapUp() }
+                onWrapUp: { openWrapUp() },
+                onDoneFor: { askDoneFor($0) }
             ))
+            .sheet(item: $doneForProposal) { proposal in
+                TodayDoneForSheet(proposal: proposal) { moveDoneFor(proposal, thenWrapUp: $0) }
+            }
             .lessonFlow($lessonFlow, model: viewModel.upNext, makeGiven: { givenModel(for: $0) }) { line in
                 viewModel.reload()
                 if let line { toast(line) }

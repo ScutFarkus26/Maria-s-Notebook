@@ -95,12 +95,15 @@ struct TodayViewSheets: ViewModifier {
 
     /// Wrap Up from the File menu.
     let onWrapUp: () -> Void
+    /// File › Done for the Morning / Done for the Day.
+    let onDoneFor: (TodayDoneFor.Kind) -> Void
 
     /// A `cosmicdaybook://sweep` link (the 3:45 chat) asked this window for
     /// Before you go; File › Wrap Up asked for the wrap-up.
     private func openSweepIfAsked() {
         if windowCreateRequests?.consumeSweep() == true { activeSheet = .sweep }
         if windowCreateRequests?.consumeWrapUp() == true { onWrapUp() }
+        if let kind = windowCreateRequests?.consumeDoneFor() { onDoneFor(kind) }
     }
 
     func body(content: Content) -> some View {

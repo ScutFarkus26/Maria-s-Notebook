@@ -28,13 +28,16 @@ final class WindowCreateRequests {
         /// File › Wrap Up: Today's wrap-up, or "Ready for <day>" on a day off
         /// (plan "Ready for tomorrow").
         case wrapUp
+        /// File › Done for the Morning / Done for the Day (plan "Done for
+        /// the morning").
+        case doneFor(TodayDoneFor.Kind)
 
         /// The section that shows the request's sheet.
         var answeringSection: RootView.NavigationItem {
             switch self {
             case .newLesson: .lessons
             case .newStudent: .students
-            case .endOfDaySweep, .wrapUp: .today
+            case .endOfDaySweep, .wrapUp, .doneFor: .today
             }
         }
     }
@@ -64,6 +67,13 @@ final class WindowCreateRequests {
         guard pending == .wrapUp else { return false }
         pending = nil
         return true
+    }
+
+    /// Takes a pending Done for the Morning / Day request.
+    func consumeDoneFor() -> TodayDoneFor.Kind? {
+        guard case .doneFor(let kind) = pending else { return nil }
+        pending = nil
+        return kind
     }
 
     /// Takes a pending New Student request, leaving a New Lesson one in place.

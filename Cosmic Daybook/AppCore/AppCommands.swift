@@ -35,6 +35,8 @@ final class QuickCaptureActions {
         var newStudent: () -> Void = {}
         /// File > Wrap Up: this window's Today, wrapping up (plan "Ready for tomorrow").
         var wrapUp: () -> Void = {}
+        /// File › Done for the Morning / Done for the Day: this window's Today.
+        var doneFor: (TodayDoneFor.Kind) -> Void = { _ in }
         /// The Go menu: this window switches section, never another window
         /// (`WindowSectionRequests`).
         var goTo: (RootView.NavigationItem) -> Void = { _ in }
@@ -63,6 +65,7 @@ final class QuickCaptureActions {
     func newLesson() { handlers?.newLesson() }
     func newStudent() { handlers?.newStudent() }
     func wrapUp() { handlers?.wrapUp() }
+    func doneFor(_ kind: TodayDoneFor.Kind) { handlers?.doneFor(kind) }
     func go(to item: RootView.NavigationItem) { handlers?.goTo(item) }
     func switchClassroom(to workspace: ClassroomWorkspace) { handlers?.switchClassroom(workspace) }
     func continueHandoff(to destination: Handoff.Destination) { handlers?.continueHandoff(destination) }
