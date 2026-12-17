@@ -32,6 +32,16 @@ struct UpNextRunningListView: View {
     @State private var pinQuestion: (token: UpNextToken, text: String)?
     /// The lesson a row's click or tap opened.
     @State private var opened: UpNextOpenedLesson?
+    /// The child whose lessons are the only ones shown (upper-cased id), or
+    /// nil for everyone (`UpNextStudentFilter`).
+    @State private var studentFilter: String?
+
+    /// The list as shown: only the filtered child's lessons, when one is picked.
+    private var shown: UpNextRunningList { UpNextStudentFilter.list(list, only: studentFilter) }
+
+    private var filterName: String? {
+        studentFilter.map { list.names[$0] ?? "A child" }
+    }
 
     private var calendar: Calendar { AppCalendar.shared }
 
@@ -46,6 +56,7 @@ struct UpNextRunningListView: View {
                     .pickerStyle(.segmented)
                     .fixedSize()
                 }
+                ToolbarItem(placement: .primaryAction) { studentFilterMenu }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Print Day Sheet", systemImage: "printer") { printDaySheet() }
                         .help("Prints today's lessons with their times, in two halves")
@@ -91,13 +102,47 @@ struct UpNextRunningListView: View {
             } description: {
                 Text(emptyReason)
             }
+        } else if shown.rows.isEmpty, let filterName {
+            ContentUnavailableView {
+                Label("Nothing up next for \(filterName)", systemImage: "person.crop.circle.badge.questionmark")
+            } description: {
+                Text("Up next has no lessons lined up for \(filterName) right now.")
+            } actions: {
+                Button("Show Everyone") { studentFilter = nil }
+            }
         } else {
             switch mode {
             case .list: listView
-            case .calendar: UpNextRunningCalendar(list: list, today: Date(), onOpen: open)
-            case .children: UpNextRunningChildren(list: list, today: Date(), onOpen: open)
+            case .calendar: UpNextRunningCalendar(list: shown, today: Date(), onOpen: open)
+            case .children: UpNextRunningChildren(list: shown, today: Date(), onOpen: open)
             }
         }
+    }
+
+    // MARK: - Filter by student
+
+    /// The toolbar's Student menu: Everyone, or one child's lessons only.
+    private var studentFilterMenu: some View {
+        Menu {
+            Picker("Student", selection: $studentFilter) {
+                Text("Everyone").tag(String?.none)
+                Divider()
+                ForEach(UpNextStudentFilter.children(in: list), id: \.id) { child in
+                    Text(child.name).tag(String?.some(child.id))
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label(
+                filterName ?? "Everyone",
+                systemImage: studentFilter == nil
+                    ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill"
+            )
+            .labelStyle(.titleAndIcon)
+        }
+        .help("Show one student's lessons only")
+        .accessibilityLabel(filterName.map { "Student filter: \($0)" } ?? "Student filter: Everyone")
+        .disabled(list.rows.isEmpty && studentFilter == nil)
     }
 
     /// Why the list is empty: waiting on the Mac, else the subjects with no
@@ -116,10 +161,10 @@ struct UpNextRunningListView: View {
     private var listView: some View {
         List {
             Section {
-                ForEach(Array(list.rows.enumerated()), id: \.element.id) { index, row in
+                ForEach(Array(shown.rows.enumerated()), id: \.element.id) { index, row in
                     // One view per row, so drag offsets stay the rows' own.
                     VStack(alignment: .leading, spacing: 6) {
-                        if index == list.firstDayEndsBefore { endsHereLine }
+                        if index == shown.firstDayEndsBefore { endsHereLine }
                         UpNextRunningRowView(
                             row: row, dayName: dayName, names: list.names,
                             onPin: { setPinned(!row.isPinned, row) },
@@ -127,11 +172,20 @@ struct UpNextRunningListView: View {
                             onOpen: { open(row) },
                             onSpecialCase: openSpecialCase
                         )
-                        if index == list.rows.count - 1, list.firstDayEndsBefore == list.rows.count { endsHereLine }
+                        if index == shown.rows.count - 1, shown.firstDayEndsBefore == shown.rows.count { endsHereLine }
                     }
                     .moveDisabled(row.isGiven || row.isStarted)
                 }
                 .onMove(perform: move)
+            } header: {
+                if let filterName {
+                    HStack {
+                        Text("Only \(filterName)'s lessons")
+                        Spacer()
+                        Button("Show Everyone") { studentFilter = nil }
+                            .buttonStyle(.borderless)
+                    }
+                }
             } footer: {
                 Text("Drag to change the order. Times are estimates and move by themselves.")
             }
@@ -189,8 +243,12 @@ struct UpNextRunningListView: View {
     private var ledger: UpNextLedger { model.ledger.withRecords(in: viewContext) }
 
     private func move(from source: IndexSet, to destination: Int) {
+        // A drag on one child's lessons moves the same lessons on the whole list.
+        guard let whole = UpNextStudentFilter.wholeListMove(
+            from: source, to: destination, shown: UpNextStudentFilter.indexes(of: studentFilter, in: list)
+        ) else { return }
         let tokens = UpNextListOrder.move(
-            list.rows.map(\.token), from: source, to: destination, pins: ledger.pins
+            list.rows.map(\.token), from: whole.source, to: whole.destination, pins: ledger.pins
         )
         ledger.setListOrder(tokens)
         save("Reorder Up next")
