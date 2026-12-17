@@ -10,7 +10,10 @@
 // The Mac splits it in two: Needs you and the two halves are the wide left
 // column, and a fixed 340-pt right column holds This week and Also today,
 // open by default. A todo opens in an inspector at the window's trailing
-// edge instead of replacing either column.
+// edge instead of replacing either column. A lesson's pages or an album
+// page open in the same inspector, and while they show the right column
+// steps aside so the write-up covers its space
+// (`TodayPanel.showsMacRightColumn`); it comes back when they close.
 //
 // Every section gates itself — see `TodaySectionVisibility` — so this file
 // only decides sequence, never whether something shows. The declared
@@ -73,15 +76,23 @@ extension TodayView {
             .onScrollPhaseChange { _, _ in noteRecentNotesActivity() }
             .frame(minWidth: 360, maxWidth: .infinity)
 
-            Divider()
+            if showsMacRightColumn {
+                Divider()
 
-            List {
-                macRightColumnSections
+                List {
+                    macRightColumnSections
+                }
+                .listStyle(.inset)
+                .onScrollPhaseChange { _, _ in noteRecentNotesActivity() }
+                .frame(width: Self.macRightColumnWidth)
             }
-            .listStyle(.inset)
-            .onScrollPhaseChange { _, _ in noteRecentNotesActivity() }
-            .frame(width: Self.macRightColumnWidth)
         }
+    }
+
+    /// The right column hides while the side panel shows a lesson's pages or
+    /// an album page, so the write-up takes its space; a todo keeps it.
+    private var showsMacRightColumn: Bool {
+        TodayPanel.showsMacRightColumn(todoOpen: selectedTodoItem != nil, panel: todayPanel)
     }
 
     /// Mirrors `TodaySectionVisibility.macLeftColumnOrder`: Needs you and
@@ -109,7 +120,8 @@ extension TodayView {
     }
 
     /// The todo editor, at the window's trailing edge beside the band and
-    /// both columns. Attached to the columns alone, the inspector made the
+    /// both columns (beside the left column alone while it shows pages).
+    /// Attached to the columns alone, the inspector made the
     /// Mac draw a toolbar-height grey band across the top of both lists,
     /// covering their first rows, even while it was closed.
     /// The same panel shows a lesson's album page or its pages (`todayPanel`)

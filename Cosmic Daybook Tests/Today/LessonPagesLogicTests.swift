@@ -120,6 +120,23 @@ struct LessonPagesLogicTests {
         #expect(TodayPanel.shown(todoOpen: false, panel: nil) == nil)
     }
 
+    @Test("Pages or an album page take the Mac's right column; a to-do or no panel keeps it")
+    func macRightColumn() {
+        let pages = TodayPanel.lessonPages(presentationID: first)
+        #expect(!TodayPanel.showsMacRightColumn(todoOpen: false, panel: pages))
+        #expect(!TodayPanel.showsMacRightColumn(todoOpen: false, panel: .albumPage(page)))
+        #expect(TodayPanel.showsMacRightColumn(todoOpen: false, panel: nil))
+        #expect(TodayPanel.showsMacRightColumn(todoOpen: true, panel: nil))
+    }
+
+    @Test("A to-do over open pages brings the right column back until it closes")
+    func macRightColumnTodoOverPages() {
+        let pages = TodayPanel.lessonPages(presentationID: first)
+        #expect(TodayPanel.showsMacRightColumn(todoOpen: true, panel: pages))
+        #expect(TodayPanel.showsMacRightColumn(todoOpen: true, panel: .albumPage(page)))
+        #expect(!TodayPanel.showsMacRightColumn(todoOpen: false, panel: pages))
+    }
+
     @Test("One panel: pages replace an album page, another row's pages replace the first")
     func panelSwitches() {
         var panel: TodayPanel? = .albumPage(page)

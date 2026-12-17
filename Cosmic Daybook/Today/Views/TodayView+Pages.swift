@@ -85,20 +85,37 @@ extension TodayView {
 
     // MARK: - The side panel
 
+    /// On the Mac the pages take the right column's place (it hides while
+    /// they show, `TodayPanel.showsMacRightColumn`), so they open about its
+    /// 340 pt wider and may grow further; the iPad keeps the old widths.
+    #if os(macOS)
+    static let lessonPagesIdealWidth: CGFloat = 860
+    static let albumPageIdealWidth: CGFloat = 760
+    static func panelMaxWidth(_ iPadMax: CGFloat) -> CGFloat { 1200 }
+    #else
+    static let lessonPagesIdealWidth: CGFloat = 520
+    static let albumPageIdealWidth: CGFloat = 420
+    static func panelMaxWidth(_ iPadMax: CGFloat) -> CGFloat { iPadMax }
+    #endif
+
     /// The side panel's album page or lesson pages.
     @ViewBuilder
     func todayPanelContent(_ shown: TodayPanel.Shown) -> some View {
         switch shown {
         case .albumPage(let page):
             AlbumPagePanel(page: page) { todayPanel = nil }
-                .inspectorColumnWidth(min: 320, ideal: 420, max: 640)
+                .inspectorColumnWidth(
+                    min: 320, ideal: Self.albumPageIdealWidth, max: Self.panelMaxWidth(640)
+                )
         case .lessonPages(let id):
             LessonPagesPanel(
                 item: pagesItem(for: id),
                 onFullScreen: { showTeaching(id) },
                 onClose: { todayPanel = nil }
             )
-            .inspectorColumnWidth(min: 360, ideal: 520, max: 900)
+            .inspectorColumnWidth(
+                min: 360, ideal: Self.lessonPagesIdealWidth, max: Self.panelMaxWidth(900)
+            )
         case .todo:
             EmptyView()
         }
