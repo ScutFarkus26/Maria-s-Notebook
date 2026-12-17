@@ -3,23 +3,23 @@
 // M2): "Who's in it, and are they ready?". One row per child (Got it / Shaky
 // / didn't have it on the lesson before, her practice and follow-up on the
 // strand, and Ready / Almost / Not yet); 9 or more children fold the ready
-// ones into one line with Show all. Along the bottom, within reach of a
-// thumb on the iPad mini: "2 of 4 ready" and why, then Give it now, Give it
-// without <child>, and Later (This afternoon, Tomorrow, In 2 days, Pick a
-// day…). The rules are `LessonReadyCheck`; the moves `LessonFlowLater`.
+// ones into one line with Show all. Below them, "2 of 4 ready" and why,
+// one sentence per reason with the children named together. Where the
+// sheet lets the group change (Danny, 2026-12-16), each row has a remove
+// control and "Add Children…" ends the list, as his old presentation screen
+// had. Start, Finish and Later live on the sheet's bar, not here. The rules
+// are `LessonReadyCheck`; the roster changes `LessonFlowRoster`.
 
 import SwiftUI
 
 struct LessonReadyCheckSection: View {
     let check: LessonReadyCheck
-    /// Nil hides the buttons (a lesson already given, or no plan).
-    var onGiveNow: (() -> Void)?
-    var onGiveWithout: (([ReadyCheckChild]) -> Void)?
-    var onLater: ((LessonFlowLater) -> Void)?
+    /// Takes a child off the lesson; nil where the group can't change here.
+    var onRemove: ((ReadyCheckChild) -> Void)?
+    /// Opens the list of children to add; nil where the group can't change here.
+    var onAddChildren: (() -> Void)?
 
     @State private var showsAll = false
-    @State private var picksDay = false
-    @State private var pickedDay = AppCalendar.startOfDay(Date())
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -31,11 +31,19 @@ struct LessonReadyCheckSection: View {
             } else {
                 ForEach(check.children) { childRow($0) }
             }
+            if let onAddChildren {
+                Button(action: onAddChildren) {
+                    Label("Add Children…", systemImage: "person.badge.plus")
+                        .frame(minHeight: 32)
+                }
+                .buttonStyle(.borderless)
+                .frame(minHeight: 44)
+                .help("Adds children to this lesson")
+            }
             summary
         }
         .padding(16)
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .sheet(isPresented: $picksDay) { dayPicker }
     }
 
     // MARK: - Rows
@@ -68,8 +76,10 @@ struct LessonReadyCheckSection: View {
                     .padding(.vertical, 3)
                     .foregroundStyle(color(readiness))
                     .background(color(readiness).opacity(0.15), in: Capsule())
+                    .accessibilityLabel(readiness.title)
+                removeButton(child)
             }
-            if let previous = child.previousLesson {
+            if let previous = child.previousLesson, !check.everyoneMissedPrevious {
                 if let day = child.previousGivenOn {
                     fact(
                         child.shaky ? "Shaky" : "Got it",
@@ -93,7 +103,32 @@ struct LessonReadyCheckSection: View {
             }
         }
         .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
+        .contextMenu {
+            if let onRemove, check.children.count > 1 {
+                Button("Remove from This Lesson", systemImage: "person.badge.minus", role: .destructive) {
+                    onRemove(child)
+                }
+            }
+        }
+    }
+
+    /// Takes her off this lesson; not offered for the only child on it.
+    @ViewBuilder
+    private func removeButton(_ child: ReadyCheckChild) -> some View {
+        if let onRemove, check.children.count > 1 {
+            Button(role: .destructive) {
+                onRemove(child)
+            } label: {
+                Image(systemName: "minus.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Remove \(child.name) from this lesson")
+            .help("Takes her off this lesson; she stays in Up next for it, with no day")
+        }
     }
 
     private func fact(_ title: String, detail: String, warns: Bool) -> some View {
@@ -121,10 +156,10 @@ struct LessonReadyCheckSection: View {
         date.formatted(.dateTime.month(.abbreviated).day())
     }
 
-    // MARK: - Summary and choices
+    // MARK: - Summary
 
     private var summary: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             Divider()
             Text(check.summary).font(AppTheme.ScaledFont.bodySemibold)
             if !check.reasons.isEmpty {
@@ -133,64 +168,6 @@ struct LessonReadyCheckSection: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if onGiveNow != nil || onLater != nil {
-                FlowLayout(spacing: 8) {
-                    if let onGiveNow {
-                        Button(action: onGiveNow) {
-                            Text("Give It Now").font(AppTheme.ScaledFont.bodySemibold).frame(minHeight: 32)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .frame(minHeight: 44)
-                    }
-                    let without = check.notYet
-                    if let onGiveWithout, !without.isEmpty, without.count < check.children.count {
-                        Button("Give It Without \(PresentationSessionSummary.list(without.map(\.name)))") {
-                            onGiveWithout(without)
-                        }
-                        .buttonStyle(.bordered)
-                        .frame(minHeight: 44)
-                    }
-                    if let onLater { laterMenu(onLater) }
-                }
-            }
         }
-    }
-
-    private func laterMenu(_ onLater: @escaping (LessonFlowLater) -> Void) -> some View {
-        Menu {
-            if LessonFlowLater.offersThisAfternoon() {
-                Button("This Afternoon") { onLater(.thisAfternoon) }
-            }
-            Button("Tomorrow") { onLater(.tomorrow) }
-            Button("In 2 Days") { onLater(.inTwoDays) }
-            Button("Pick a Day…") { picksDay = true }
-        } label: {
-            Text("Or Later").frame(minHeight: 32)
-        }
-        .menuStyle(.button)
-        .buttonStyle(.bordered)
-        .fixedSize()
-        .frame(minHeight: 44)
-    }
-
-    private var dayPicker: some View {
-        NavigationStack {
-            DatePicker("Day", selection: $pickedDay, in: AppCalendar.startOfDay(Date())..., displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .padding()
-                .navigationTitle("Pick a day")
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { picksDay = false } }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Move") {
-                            picksDay = false
-                            onLater?(.day(pickedDay))
-                        }
-                    }
-                }
-        }
-        #if os(macOS)
-        .frame(minWidth: 360, minHeight: 420)
-        #endif
     }
 }

@@ -61,7 +61,7 @@ struct LessonReadyCheckTests {
     @Test func missedLessonBeforeIsNotYet() {
         let noa = child("Noa", had: false)
         #expect(noa.readiness(exempt: false) == .notYet)
-        #expect(noa.reason(exempt: false) == "Noa missed the lesson before.")
+        #expect(noa.reason(exempt: false) == "Noa missed Addition (the lesson before).")
     }
 
     @Test func exemptIsAlwaysReady() {
@@ -84,6 +84,23 @@ struct LessonReadyCheckTests {
         #expect(check.notYet.map(\.name) == ["Noa"])
         #expect(check.exceptions.map(\.name) == ["Noa", "Avital"])
         #expect(!check.folds)
+    }
+
+    @Test func reasonsGroupChildrenOnePerSentence() {
+        let none = LessonReadyCheck(children: [
+            child("Noa A", had: false), child("Etty K", had: false), child("Leshem P", had: false)
+        ], exempt: false)
+        #expect(none.reasons == "None have had Addition (the lesson before).")
+        #expect(none.everyoneMissedPrevious)
+
+        let some = LessonReadyCheck(children: [
+            child("Noa A", had: false), child("Etty K", had: false),
+            child("Leshem P", work: [work(neededFirst: true)]), child("Zahava W", work: [work(neededFirst: true)]),
+            child("Tova")
+        ], exempt: false)
+        #expect(some.reasons == "Noa A and Etty K missed Addition (the lesson before). "
+            + "Leshem P and Zahava W have practice that's needed first.")
+        #expect(!some.everyoneMissedPrevious)
     }
 
     @Test func foldsFromNineChildren() {

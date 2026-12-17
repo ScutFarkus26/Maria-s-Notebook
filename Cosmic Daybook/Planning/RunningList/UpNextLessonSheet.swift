@@ -3,11 +3,12 @@
 // Children, from Today's rows or from a child's page (Danny, 2026-12-11: "I
 // should be able to click on the lesson and get the details"). The lesson's
 // own page (`LessonDetailView`), and for a lesson on the calendar a bar along
-// the bottom: when the list puts it and who it's for, then Start and Finish
-// on any day's lesson (plan "Giving a lesson", step 2), through the one
+// the bottom: when the list puts it and who it's for, then one button, Start
+// before the lesson and Finish once it's started, and one Later menu for
+// everything else (Danny, 2026-12-16: "too many buttons"), through the one
 // lesson flow (`LessonFlowHost`). A lesson not given yet opens on its ready
-// check (step 3, `LessonReadyCheckSection`), with the lesson's own page a tap
-// away.
+// check (`LessonReadyCheckSection`), where children can be added and taken
+// off (`LessonFlowRoster`), with the lesson's own page a tap away.
 
 import CoreData
 import SwiftUI
@@ -31,6 +32,7 @@ struct UpNextLessonSheet: View {
     @State private var startedAt: Date?
     /// What was just saved, shown on the bar for a moment.
     @State private var savedLine: String?
+    @State private var addsChildren = false
 
     var body: some View {
         NavigationStack {
@@ -40,9 +42,14 @@ struct UpNextLessonSheet: View {
                 }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Done", action: onClose)
+                        Button("Close", action: onClose)
                     }
                 }
+        }
+        .sheet(isPresented: $addsChildren) {
+            if let plan {
+                LessonFlowChildPicker(plan: plan) { changed(nil) }
+            }
         }
         .task {
             loadStarted()
@@ -138,10 +145,12 @@ struct UpNextLessonSheet: View {
                 .lineLimit(2)
         } else {
             VStack(alignment: .leading, spacing: 2) {
-                if let when = opened.when {
+                if let startedAt {
+                    Text(LessonFlowStarts.line(startedAt)).font(AppTheme.ScaledFont.bodySemibold)
+                } else if let when = opened.when {
                     Text(when).font(AppTheme.ScaledFont.bodySemibold).monospacedDigit()
                 }
-                Text(opened.childNames)
+                Text(plan.map { $0.resolvedStudentIDs.map(name).joined(separator: ", ") } ?? opened.childNames)
                     .font(AppTheme.ScaledFont.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -156,17 +165,37 @@ struct UpNextLessonSheet: View {
                 .font(AppTheme.ScaledFont.bodySemibold)
                 .foregroundStyle(.green)
         } else {
-            LessonFlowStartControls(startedAt: startedAt) {
-                flow = .start(plan.objectID)
-            } onUndo: {
-                LessonFlowStarts.set(
-                    nil, plan: plan, ledger: model.ledger, context: viewContext, saveCoordinator: saveCoordinator
-                )
-                loadStarted()
-                onChange()
+            LessonFlowLaterMenu(
+                without: giveWithout.map(\.name),
+                isStarted: startedAt != nil,
+                onLater: { later($0, plan: plan) },
+                onGiveWithout: { giveWithout(plan) },
+                onFinishNow: { flow = .finish(plan.objectID) },
+                onUndoStart: { undoStart(plan) }
+            )
+            if startedAt == nil {
+                Button { flow = .start(plan.objectID) } label: {
+                    Label("Start", systemImage: "play.fill")
+                        .font(AppTheme.ScaledFont.bodySemibold)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 32)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .frame(minHeight: 44)
+                .keyboardShortcut(.return, modifiers: .command)
+                .help("Starts the lesson; Finish then asks how it went")
+            } else {
+                LessonFlowFinishButton(isProminent: true) { flow = .finish(plan.objectID) }
             }
-            LessonFlowFinishButton(isProminent: true) { flow = .finish(plan.objectID) }
         }
+    }
+
+    /// The children who aren't ready, when some of the group are.
+    private var giveWithout: [ReadyCheckChild] {
+        guard let readyCheck else { return [] }
+        let notYet = readyCheck.notYet
+        return notYet.count < readyCheck.children.count ? notYet : []
     }
 
     // MARK: - Ready check
@@ -174,22 +203,51 @@ struct UpNextLessonSheet: View {
     private func readySection(_ check: LessonReadyCheck, plan: CDLessonAssignment) -> some View {
         LessonReadyCheckSection(
             check: check,
-            onGiveNow: { flow = .start(plan.objectID) },
-            onGiveWithout: { children in
-                let ids = Set(children.compactMap { UUID(uuidString: $0.id) })
-                LessonFlowLater.takeOff(ids, from: plan, context: viewContext)
-                guard saveCoordinator.save(viewContext, reason: "Give a lesson without a child") else { return }
-                onChange()
-                loadReadyCheck()
-                flow = .start(plan.objectID)
+            onRemove: { child in
+                guard let id = UUID(uuidString: child.id),
+                      LessonFlowRoster.remove(id, from: plan, context: viewContext),
+                      saveCoordinator.save(viewContext, reason: "Take a child off a lesson") else { return }
+                changed("\(child.name) is off this lesson. She stays in Up next for it.")
             },
-            onLater: { later in
-                later.apply(to: plan, context: viewContext)
-                guard saveCoordinator.save(viewContext, reason: "Move a lesson later") else { return }
-                onChange()
-                show(later.line(from: Date(), context: viewContext))
-            }
+            onAddChildren: { addsChildren = true }
         )
+    }
+
+    // MARK: - Later, without, adding children
+
+    private func later(_ later: LessonFlowLater, plan: CDLessonAssignment) {
+        later.apply(to: plan, context: viewContext)
+        guard saveCoordinator.save(viewContext, reason: "Move a lesson later") else { return }
+        changed(later.line(from: Date(), context: viewContext))
+    }
+
+    private func giveWithout(_ plan: CDLessonAssignment) {
+        let ids = Set(giveWithout.compactMap { UUID(uuidString: $0.id) })
+        LessonFlowLater.takeOff(ids, from: plan, context: viewContext)
+        guard saveCoordinator.save(viewContext, reason: "Give a lesson without a child") else { return }
+        changed(nil)
+        flow = .start(plan.objectID)
+    }
+
+    private func undoStart(_ plan: CDLessonAssignment) {
+        LessonFlowStarts.set(
+            nil, plan: plan, ledger: model.ledger, context: viewContext, saveCoordinator: saveCoordinator
+        )
+        loadStarted()
+        onChange()
+    }
+
+    /// Saved: the ready check and the page behind it catch up.
+    private func changed(_ line: String?) {
+        loadReadyCheck()
+        onChange()
+        if let line { show(line) }
+    }
+
+    /// Her short name: from the list, else the class.
+    private func name(_ id: UUID) -> String {
+        names[id.uuidString.uppercased()]
+            ?? dependencies.roster.enrolled.first { $0.id == id }?.shortName ?? "A child"
     }
 
     private func loadReadyCheck() {
@@ -199,7 +257,7 @@ struct UpNextLessonSheet: View {
         }
         readyCheck = LessonReadyCheck.load(
             lesson: lesson, childIDs: plan.resolvedStudentIDs,
-            names: { names[$0.uuidString.uppercased()] ?? "A child" },
+            names: name,
             lessons: dependencies.lessonCatalog.all, context: viewContext
         )
     }
@@ -214,7 +272,7 @@ struct UpNextLessonSheet: View {
             )[$0]
         } ?? [:]
         return model.given(
-            for: plan, name: { names[$0.uuidString.uppercased()] ?? "A child" },
+            for: plan, name: name,
             checkFirst: lines.mapValues(\.line), earlierPractice: lines.mapValues(\.practice),
             context: viewContext
         )

@@ -71,16 +71,17 @@ nonisolated struct ReadyCheckChild: Identifiable, Hashable, Sendable {
 
     /// Why she isn't ready, in a sentence; nil when she is.
     func reason(exempt: Bool) -> String? {
+        guard let kind = reasonKind(exempt: exempt) else { return nil }
+        return kind.sentence(for: [name], of: 1, previous: previousLesson)
+    }
+
+    /// Why she isn't ready, the first that applies; nil when she is.
+    func reasonKind(exempt: Bool) -> ReadyCheckReason? {
         guard !exempt else { return nil }
-        if !hadPrevious { return "\(name) missed the lesson before." }
-        if let needed = openWork.first(where: \.isNeededFirst) {
-            return "\(name)'s \(needed.kindTitle.lowercased()) is needed first."
-        }
-        if let open = openWork.first {
-            return "\(name) still has \(open.kindTitle.lowercased()) open."
-        }
-        if shaky, let previousLesson { return "\(name) was shaky on \(previousLesson)." }
-        return nil
+        if !hadPrevious { return .missedPrevious }
+        if let needed = openWork.first(where: \.isNeededFirst) { return .neededFirst(needed.kindTitle) }
+        if let open = openWork.first { return .openWork(open.kindTitle) }
+        return shaky && previousLesson != nil ? .shaky : nil
     }
 }
 
@@ -97,14 +98,6 @@ nonisolated struct LessonReadyCheck: Sendable {
 
     /// "2 of 4 ready".
     var summary: String { "\(readyCount) of \(children.count) ready" }
-
-    /// "Noa's practice is needed first. Avital still has follow-up open."
-    var reasons: String {
-        children
-            .sorted { $0.readiness(exempt: exempt) < $1.readiness(exempt: exempt) }
-            .compactMap { $0.reason(exempt: exempt) }
-            .joined(separator: " ")
-    }
 
     /// Whether the ready children fold into one line.
     var folds: Bool { children.count >= Self.foldFrom }
