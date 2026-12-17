@@ -43,8 +43,13 @@ extension TodayViewModel {
         for half in DayPeriod.allCases where !result[half].contains(where: Self.isMeetingRow) {
             result[half] = TodayAgendaBuilder.leadingWithSetTimes(result[half])
         }
-        halves = result
-        agendaItems = result.all
+        // After a drop, only the agenda glides; the rest of the reload doesn't.
+        let animates = animatesNextAgenda
+        animatesNextAgenda = false
+        withAnimation(animates ? Self.dropAnimation : nil) {
+            halves = result
+            agendaItems = result.all
+        }
     }
 
     static func isMeetingRow(_ item: AgendaItem) -> Bool {
@@ -75,6 +80,9 @@ extension TodayViewModel {
            case .item(.meeting(let meeting)) = rows[index] {
             let moved = TodayDayHalves.moving(halves, fromOffsets: source, toOffset: destination)
             if let minute = Self.slotMinute(for: meeting, in: moved, times: meetingTimes) {
+                // The reload in `pinMeeting` places it by its new time; the
+                // rows glide there rather than snap (`animatesNextAgenda`).
+                animatesNextAgenda = true
                 pinMeeting(meeting, at: minute)
             }
             return
@@ -93,8 +101,16 @@ extension TodayViewModel {
             result[half] = moved[half].contains(where: Self.isMeetingRow)
                 ? moved[half] : TodayAgendaBuilder.leadingWithSetTimes(moved[half])
         }
-        halves = result
-        agendaItems = result.all
+        // Animated so the other rows glide to their new places after a drop
+        // instead of jumping there. The save below is unchanged. The reload
+        // its save brings later rebuilds the order, placing meetings by time;
+        // if that moves a row (a lesson dragged past a meeting), it glides
+        // there too (`animatesNextAgenda`).
+        animatesNextAgenda = true
+        withAnimation(Self.dropAnimation) {
+            halves = result
+            agendaItems = result.all
+        }
         // One save for the lessons' order and any lesson's half. Meetings are
         // placed by time, so the order saved leaves the held ones out.
         var saved = result
@@ -123,6 +139,9 @@ extension TodayViewModel {
         }
         return nil
     }
+
+    /// How rows settle after a drop in the Lessons list.
+    static let dropAnimation: Animation = .smooth(duration: 0.3)
 
     /// Pins a meeting at `minute` on its day and saves.
     func pinMeeting(_ meeting: CDScheduledMeeting, at minute: Int?) {
