@@ -106,13 +106,17 @@ struct UpNextTodayModelTests {
     @Test("Given records the lesson for the others; a Not ready child comes off and leaves no plan behind")
     func givenWithOneNotReady() throws {
         let fixture = try seed()
+        // The fixture's day at 10 AM: the refresh after Given reads the clock,
+        // and the real one (a later day, or past clean-up) planned Ava again.
+        let ten = try #require(AppCalendar.shared.date(byAdding: .hour, value: 10, to: fixture.today))
+        fixture.model.clock = { ten }
         fixture.model.refresh(context: fixture.context, now: fixture.today)
         let card = try #require(fixture.model.cards.first)
         let plan = try #require(fixture.model.plan(for: card, in: fixture.context))
         let ava = id(fixture.children[0])
         let given = fixture.model.given(for: plan, name: { $0.uuidString }, context: fixture.context)
         try fixture.model.record(
-            given, UpNextRecording(outcomes: [ava.uppercased(): .notReady]),
+            given, UpNextRecording(outcomes: [ava.uppercased(): .notReady]), now: ten,
             context: fixture.context, saveCoordinator: SaveCoordinator()
         )
 
