@@ -9,8 +9,12 @@
 //  same list and nothing is saved or synced.
 //
 //  The rule:
-//  - A day runs from its start (8:45) to clean-up (3:15): no lesson starts
-//    after clean-up. Today starts no earlier than now.
+//  - A day runs from its start (8:45) to clean-up (3:15): Up next starts
+//    every lesson before clean-up (Danny, 2026-12-16: "3:15 is too late"),
+//    moving one that would start at it to the next school day. Today starts
+//    no earlier than now. A time Danny set himself, clean-up or later
+//    included, is kept: the lesson is placed there and counts in that day
+//    ("I might schedule a lesson at 3:15, but up next shouldn't").
 //  - Given lessons sit where they happened. A started lesson holds every
 //    lesson after it until Given: at least its length, longer while it runs on.
 //  - The guide gives one lesson at a time, in list order. A lesson steps past
@@ -33,6 +37,8 @@
 //    afternoon, and one that would give her a second afternoon one goes to
 //    the next day. Lessons pinned, given or started stay where they are
 //    (Danny confirms a pin that gives a child two; the day check warns).
+//    A whole-class lesson takes its time but counts as nobody's lesson in
+//    its half (Danny, 2026-12-16: small groups still fit the afternoon).
 //  - A group with a child absent that day, or moved off the day at Start,
 //    goes to the next school day; the others carry on. So does one a
 //    special case keeps off the day (only in, not on), and one it keeps to
@@ -71,7 +77,8 @@ nonisolated struct UpNextTimingDay: Sendable, Hashable {
     let day: Date
     /// Minutes after midnight the first lesson may start.
     var start: Int
-    /// Clean-up: no lesson starts after this minute.
+    /// Clean-up: Up next starts every lesson before this minute (a time
+    /// Danny set himself may be at it or later).
     var cleanUp: Int
     /// The whole class is busy (lunch, recess, quiet time, specials).
     var classBlocks: [UpNextBusy] = []
@@ -131,6 +138,10 @@ nonisolated struct UpNextTimingItem: Sendable, Hashable {
     /// with one is placed at it on `plannedDay`, and the guide is busy then,
     /// so other lessons and meetings step around it (bug hunt 2026-12-15).
     var setMinute: Int?
+    /// A lesson for the whole class (Gasses for everyone): it takes its time
+    /// but not a child's one lesson in its half, so small groups still fit
+    /// that half (Danny, 2026-12-16).
+    var isWholeClass = false
 }
 
 /// Where one lesson falls.
@@ -461,11 +472,12 @@ nonisolated enum UpNextTiming {
     ) -> Set<String> {
         // A pinned lesson is Danny's own call: it keeps its place, and he
         // was asked first (`UpNextHalfDayCheck`).
-        guard !item.isPinned, day.onePerHalf else { return [] }
+        guard !item.isPinned, !item.isWholeClass, day.onePerHalf else { return [] }
         let half = ScheduleDayHalf(minute: start)
         var who = Set<String>()
+        // A whole-class lesson isn't a child's lesson in the half.
         for (index, placed) in results.enumerated()
-        where placed.dayIndex == dayIndex && list[index].id != item.id
+        where placed.dayIndex == dayIndex && list[index].id != item.id && !list[index].isWholeClass
             && ScheduleDayHalf(minute: placed.start) == half {
             who.formUnion(list[index].children.intersection(item.children))
         }
@@ -492,8 +504,8 @@ nonisolated enum UpNextTiming {
     }
 
     /// The first start at or after `from` where the lesson fits, and the
-    /// title of the first thing it stepped past; nil when none starts by
-    /// clean-up.
+    /// title of the first thing it stepped past; nil when none starts
+    /// before clean-up.
     private static func fit(
         _ item: UpNextTimingItem, day: UpNextTimingDay, from: Int
     ) -> (Int, String?)? {
@@ -501,7 +513,7 @@ nonisolated enum UpNextTiming {
         var stepped: String?
         let length = max(item.length, 1)
         for _ in 0..<maxSteps {
-            guard start <= day.cleanUp else { return nil }
+            guard start < day.cleanUp else { return nil }
             let end = start + length
             guard let clash = firstClash(item, day: day, start: start, end: end) else {
                 return (start, stepped)

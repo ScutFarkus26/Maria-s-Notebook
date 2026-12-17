@@ -112,4 +112,13 @@ enum ScheduleLessonPlan {
         }
         return levels
     }
+
+    /// The class a whole-class lesson is for, as Up next reads it
+    /// (`UpNextLoader.load`): the enrolled upper children, upper-cased IDs.
+    /// The other class (adolescents) isn't part of it.
+    static func classLine(in context: NSManagedObjectContext) -> Set<String> {
+        Set(DataQueryService(context: context).fetchAllStudents(excludeWithdrawn: true)
+            .filter { $0.level == .upper }
+            .compactMap { $0.id?.uuidString.uppercased() })
+    }
 }

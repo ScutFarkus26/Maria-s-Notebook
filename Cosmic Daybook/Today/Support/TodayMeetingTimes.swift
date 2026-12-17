@@ -13,6 +13,18 @@ struct TodayMeetingTimes {
     var placed: [UUID: PlacedMeeting] = [:]
     /// Each lesson's stretch on the day, by its plan's id, when known.
     var lessonSpans: [UUID: Range<Int>] = [:]
+    /// The day's plans that Up next's running list has no room for on it
+    /// (pushed past clean-up), by plan id: "No room today" on Today.
+    var lessonsNoRoom: Set<UUID> = []
+    /// The day's plans the running list moved to another day for a child
+    /// rather than for time (a second lesson in the half, a special case,
+    /// away the rest of the day), by plan id: the line saying so ("Up next
+    /// moves it to Thursday: Maya S already has a lesson this afternoon").
+    /// Before 2026-12-16 these just said "PM".
+    var lessonsMovedOff: [UUID: String] = [:]
+    /// Whether the running list times the day: Today's untimed lessons show
+    /// their estimated start ("~2:10") only then.
+    var timesLessons = false
     /// For a pinned meeting whose time has passed unmet: the next free
     /// stretch for her today, by booking id.
     var nextFree: [UUID: Int] = [:]
@@ -70,9 +82,16 @@ extension TodayMeetingTimes {
     static func make(
         _ input: Input, in context: NSManagedObjectContext, calendar: Calendar = AppCalendar.shared
     ) -> TodayMeetingTimes {
-        guard !input.meetings.isEmpty else { return .empty }
-        let requests = MeetingRequests.make(input.meetings, in: context, calendar: calendar, now: input.now)
         let dayIndex = input.list.days.firstIndex { calendar.isDate($0.day, inSameDayAs: input.day) }
+        // The lessons' times stand without meetings too: before 2026-12-16 a
+        // day with none read no estimates, and every untimed lesson said "PM".
+        guard !input.meetings.isEmpty else {
+            var lessonsOnly = TodayMeetingTimes()
+            if let dayIndex { lessonsOnly.dayStart = input.list.days[dayIndex].start }
+            _ = lessonsOnly.readLessons(input, dayIndex: dayIndex, calendar: calendar)
+            return lessonsOnly
+        }
+        let requests = MeetingRequests.make(input.meetings, in: context, calendar: calendar, now: input.now)
         guard let timing = dayIndex.map({ input.list.days[$0] })
             ?? fallbackDay(input.day, ledger: input.ledger, context: context)
         else { return .empty }
@@ -108,10 +127,25 @@ extension TodayMeetingTimes {
     private mutating func readLessons(_ input: Input, dayIndex: Int?, calendar: Calendar) -> [PlacementLesson] {
         var busy: [PlacementLesson] = []
         if let dayIndex {
+            timesLessons = true
             for row in input.list.rows(onDay: dayIndex) {
                 busy.append(PlacementLesson(start: row.timed.start, end: row.timed.end, children: Set(row.children)))
                 if let plan = row.planID.flatMap(UUID.init(uuidString:)) {
                     lessonSpans[plan] = row.timed.start..<row.timed.end
+                }
+            }
+            let onDay = Set(input.lessons.compactMap(\.id))
+            for row in input.list.rows where !row.isGiven && row.timed.dayIndex != dayIndex {
+                guard let plan = row.planID.flatMap(UUID.init(uuidString:)), onDay.contains(plan) else { continue }
+                let why = row.timed.skipped[dayIndex] ?? row.timed.why
+                if Self.isNoRoom(why) {
+                    lessonsNoRoom.insert(plan)
+                } else {
+                    let lands = row.timed.dayIndex.flatMap { input.list.days.indices.contains($0) ? $0 : nil }
+                    lessonsMovedOff[plan] = Self.movedOffLine(
+                        why, landsOn: lands.map { input.list.days[$0].day }, today: input.day,
+                        names: input.list.names, calendar: calendar
+                    )
                 }
             }
         }
@@ -127,6 +161,34 @@ extension TodayMeetingTimes {
             ))
         }
         return busy
+    }
+
+    /// Whether a lesson pushed off its day was pushed for want of time,
+    /// rather than for a child (absent, away, a second lesson in the half),
+    /// a move, a special case or the other class's time.
+    nonisolated static func isNoRoom(_ why: UpNextTimedItem.Why?) -> Bool {
+        switch why {
+        case .absent, .awayRestOfDay, .moved, .twiceInHalf, .specialCase, .waitsForOtherClassTime: false
+        case .none, .noRoom, .steppedPast, .movedUp: true
+        }
+    }
+
+    /// "Up next moves it to Thursday: Maya S already has a lesson this
+    /// afternoon", for a lesson moved off its day for a child; nil for one
+    /// moved for an absence (the row says so already), at Start, or to wait
+    /// for the other class's time.
+    static func movedOffLine(
+        _ why: UpNextTimedItem.Why?, landsOn day: Date?, today: Date, names: [String: String], calendar: Calendar
+    ) -> String? {
+        guard let why else { return nil }
+        switch why {
+        case .twiceInHalf, .specialCase, .awayRestOfDay: break
+        default: return nil
+        }
+        let reason = UpNextRunningWords.reason(why, names: names)
+        guard let day else { return "Not today: " + reason }
+        let name = UpNextRunningWords.dayName(day, today: today, calendar: calendar)
+        return "Up next moves it to \(name == "Tomorrow" ? "tomorrow" : name): \(reason)"
     }
 
     /// For each pinned meeting whose time has passed unmet: the next free

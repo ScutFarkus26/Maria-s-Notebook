@@ -172,6 +172,7 @@ extension MCPNotebookTools {
             mayDoubleUp: ScheduleDoubleUps.allowed(
                 ScheduleDoubleUps.exceptions(in: modelContext), on: day, calendar: calendar
             ),
+            wholeClass: ScheduleLessonPlan.classLine(in: modelContext),
             calendar: calendar
         ))
     }

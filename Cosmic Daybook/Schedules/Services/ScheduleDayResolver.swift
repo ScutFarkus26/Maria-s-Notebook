@@ -101,7 +101,9 @@ nonisolated enum ScheduleDayResolver {
             + childAwayWarnings(input.childrenAway, lessons: placement.all)
             // Lessons set aside on a day he's out aren't given, so they don't count.
             + (setAside.isEmpty
-                ? twoInHalfWarnings(uniqueLessons(input.lessons), mayDoubleUp: input.mayDoubleUp) : [])
+                ? twoInHalfWarnings(
+                    uniqueLessons(input.lessons), mayDoubleUp: input.mayDoubleUp, wholeClass: input.wholeClass
+                ) : [])
         return ScheduleDay(
             day: day, isSchoolDay: true,
             lanes: dayLanes(blocks: blocks, placement: placement, guideLane: guideLane, context: context),
@@ -489,6 +491,10 @@ extension ScheduleDayResolver {
         /// half that day (upper-cased IDs, `UpNextException.mayDoubleUp`);
         /// they aren't warned about two in one half. Empty on the Assistant.
         var mayDoubleUp: [ScheduleDayHalf: Set<String>]
+        /// The class's children (upper-cased IDs, `ScheduleLessonPlan.classLine`):
+        /// a lesson for all of them isn't one of a child's two in a half.
+        /// Empty on the Assistant, where every lesson counts.
+        var wholeClass: Set<String>
         var calendar: Calendar
 
         init(
@@ -501,6 +507,7 @@ extension ScheduleDayResolver {
             isSchoolDay: Bool = true,
             childrenAway: [ScheduleChildAway] = [],
             mayDoubleUp: [ScheduleDayHalf: Set<String>] = [:],
+            wholeClass: Set<String> = [],
             calendar: Calendar = AppCalendar.shared
         ) {
             self.day = day
@@ -512,6 +519,7 @@ extension ScheduleDayResolver {
             self.isSchoolDay = isSchoolDay
             self.childrenAway = childrenAway
             self.mayDoubleUp = mayDoubleUp
+            self.wholeClass = wholeClass
             self.calendar = calendar
         }
     }

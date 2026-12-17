@@ -75,7 +75,8 @@ extension MCPNotebookTools {
             ScheduleLessonPlan.lessons(on: day, in: modelContext, calendar: calendar),
             mayDoubleUp: ScheduleDoubleUps.allowed(
                 ScheduleDoubleUps.exceptions(in: modelContext), on: day, calendar: calendar
-            )
+            ),
+            wholeClass: ScheduleLessonPlan.classLine(in: modelContext)
         ).filter { warning in
             guard case let .childTwoInHalf(_, _, lessons) = warning else { return false }
             return lessons.contains { $0.id == id }

@@ -52,6 +52,9 @@ final class SchedulesPageModel {
     @ObservationIgnored private(set) var reloadTask: Task<Void, Never>?
     /// How many times `reload()` has run (for tests).
     @ObservationIgnored private(set) var reloadCount = 0
+    /// The class a whole-class lesson is for (`ScheduleLessonPlan.classLine`),
+    /// read with the week: such a lesson isn't one of a child's two in a half.
+    @ObservationIgnored private var classLine: Set<String> = []
 
     /// The day shown (start of day); in the Week view, the week it falls in.
     var day: Date {
@@ -150,6 +153,7 @@ final class SchedulesPageModel {
             in: first..<TimetableService.dayAfter(last, calendar: calendar), using: context, calendar: calendar
         )
         let levels = ScheduleLessonPlan.studentLevels(in: context)
+        classLine = ScheduleLessonPlan.classLine(in: context)
         let away = ScheduleChildrenAway.days(from: first, through: last, in: context, calendar: calendar)
         let exceptions = ScheduleDoubleUps.exceptions(in: context)
         resolved = resolve(
@@ -193,7 +197,8 @@ final class SchedulesPageModel {
             day: day, lanes: timetable.lanes, blocks: timetable.blocks, changes: timetable.changes,
             lessons: isSchoolDay ? ScheduleLessonPlan.lessons(on: day, in: context, calendar: calendar) : [],
             studentLevels: levels, isSchoolDay: isSchoolDay, childrenAway: away[start] ?? [],
-            mayDoubleUp: ScheduleDoubleUps.allowed(exceptions, on: start, calendar: calendar), calendar: calendar
+            mayDoubleUp: ScheduleDoubleUps.allowed(exceptions, on: start, calendar: calendar),
+            wholeClass: classLine, calendar: calendar
         ))
     }
 

@@ -197,6 +197,7 @@ extension TodayView {
         let movesAbsent = attendance.hasAbsent && !sl.isPresented
         let startTime = TodayAgendaBuilder.setTime(of: .lesson(sl))
         let actions = lessonRowActions(sl, movesAbsent: movesAbsent)
+        let isPassed = isTimePassed(sl)
         LessonListRow(
             lessonName: nameForLesson(sl.resolvedLessonID),
             startTime: startTime,
@@ -212,7 +213,7 @@ extension TodayView {
             onMoveAbsent: movesAbsent ? { moveAbsentToTomorrow(from: [sl]) } : nil,
             moveAbsentTitle: "Move absent to \(bumpTargetName)",
             form: isNext ? .open : .compact,
-            upNext: lessonRowUpNext(sl, hasSetTime: startTime != nil),
+            upNext: lessonRowUpNext(sl, hasSetTime: startTime != nil, isPassed: isPassed),
             checkFirst: sl.isPresented ? [:] : viewModel.checkFirst(for: sl),
             earlierPractice: sl.isPresented ? [:] : viewModel.earlierPractice(for: sl),
             onPractice: { practice, answer in settlePractice(practice, answer) },
@@ -221,7 +222,8 @@ extension TodayView {
             startedAt: sl.isPresented ? nil : startedAt(sl),
             onUndoStart: { undoStart(sl) },
             givenShortcut: isNext ? nextCardShortcut : nil,
-            menuActions: actions
+            menuActions: actions,
+            band: isNext ? nil : lessonTimeBand(sl, isPassed: isPassed)
         )
         .contentShape(Rectangle())
         .onTapGesture {
@@ -241,8 +243,10 @@ extension TodayView {
 
     /// The Up next parts of a row: from its pick when Up next picked it
     /// today, else the lesson's subject and strand place when it is in the
-    /// line's library. Nil while the line is off.
-    func lessonRowUpNext(_ sl: CDLessonAssignment, hasSetTime: Bool) -> LessonRowUpNext? {
+    /// line's library. A lesson with no set time shows where the running
+    /// list expects it to start ("~2:10"), "No room today", or its pick's
+    /// half (`lessonColumn`). Nil while the line is off.
+    func lessonRowUpNext(_ sl: CDLessonAssignment, hasSetTime: Bool, isPassed: Bool = false) -> LessonRowUpNext? {
         let model = viewModel.upNext
         let card = model.card(for: sl)
         var parts = LessonRowUpNext(
@@ -253,7 +257,10 @@ extension TodayView {
             if pick.isTarget { parts.tags.append("Target") }
             if pick.isWholeClass { parts.tags.append("Whole class for now") }
             parts.notes = pick.notes
-            if !hasSetTime, !sl.isPresented { parts.halfTag = pick.half == .morning ? "AM" : "PM" }
+        }
+        if !hasSetTime, let column = lessonColumn(sl, pickHalf: card?.pick.half, isPassed: isPassed) {
+            parts.halfTag = column.text
+            parts.halfTagWarns = column.warns
         }
         return parts.isEmpty ? nil : parts
     }

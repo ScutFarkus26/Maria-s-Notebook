@@ -19,10 +19,13 @@ nonisolated enum UpNextHalfDayCheck {
     /// morning too?", when the row gives a child a second lesson in its half
     /// of its day; nil when it doesn't.
     static func question(for token: UpNextToken, in list: UpNextRunningList) -> String? {
-        guard let row = list.rows.first(where: { $0.token == token }), let day = row.timed.dayIndex else { return nil }
+        guard let row = list.rows.first(where: { $0.token == token }), let day = row.timed.dayIndex,
+              !row.isWholeClass else { return nil }
         let half = ScheduleDayHalf(minute: row.timed.start)
+        // A whole-class lesson isn't a child's lesson in the half (Danny, 2026-12-16).
         let others = list.rows.filter { other in
-            other.token != token && other.timed.dayIndex == day && ScheduleDayHalf(minute: other.timed.start) == half
+            other.token != token && other.timed.dayIndex == day && !other.isWholeClass
+                && ScheduleDayHalf(minute: other.timed.start) == half
         }
         // A child an exception allows two in this half of the day isn't asked about.
         let allowed = list.days.indices.contains(day) ? list.days[day].mayDoubleUp[half] ?? [] : []

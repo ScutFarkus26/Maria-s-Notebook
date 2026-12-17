@@ -66,7 +66,7 @@ extension MCPNotebookTools {
         MCPToolDefinition(
             name: "set_day_times",
             title: "Set Day Times",
-            description: "When lessons can start and when clean-up begins (no lesson starts after it), for one "
+            description: "When lessons can start and when clean-up begins (Up next starts every lesson before it), for one "
                 + "day (\"start at 9 today\", \"clean up at 2:30, science day\") or, with usual, every day. "
                 + "Times like 9:00 or 2:30 (1:00 to 6:59 read as afternoon). reset puts a day back to the usual "
                 + "times. Up next's times move by themselves.",

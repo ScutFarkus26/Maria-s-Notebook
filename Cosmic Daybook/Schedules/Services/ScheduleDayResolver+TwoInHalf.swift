@@ -2,7 +2,9 @@
 // A child with two or more of the guide's lessons in one half of the day
 // (Danny, 2026-12-13: "a child can't have two lessons in the same half of the
 // day unless I ask for it"): the resolver's warning, also asked by
-// schedule_presentation and reschedule_presentation. Plain values; the
+// schedule_presentation and reschedule_presentation. A whole-class lesson
+// isn't one of a child's lessons in its half (Danny, 2026-12-16: "No, small
+// groups still fit"), as in Up next's timing. Plain values; the
 // Daybook Assistant compiles it with the resolver (iOS 18).
 
 import Foundation
@@ -16,9 +18,12 @@ nonisolated extension ScheduleDayResolver {
     /// half warn however far apart they are (Danny, 2026-12-13: "a child
     /// can't have two lessons in the same half of the day unless I ask for
     /// it"). The resolver, `schedule_presentation` and the planner's cards
-    /// all ask this.
+    /// all ask this. A lesson for every child in `wholeClass` (the class's
+    /// upper-cased IDs, `ScheduleLessonPlan.classLine`) doesn't count: a
+    /// whole-class lesson leaves room for a small group that half.
     static func twoInHalfWarnings(
-        _ lessons: [ScheduleLessonSnapshot], mayDoubleUp: [ScheduleDayHalf: Set<String>] = [:]
+        _ lessons: [ScheduleLessonSnapshot], mayDoubleUp: [ScheduleDayHalf: Set<String>] = [:],
+        wholeClass: Set<String> = []
     ) -> [ScheduleDay.Warning] {
         let ordered = lessons.sorted { (lhs: ScheduleLessonSnapshot, rhs: ScheduleLessonSnapshot) -> Bool in
             if lhs.half != rhs.half { return lhs.half < rhs.half }
@@ -30,6 +35,7 @@ nonisolated extension ScheduleDayResolver {
         var firstSeen: [HalfChild] = []
         var seenLessons = Set<UUID>()
         for lesson in ordered where seenLessons.insert(lesson.id).inserted {
+            if isWholeClass(lesson, line: wholeClass) { continue }
             let mention = ScheduleDay.HalfLessonMention(id: lesson.id, title: lesson.title, minute: lesson.minute)
             // Sorted, so a lesson naming one child twice counts once and the order is steady.
             for child in Set(lesson.studentIDs.map { $0.uppercased() }).sorted() {
@@ -45,6 +51,12 @@ nonisolated extension ScheduleDayResolver {
             warnings.append(.childTwoInHalf(studentID: key.child, half: key.half, lessons: mentions))
         }
         return warnings
+    }
+
+    /// Whether `lesson` is for every child in `line` (upper-cased IDs); never
+    /// for an empty line.
+    static func isWholeClass(_ lesson: ScheduleLessonSnapshot, line: Set<String>) -> Bool {
+        !line.isEmpty && line.isSubset(of: Set(lesson.studentIDs.map { $0.uppercased() }))
     }
 
     fileprivate struct HalfChild: Hashable {

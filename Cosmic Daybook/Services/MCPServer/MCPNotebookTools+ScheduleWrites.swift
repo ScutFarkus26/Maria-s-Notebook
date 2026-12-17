@@ -132,6 +132,7 @@ extension MCPNotebookTools {
             + "\(timeSuffix(assignment))\(repeatReceipt(purpose, conflicts: conflicts.count, of: students.count))"
             + "\(promotionReceipt(promoted))."
             + scheduleWarnings(for: assignment, in: modelContext) + practice
+            + cleanUpNote(time, on: day, in: modelContext)
     }
 
     /// " (1 year-plan entry promoted into it)", or nothing.
@@ -241,6 +242,20 @@ extension MCPNotebookTools {
         return .at(TimeOfDay(hour: hour, minute: minute))
     }
 
+    /// A short note when a time Danny asked for starts at or after `day`'s
+    /// clean-up; empty otherwise. The time is kept: only Up next starts every
+    /// lesson before clean-up (Danny, 2026-12-16: "I might schedule a lesson
+    /// at 3:15, but up next shouldn't").
+    static func cleanUpNote(
+        _ time: TimeArgument?, on day: Date, in modelContext: NSManagedObjectContext
+    ) -> String {
+        guard case let .at(clock)? = time else { return "" }
+        let cleanUp = UpNextLedger.synced.withRecords(in: modelContext)
+            .dayTimes(on: AppCalendar.shared.startOfDay(for: day)).cleanUp
+        guard clock.hour * 60 + clock.minute >= cleanUp else { return "" }
+        return " Note: that's at or after clean-up (\(UpNextRulesWords.clock(cleanUp)) that day); the time is kept."
+    }
+
     /// A plan for this lesson and exactly these students that has not been given
     /// yet. Matching the full student set (not a subset) keeps a group plan from
     /// being silently rewritten when the guide schedules the lesson for one child.
@@ -334,6 +349,7 @@ extension MCPNotebookTools {
             try requireSchoolDay(day, in: modelContext)
             schedule(assignment, onDay: day, at: time)
             outcome = "\(title) is now scheduled for \(dayString(day))\(timeSuffix(assignment))."
+                + cleanUpNote(time, on: day, in: modelContext)
         } else if let time {
             // A time on its own keeps the day the plan already has.
             guard let current = assignment.scheduledFor else {
@@ -350,6 +366,7 @@ extension MCPNotebookTools {
                 schedule(assignment, onDay: current, at: time)
             }
             outcome = "\(title) stays on \(dayString(current)), now\(timeSuffix(assignment))."
+                + cleanUpNote(time, on: current, in: modelContext)
         } else {
             throw MCPToolError("Pass a new date and/or time, or unschedule: true to take it off the calendar.")
         }
