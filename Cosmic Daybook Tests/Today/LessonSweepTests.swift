@@ -64,6 +64,48 @@ struct LessonSweepTests {
         #expect(LessonSweep.title(count: 2) == "Before you go: 2 lessons not answered")
     }
 
+    @Test("Before 3 PM, Before you go lists earlier days only: today's lessons haven't happened yet")
+    func morningSweepLeavesOutToday() throws {
+        let fixture = try makeFixture()
+        _ = plan(fixture, on: fixture.today, [fixture.ava])
+        _ = plan(fixture, on: fixture.today, [fixture.ben])
+        let earlier = plan(fixture, on: fixture.yesterday, [fixture.ben])
+        try fixture.context.save()
+
+        let calendar = AppCalendar.shared
+        let morning = try #require(calendar.date(bySettingHour: 8, minute: 29, second: 0, of: fixture.today))
+        let lunch = try #require(calendar.date(bySettingHour: 14, minute: 59, second: 0, of: fixture.today))
+        let afternoon = try #require(calendar.date(bySettingHour: 15, minute: 0, second: 0, of: fixture.today))
+        #expect(!TodaySweepCount.countsToday(at: morning))
+        #expect(!TodaySweepCount.countsToday(at: lunch))
+        #expect(TodaySweepCount.countsToday(at: afternoon))
+
+        let before = LessonSweep.days(
+            today: morning, includesToday: false, name: { _ in "A" }, context: fixture.context
+        )
+        #expect(before.map(\.day) == [fixture.yesterday])
+        #expect(before.flatMap(\.rows).map(\.objectID) == [earlier.objectID])
+
+        let after = LessonSweep.days(
+            today: afternoon, includesToday: true, name: { _ in "A" }, context: fixture.context
+        )
+        #expect(after.map(\.day) == [fixture.today, fixture.yesterday])
+        #expect(LessonSweep.count(after) == 3)
+    }
+
+    @Test("Before 3 PM a morning with only today's lessons has nothing to answer")
+    func morningSweepWithOnlyTodayIsEmpty() throws {
+        let fixture = try makeFixture()
+        _ = plan(fixture, on: fixture.today, [fixture.ava])
+        try fixture.context.save()
+        #expect(LessonSweep.days(
+            today: fixture.today, includesToday: false, name: { _ in "A" }, context: fixture.context
+        ).isEmpty)
+        let morning = try #require(AppCalendar.shared.date(bySettingHour: 8, minute: 29, second: 0, of: fixture.today))
+        #expect(TodaySweepCount.read(today: fixture.today, context: fixture.context).shown(at: morning) == 0)
+        #expect(TodayWrapUp.automatic(now: morning, isSchoolDay: true, showsToday: true) == .teaching)
+    }
+
     @Test("A plan already answered Not given in Up next's old question stays out of the sweep")
     func oldNotGivenStaysOut() throws {
         let fixture = try makeFixture()

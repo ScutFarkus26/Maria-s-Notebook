@@ -83,13 +83,18 @@ enum LessonSweep {
         }
     }
 
-    /// `unanswered`, grouped by day, the latest day first.
+    /// `unanswered`, grouped by day, the latest day first. With
+    /// `includesToday` false only earlier days' plans are listed: before
+    /// the end of the day (`TodaySweepCount.countsToday`) today's lessons
+    /// haven't had their chance yet, so "Before you go" leaves them out.
     static func days(
-        today: Date, name: (UUID) -> String, context: NSManagedObjectContext
+        today: Date, includesToday: Bool = true, name: (UUID) -> String, context: NSManagedObjectContext
     ) -> [Day] {
         let start = AppCalendar.startOfDay(today)
         let calendar = AppCalendar.shared
-        let plans = unanswered(today: today, context: context)
+        let plans = unanswered(today: today, context: context).filter { plan in
+            includesToday || (plan.scheduledFor ?? start) < start
+        }
         let ledger = UpNextLedger.synced.withRecords(in: context)
         let byDay = Dictionary(grouping: plans) { calendar.startOfDay(for: $0.scheduledFor ?? start) }
         return byDay.keys.sorted(by: >).map { day in
@@ -248,7 +253,14 @@ struct TodaySweepCount: Equatable {
     /// How many the line names at `now`: earlier days' always, today's from
     /// `endOfDayHour`. Zero hides the line.
     func shown(at now: Date = Date()) -> Int {
-        let hour = AppCalendar.shared.component(.hour, from: now)
-        return earlier + (hour >= Self.endOfDayHour ? today : 0)
+        earlier + (Self.countsToday(at: now) ? today : 0)
+    }
+
+    /// Whether today's own lessons count as unanswered at `now`: only from
+    /// `endOfDayHour`. Before then they are still to come, so neither the
+    /// line nor "Before you go" names them (2026-12-17: the sheet listed
+    /// three of the day's lessons at 8:29 in the morning).
+    static func countsToday(at now: Date, calendar: Calendar = AppCalendar.shared) -> Bool {
+        calendar.component(.hour, from: now) >= endOfDayHour
     }
 }

@@ -33,7 +33,7 @@ enum TodayWrapUp {
         now: Date, isSchoolDay: Bool, showsToday: Bool, calendar: Calendar = AppCalendar.shared
     ) -> Mode {
         guard isSchoolDay, showsToday else { return .teaching }
-        return calendar.component(.hour, from: now) >= TodaySweepCount.endOfDayHour ? .wrapUp : .teaching
+        return TodaySweepCount.countsToday(at: now, calendar: calendar) ? .wrapUp : .teaching
     }
 
     /// What Today shows: the hand-picked choice for the day, else `automatic`.

@@ -5,6 +5,7 @@
 //  "Before you go": the end-of-day sweep (`LessonSweep`, board 3). Every
 //  unanswered plan, grouped by day; each needs one answer. Given… opens the
 //  Given sheet set to that day (`onGiven`), since someone was absent.
+//  Before 3 PM it lists earlier days only: today's lessons are still to come.
 //
 
 import SwiftUI
@@ -22,6 +23,9 @@ struct LessonSweepSheet: View {
     @State private var days: [LessonSweep.Day] = []
     @State private var lastLine: String?
     @State private var failure: String?
+    /// False before 3 PM: today's lessons are still to come and stay off
+    /// the list (`TodaySweepCount.countsToday`).
+    @State private var includesToday = true
 
     var body: some View {
         NavigationStack {
@@ -30,6 +34,11 @@ struct LessonSweepSheet: View {
                     Text("Every lesson needs one answer. Nothing is recorded or closed for you.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                    if !includesToday {
+                        Text("Today's lessons join this list at 3 PM.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
                     if let lastLine {
                         Text(lastLine).font(.callout)
                     }
@@ -112,7 +121,8 @@ struct LessonSweepSheet: View {
     }
 
     private func reload() {
-        days = LessonSweep.days(today: today, name: name, context: viewContext)
+        includesToday = TodaySweepCount.countsToday(at: Date())
+        days = LessonSweep.days(today: today, includesToday: includesToday, name: name, context: viewContext)
     }
 
     private func given(_ row: LessonSweep.Row) {
