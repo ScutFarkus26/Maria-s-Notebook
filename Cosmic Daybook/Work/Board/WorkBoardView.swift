@@ -33,6 +33,9 @@ struct WorkBoardView: View {
     /// on a new day (`updateClosedBound`).
     @FetchRequest(fetchRequest: WorkBoardView.closedRequest(since: Date()))
     private var closedWork: FetchedResults<CDWorkModel>
+    /// Whose each closed row is. Built when the closed rows change, never in
+    /// a `body` pass: it fetches the rows on their lessons.
+    @State private var closedOwnership = WorkOwnership.Reader(rows: [])
 
     private var filter: ChildrenWorkRules.Filter {
         ChildrenWorkRules.Filter(rawValue: filterRaw) ?? .all
@@ -44,7 +47,7 @@ struct WorkBoardView: View {
         let closed = Array(closedWork).uniqueByID
         let board = WorkBoard(
             openWork: openWork, closedWork: closed,
-            ownership: ownership, closedOwnership: WorkOwnership.Reader(covering: closed, in: viewContext),
+            ownership: ownership, closedOwnership: closedOwnership,
             roster: roster, lessonsByID: lessonsByID,
             filter: filter, searchText: searchText, now: now, calendar: calendar
         )
@@ -58,6 +61,9 @@ struct WorkBoardView: View {
         .background(Garden.paper)
         .onAppear(perform: updateClosedBound)
         .onCalendarDayChange(perform: updateClosedBound)
+        .onChange(of: closed.map(\.objectID), initial: true) {
+            closedOwnership = WorkOwnership.Reader(covering: closed, in: viewContext)
+        }
     }
 
     // MARK: - Columns
@@ -100,7 +106,11 @@ struct WorkBoardView: View {
     // MARK: - Writes
 
     /// Logs a card's rows into `column`'s status: the tick (Done, the Work
-    /// page's Done button), or a move from the card's menu.
+    /// page's Done button), or a move from the card's menu. It reaches every
+    /// row on the card, as the card names every child on it: a book club's
+    /// tick closes it for everyone still reading, and a report's tick marks
+    /// it presented, where the Work page under one child offers Open or Next
+    /// stage instead. The toast's Undo and Edit › Undo take it back.
     private func move(_ card: WorkBoard.Card, to column: WorkBoardRules.Column) {
         guard let status = column.status else { return }
         WorkPageLog(
