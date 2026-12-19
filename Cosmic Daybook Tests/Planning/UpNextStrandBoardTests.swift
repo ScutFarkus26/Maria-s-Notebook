@@ -89,10 +89,11 @@ struct UpNextStrandBoardTests {
     }
 
     private static func columns(
-        _ list: UpNextRunningList, only child: String? = nil, notReady: [String: [String: [Date]]] = [:]
+        _ list: UpNextRunningList, only child: String? = nil, notReady: [String: [String: [Date]]] = [:],
+        movedOff: [Date: [UpNextToken]] = [:]
     ) -> [UpNextStrandBoardGroups.Column] {
         let cards = UpNextStrandBoardGroups.cards(
-            list: list, givenEarlier: givenEarlier, only: child, notReady: notReady,
+            list: list, givenEarlier: givenEarlier, only: child, notReady: notReady, movedOff: movedOff,
             week: UpNextStrandBoardGroups.Week(start: weekStart, today: today, calendar: calendar)
         )
         return UpNextStrandBoardGroups.columns(cards, places: places, areaOrder: areaOrder)
@@ -157,6 +158,21 @@ struct UpNextStrandBoardTests {
         let plain = try #require(Self.columns(Self.list, notReady: old).first?.strands.last?.cards.first)
         #expect(plain.status == .planned)
         #expect(plain.when == "Fri ~1:50")
+    }
+
+    @Test("A lesson Done for the Day moved off an earlier day this week reads Not given")
+    func movedByDoneForDay() throws {
+        let token = UpNextToken(planID: nil, lessonID: "F1", children: [Self.ben])
+        let moved = [Self.day(-1): [token]]
+        let math = try #require(Self.columns(Self.list, movedOff: moved).first)
+        let fractions = try #require(math.strands.last?.cards.first)
+        #expect(fractions.status == .notGiven(Self.day(-1)))
+        #expect(fractions.when == "Not given yesterday → Fri ~1:50")
+        // A move from last week, or of another lesson, doesn't count.
+        let geometry = UpNextToken(planID: nil, lessonID: "G1", children: [Self.ben])
+        let other = [Self.day(-7): [token], Self.day(-1): [geometry]]
+        let plain = try #require(Self.columns(Self.list, movedOff: other).first?.strands.last?.cards.first)
+        #expect(plain.status == .planned)
     }
 
     @Test("A lesson the library no longer has goes under Other, last")

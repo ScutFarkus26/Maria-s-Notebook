@@ -116,14 +116,16 @@ enum UpNextStrandBoardGroups {
     /// `givenEarlier` that has `child` on it (all of them for nil).
     /// `notReady` is child → lesson → the days she was marked Not ready on it
     /// (`UpNextInput.notReady`); a row not given yet that names her, with a
-    /// day this week before its own, is Not given.
+    /// day this week before its own, is Not given. So is a row Done for the
+    /// Day moved off an earlier day this week (`movedOff`, the ledger's
+    /// `daysDone`: each day with the lessons it moved).
     static func cards(
         list: UpNextRunningList, givenEarlier: [GivenEarlier], only child: String?,
-        notReady: [String: [String: [Date]]], week: Week
+        notReady: [String: [String: [Date]]], movedOff: [Date: [UpNextToken]] = [:], week: Week
     ) -> [Card] {
         let child = child?.uppercased()
         let marks = uppercased(notReady)
-        let rows = list.rows.map { row in card(for: row, list: list, marks: marks, week: week) }
+        let rows = list.rows.map { row in card(for: row, list: list, marks: marks, movedOff: movedOff, week: week) }
         let earlier = givenEarlier
             .filter { given in child.map { given.children.contains($0) } ?? true }
             .map { given in card(for: given, week: week) }
@@ -131,7 +133,8 @@ enum UpNextStrandBoardGroups {
     }
 
     private static func card(
-        for row: UpNextRunningRow, list: UpNextRunningList, marks: [String: [String: [Date]]], week: Week
+        for row: UpNextRunningRow, list: UpNextRunningList, marks: [String: [String: [Date]]],
+        movedOff: [Date: [UpNextToken]], week: Week
     ) -> Card {
         let (weekStart, today, calendar) = (week.start, week.today, week.calendar)
         let day = row.timed.dayIndex.flatMap { list.days.indices.contains($0) ? list.days[$0].day : nil }
@@ -146,8 +149,9 @@ enum UpNextStrandBoardGroups {
         }
         let before = day.map(calendar.startOfDay(for:)) ?? .distantFuture
         let lesson = row.lessonID.uppercased()
-        let notGivenOn = row.isStarted ? nil : row.children
-            .flatMap { marks[$0]?[lesson] ?? [] }
+        let markedDays = row.children.flatMap { marks[$0]?[lesson] ?? [] }
+        let movedDays = movedOff.filter { $0.value.contains { $0.sameLesson(as: row.token) } }.map(\.key)
+        let notGivenOn = row.isStarted ? nil : (markedDays + movedDays)
             .map(calendar.startOfDay(for:))
             .filter { $0 >= weekStart && $0 < before && $0 <= today }
             .max()

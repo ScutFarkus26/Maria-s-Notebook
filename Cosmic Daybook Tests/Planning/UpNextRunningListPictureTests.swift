@@ -123,12 +123,14 @@ struct UpNextRunningListPictureTests {
                 .padding(12)
                 .frame(width: 1133, alignment: .leading)
             let name = scheme == .light ? "light" : "dark"
-            try save(try #require(LessonTimePictures.png(wide, scheme: scheme, background: Garden.paper)), "Calendar - three across - \(name)")
+            let png = try #require(LessonTimePictures.png(wide, scheme: scheme, background: Garden.paper))
+            try save(png, "Calendar - three across - \(name)")
         }
         let noAway = UpNextRunningCalendarDays(list: list, today: today, columnWidth: (1133 - 44) / 3, showsAway: false)
             .padding(12)
             .frame(width: 1133, alignment: .leading)
-        try save(try #require(LessonTimePictures.png(noAway, scheme: .light, background: Garden.paper)), "Calendar - three across - no Away")
+        let noAwayPNG = try #require(LessonTimePictures.png(noAway, scheme: .light, background: Garden.paper))
+        try save(noAwayPNG, "Calendar - three across - no Away")
         let days = list.days.indices.map { UpNextCalendarDay(list: list, index: $0, today: today, calendar: calendar) }
         let width: CGFloat = (744 - 34) / 2
         let mini = VStack(alignment: .leading, spacing: 8) {
@@ -141,7 +143,8 @@ struct UpNextRunningListPictureTests {
         }
         .padding(12)
         .frame(width: 744, alignment: .leading)
-        try save(try #require(LessonTimePictures.png(mini, scheme: .light, background: Garden.paper)), "Calendar - iPad mini upright")
+        let miniPNG = try #require(LessonTimePictures.png(mini, scheme: .light, background: Garden.paper))
+        try save(miniPNG, "Calendar - iPad mini upright")
         #expect(days.first?.isDone == true)
         #expect(days.dropFirst().allSatisfy { !$0.away.isEmpty })
     }

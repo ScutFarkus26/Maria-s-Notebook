@@ -64,7 +64,8 @@ struct UpNextStrandBoard: View {
             earlier[index].lessonName = places[earlier[index].lessonID]?.name ?? "A lesson"
         }
         let cards = UpNextStrandBoardGroups.cards(
-            list: list, givenEarlier: earlier, only: only, notReady: notReady, week: week
+            list: list, givenEarlier: earlier, only: only, notReady: notReady,
+            movedOff: model.ledger.daysDone, week: week
         )
         let areas = Set(places.values.map { $0.area.trimmingCharacters(in: .whitespaces) }).filter { !$0.isEmpty }
         let order = FilterOrderStore.loadAreaOrder(
