@@ -143,6 +143,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     static var visibleCategories: [SettingsCategory] { allCases }
 
     /// A category whose pane is a whole page, shown without the panes' scroll
-    /// view and card width: the calendar fills it.
-    var isFullPage: Bool { self == .schoolCalendar }
+    /// view and card width: the calendar fills it, and Schedules' week sits
+    /// beside its Block time panel on the Mac.
+    var isFullPage: Bool { self == .schoolCalendar || self == .schedules }
 }
