@@ -18,7 +18,7 @@ struct UpNextRunningListView: View {
     #endif
 
     enum Mode: String, CaseIterable, Identifiable {
-        case list = "List", calendar = "Calendar", children = "Children"
+        case list = "List", board = "Board", calendar = "Calendar", children = "Children"
         var id: String { rawValue }
     }
 
@@ -113,6 +113,7 @@ struct UpNextRunningListView: View {
         } else {
             switch mode {
             case .list: listView
+            case .board: UpNextStrandBoard(list: shown, only: studentFilter, model: model, onOpen: open)
             case .calendar: UpNextRunningCalendar(list: shown, today: Date(), onOpen: open)
             case .children: UpNextRunningChildren(list: shown, today: Date(), onOpen: open)
             }
