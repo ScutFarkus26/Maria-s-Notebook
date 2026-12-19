@@ -214,7 +214,7 @@ struct SchedulesSettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             weekBar
             SchedulesWeekColumns(
-                columns: columns, selectedDay: selectedDay, isCompact: isCompact,
+                columns: columns, selectedDay: selectedDay,
                 lanesByID: pageModel?.lanesByID ?? [:],
                 isToday: { pageModel?.isToday($0) ?? false },
                 onSelect: { selectedDay = $0 },
@@ -308,11 +308,15 @@ extension SchedulesSettingsView {
         length = ledger.standardLength
         missing = UpNextClassDay.missingStandardBlocks(in: viewContext)
         dayChanges = SchedulesSettingsTime.upcomingChanges(ledger: ledger, from: Date())
+        let isFirstLoad = pageModel == nil
         let model = pageModel ?? SchedulesPageModel(context: viewContext, saveCoordinator: saveCoordinator)
         model.studentNames = SchedulesView.names(dependencies.roster.enrolled)
         model.hiddenLaneIDs = JudaicAddOnSettings.shared.hiddenScheduleLaneIDs(in: viewContext)
         model.mode = .week
         model.reload()
+        // On a weekend the week shown is over: open on the week ahead.
+        let today = model.calendar.startOfDay(for: model.now())
+        if isFirstLoad, !model.week.isEmpty, model.week.allSatisfy({ $0.day < today }) { model.step(1) }
         pageModel = model
         keepSelectionInWeek()
     }

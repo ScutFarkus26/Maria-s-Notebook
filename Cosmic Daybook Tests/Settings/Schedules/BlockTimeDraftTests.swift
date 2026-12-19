@@ -101,6 +101,7 @@ struct BlockTimeDraftTests {
         #expect(summary(draft) == "Pick an end time after the start.")
         draft = assembly()
         draft.title = "  "
+        #expect(summary(draft) == "Say what it is.")
         #expect(!draft.canAdd)
     }
 

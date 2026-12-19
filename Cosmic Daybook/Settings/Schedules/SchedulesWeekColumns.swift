@@ -6,7 +6,9 @@
 //  the day and its lesson time left ("3 hr 30 free") and selects the day;
 //  below it the day's blocks in time order: our class's own dashed grey,
 //  other teachers' groups tinted in their lane's color, a change for one
-//  date orange. Tapping a block opens it. On a phone the columns scroll sideways.
+//  date orange. Tapping a block opens it. Where five columns don't fit (a
+//  phone, or the Mac's week beside its Block time panel in a narrow
+//  window), they scroll sideways.
 //
 
 import SwiftUI
@@ -57,32 +59,44 @@ struct SchedulesWeekColumns: View {
 
     let columns: [Column]
     let selectedDay: Date?
-    let isCompact: Bool
     let lanesByID: [UUID: TimetableLaneSnapshot]
     let isToday: (Date) -> Bool
     let onSelect: (Date) -> Void
     let onOpen: (SchedulesSettingsWeek.Entry, Date) -> Void
 
+    /// The narrowest a column is drawn side by side with the others.
+    static let narrowestColumn: CGFloat = 84
+
     var body: some View {
-        if isCompact {
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 8) {
-                    ForEach(columns) { column in
-                        dayColumn(column).frame(width: 150)
-                    }
-                }
-                .padding(.vertical, 2)
-                .fixedSize(horizontal: false, vertical: true)
+        ViewThatFits(in: .horizontal) {
+            sideBySide
+            scrolling
+        }
+    }
+
+    /// Every day across the width.
+    private var sideBySide: some View {
+        HStack(alignment: .top, spacing: 8) {
+            ForEach(columns) { column in
+                dayColumn(column)
+                    .frame(minWidth: Self.narrowestColumn, idealWidth: Self.narrowestColumn, maxWidth: .infinity)
             }
-            .scrollIndicators(.hidden)
-        } else {
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Days a fixed width apart, scrolled sideways.
+    private var scrolling: some View {
+        ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: 8) {
                 ForEach(columns) { column in
-                    dayColumn(column).frame(maxWidth: .infinity)
+                    dayColumn(column).frame(width: 150)
                 }
             }
+            .padding(.vertical, 2)
             .fixedSize(horizontal: false, vertical: true)
         }
+        .scrollIndicators(.hidden)
     }
 
     private func dayColumn(_ column: Column) -> some View {
@@ -106,7 +120,7 @@ struct SchedulesWeekColumns: View {
                     .padding(.horizontal, 2)
             }
         }
-        .padding(8)
+        .padding(6)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -150,7 +164,8 @@ struct SchedulesWeekColumns: View {
         return VStack(alignment: .leading, spacing: 1) {
             Text("\(oneDayMark(entry))\(Text(TimetableDay.clockText(entry.start)).bold()) \(entry.title)")
                 .font(.caption)
-                .lineLimit(2)
+                .lineLimit(3)
+                .minimumScaleFactor(0.85)
             if !entry.who.isEmpty {
                 Text(entry.who)
                     .font(.caption2)
@@ -159,7 +174,7 @@ struct SchedulesWeekColumns: View {
             }
         }
         .foregroundStyle(style.foreground)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 5)
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(style.background(shape))

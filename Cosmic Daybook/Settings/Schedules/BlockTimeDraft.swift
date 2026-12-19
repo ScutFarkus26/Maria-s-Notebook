@@ -74,10 +74,11 @@ struct BlockTimeDraft: Equatable {
         if who == .someChildren, childIDs.isEmpty { return "Choose the children it's for." }
         if repeats == .everyWeek, weekdays.isEmpty { return "Pick the days it repeats on." }
         if !wholeDay, to <= from { return "Pick an end time after the start." }
+        if title.trimmed().isEmpty { return "Say what it is." }
         return nil
     }
 
-    var canAdd: Bool { problem == nil && !title.trimmed().isEmpty }
+    var canAdd: Bool { problem == nil }
 
     // MARK: - The sentence
 
