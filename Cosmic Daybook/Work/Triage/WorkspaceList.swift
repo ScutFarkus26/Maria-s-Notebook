@@ -19,6 +19,11 @@ enum WorkspaceList: String, CaseIterable, Identifiable, Sendable {
     /// The Work half's chart: every child's open practice and follow-up by
     /// area (`WorkChartView`). The Presentations half has none.
     case chart
+    /// The Work half's board: the class's work in four columns, Just given,
+    /// Working on it, Needs a check and Done this week (`WorkBoardView`,
+    /// 2026-12-18). The raw values are kept in scene storage, so a new case
+    /// is added and none renamed.
+    case board
 
     var id: Self { self }
 
@@ -31,19 +36,21 @@ enum WorkspaceList: String, CaseIterable, Identifiable, Sendable {
         case (.open, .work), (.open, .reports): "Open"
         case (.history, _): "History"
         case (.chart, _): "Chart"
+        case (.board, _): "Board"
         }
     }
 
-    /// The choices a half offers, in the picker's order: Work has its chart.
+    /// The choices a half offers, in the picker's order: Work has its board
+    /// and its chart.
     static func choices(in kind: WorkspaceKind) -> [Self] {
-        kind == .work ? [.open, .chart, .history] : [.open, .history]
+        kind == .work ? [.open, .board, .chart, .history] : [.open, .history]
     }
 
     /// The search field's prompt in a half. History searches what its list
     /// can match: a presentation's lesson, or a work item's title and notes.
     func searchPrompt(in kind: WorkspaceKind) -> String {
         switch (self, kind) {
-        case (.open, _): kind.searchPrompt
+        case (.open, _), (.board, _): kind.searchPrompt
         case (.history, .presentations): "Search lessons given"
         case (.history, .work), (.history, .reports): "Search finished work"
         case (.chart, _): "Search children"

@@ -298,12 +298,14 @@ struct WorksAgendaView: View {
     }
 
     /// The half's live list over the Scheduled calendar, or its History or
-    /// the Work half's chart, which fill the workspace
-    /// (`WorksAgendaView+History.swift`, `WorksAgendaView+Chart.swift`).
+    /// the Work half's board or chart, which fill the workspace
+    /// (`WorksAgendaView+History.swift`, `+Board.swift`, `+Chart.swift`).
     @ViewBuilder
     private var workspaceBody: some View {
         if showsHistory {
             workspaceHistory
+        } else if showsBoard {
+            workBoard
         } else if showsChart {
             workChart
         } else {

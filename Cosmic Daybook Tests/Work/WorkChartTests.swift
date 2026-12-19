@@ -91,9 +91,12 @@ struct WorkChartTests {
         #expect(WorkChart.rows(children: children, works: [], level: .all, search: "theo").map(\.name) == ["Theo L"])
     }
 
-    @Test("Only the Work half offers the Chart, between Open and History")
+    @Test("Only the Work half offers the Board and the Chart, between Open and History")
     func chartChoice() {
-        #expect(WorkspaceList.choices(in: .work) == [.open, .chart, .history])
+        #expect(WorkspaceList.choices(in: .work) == [.open, .board, .chart, .history])
+        #expect(WorkspaceList.board.title(in: .work) == "Board")
+        #expect(WorkspaceList.resolved(rawValue: "board") == .board)
+        #expect(WorkspaceList.board.searchPrompt(in: .work) == WorkspaceKind.work.searchPrompt)
         #expect(WorkspaceList.choices(in: .presentations) == [.open, .history])
         #expect(WorkspaceList.chart.title(in: .work) == "Chart")
         #expect(WorkspaceList.resolved(rawValue: "chart") == .chart)
