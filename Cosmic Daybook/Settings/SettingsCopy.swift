@@ -89,8 +89,8 @@ enum SettingsCopy { // swiftlint:disable:this type_body_length
             case .meetings: return "Meetings"
             case .notesForClaude: return "Notes for Claude"
             case .schoolDay: return "The school day"
-            case .weeklyBlocks: return "Every week"
-            case .oneDayChanges: return "This day only"
+            case .weeklyBlocks: return "The week"
+            case .oneDayChanges: return "One day's times"
             case .classroomSharing: return "Classroom sharing"
             case .ageIndicators: return "Age indicators"
             case .quickCapture: return "Quick capture"
@@ -165,9 +165,10 @@ enum SettingsCopy { // swiftlint:disable:this type_body_length
             case .schoolDay:
                 return ["Lessons start", "Day start", "Clean-up", "Cleanup", "Lesson length", "A lesson lasts"]
             case .weeklyBlocks:
-                return ["Lunch", "Recess", "Quiet time", "Specials", "Kodesh", "Blocks", "Add a block"]
+                return ["Lunch", "Recess", "Quiet time", "Specials", "Kodesh", "Blocks", "Add a block", "Block time",
+                        "Free time", "Trip", "Every week"]
             case .oneDayChanges:
-                return ["One day", "Only this day", "Change that day", "Assembly", "Science day"]
+                return ["One day", "Change that day", "Science day", "Start late", "Early dismissal"]
             case .upNext:
                 return ["Up next", "How it plans", "Basics", "Fill the day", "Lesson length", "A lesson takes",
                         "Largest group", "Groups of up to", "One lesson a morning", "Half day", "Album order",

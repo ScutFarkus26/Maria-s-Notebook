@@ -54,11 +54,14 @@ extension SchedulesPageModel {
         return save("Edit lanes")
     }
 
-    /// Adds a weekly block on each of `weekdays`, from the start of the week shown.
+    /// Adds a weekly block on each of `weekdays`, from `start` (Settings ›
+    /// Schedules' Block time) or else the start of the week shown.
     @discardableResult
-    func addBlock(_ values: TimetableBlockValues, laneID: UUID, on weekdays: [Weekday]) -> Bool {
+    func addBlock(
+        _ values: TimetableBlockValues, laneID: UUID, on weekdays: [Weekday], from start: Date? = nil
+    ) -> Bool {
         guard let lane = storedLane(laneID), !weekdays.isEmpty else { return false }
-        let from = Self.weekDays(containing: day, calendar: calendar).first ?? day
+        let from = start ?? Self.weekDays(containing: day, calendar: calendar).first ?? day
         TimetableService.addBlock(
             values, to: lane, on: weekdays, from: from, in: context, now: now(), calendar: calendar
         )

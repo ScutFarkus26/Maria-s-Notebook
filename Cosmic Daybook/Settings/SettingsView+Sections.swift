@@ -15,10 +15,8 @@ extension SettingsView {
         case .upNext:
             upNextPane
         case .schedules:
-            VStack(alignment: .leading, spacing: SettingsStyle.groupSpacing) {
-                WeekSchedulesButton()
-                SchedulesSettingsView()
-            }
+            // Its own page: the week and the Block time panel scroll themselves.
+            SchedulesSettingsView()
         case .classroom:
             ClassroomSharingView()
                 .settingsAnchor(.classroomSharing)
@@ -136,34 +134,5 @@ extension SettingsView {
         #else
         return 700
         #endif
-    }
-}
-
-/// Opens the Schedules page, the sidebar's Schedules until 2026-12-12, from
-/// Settings › Schedules.
-private struct WeekSchedulesButton: View {
-    @State private var isShowing = false
-
-    var body: some View {
-        Button {
-            isShowing = true
-        } label: {
-            Label("See the week's schedules", systemImage: "rectangle.split.3x1")
-        }
-        .buttonStyle(.bordered)
-        .sheet(isPresented: $isShowing) {
-            NavigationStack {
-                SchedulesView()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { isShowing = false }
-                        }
-                    }
-            }
-            #if os(macOS)
-            .frame(minWidth: 900, minHeight: 640)
-            #endif
-            .largeSheetSizing()
-        }
     }
 }
