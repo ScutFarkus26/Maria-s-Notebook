@@ -249,6 +249,8 @@ extension TodayView {
 /// no room, and any child who'd have two lessons in one half.
 struct TodayDoneForSheet: View {
     let proposal: TodayDoneFor.Proposal
+    /// Move and Wrap Up, for Done for the Day on Today; Up next's Calendar has no Wrap Up.
+    var offersWrapUp = true
     let onMove: (_ thenWrapUp: Bool) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -310,7 +312,7 @@ struct TodayDoneForSheet: View {
                         onMove(false)
                     }
                 }
-                if proposal.kind == .day {
+                if proposal.kind == .day, offersWrapUp {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Move and Wrap Up") {
                             dismiss()

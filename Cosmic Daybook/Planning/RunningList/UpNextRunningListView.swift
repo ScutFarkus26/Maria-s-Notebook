@@ -35,6 +35,8 @@ struct UpNextRunningListView: View {
     /// The child whose lessons are the only ones shown (upper-cased id), or
     /// nil for everyone (`UpNextStudentFilter`).
     @State private var studentFilter: String?
+    /// The Calendar's Away lane (`UpNextRunningCalendar.showsAwayKey`).
+    @AppStorage(UpNextRunningCalendar.showsAwayKey) private var showsAway = true
 
     /// The list as shown: only the filtered child's lessons, when one is picked.
     private var shown: UpNextRunningList { UpNextStudentFilter.list(list, only: studentFilter) }
@@ -56,6 +58,7 @@ struct UpNextRunningListView: View {
                     .pickerStyle(.segmented)
                     .fixedSize()
                 }
+                if mode == .calendar { ToolbarItem(placement: .primaryAction) { awayToggle } }
                 ToolbarItem(placement: .primaryAction) { studentFilterMenu }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Print Day Sheet", systemImage: "printer") { printDaySheet() }
@@ -114,7 +117,8 @@ struct UpNextRunningListView: View {
             switch mode {
             case .list: listView
             case .board: UpNextStrandBoard(list: shown, only: studentFilter, model: model, onOpen: open)
-            case .calendar: UpNextRunningCalendar(list: shown, today: Date(), onOpen: open)
+            case .calendar:
+                UpNextRunningCalendar(list: shown, today: Date(), onOpen: open, ledger: model.ledger, onChange: rebuild)
             case .children: UpNextRunningChildren(list: shown, today: Date(), onOpen: open)
             }
         }
@@ -305,6 +309,15 @@ struct UpNextRunningListView: View {
             printProblem = "Couldn't open the print window. Try again."
             return
         }
+    }
+}
+
+extension UpNextRunningListView {
+    /// The Calendar's Away: the lane of children with another teacher or at an event.
+    private var awayToggle: some View {
+        Toggle(isOn: $showsAway) { Label("Away", systemImage: "person.2") }
+            .toggleStyle(.button)
+            .help("Show the children away with another teacher or at an event")
     }
 }
 

@@ -58,7 +58,8 @@ struct UpNextRunningListPictureTests {
             UpNextRunningListBuilder.Pick(
                 lessonID: lesson.0, lessonName: lesson.0, children: lesson.1,
                 childNames: lesson.1.compactMap { names[$0] }.joined(separator: ", "),
-                planID: [given, started, nil][min(index, 2)], givenAt: index == 0 ? givenAt : nil
+                planID: [given, started, nil][min(index, 2)], givenAt: index == 0 ? givenAt : nil,
+                subject: UpNextSubject.allCases[index % UpNextSubject.allCases.count]
             )
         }
         ledger.setPinned(true, UpNextToken(planID: nil, lessonID: "Timeline of Life", children: ["B", "E", "F"]))
@@ -98,14 +99,50 @@ struct UpNextRunningListPictureTests {
             let data = try #require(LessonTimePictures.png(rows, scheme: scheme, width: 744))
             try save(data, "List - iPad mini - \(scheme == .light ? "light" : "dark")")
         }
-        for (width, name) in [(1133.0, "sideways"), (744.0, "upright")] {
-            let columns = UpNextRunningCalendarDays(
-                list: list, today: today, columnWidth: max((width - 16) / 3.35, 220)
-            ).padding(8)
-            try save(try #require(LessonTimePictures.png(columns, scheme: .light)), "Calendar - iPad mini \(name)")
-        }
+        try drawCalendar(list, today: today)
         let sheet = UpNextDaySheetPage(list: list, today: today)
         try save(try #require(LessonTimePictures.png(sheet, scheme: .light, background: .white)), "Day sheet")
         #expect(list.rows.count == 13)
+    }
+
+    /// The Calendar as day columns: three across (a Mac or an iPad
+    /// sideways), and the strip with two below (an iPad mini upright), Away
+    /// on and off, light and dark, today done for the day.
+    private func drawCalendar(_ list: UpNextRunningList, today: Date) throws {
+        var list = list
+        let monday = calendar.startOfDay(for: today)
+        let tuesday = try #require(calendar.date(byAdding: .day, value: 1, to: monday))
+        list.meetings = [tuesday: ["A", "C"]]
+        // As the builder leaves a done today: given and started lessons stay;
+        // the rest have moved on (two shown as moved, from tomorrow's list).
+        list.rows.removeAll { $0.timed.dayIndex == 0 && !$0.isGiven && !$0.isStarted }
+        let moved = list.rows.filter { !$0.isGiven && $0.timed.dayIndex == 1 }.prefix(2).map(\.token)
+        list.doneDays = [monday: Array(moved)]
+        for scheme in [ColorScheme.light, .dark] {
+            let wide = UpNextRunningCalendarDays(list: list, today: today, columnWidth: (1133 - 44) / 3)
+                .padding(12)
+                .frame(width: 1133, alignment: .leading)
+            let name = scheme == .light ? "light" : "dark"
+            try save(try #require(LessonTimePictures.png(wide, scheme: scheme, background: Garden.paper)), "Calendar - three across - \(name)")
+        }
+        let noAway = UpNextRunningCalendarDays(list: list, today: today, columnWidth: (1133 - 44) / 3, showsAway: false)
+            .padding(12)
+            .frame(width: 1133, alignment: .leading)
+        try save(try #require(LessonTimePictures.png(noAway, scheme: .light, background: Garden.paper)), "Calendar - three across - no Away")
+        let days = list.days.indices.map { UpNextCalendarDay(list: list, index: $0, today: today, calendar: calendar) }
+        let width: CGFloat = (744 - 34) / 2
+        let mini = VStack(alignment: .leading, spacing: 8) {
+            UpNextCalendarStrip(days: days, shown: 1, across: 2) { _ in }
+            HStack(alignment: .top, spacing: 10) {
+                ForEach(days.dropFirst().prefix(2), id: \.index) { day in
+                    UpNextCalendarDayColumn(day: day, names: list.names).frame(width: width)
+                }
+            }
+        }
+        .padding(12)
+        .frame(width: 744, alignment: .leading)
+        try save(try #require(LessonTimePictures.png(mini, scheme: .light, background: Garden.paper)), "Calendar - iPad mini upright")
+        #expect(days.first?.isDone == true)
+        #expect(days.dropFirst().allSatisfy { !$0.away.isEmpty })
     }
 }

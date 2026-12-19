@@ -28,17 +28,13 @@ struct UpNextCalendarGroupsTests {
         #expect(group.names(names) == ["A child", "Toba"])
     }
 
-    @Test("Groups at the same time stay apart: each later box goes just below the one before")
+    @Test("Groups at overlapping times are listed by start")
     func stacked() {
         let groups = UpNextCalendarGroups.layout([
             UpNextBusy(start: 820, end: 860, title: "Book Club", children: ["B"]),
             UpNextBusy(start: 810, end: 840, title: "Kodesh", children: ["A"])
         ])
         #expect(groups.map(\.title) == ["Kodesh", "Book Club"])
-        // Kodesh at 0, 60 tall; Book Club's time is 15 but it waits below.
-        #expect(UpNextCalendarGroups.stackedTops(times: [0, 15], heights: [60, 40]) == [0, 62])
-        // A later group past the first keeps its own time.
-        #expect(UpNextCalendarGroups.stackedTops(times: [0, 90], heights: [60, 40]) == [0, 90])
     }
 
     @Test("Groups are drawn inside the school day; a not-available half isn't a group")

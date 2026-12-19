@@ -1,9 +1,8 @@
 // UpNextCalendarGroups.swift
-// The Calendar's groups lane (Kodesh, Book Club, leaving early): who is in
-// each group, by first name. The lane draws each group at its time, full
-// width, and a group that starts while another is still showing goes just
-// below it (`UpNextGroupsLaneLayout`), so none covers another. Plain, so
-// tests can check it.
+// The Calendar's Away lane (a co-teacher's group, Book Club, leaving early):
+// each group once, by start, and who is in it, by first name
+// (`UpNextCalendarColumns.away` leaves out the guide's own time with a
+// group). Plain, so tests can check it.
 
 import Foundation
 
@@ -59,18 +58,5 @@ nonisolated enum UpNextCalendarGroups {
             }
         }
         return merged.sorted { ($0.start, $0.end, $0.title) < ($1.start, $1.end, $1.title) }
-    }
-}
-
-nonisolated extension UpNextCalendarGroups {
-    /// Where each box goes, top to bottom: at its time, or just below the
-    /// box before it when that one still shows there.
-    static func stackedTops(times: [Double], heights: [Double], gap: Double = 2) -> [Double] {
-        var bottom = -Double.infinity
-        return zip(times, heights).map { time, height in
-            let top = max(time, bottom + gap)
-            bottom = top + height
-            return top
-        }
     }
 }
