@@ -113,8 +113,11 @@ struct UpNextRunningListPictureTests {
         let monday = calendar.startOfDay(for: today)
         let tuesday = try #require(calendar.date(byAdding: .day, value: 1, to: monday))
         list.meetings = [tuesday: ["A", "C"]]
-        let notGiven = list.rows.filter { !$0.isGiven && $0.timed.dayIndex != 0 }.prefix(2).map(\.token)
-        list.doneDays = [monday: Array(notGiven)]
+        // As the builder leaves a done today: given and started lessons stay;
+        // the rest have moved on (two shown as moved, from tomorrow's list).
+        list.rows.removeAll { $0.timed.dayIndex == 0 && !$0.isGiven && !$0.isStarted }
+        let moved = list.rows.filter { !$0.isGiven && $0.timed.dayIndex == 1 }.prefix(2).map(\.token)
+        list.doneDays = [monday: Array(moved)]
         for scheme in [ColorScheme.light, .dark] {
             let wide = UpNextRunningCalendarDays(list: list, today: today, columnWidth: (1133 - 44) / 3)
                 .padding(12)

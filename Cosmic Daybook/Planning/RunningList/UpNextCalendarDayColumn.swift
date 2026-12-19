@@ -58,7 +58,7 @@ struct UpNextCalendarDay {
         let lessons = timed + waiting
         let isDone = isDone
         let lessonEntries = lessons.map { (start: $0.timed.dayIndex == nil ? Int.max : $0.timed.start,
-                                           entry: Entry.lesson($0, struck: isDone && !$0.isGiven)) }
+                                           entry: Entry.lesson($0, struck: isDone && !$0.isGiven && !$0.isStarted)) }
         let blockEntries = UpNextCalendarColumns.blocks(on: day).map { (start: $0.start, entry: Entry.block($0)) }
         entries = (lessonEntries + blockEntries).enumerated()
             .sorted { ($0.element.start, $0.offset) < ($1.element.start, $1.offset) }
@@ -188,6 +188,15 @@ private struct UpNextDayTick: View {
     let dayName: String
     let onTick: (() -> Void)?
 
+    private var helpText: String {
+        switch (isDone, onTick != nil) {
+        case (true, true): "Undo Done for the Day"
+        case (true, false): "This day is already done"
+        case (false, true): "Done for the Day…"
+        case (false, false): "Done for the Day works on today only"
+        }
+    }
+
     var body: some View {
         Button {
             onTick?()
@@ -210,8 +219,9 @@ private struct UpNextDayTick: View {
         .buttonStyle(.plain)
         .disabled(onTick == nil)
         .opacity(onTick == nil && !isDone ? 0.45 : 1)
-        .help(isDone ? "Done for the Day" : (onTick == nil ? "Done for the Day works on today" : "Done for the Day…"))
+        .help(helpText)
         .accessibilityLabel("Done for the Day, \(dayName)")
+        .accessibilityHint(helpText)
         .accessibilityValue(isDone ? "Done" : "Not done")
     }
 }
