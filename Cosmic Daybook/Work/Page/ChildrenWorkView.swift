@@ -109,27 +109,7 @@ struct ChildrenWorkView: View {
 
     private var chipsBar: some View {
         HStack(spacing: 8) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(ChildrenWorkRules.Filter.allCases) { chip in
-                        Button {
-                            filterRaw = chip.rawValue
-                        } label: {
-                            Text(chip.title)
-                                .font(.scaled(.subheadline, mac: 14, weight: .semibold))
-                                .padding(.horizontal, 14)
-                                .frame(minHeight: 36)
-                                .foregroundStyle(chip == filter ? Color.white : Color.primary)
-                                .background(
-                                    Capsule().fill(chip == filter ? Color.accentColor : Color.primary.opacity(0.06))
-                                )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(chip == filter ? .isSelected : [])
-                    }
-                }
-                .padding(.vertical, 8)
-            }
+            WorkKindChips(filterRaw: $filterRaw)
             Button {
                 showsNew = true
             } label: {
@@ -239,41 +219,12 @@ struct ChildrenWorkView: View {
     // MARK: - Writes
 
     /// Logs one button on some rows in one save, with Undo in the toast and
-    /// on Edit › Undo (⌘Z), which stays after the toast has gone. Whichever
-    /// is used first takes it back; the other then does nothing.
+    /// on Edit › Undo (`WorkPageLog`).
     private func log(_ rows: [CDWorkModel], _ action: ChildrenWorkRules.Action) {
-        let toasts = dependencies.toastService
-        let context = viewContext
-        let coordinator = saveCoordinator
-        do {
-            let receipt = try WorkLogService.log(
-                rows.map { WorkLogService.Entry(work: $0, status: action.status) },
-                context: context, saveCoordinator: coordinator
-            )
-            let step = LoggedStep(receipt.token)
-            let takeBack = {
-                guard let token = step.take() else { return }
-                do {
-                    try WorkLogService.undo(token, context: context, saveCoordinator: coordinator)
-                } catch {
-                    toasts.showError("Couldn't undo that. Try again.")
-                }
-            }
-            let manager = undoManager
-            toasts.show(action.toast(count: receipt.rows), type: .success, duration: 5, undoAction: {
-                manager?.removeAllActions(withTarget: step)
-                takeBack()
-            })
-            if let manager {
-                manager.registerUndo(withTarget: step) { _ in
-                    // Undo runs on the main thread, from the menu or the keyboard.
-                    MainActor.assumeIsolated { takeBack() }
-                }
-                manager.setActionName(action.toast(count: receipt.rows))
-            }
-        } catch {
-            toasts.showError("Couldn't save that. Try again.")
-        }
+        WorkPageLog(
+            context: viewContext, saveCoordinator: saveCoordinator,
+            toasts: dependencies.toastService, undoManager: undoManager
+        ).log(rows, as: action.status, toast: action.toast(count:))
     }
 
     private func nextStage(_ work: CDWorkModel) {
@@ -284,22 +235,5 @@ struct ChildrenWorkView: View {
             dependencies.toastService.showError("Couldn't move it to the next stage. Try again.")
             return
         }
-    }
-}
-
-/// One logged button's receipt, shared by the toast's Undo and Edit › Undo
-/// so it is taken back once: a second undo of a spent receipt would put back
-/// rows the guide has changed since.
-private final class LoggedStep {
-    private var token: WorkLogService.UndoToken?
-
-    init(_ token: WorkLogService.UndoToken) {
-        self.token = token
-    }
-
-    /// The receipt, the first time only.
-    func take() -> WorkLogService.UndoToken? {
-        defer { token = nil }
-        return token
     }
 }
