@@ -15,6 +15,9 @@ extension TodayDoneFor {
         fileprivate let listOrder: [UpNextToken]?
         fileprivate let pinned: [UpNextToken]
         fileprivate let markedMorningOver: Bool
+        fileprivate let markedDayDone: Bool
+        /// The lessons an earlier Done for the Day today had moved, when there was one.
+        fileprivate let dayDoneBefore: [UpNextToken]?
         fileprivate let today: Date
     }
 
@@ -45,7 +48,8 @@ extension TodayDoneFor {
         let marks = markUpNext(proposal, ledger: ledger)
         let receipt = Receipt(
             plans: plans, entries: entries, meetings: meetings, listOrder: marks.listOrder, pinned: marks.pinned,
-            markedMorningOver: marks.markedMorningOver, today: proposal.today
+            markedMorningOver: marks.markedMorningOver, markedDayDone: marks.markedDayDone,
+            dayDoneBefore: marks.dayDoneBefore, today: proposal.today
         )
         guard saveCoordinator.save(context, reason: "Done for the morning or day", alertOnFailure: false) else {
             restore(receipt, ledger: ledger, in: context)
@@ -104,10 +108,13 @@ extension TodayDoneFor {
         let listOrder: [UpNextToken]?
         let pinned: [UpNextToken]
         let markedMorningOver: Bool
+        let markedDayDone: Bool
+        let dayDoneBefore: [UpNextToken]?
     }
 
     /// Up next: the moved lessons first, the doubles Danny asked for pinned,
-    /// and the morning over.
+    /// and the morning over, or the day done with the lessons it moved (Up
+    /// next's Calendar ticks it).
     private static func markUpNext(
         _ proposal: Proposal, ledger: UpNextLedger
     ) -> UpNextMarks {
@@ -131,7 +138,18 @@ extension TodayDoneFor {
             ledger.setMorningOver(true, on: proposal.today, today: proposal.today)
             markedMorningOver = true
         }
-        return UpNextMarks(listOrder: listOrder, pinned: pinned, markedMorningOver: markedMorningOver)
+        var markedDayDone = false
+        var dayDoneBefore: [UpNextToken]?
+        if proposal.kind == .day {
+            // A second Done for the Day the same day adds its lessons to the first's.
+            dayDoneBefore = ledger.daysDone[AppCalendar.startOfDay(proposal.today)]
+            ledger.setDayDone(true, on: proposal.today, moved: (dayDoneBefore ?? []) + requested, today: proposal.today)
+            markedDayDone = true
+        }
+        return UpNextMarks(
+            listOrder: listOrder, pinned: pinned, markedMorningOver: markedMorningOver,
+            markedDayDone: markedDayDone, dayDoneBefore: dayDoneBefore
+        )
     }
 
     /// Puts everything back as it was.
@@ -181,6 +199,10 @@ extension TodayDoneFor {
         for token in receipt.pinned { ledger.setPinned(false, token) }
         if receipt.markedMorningOver {
             ledger.setMorningOver(false, on: receipt.today, today: receipt.today)
+        }
+        if receipt.markedDayDone {
+            let before = receipt.dayDoneBefore
+            ledger.setDayDone(before != nil, on: receipt.today, moved: before ?? [], today: receipt.today)
         }
     }
 

@@ -32,6 +32,11 @@ struct UpNextRunningRow: Identifiable, Hashable {
     /// The special case (`UpNextException.id`) that moved her ahead, chose
     /// the lesson or placed it (`UpNextPick.specialCaseID`); its words end `why`.
     var specialCaseID: String?
+    /// Its subject, for the Calendar's color tab; nil for the other class's own plans.
+    var subject: UpNextSubject?
+    /// The school day it was planned for, when known: a plan waiting for an
+    /// answer after clean-up still shows on its day.
+    var plannedDay: Date?
 
     var isGiven: Bool {
         if case .given = timed.state { return true }
@@ -52,6 +57,12 @@ struct UpNextRunningList: Hashable {
     var firstDayEndsBefore: Int?
     /// child id (upper-cased) → name.
     var names: [String: String] = [:]
+    /// The children with a meeting booked each day (start of day →
+    /// upper-cased ids, in booking order), for the Calendar.
+    var meetings: [Date: [String]] = [:]
+    /// The days Done for the Day was done on (start of day), with the
+    /// lessons it moved off (`UpNextLedger.daysDone`).
+    var doneDays: [Date: [UpNextToken]] = [:]
 
     static let empty = UpNextRunningList()
 
@@ -163,6 +174,8 @@ enum UpNextRunningListBuilder {
         var setMinute: Int?
         /// For the whole class (`isWholeClass(_:line:)`).
         var isWholeClass = false
+        /// `UpNextPick.subject`; nil for the other class's own plans.
+        var subject: UpNextSubject?
     }
 
     /// Whether a lesson for `children` is for the whole class: every child
@@ -193,10 +206,7 @@ enum UpNextRunningListBuilder {
         let today = calendar.startOfDay(for: now)
         let lengths = ledger.lessonLengths
         let standardLength = ledger.standardLength
-        // Done for the Morning: today is timed from noon (`morningOver`).
-        let nowMinute = ledger.earliestMinute(
-            calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now), on: today
-        )
+        let nowMinute = startMinute(now: now, ledger: ledger, days: days, calendar: calendar)
         let items: [UpNextTimingItem] = order.map { index in
             let pick = unique[index]
             let token = base[index]
@@ -236,11 +246,12 @@ enum UpNextRunningListBuilder {
                 planID: token.planID, isPinned: pins.contains { $0.sameLesson(as: token) },
                 isWholeClass: pick.isWholeClass,
                 length: items[place].length, timed: timing.items[place], readyChecks: pick.readyChecks,
-                why: pick.why, specialCaseID: pick.specialCaseID
+                why: pick.why, specialCaseID: pick.specialCaseID, subject: pick.subject, plannedDay: pick.plannedDay
             )
         }
         return UpNextRunningList(
-            rows: rows, days: days, firstDayEndsBefore: firstIsToday ? timing.firstDayEndsBefore : nil
+            rows: rows, days: days, firstDayEndsBefore: firstIsToday ? timing.firstDayEndsBefore : nil,
+            doneDays: doneDays(ledger, on: days, calendar: calendar)
         )
     }
 
@@ -332,7 +343,8 @@ extension UpNextRunningListBuilder {
                 plannedDay: planned.day,
                 setMinute: pick.isGiven
                     ? nil : DayHalfPlanner.setMinute(of: plan?.scheduledFor, using: calendar),
-                isWholeClass: pick.isWholeClass || isWholeClass(pick.children, line: classLine)
+                isWholeClass: pick.isWholeClass || isWholeClass(pick.children, line: classLine),
+                subject: pick.subject
             )
         }
         let days = UpNextTimingDays.days(
@@ -352,9 +364,8 @@ extension UpNextRunningListBuilder {
                 plannedDay: plan.day
             )
         }
-        var list = build(picks: picks + theirs, ledger: ledger, days: days, now: now, calendar: calendar)
-        list.names = names.merging(groupNames(days, known: names, context: context)) { first, _ in first }
-        return list
+        let list = build(picks: picks + theirs, ledger: ledger, days: days, now: now, calendar: calendar)
+        return withMeetingsAndNames(list, days: days, names: names, context: context, calendar: calendar)
     }
 
     /// When each lesson given on `day` was given, by "LESSON|CHILD"
@@ -394,21 +405,5 @@ extension UpNextRunningListBuilder {
             return max(minute(of: begun, calendar: calendar) + length, nowMinute)
         }
         return ends.max()
-    }
-
-    /// The names of children in the days' groups (Kodesh, Book Club) who
-    /// aren't on the line, such as adolescents, for the Calendar's groups lane.
-    @MainActor
-    private static func groupNames(
-        _ days: [UpNextTimingDay], known: [String: String], context: NSManagedObjectContext
-    ) -> [String: String] {
-        let missing = Set(days.flatMap(\.childrenBusy).flatMap(\.children)).subtracting(known.keys)
-        guard !missing.isEmpty else { return [:] }
-        var found: [String: String] = [:]
-        for student in DataQueryService(context: context).fetchAllStudents(excludeWithdrawn: false) {
-            guard let id = student.id?.uuidString.uppercased(), missing.contains(id) else { continue }
-            found[id] = student.shortName
-        }
-        return found
     }
 }

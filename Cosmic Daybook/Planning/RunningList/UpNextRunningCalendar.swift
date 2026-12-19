@@ -1,156 +1,260 @@
 // UpNextRunningCalendar.swift
-// The Up next page's Calendar and Children views (plan "Up next running
-// list", step 4). Calendar: the school days side by side, three and the
-// start of a fourth, scrolling sideways; each day runs from its start to
-// clean-up with the class's blocks in gray, the lessons at their times, and
-// a lane beside it for the children's groups (Kodesh, Book Club), each
-// naming who is in it, side by side where they overlap. Children: each
-// child's lessons ahead, by day and time.
+// The Up next page's Calendar and Children views. Calendar (plan "Up next
+// as day columns", 2026-12-18, after "Up next running list", step 4): the
+// school days as columns, three across on the Mac and a big iPad, two below
+// a strip of the days on an iPad mini or narrower, scrolling sideways a day
+// at a time. Each column stacks the day's lessons as cards in time order
+// (`UpNextCalendarDayColumn`), so short ones never overlap; the Away lane
+// beside them (the toolbar's Away) names the children with another teacher
+// or at an event. Today's tick box is Done for the Day, Today's own sheet
+// and move (`UpNextDoneForDay`). Children: each child's lessons ahead, by
+// day and time.
 
+import CoreData
 import SwiftUI
 
 struct UpNextRunningCalendar: View {
     let list: UpNextRunningList
     let today: Date
     var onOpen: ((UpNextRunningRow) -> Void)?
+    /// Up next's ledger, for Done for the Day; nil leaves the tick boxes read-only.
+    var ledger: UpNextLedger?
+    /// After Done for the Day moves the lessons, or its Undo.
+    var onChange: (() -> Void)?
+
+    /// Whether the Away lane shows (the toolbar's Away; on by default).
+    static let showsAwayKey = "UpNext.calendarShowsAway"
+
+    @AppStorage(Self.showsAwayKey) private var showsAway = true
+    @Environment(\.managedObjectContext) private var viewContext
+    @Environment(SaveCoordinator.self) private var saveCoordinator
+    @Environment(\.dependencies) private var dependencies
+    @State private var firstShown: Int?
+    @State private var doneForProposal: TodayDoneFor.Proposal?
+    /// The last Done for the Day from here, for the tick box's undo.
+    @State private var doneForReceipt: TodayDoneFor.Receipt?
+
+    private static let spacing: CGFloat = 10
+    private static let margin: CGFloat = 12
+
+    /// Three across from 900 points, two from 520, else one.
+    static func columnsAcross(width: CGFloat) -> Int {
+        width >= 900 ? 3 : (width >= 520 ? 2 : 1)
+    }
+
+    private var days: [UpNextCalendarDay] {
+        list.days.indices.map { UpNextCalendarDay(list: list, index: $0, today: today) }
+    }
 
     var body: some View {
         GeometryReader { proxy in
-            // Three days and the start of a fourth, so it's plain there's more.
-            ScrollView([.horizontal, .vertical]) {
-                UpNextRunningCalendarDays(
-                    list: list, today: today, columnWidth: max((proxy.size.width - 16) / 3.35, 220),
-                    onOpen: onOpen
-                )
-                .padding(8)
+            let across = Self.columnsAcross(width: proxy.size.width)
+            let width = (proxy.size.width - 2 * Self.margin - CGFloat(across - 1) * Self.spacing) / CGFloat(across)
+            let days = days
+            VStack(spacing: 6) {
+                if across < 3 {
+                    UpNextCalendarStrip(days: days, shown: firstShown ?? 0, across: across) { index in
+                        withAnimation { firstShown = index }
+                    }
+                    .padding(.horizontal, Self.margin)
+                    .padding(.top, 8)
+                }
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: Self.spacing) {
+                        ForEach(days, id: \.index) { day in
+                            UpNextCalendarDayColumn(
+                                day: day, names: list.names, showsAway: showsAway, scrolls: true,
+                                onTick: tickAction(day), onOpen: onOpen
+                            )
+                            .frame(width: max(width, 160))
+                            .id(day.index)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.viewAligned)
+                .scrollPosition(id: $firstShown, anchor: .leading)
+                .contentMargins(.horizontal, Self.margin, for: .scrollContent)
+                .scrollIndicators(.hidden)
+                .padding(.bottom, 8)
             }
+        }
+        .sheet(item: $doneForProposal) { proposal in
+            TodayDoneForSheet(proposal: proposal, offersWrapUp: false) { _ in move(proposal) }
+        }
+    }
+
+    // MARK: - Done for the Day
+
+    /// Today's tick: Done for the Day, or its Undo once ticked from here.
+    private func tickAction(_ day: UpNextCalendarDay) -> (() -> Void)? {
+        guard ledger != nil, day.isToday else { return nil }
+        if day.isDone { return doneForReceipt.map { receipt in { undo(receipt) } } }
+        return { askDoneForDay() }
+    }
+
+    private func askDoneForDay() {
+        guard let ledger else { return }
+        guard let proposal = UpNextDoneForDay.proposal(list: list, ledger: ledger, context: viewContext),
+              !proposal.lessons.isEmpty || !proposal.meetings.isEmpty else {
+            dependencies.toastService.show("Nothing left to move today")
+            return
+        }
+        doneForProposal = proposal
+    }
+
+    private func move(_ proposal: TodayDoneFor.Proposal) {
+        guard let ledger else { return }
+        do {
+            let receipt = try TodayDoneFor.apply(
+                proposal, ledger: ledger, context: viewContext, saveCoordinator: saveCoordinator
+            )
+            doneForReceipt = receipt
+            onChange?()
+            dependencies.toastService.show(
+                proposal.doneLine, type: .success, duration: 8, undoAction: { undo(receipt) }
+            )
+        } catch {
+            dependencies.toastService.showError(
+                TodayDoneFor.MoveError.saveFailed.errorDescription ?? "Couldn't move today's lessons. Try again."
+            )
+        }
+    }
+
+    private func undo(_ receipt: TodayDoneFor.Receipt) {
+        guard let ledger else { return }
+        do {
+            try TodayDoneFor.undo(receipt, ledger: ledger, context: viewContext, saveCoordinator: saveCoordinator)
+            doneForReceipt = nil
+            onChange?()
+        } catch {
+            dependencies.toastService.showError(
+                TodayDoneFor.MoveError.undoSaveFailed.errorDescription ?? "Couldn't undo. Try again."
+            )
         }
     }
 }
 
-/// The day columns themselves, with no scroll view, so pictures can draw them.
+/// The day columns themselves, with no scroll view, so pictures and print
+/// can draw them.
 struct UpNextRunningCalendarDays: View {
     let list: UpNextRunningList
     let today: Date
     let columnWidth: CGFloat
-    /// A click or tap on a lesson's box; nil in pictures and print.
+    /// A click or tap on a lesson's card; nil in pictures and print.
     var onOpen: ((UpNextRunningRow) -> Void)?
-
-    static let pointsPerMinute: CGFloat = 1.5
-    /// The groups lane: about a third of the column, wide enough for a title
-    /// and a few first names.
-    static func laneWidth(for columnWidth: CGFloat) -> CGFloat {
-        min(max(columnWidth * 0.36, 84), 130)
-    }
-
-    private var firstMinute: Int { list.days.map(\.start).min() ?? 525 }
-    private var lastMinute: Int { (list.days.map(\.cleanUp).max() ?? 915) + 30 }
+    var showsAway = true
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            ForEach(Array(list.days.enumerated()), id: \.offset) { index, day in
-                column(index: index, day: day, width: columnWidth)
-            }
-        }
-    }
-
-    private func column(index: Int, day: UpNextTimingDay, width: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(UpNextRunningWords.dayName(day.day, today: today, calendar: AppCalendar.shared))
-                .font(AppTheme.ScaledFont.bodySemibold)
-            Text("\(UpNextRunningWords.time(day.start))–\(UpNextRunningWords.time(day.cleanUp))")
-                .font(AppTheme.ScaledFont.captionSmall)
-                .foregroundStyle(.secondary)
-            HStack(alignment: .top, spacing: 4) {
-                ZStack(alignment: .topLeading) {
-                    Color.secondary.opacity(0.05)
-                    ForEach(Array((day.classBlocks + day.guideBusy).enumerated()), id: \.offset) { _, block in
-                        blockBox(block.title, start: block.start, end: block.end, tint: .gray)
-                    }
-                    ForEach(list.rows(onDay: index)) { row in
-                        lessonBox(row)
-                    }
-                }
-                .frame(width: width - Self.laneWidth(for: width) - 4, height: height)
-                groupsLane(day, width: Self.laneWidth(for: width))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 6))
-        }
-        .frame(width: width, alignment: .leading)
-    }
-
-    /// The children's groups that day, each naming who is in it; one that
-    /// starts while another still shows goes just below it.
-    private func groupsLane(_ day: UpNextTimingDay, width: CGFloat) -> some View {
-        UpNextGroupsLaneLayout {
-            ForEach(Array(UpNextCalendarGroups.layout(day.childrenBusy, within: day.start...max(day.start, day.cleanUp)).enumerated()), id: \.offset) { _, group in
-                UpNextCalendarGroupBox(
-                    group: group, names: group.names(list.names),
-                    minHeight: max(CGFloat(group.end - group.start) * Self.pointsPerMinute, 14)
+        HStack(alignment: .top, spacing: 10) {
+            ForEach(list.days.indices, id: \.self) { index in
+                UpNextCalendarDayColumn(
+                    day: UpNextCalendarDay(list: list, index: index, today: today), names: list.names,
+                    showsAway: showsAway, onOpen: onOpen
                 )
-                .layoutValue(key: UpNextGroupTime.self, value: y(group.start))
+                .frame(width: columnWidth)
             }
         }
-        .frame(width: width, height: height, alignment: .topLeading)
-        .background(Color.secondary.opacity(0.03))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Children's groups")
-    }
-
-    private var height: CGFloat { CGFloat(lastMinute - firstMinute) * Self.pointsPerMinute }
-
-    private func y(_ minute: Int) -> CGFloat { CGFloat(minute - firstMinute) * Self.pointsPerMinute }
-
-    private func blockBox(_ title: String, start: Int, end: Int, tint: Color) -> some View {
-        Text(title)
-            .font(AppTheme.ScaledFont.captionSmall)
-            .foregroundStyle(.secondary)
-            .lineLimit(2)
-            .padding(3)
-            .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
-            .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
-            .frame(height: max(CGFloat(end - start) * Self.pointsPerMinute, 12))
-            .offset(y: y(start))
-    }
-
-    private func lessonBox(_ row: UpNextRunningRow) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text("\(UpNextRunningWords.time(of: row.timed)) \(row.lessonName)")
-                .font(AppTheme.ScaledFont.caption)
-                .lineLimit(1)
-            Text(row.childNames)
-                .font(AppTheme.ScaledFont.captionSmall)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-        }
-        .padding(4)
-        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
-        .background(
-            (row.isGiven ? Color.green : Color.accentColor).opacity(row.timed.isEstimate ? 0.15 : 0.3),
-            in: RoundedRectangle(cornerRadius: 4)
-        )
-        .frame(height: max(CGFloat(row.timed.end - row.timed.start) * Self.pointsPerMinute, 18))
-        .accessibilityElement(children: .combine)
-        .upNextOpensOnTap(onOpen.map { open in { open(row) } })
-        .offset(y: y(row.timed.start))
     }
 }
 
-/// One group in the Calendar's groups lane: its title and who is in it, as
-/// many names as fit; a click or tap shows them all with the time.
-private struct UpNextCalendarGroupBox: View {
+/// The school days across the top on an iPad mini or narrower: each day's
+/// tick, short name and tag; a tap brings it to the first column.
+struct UpNextCalendarStrip: View {
+    let days: [UpNextCalendarDay]
+    /// The first column showing.
+    let shown: Int
+    let across: Int
+    let onPick: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(days, id: \.index) { day in
+                let isShown = (shown..<shown + across).contains(day.index)
+                Button {
+                    onPick(day.index)
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 5) {
+                            Image(systemName: day.isDone ? "checkmark.square.fill" : "square")
+                                .foregroundStyle(day.isDone ? Garden.Subject.biology : Color.secondary)
+                            Text(day.day.day.formatted(.dateTime.weekday(.abbreviated).day()))
+                                .font(AppTheme.ScaledFont.captionSemibold)
+                                .foregroundStyle(day.isToday ? Garden.accent : Garden.ink)
+                        }
+                        Text(day.fullness.words)
+                            .font(AppTheme.ScaledFont.captionSmall.weight(.heavy))
+                            .foregroundStyle(day.fullness.textTint)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .background(
+                        isShown ? Garden.card : Garden.sidebar.opacity(0.7),
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(isShown ? Garden.ink.opacity(0.8) : .clear, lineWidth: 1.5)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(day.name), \(day.fullness.words)\(day.isDone ? ", done for the day" : "")")
+                .accessibilityHint("Shows this day first")
+            }
+        }
+    }
+}
+
+/// The children away from the room that day, with another teacher or at an
+/// event: each with its time, what and who. The guide's own time with a
+/// group isn't here; its lessons are in the day.
+struct UpNextAwayLane: View {
+    let dayName: String
+    let groups: [UpNextCalendarGroup]
+    let names: [String: String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Away")
+                .font(AppTheme.ScaledFont.captionSmall.weight(.heavy))
+                .textCase(.uppercase)
+                .foregroundStyle(UpNextCalendarInk.away)
+            if groups.isEmpty {
+                Text("Everyone in the room")
+                    .font(AppTheme.ScaledFont.captionSmall)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
+                UpNextAwayItem(group: group, names: group.names(names))
+            }
+        }
+        .padding(6)
+        .frame(width: 104, alignment: .topLeading)
+        .background(
+            UpNextCalendarInk.awayWash.opacity(0.09), in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Away from the room, \(dayName)")
+    }
+}
+
+/// One group in the Away lane: its time, what it is and who, by first name;
+/// a click or tap shows the whole title and every name.
+private struct UpNextAwayItem: View {
     let group: UpNextCalendarGroup
     let names: [String]
-    /// Its time's height: the box is at least this tall, taller when its names need it.
-    let minHeight: CGFloat
     @State private var showsAll = false
 
     private var time: String {
         "\(UpNextRunningWords.time(group.start))–\(UpNextRunningWords.time(group.end))"
     }
 
-    /// "Book Club: A Little Princess" reads "Book Club" in the box; the
-    /// popover has it whole.
+    /// "Book Club: A Little Princess" reads "Book Club" here; the popover has it whole.
     private var shortTitle: String {
         let head = group.title.split(separator: ":").first.map(String.init) ?? group.title
         return head.prefix(1).uppercased() + head.dropFirst()
@@ -158,17 +262,17 @@ private struct UpNextCalendarGroupBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(shortTitle)
-                .font(AppTheme.ScaledFont.captionSmall.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-            Text(names.joined(separator: ", "))
-                .font(AppTheme.ScaledFont.captionSmall)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(time).font(AppTheme.ScaledFont.captionSmall.weight(.heavy))
+            Text(shortTitle).font(AppTheme.ScaledFont.captionSmallSemibold)
+            Text(names.joined(separator: ", ")).font(AppTheme.ScaledFont.captionSmall)
         }
-        .padding(3)
-        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
-        .background(Color.indigo.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
+        .foregroundStyle(UpNextCalendarInk.away)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            UpNextCalendarInk.awayWash.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+        )
         .contentShape(Rectangle())
         .onTapGesture { showsAll = true }
         .help("\(group.title), \(time): \(names.joined(separator: ", "))")
